@@ -3,7 +3,7 @@ import type { Person } from './data/types.ts'
 
 // The landing is built apart from this app and dropped in as one script.
 export interface Said { label: string; text: string; source: string }
-export interface Words { land: Said[]; card: Said[]; maps: Said[]; drawing?: Said; credit?: string; ink?: { title: string; note: string }; buttons?: Record<string, string> }
+export interface Words { land: Said[]; landOlder?: Said[]; card?: Said[]; maps: Said[]; drawing?: Said; credit?: string; ink?: { title: string; note: string }; buttons?: Record<string, string> }
 export type LandStep = 'land' | 'page' | 'ink'
 export interface OnTheGround { ready: Promise<void>; toPage(): void; toInk(): void; toLand(): void; back(): void; setYear(t: number): void; zoom(f: number): void; setInset(i: Inset): void; pause(on: boolean): void; close(): void }
 interface LandingApi {

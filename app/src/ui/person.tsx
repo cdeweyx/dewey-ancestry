@@ -28,6 +28,9 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
   const life = lifeInOrder(p)
   const page = p.pictures.findIndex((x) => x.kind === 'Record')
   const landing = f.site.landings[p.id]
+  // Far back, every line rests on the same thing. Say it once, at the end.
+  const lines = [...life.dated, ...life.undated]
+  const from = lines.length > 1 && lines[0].source && lines.every((m) => m.source === lines[0].source) ? lines[0].source : ''
   const tree = [...life.dated, ...life.undated].some((m) => m.label === 'In the family tree')
   return (
     <>
@@ -40,9 +43,10 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
         <ul class="pics">{p.pictures.map((x, i) => <li key={x.id}><button onClick={() => onPicture(p.pictures, i)}><Picture pic={x} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}</b>{picName(x) !== x.kind && <> {picName(x)}</>}{x.year ? <>, {x.about ? 'about ' : ''}{x.year}</> : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
       </section>}
       {!blank && <section><h3>Life, in order</h3>
-        {life.dated.length > 0 && <ol class="life">{life.dated.map((m, i) => <li key={i}><span class="when">{m.when}</span><Said m={m} /></li>)}</ol>}
-        {life.undated.length > 0 && <><h4>{life.dated.length ? 'No year for these' : 'We have no years'}</h4><ul class="life">{life.undated.map((m, i) => <li key={i}><Said m={m} /></li>)}</ul></>}
+        {life.dated.length > 0 && <ol class="life">{life.dated.map((m, i) => <li key={i}><span class="when">{m.when}</span><Said m={m} once={from} /></li>)}</ol>}
+        {life.undated.length > 0 && <><h4>{life.dated.length ? 'No year for these' : 'We have no years'}</h4><ul class="life">{life.undated.map((m, i) => <li key={i}><Said m={m} once={from} /></li>)}</ul></>}
         {!life.dated.length && !life.undated.length && <p class="plain-say">We have a place in the family and nothing else yet.</p>}
+        {from && <p class="note">Where this comes from: {tidy(from).charAt(0).toLowerCase() + tidy(from).slice(1).replace(/\.$/, '')}.</p>}
         {tree && <p class="note">“In the family tree” means somebody entered it in the tree. We haven’t checked it against a record.</p>}
       </section>}
       <Line f={f} p={p} onOpen={onOpen} />
@@ -51,7 +55,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
   )
 }
 
-const Said = ({ m }: { m: { text: string; label: Label; source: string } }) => <div><p>{tidy(m.text)}</p><Truth label={m.label} />{m.source && <span class="src">{tidy(m.source)}</span>}</div>
+const Said = ({ m, once }: { m: { text: string; label: Label; source: string }; once: string }) => <div><p>{tidy(m.text)}</p><Truth label={m.label} />{m.source && m.source !== once && <span class="src">{tidy(m.source)}</span>}</div>
 
 /** The line from You up to somebody, one parent at a time. Long lines fold in the middle. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {

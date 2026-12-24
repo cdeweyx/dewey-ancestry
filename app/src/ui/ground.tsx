@@ -23,7 +23,8 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, showing }: 
   const inset = (s: LandStep): Inset => {
     if (showing) return { top: 40, right: 40, bottom: innerHeight * 0.3, left: 40 }
     if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : innerHeight * 0.46, left: 0 }
-    return { top: 60, right: s === 'ink' ? 40 : Math.min(460, innerWidth * 0.42), bottom: s === 'ink' ? 170 : 40, left: 40 }
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    return { top: 60, right: s === 'ink' ? 40 : Math.min(29 * rem, innerWidth * 0.44) + 1.25 * rem + 32, bottom: s === 'ink' ? 170 : 40, left: 40 }
   }
   useEffect(() => {
     let gone = false
@@ -48,7 +49,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, showing }: 
   const back = () => { if (step === 'land') onLeave(); else land.current?.back() }
   useEffect(() => { if (showing) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, showing])
 
-  const lines = words ? (step === 'land' ? [...words.land, words.maps[year > 0.5 ? 1 : 0], words.drawing].filter(Boolean) : words.card) as { label: string; text: string; source: string }[] : []
+  const lines = words ? (step === 'land' ? [...(year > 0.5 ? words.landOlder ?? [] : words.land), words.maps[year > 0.5 ? 1 : 0], words.drawing].filter(Boolean) : words.card ?? []) as { label: string; text: string; source: string }[] : []
   return (
     <div class={`ground is-${step} ${state === 'ok' ? 'on' : ''}`}>
       <div class="ground-host" ref={host} />
@@ -59,7 +60,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, showing }: 
         {step !== 'ink' && <section class={`sheet pane ground-sheet${more ? ' full' : ''}`} aria-label={callThem(p)}>
           {small && <button class="grip" onClick={() => setMore(!more)} aria-expanded={more} aria-label={more ? 'Show less' : 'Show more'}><i /></button>}
           <div class="sheet-head"><header class="who"><div><h2 ref={head} tabIndex={-1}>{p.name.full}</h2><p class="who-is">{f.relation(p)}</p><p class="years">{lifespan(p)}</p></div></header></div>
-          <div class="acts">{step === 'land' ? words?.card.length ? <button class="btn main" onClick={() => land.current?.toPage()}><Icon name="page" />See the page with the name</button> : null : <button class="btn main" onClick={() => land.current?.toInk()}>Go to the name</button>}</div>
+          <div class="acts">{step === 'land' ? words?.card?.length ? <button class="btn main" onClick={() => land.current?.toPage()}><Icon name="page" />See the page with the name</button> : null : <button class="btn main" onClick={() => land.current?.toInk()}>Go to the name</button>}</div>
           <div class="sheet-scroll">
             {step === 'land' && words && words.maps.length > 1 && <fieldset class="seg wide"><legend>The map under you</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
             <ul class="life ground-lines">{lines.map((l, i) => <li key={i}><div><p>{tidy(l.text)}</p>{['Record', 'Drawing', 'Photo', 'From the time'].includes(l.label) ? <span class="truth t-tree"><i aria-hidden="true" />{l.label}</span> : <Truth label={l.label.replace('’', "'") as Label} />}{l.source && <span class="src">{tidy(l.source)}</span>}</div></li>)}</ul>

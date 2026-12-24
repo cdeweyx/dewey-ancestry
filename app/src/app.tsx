@@ -159,7 +159,7 @@ export function App({ f }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/list">Read the family as a list</a>
-      <div class={`sky${covered ? ' covered' : ''}`} inert={covered || undefined}>
+      <div class={`sky${covered ? ' covered' : ''}${!started && !list ? ' behind' : ''}`} inert={covered || undefined}>
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. There’s also a list of everyone.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
@@ -167,7 +167,7 @@ export function App({ f }: { f: Family }) {
 
       {!list && !started && <Opening f={f} state={state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={() => setTry(tryNo + 1)} />}
 
-      {!list && started && <main class="hud" id="main" inert={!!over || undefined}>
+      {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
         {state === 'bad' && <Broken onRetry={() => setTry(tryNo + 1)} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
@@ -225,7 +225,7 @@ function Opening({ f, state, part, slow, onStart, onFind, onList, onRetry }: { f
 const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The maps stopped working. Everyone is still in the list.</p><div class="acts"><button class="btn main" onClick={onList}>Read the list</button><button class="btn" onClick={onRetry}>Try the maps again</button></div></div>
 
 function Hint({ n, small, person, onSkip }: { n: number; small: boolean; person: boolean; onSkip(): void }) {
-  const text = n === 0 ? (small ? 'Drag down to go back in time' : 'Drag down, or scroll, to go back in time') : n === 1 ? (small ? 'Tap anyone' : 'Press anyone') : person ? 'Close this, or press Whole family, to go back' : ''
+  const text = n === 0 && person ? '' : n === 0 ? (small ? 'Drag down to go back in time' : 'Drag down, or scroll, to go back in time') : n === 1 ? (small ? 'Tap anyone' : 'Press anyone') : person ? 'Close this, or press Whole family, to go back' : ''
   if (!text) return null
   return <div class="hint pane" role="status"><i class={`hand h${n}`} aria-hidden="true" /><span>{text}</span><button class="icon-btn" onClick={onSkip} aria-label="Hide the tips"><Icon name="close" /></button></div>
 }

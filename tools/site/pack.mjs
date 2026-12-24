@@ -43,8 +43,8 @@ export function listPictures(people, finds, dirs, off = []) {
   for (const p of people) {
     const f = p.photo
     if (f?.file) {
-      const shared = { people: [p.id], sure: str(f.sure), label: null, missing: '', source: str(f.source), url: null, zoom: null, reads: '' }
-      const one = (x, file, id, face) => ({ ...shared, from: path.join(dirs.photos, file), face, id, kind: x.kind ?? 'Photo', title: '', caption: str(x.caption), why: str(x.why), year: x.year ?? null, about: !!x.about, where: x.where ?? f.where })
+      const shared = { people: [p.id], sure: str(f.sure), missing: '', source: str(f.source), url: null, zoom: null, reads: '' }
+      const one = (x, file, id, face) => ({ ...shared, from: path.join(dirs.photos, file), face, id, kind: x.kind ?? 'Photo', title: '', caption: str(x.caption), why: str(x.why), label: str(x.label) || null, year: x.year ?? null, about: !!x.about, where: x.where ?? f.where })
       all.push(one(f, f.full ?? f.file, `face-${p.id}`, path.join(dirs.photos, f.file)))
       for (const [i, x] of (f.more ?? []).entries()) all.push(one(x, x.file, `more-${p.id}-${i}`, null))
       if (f.together) together.set(f.together, [...(together.get(f.together) ?? []), p])
@@ -61,11 +61,14 @@ export function listPictures(people, finds, dirs, off = []) {
     if (!KINDS.includes(x.kind)) throw new Error(`Item ${x.id} has a kind we don't use`)
     return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: str(x.source), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), where: x.where }
   })
-  // The same picture can come from the family file and the finds list. The finds list says more about it, so it wins.
   const stem = (f) => path.basename(f).replace(/\.[^.]*$/, '')
   const pulled = new Set([...off, ...(finds?.pulled ?? [])].map(String))
-  const have = new Set(found.map((x) => `${x.people[0]}/${path.basename(x.from)}`))
-  return [...found, ...all.filter((x) => !have.has(`${x.people[0]}/${path.basename(x.from)}`))].filter((x) => x.people.length && x.people.every((id) => byId.has(id)) && !pulled.has(x.id) && !pulled.has(stem(x.from)))
+  // The same picture can come from both files. A labeled photo in the family file came from the finds list, which says more
+  // about it, so the finds list wins there. A photo that only the family file has stays first: it's the face they picked.
+  const inFinds = new Set(found.filter((x) => x.kind === 'Photo' && x.people.length === 1).map((x) => x.people[0]))
+  const own = all.filter((x) => !(inFinds.has(x.people[0]) && x.people.length === 1 && (x.id.startsWith('more-') || (x.id.startsWith('face-') && x.label))))
+  const main = own.filter((x) => x.id.startsWith('face-')), rest = own.filter((x) => !x.id.startsWith('face-'))
+  return [...main, ...found, ...rest].filter((x) => x.people.length && x.people.every((id) => byId.has(id)) && !pulled.has(x.id) && !pulled.has(stem(x.from)))
 }
 
 async function writeSizes(file, out, widths) {

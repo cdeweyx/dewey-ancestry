@@ -40,7 +40,7 @@ h3 { font-size: 1rem; font-weight: 650; }
 
 /* glass: real glass is painted under it by the flight. This tint is what keeps the words readable with or without it. */
 .pane { background: rgb(var(--slate) / .74); border-radius: var(--r); box-shadow: 0 1px 0 rgb(255 255 255 / .22) inset, 0 0 0 1px rgb(255 255 255 / .13) inset, 0 14px 40px -14px rgb(8 18 24 / .55); }
-@supports (backdrop-filter: blur(1px)) { @media (min-width: 761px) { .pane { backdrop-filter: blur(16px) saturate(1.25); -webkit-backdrop-filter: blur(16px) saturate(1.25); } } }
+@supports (backdrop-filter: blur(1px)) { @media (min-width: 761px) { .pane { backdrop-filter: blur(16px) saturate(1.25); } } }
 @media (prefers-reduced-transparency: reduce) { .pane { background: rgb(var(--slate)); backdrop-filter: none; } }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3rem; padding: .5rem 1.15rem; border-radius: 1.5rem; font-weight: 620; line-height: 1.15; background: rgb(251 245 233 / .14); box-shadow: 0 0 0 1px rgb(251 245 233 / .16) inset; transition: background-color .18s, scale .16s var(--ease); }

@@ -91,7 +91,7 @@ export function Viewer({ list, start, still, onClose }: { list: Pic[]; start: nu
       <div class="viewer-foot">
         <div class="viewer-words">
           <h2 ref={head} tabIndex={-1}>{close && pic.reads ? `Reads: ${pic.reads}` : picName(pic)}</h2>
-          <p><b class="kind">{pic.kind}{pic.label ? `, ${tidy(pic.label).toLowerCase()}` : ''}</b>{pic.year ? ` ${pic.about ? 'About ' : ''}${pic.year}. ` : ' '}{tidy(pic.caption)}</p>
+          <p><b class="kind">{pic.kind}{pic.label ? `, ${tidy(pic.label).toLowerCase()}` : ''}</b>{pic.year ? ` ${pic.about ? 'About ' : ''}${pic.year}. ` : ' '}{pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>
           {(pic.source || pic.why || pic.missing) && <details><summary>How we know</summary><p>{[pic.why, pic.missing, pic.source && `From: ${pic.source}`].filter(Boolean).map((s) => tidy(s as string).replace(/([^.?!])$/, '$1.')).join(' ')}</p></details>}
         </div>
         <div class="viewer-acts">
