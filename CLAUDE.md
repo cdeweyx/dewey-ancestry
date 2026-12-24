@@ -1,6 +1,6 @@
 # Dewey Ancestry
 
-A private family-history site: the family's real town from above, which you fly back in time and zoom into, down to the ink on a record. Stage: `docs/plan.md` is approved. The next step is taking stock of the tree. Don't write product code until Conor picks a look (type, color, glass).
+A private family-history site: the family from above. Forward is back in time, left to right is west to east, and you zoom into a place, a person, and the ink on a record. Stage: `docs/plan.md` is approved. The next step is taking stock of the tree. Don't write product code until Conor picks a look (type, color, glass).
 
 - **Family data never goes in git.** It lives in `~/Documents/development/projects.nosync/dewey-ancestry-data`. Ask before sending any name, date, place, photo or record to a search, a model or any other service.
 - **Reading the tree:** use `tools/stock`, on the read-only copy in that folder. It prints counts, towns and years only, and those results stay out of git too.
@@ -9,3 +9,4 @@ A private family-history site: the family's real town from above, which you fly 
 - **No invented faces, voices or quotes,** and no stranger's face or profile for a relative. Never distort a real person's picture.
 - **Samples use the made-up Merrows,** labeled as made up.
 - Research is in `docs/research`. `00-lanes.md` says what each report had to answer.
+- **Work is tracked in Linear:** team Dewey Ancestry (ANC), project Dewey Ancestry. A PR that finishes an issue says `Fixes ANC-n`. One that doesn't keeps the key out of its title and branch, since merging closes the issue. Nothing about a real relative goes in Linear.

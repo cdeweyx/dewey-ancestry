@@ -226,7 +226,7 @@ def places_check(people, gaz, maps):
 
 
 def verdict(named, table, maps):
-    """The rule in docs/plan.md. table: place -> (people, people whose street or farm we know)."""
+    """The old one-town rule, which the plan no longer uses. table: place -> (people, people whose street or farm we know)."""
     n = sum(v[0] for v in table.values())
     order = sorted(table, key=lambda k: (-table[k][0], k))
     q1 = bool(named) and n / named >= .5
