@@ -6,7 +6,7 @@ Scripts that count what's in the family tree, on this Mac, without showing who's
 |---|---|
 | `python3 stock.py copy <file.rmtree>` | Copies the RootsMagic file and its media folder into the private data folder, and compares every file. Stops if RootsMagic has it open |
 | `python3 stock.py places-list` | Downloads a public list of towns (GeoNames), so places get matched here and never looked up online |
-| `python3 stock.py report <copy folder, or a .ged file>` | Prints the counts, the parent-link check, who has a photo, and the places check from `docs/plan.md` |
+| `python3 stock.py report <copy folder, or a .ged file>` | Prints the counts, the parent-link check, who has a photo, and the old one-town check, which the plan no longer uses |
 | `python3 stock.py me <copy folder>` | For Conor, in Terminal: pick yourself, if the report starts from the wrong person. It shows names, so it won't run from an agent |
 | `python3 test_stock.py` | Tests, on the made-up Merrows |
 
