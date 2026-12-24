@@ -1,6 +1,6 @@
 # The plan
 
-**Waiting for Conor's approval.** Conor picked the town on 2026-12-24. No product code gets written until this is approved. Short on time? Read the flight, then [the five decisions](#decisions-for-you).
+**Approved by Conor on 2026-12-24, with all five decisions below going the way I leaned.** No product code gets written until Conor picks a look.
 
 ## The idea
 
@@ -74,9 +74,9 @@ Each part of the flight needs a different kind of map. The free sources are good
 
 ## The first check once the tree is in: does the town work for this family?
 
-Nobody knows yet whether the family stayed around a few places. This covers your direct ancestors for five generations back, which is 62 people if we knew them all. Brothers, sisters and cousins get counted separately.
+Nobody knows yet whether the family stayed around a few places. This covers your direct ancestors for five generations back, which is 62 people if we knew them all. Brothers, sisters and cousins get counted separately. Only people who've died count here, since living people don't show.
 
-**First, check the tree itself.** One wrong parent puts a stranger's whole family in your town. We check each parent link against a record, and run the count twice: with every link, and with only the links a record backs.
+**First, check the tree itself.** One wrong parent puts a stranger's whole family in your town. We check each parent link against a record, and run the count twice: with every link, and with only the links a record backs. If the two disagree, go by the second.
 
 **Then ask three things.** Each person counts once, at the place with the most dated records. A place is a town, or a county for farm families.
 
@@ -84,14 +84,15 @@ Nobody knows yet whether the family stayed around a few places. This covers your
 |---|---|---|
 | 1 | Can we place people at all? | At least half of the ancestors we have names for have a town or county |
 | 2 | Are they close together? | At least half of those are in four places or fewer |
-| 3 | Can you land? | At least one place has several people with a known street or farm, and maps good enough to land on. Farms count |
+| 3 | Can you land somewhere that matters? | One place has at least a quarter of everyone we can place, and maps good enough to land on. We know the street or farm for a quarter of its people, and for three at the least. Farms count |
 
-These cutoffs are my judgment. No study sets them.
+These cutoffs are my judgment. No study sets them. I tried them on 16 made-up trees, and an earlier version got four of the first ten wrong.
 
 **What the answer means**
-- **All three, mostly in one place:** the town, as described.
-- **All three, spread over two to four places:** several towns. You start above the one where the most people lived, and the others sit on the horizon.
+- **All three, with more than half in the place you can land:** the town, as described.
+- **All three, but more spread out:** several towns. You start above the biggest one you can land in, and the others sit on the horizon.
 - **Any one fails:** I'd recommend the fanlight, and you decide.
+- **Only the streets are missing:** I'll say so. Families who rented or farmed someone else's land can be rooted in one county for a century and barely show up on a map. One town with no landing is worth a look then.
 
 **A branch that moved** gets its own town. Tap someone who left, and you climb, follow the road or the ship's route, and come down over the next place in the year they got there. Leaving is part of the story, so they never just drop off the edge. Each full town is real work, so four at most get everything. The rest get one good map and no rooftops.
 
@@ -107,7 +108,7 @@ These cutoffs are my judgment. No study sets them.
 
 Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`, outside git. The clicks and both texts to your dad are in [the export notes](research/02-ancestry-export.md).
 
-**Looking up a map gives away a place.** A search for a town's map tells that library's site the town's name. That needs your yes (decision 4), and it'd only ever be the town or county and the years, never a person's name. We save the maps, so a relative's visit never contacts a map site.
+**Looking up a map gives away a place.** A search for a town's map tells that library's site the town's name. You've said yes to that (decision 4). We only ever send the town or county and the years, never a person's name. We save the maps, so a relative's visit never contacts a map site.
 
 ## What to chase first
 
@@ -168,9 +169,9 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 - **Hosting** should be free or close to it at this size. I'd ask before any of it.
 - **The real cost is work for each town.** Scripts download the maps, and can line up the government surveys with today's photo, since both carry real coordinates. Choosing the maps, cropping them, tracing the river and placing each person was done by hand in the study. That's why there's a limit of four.
 
-## Decisions for you
+## Decisions, all approved
 
-| # | The change, in plain words | Where it lands | My lean |
+| # | The change, in plain words | Where it lands | Answer |
 |---|---|---|---|
 | 1 | Approve this plan, with the flight and one real person as the first thing we build. That build starts only after the family links are checked and there's a page we're allowed to show | Everything | Yes |
 | 2 | We draw rooftops and trees from the old maps and label them Drawing | The landing | Yes. Without it, you land on flat paper |
