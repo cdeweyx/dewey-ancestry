@@ -1,0 +1,59 @@
+@font-face { font-family: Bodoni; font-weight: 400 600; font-display: block; src: url('/fonts/bodoni.woff2') format('woff2'); }
+@font-face { font-family: Hanken; font-weight: 400 700; font-display: block; src: url('/fonts/hanken.woff2') format('woff2'); }
+
+:root {
+  --cream: #fbf5e9;
+  --cream-2: #e2dccd;
+  --ink: #1b1f1e;
+  --ink-2: #4d514b;
+  --slate: 22 33 38;
+  --thread: #ff7a5f;
+  --thread-ink: #a82e1c;
+  --line: rgb(251 245 233 / .2);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --r: 1.75rem;
+  --edge: max(1.25rem, env(safe-area-inset-left));
+  --top: max(1.25rem, env(safe-area-inset-top));
+  --foot: max(1.25rem, env(safe-area-inset-bottom));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html { font-size: 106.25%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html[data-text='1'] { font-size: 122%; }
+html[data-text='2'] { font-size: 142%; }
+html[data-show='true'] { font-size: clamp(18px, 1.25vw + 4px, 52px); }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #8fb0be; color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+#root { height: 100%; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+ul, ol { list-style: none; padding: 0; }
+h1, h2 { font-family: Bodoni, Didot, serif; font-weight: 500; letter-spacing: -.012em; line-height: 1.04; text-wrap: balance; }
+h1:focus, h2:focus { outline: none; }
+h3 { font-size: 1rem; font-weight: 650; }
+:focus-visible { outline: 3px solid #ffd58a; outline-offset: 3px; border-radius: .5rem; }
+::selection { background: #f2c879; color: #1b1f1e; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 60; left: 1rem; top: -6rem; background: var(--cream); color: var(--ink); padding: .8rem 1.2rem; border-radius: 1rem; font-weight: 650; }
+.skip:focus { top: 1rem; }
+.icon { width: 1.4em; height: 1.4em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* glass: real glass is painted under it by the flight. This tint is what keeps the words readable with or without it. */
+.pane { background: rgb(var(--slate) / .74); border-radius: var(--r); box-shadow: 0 1px 0 rgb(255 255 255 / .22) inset, 0 0 0 1px rgb(255 255 255 / .13) inset, 0 14px 40px -14px rgb(8 18 24 / .55); }
+@supports (backdrop-filter: blur(1px)) { @media (min-width: 761px) { .pane { backdrop-filter: blur(16px) saturate(1.25); } } }
+@media (prefers-reduced-transparency: reduce) { .pane { background: rgb(var(--slate)); backdrop-filter: none; } }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3rem; padding: .5rem 1.15rem; border-radius: 1.5rem; font-weight: 620; line-height: 1.15; background: rgb(251 245 233 / .14); box-shadow: 0 0 0 1px rgb(251 245 233 / .16) inset; transition: background-color .18s, scale .16s var(--ease); }
+.btn.main { background: var(--cream); color: var(--ink); box-shadow: none; }
+.btn.small { min-height: 2.6rem; padding: .3rem 1rem; }
+.btn.dark { background: #1b1f1e12; box-shadow: 0 0 0 1px #1b1f1e2e inset; color: var(--ink); }
+.btn:active, .icon-btn:active { scale: .97; }
+.btn:disabled, .icon-btn:disabled { opacity: .45; cursor: default; scale: none; }
+.icon-btn { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; flex: none; transition: background-color .18s, scale .16s var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { background: rgb(251 245 233 / .26); }
+  .btn.main:not(:disabled):hover { background: #fff; }
+  .btn.dark:not(:disabled):hover { background: #1b1f1e22; }
+  .icon-btn:not(:disabled):hover { background: rgb(251 245 233 / .16); }
+}
+html[data-still='true'] *, html[data-still='true'] *::before, html[data-still='true'] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

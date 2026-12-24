@@ -1,0 +1,39 @@
+import type { Label, Person, Spot } from './types.ts'
+
+export interface Moment { year: number | null; when: string; text: string; label: Label; source: string }
+
+const VERB: Record<Spot['kind'], string> = { born: 'Born in', baptized: 'Baptized in', home: 'Lived in', journey: 'Traveled:', died: 'Died in', buried: 'Buried in' }
+const RANK: Record<string, number> = { born: 0, baptized: 1, home: 2, journey: 2, line: 2, died: 4, buried: 5 }
+
+/** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. */
+export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
+  const tree: Label = 'In the family tree'
+  const rows: (Moment & { rank: number })[] = []
+  const said = (kind: string, year: number | null, place: string) => p.lines.some((l) =>
+    (kind === 'born' && /^Born\b/.test(l.text)) || (kind === 'died' && /^Died\b/.test(l.text)) || (kind === 'buried' && /^Buried\b/.test(l.text)) ||
+    (l.year === year && l.text.includes(place.split(',')[0])))
+  let last: Spot | null = null
+  let row: (typeof rows)[number] | null = null
+  for (const s of p.places) {
+    if (said(s.kind, s.year, s.name)) continue
+    const own = s.kind === 'born' ? p.born : s.kind === 'died' ? p.died : null
+    const about = s.about ? 'about ' : ''
+    // The same home in two records in a row is one stay, not two moments.
+    if (row && last && s.kind === 'home' && last.kind === 'home' && last.name === s.name && last.year && s.year && last.label === s.label) { row.when = `${/^(about )?\d+/.exec(row.when)![0]} to ${s.until ?? s.year}`; last = s; continue }
+    const when = own ? own.text : s.year ? `${about}${s.year}${s.until && s.until !== s.year ? ` to ${s.until}` : ''}` : ''
+    row = { year: own?.year ?? s.year, when, text: `${VERB[s.kind]} ${s.name}.`, label: s.label ?? own?.label ?? tree, source: own?.source ?? '', rank: RANK[s.kind] }
+    last = s
+    rows.push(row)
+  }
+  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: p.born.text, text: 'Born. We don’t know where.', label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
+  if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: p.died.text, text: 'Died. We don’t know where.', label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
+  for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? (/^Born\b/.test(l.text) && p.born ? p.born.text : String(l.year)) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
+
+  const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year! || a.rank - b.rank)
+  const seen = new Set<string>()
+  const strip = ({ year, when, text, label, source }: Moment): Moment => ({ year, when, text, label, source })
+  return {
+    dated: dated.filter((r) => { const k = `${r.when}|${r.text}`; if (seen.has(k)) return false; seen.add(k); return true }).map(strip),
+    undated: rows.filter((r) => r.year === null).map(strip),
+  }
+}

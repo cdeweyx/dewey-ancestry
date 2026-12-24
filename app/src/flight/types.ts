@@ -1,0 +1,39 @@
+import type { Site } from '../data/types.ts'
+
+export interface Inset { top: number; right: number; bottom: number; left: number }
+export interface FlightView { year: number; era?: string; land?: string; people?: number; map?: string; atHome?: boolean; depth?: number }
+export interface FlightEvents {
+  view: FlightView
+  press: { id: string | null }
+  hover: { id: string | null }
+  lost: void
+  restored: void
+}
+export interface FlightOptions {
+  canvas: HTMLCanvasElement
+  labels: HTMLElement
+  family: Pick<Site, 'people'> & { format: number }
+  base: string
+  photo: (id: string) => string | null
+  quality: 'full' | 'light'
+  reduced: boolean
+  onProgress: (part: number) => void
+}
+/** What the app needs from the view from above. The real one is built apart from this app and dropped in. */
+export interface Flight {
+  setActive(on: boolean): void
+  home(o?: { instant?: boolean }): Promise<void> | void
+  /** `low` comes in closer and keeps sinking, for the moment before a landing opens. */
+  goTo(id: string, o?: { instant?: boolean; low?: boolean }): Promise<void> | void
+  goYear(year: number, o?: { instant?: boolean }): Promise<void> | void
+  select(id: string | null): void
+  setInset(i: Inset): void
+  setReduced(on: boolean): void
+  getView(): unknown
+  setView(v: unknown): void
+  zoom(factor: number): void
+  pan(dx: number, dy: number): void
+  on<K extends keyof FlightEvents>(name: K, fn: (e: FlightEvents[K]) => void): void
+  destroy(): void
+}
+export type CreateFlight = (o: FlightOptions) => Promise<Flight>

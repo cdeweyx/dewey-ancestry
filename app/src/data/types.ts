@@ -1,0 +1,82 @@
+// The family file, format 1. It's built outside this repo, so every field gets checked before use.
+export type Label = 'On record' | 'Probably' | 'Family story' | "We don't know" | 'In the family tree'
+export type PictureKind = 'Photo' | 'Record' | 'From the time' | 'Drawing'
+
+export interface When { year: number; about: boolean; text: string; label?: Label; source?: string }
+export interface Spot {
+  kind: 'born' | 'baptized' | 'home' | 'journey' | 'died' | 'buried'
+  year: number | null; until: number | null; about: boolean; name: string
+  lat: number | null; lon: number | null; close: 'town' | 'near' | 'county' | 'region' | null
+  label?: Label
+}
+export interface ParentLink { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; label?: Label; record?: string; held?: string; says?: string }
+export interface Line { text: string; label: Label; source?: string; year?: number | null }
+export interface Person {
+  id: string
+  name: { full: string; short: string; first: string; last: string; known: boolean }
+  living: boolean
+  /** Steps back from You. Null for relatives who aren't on the line, like an aunt */
+  back: number | null
+  /** "Grandmother", "Aunt" */
+  relation: string
+  spouses: string[]
+  children: string[]
+  /** Your own name, for your own page */
+  ownName?: string
+  parents: ParentLink[]
+  born: When | null
+  died: When | null
+  places: Spot[]
+  proof: { level: 'solid' | 'family story'; weakest: string } | null
+  story: Line | null
+  lines: Line[]
+  pictures: Picture[]
+}
+/** A picture or page, ready to show. `src` is the smallest file that's still sharp at that width. */
+export interface Picture {
+  id: string
+  kind: PictureKind
+  people: string[]
+  title: string
+  caption: string
+  why: string
+  sure: string
+  source: string
+  url: string | null
+  year: number | null
+  about: boolean
+  width: number
+  height: number
+  sizes: { w: number; src: string }[]
+  /** Part of the picture worth going to, 0 to 1: x, y, width, height */
+  zoom: [number, number, number, number] | null
+  reads: string
+  /** A square crop of the face, for a round frame */
+  face: { w: number; src: string }[] | null
+  label: string | null
+  /** For anything that isn't certain, what would settle it */
+  missing: string
+}
+export interface Landing {
+  level: 'place' | 'county'
+  place: string
+}
+export interface ShowStep {
+  title: string
+  text: string
+  label?: Label
+  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string }
+}
+export interface Site {
+  format: 1
+  title: string
+  madeUp: boolean
+  hosted: boolean
+  made: string
+  people: Person[]
+  /** Brothers, sisters, aunts, cousins and spouses. They have pages but no spot in the flight */
+  relatives: Person[]
+  landings: Record<string, Landing>
+  show: ShowStep[]
+  parts: { flight: string | null; landing: string | null }
+}
