@@ -23,7 +23,8 @@ export interface FlightOptions {
 export interface Flight {
   setActive(on: boolean): void
   home(o?: { instant?: boolean }): Promise<void> | void
-  goTo(id: string, o?: { instant?: boolean }): Promise<void> | void
+  /** `low` comes in closer and keeps sinking, for the moment before a landing opens. */
+  goTo(id: string, o?: { instant?: boolean; low?: boolean }): Promise<void> | void
   goYear(year: number, o?: { instant?: boolean }): Promise<void> | void
   select(id: string | null): void
   setInset(i: Inset): void

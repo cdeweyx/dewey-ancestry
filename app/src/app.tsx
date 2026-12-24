@@ -82,7 +82,7 @@ export function App({ f }: { f: Family }) {
       })
       if (gone) return fl.destroy()
       flight.current = fl
-      fl.on('view', setView)
+      fl.on('view', (v) => setView(v.atHome ? { ...v, year: 2026 } : v))
       fl.on('press', ({ id }) => { if (live.current.showAt !== null) return; if (id) go({ at: 'person', id }); else if (live.current.route.at === 'person') go({ at: 'above' }) })
       fl.on('lost', () => { fl.destroy(); flight.current = null; setState('bad') })
       tellInset(); setState('ok')
@@ -100,7 +100,7 @@ export function App({ f }: { f: Family }) {
   useEffect(() => {
     if (state !== 'ok' || list || showing) return
     const instant = first.current; first.current = false
-    if (person) { flight.current?.goTo(person.id, { instant }); if (!started) setStarted(true) }
+    if (person) { flight.current?.goTo(person.id, { instant, low: route.at === 'home' }); if (!started) setStarted(true) }
     else if (instant) flight.current?.home({ instant: true })
     else flight.current?.select(null)
   }, [route.at, person?.id, state])

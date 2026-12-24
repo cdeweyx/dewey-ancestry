@@ -8,7 +8,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { pack } from '../tools/site/pack.mjs'
+import { listPictures, pack } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
@@ -68,6 +68,21 @@ test('somebody taken out of the family file can’t leave a trace, and the old s
   assert.ok(existsSync(path.join(out, 'index.html')))
   assert.deepEqual(traces('met quentin-zebulon marsh', new Map([[fingerprint('Quentin Zebulon Marsh'), 'p777']])), ['p777'])
 })
+test('the family’s own portrait stays first, and a found picture of a couple replaces their cut-outs', () => {
+  const person = (id: string, photo: object) => ({ id, name: { short: id }, photo })
+  const people = [
+    person('a', { file: 'a.jpg', caption: 'Smiling, in later years', label: 'Probably', more: [{ file: 'a2.jpg', caption: 'By the water. Thought to be A.' }] }),
+    person('b', { file: 'b.jpg', caption: 'Half of a card', together: 'card.jpg', label: 'Probably' }),
+    person('c', { file: 'c.jpg', caption: 'Half of a card', together: 'card.jpg', label: 'Probably' }),
+  ]
+  const item = (id: string, who: string[], caption: string) => ({ id, kind: 'Photo', people: who, caption, title: id, file: `ready/${id}.jpg`, label: 'Probably' })
+  const all = listPictures(people, { items: [item('water', ['a'], 'By the water. Thought to be A.'), item('card', ['b', 'c'], 'The whole card')] }, { photos: '/f', finds: '/g' })
+  const of = (id: string) => all.filter((x: any) => x.people.includes(id)).map((x: any) => [x.id, !!x.face])
+  assert.deepEqual(of('a'), [['face-a', true], ['water', false]])
+  assert.deepEqual(of('b'), [['card', true]])
+  assert.deepEqual(of('c'), [['card-c', true]])
+})
+
 test('git refuses the real family: names, photos, databases and family files', () => {
   const names = new Map([[fingerprint('Quentin Zebulon Marsh'), 'p777']])
   const check = (f: string, body: string) => checkFiles([f], { names, read: () => Buffer.from(body) })

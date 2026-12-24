@@ -9,7 +9,7 @@ export interface Spot {
   lat: number | null; lon: number | null; close: 'town' | 'near' | 'county' | 'region' | null
   label?: Label
 }
-export interface ParentLink { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; label?: Label }
+export interface ParentLink { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; label?: Label; record?: string; held?: string; says?: string }
 export interface Line { text: string; label: Label; source?: string; year?: number | null }
 export interface Person {
   id: string

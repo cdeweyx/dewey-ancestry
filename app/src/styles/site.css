@@ -93,6 +93,7 @@ h4 { font-size: 1rem; font-weight: 600; margin: 1.1rem 0 .5rem; color: var(--cre
 .life .when { font-weight: 640; font-variant-numeric: tabular-nums; }
 .life p { line-height: 1.38; }
 .pics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem .8rem; }
+.pics img.tall { object-position: 50% 0; }
 .pics img.whole { object-fit: contain; object-position: 50% 50%; }
 .pics li:only-child { grid-column: 1 / -1; }
 .pics button { display: block; width: 100%; }
@@ -114,6 +115,7 @@ h4 { font-size: 1rem; font-weight: 600; margin: 1.1rem 0 .5rem; color: var(--cre
 .step { display: block; } .step b { display: block; font-weight: 640; } .step small { font-size: .94rem; color: var(--cream-2); }
 button.step { min-height: 2.75rem; }
 .chain .truth { font-size: .88rem; }
+.proof-of { font-size: .94rem; color: var(--cream-2); } .proof-of summary { cursor: pointer; width: max-content; min-height: 2.2rem; display: flex; align-items: center; font-weight: 560; text-decoration: underline; text-underline-offset: .2em; text-decoration-color: var(--line); } .proof-of p { margin-bottom: .5rem; } .proof-of b { color: var(--cream); font-weight: 640; } .proof-of ul { margin: -.2rem 0 .8rem; padding-left: .9rem; border-left: 3px solid var(--line); } .proof-of ul li { padding: .1rem 0; } .proof-of ul li::before, .proof-of ul li::after { display: none !important; }
 .kin { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .kin button, .kin-none { display: flex; align-items: center; gap: .7rem; width: 100%; height: 100%; min-height: 4rem; padding: .6rem .85rem; border-radius: 1.1rem; background: rgb(251 245 233 / .1); line-height: 1.25; transition: background-color .18s; }
 .kin span { min-width: 0; } .kin b { display: block; font-weight: 640; overflow-wrap: anywhere; } .kin small { display: block; font-size: .9rem; color: var(--cream-2); }
@@ -217,7 +219,7 @@ html[data-show='true'] .viewer-foot, html[data-show='true'] .viewer-x { display:
   .grip { display: grid; place-items: center; width: 100%; height: 1.9rem; flex: none; } .grip i { width: 2.8rem; height: .3rem; border-radius: .2rem; background: var(--cream-2); }
   .sheet-head { padding: .1rem 4rem .8rem 1.25rem; } .sheet-x { right: .6rem; top: -.4rem; } .sheet-scroll { padding: .3rem 1.25rem 3rem; }
   .who h2 { font-size: 1.8rem; line-height: 1.06; } .who h2.mid { font-size: 1.6rem; } .who h2.long { font-size: 1.35rem; } .who { gap: .95rem; } .face.big { width: 5rem; height: 5rem; } .who-is { margin-top: .3rem; }
-  .ground-sheet { top: auto; max-height: none; } .ground-sheet .acts { padding: 0 1.25rem .8rem; } .ground-sheet .acts .btn { width: 100%; } .ground .zoom { bottom: auto; top: var(--top); } .is-ink .reads { bottom: var(--foot); width: auto; left: var(--edge); right: var(--edge); translate: none; max-width: none; }
+  .ground-sheet { top: auto; max-height: none; } .ground-sheet .acts { padding: 0 1.25rem .8rem; } .ground-sheet .acts .btn { width: 100%; } .ground .zoom { bottom: auto; top: var(--top); padding: .1rem .3rem; } .is-ink .reads { bottom: var(--foot); width: auto; left: var(--edge); right: var(--edge); translate: none; max-width: none; }
   .finder { top: 0; left: 0; translate: none; width: 100%; max-height: none; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top); } .finder-top { padding: .6rem .6rem .6rem 1.1rem; } .finder input { font-size: 1.15rem; } .hits { padding-inline: .3rem; flex: 1; } .hits li { min-height: 4.4rem; } .hits .hit-main b { font-size: 1.15rem; } .hit-side { display: none; } .hit-main .hit-low { display: block; }
   .menu { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 90dvh; border-radius: 1.8rem 1.8rem 0 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); animation: in-up .35s var(--ease) both; }
   .opening { align-content: end; padding-bottom: calc(var(--foot) + 3.2rem); background: linear-gradient(rgb(16 34 42 / 0) 18%, rgb(16 34 42 / .82) 60%); } .opening .acts { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .opening .acts .main { grid-column: 1 / -1; } .opening .acts .btn { padding-inline: .8rem; white-space: nowrap; font-size: 1rem; gap: .5rem; } .opening .acts .main { font-size: 1.1rem; } .opening p { font-size: 1.15rem; } .opening-in { gap: 1rem; width: 100%; }

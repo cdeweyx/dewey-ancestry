@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { callThem, isSolid, lifespan } from '../data/family.ts'
 import { lifeInOrder } from '../data/life.ts'
-import type { Label, Person, Picture as Pic } from '../data/types.ts'
+import type { Label, ParentLink, Person, Picture as Pic } from '../data/types.ts'
 import { Icon } from './icons.tsx'
 import { Face, Picture, Truth, altFor, faceOf, picName, tidy } from './bits.tsx'
 
@@ -12,7 +12,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
   const face = faceOf(p)
   return (
     <header class="who">
-      {face && <button class="who-face" onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${callThem(p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}><Face p={p} big />{face.label && face.label !== 'On record' && <span class="face-says">{tidy(face.label)}</span>}</button>}
+      {face && <button class="who-face" onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${callThem(p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}><Face p={p} big />{face.label === 'Not confirmed' && <span class="face-says">{tidy(face.label)}</span>}</button>}
       <div>
         <h2 ref={heading} tabIndex={-1} class={p.name.full.length > 30 ? 'long' : p.name.full.length > 17 ? 'mid' : ''}>{p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.full : callThem(p)}</h2>
         <p class="who-is">{p.id === 'you' ? 'You' : f.relation(p)}</p>
@@ -40,7 +40,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
         {page >= 0 && !(onLand && landing) && <button class="btn main" onClick={() => onPicture(p.pictures, page)}><Icon name="page" />See the record</button>}
       </div>}
       {p.pictures.length > 0 && <section aria-label="Pictures and records"><h3>Pictures and records</h3>
-        <ul class="pics">{p.pictures.map((x, i) => <li key={x.id}><button onClick={() => onPicture(p.pictures, i)}><Picture pic={x} class={x.kind === 'From the time' ? 'whole' : ''} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
+        <ul class="pics">{p.pictures.map((x, i) => <li key={x.id}><button onClick={() => onPicture(p.pictures, i)}><Picture pic={x} class={x.kind === 'From the time' ? 'whole' : x.kind === 'Photo' && x.height > x.width * 2.2 ? 'tall' : ''} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
       </section>}
       {!blank && <section><h3>Life, in order</h3>
         {life.dated.length > 0 && <ol class="life">{life.dated.map((m, i) => <li key={i}><span class="when">{m.when}</span><Said m={m} once={from} /></li>)}</ol>}
@@ -80,6 +80,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
                 {s.person.id === p.id ? <span class="step"><b>{callThem(s.person)}</b><small>{role}{s.person.living ? '' : `, ${lower(lifespan(s.person))}`}</small></span>
                   : <button class="step" onClick={() => onOpen(s.person.id)}><b>{callThem(s.person)}</b><small>{role}{role && !s.person.living ? ', ' : ''}{s.person.living ? '' : lower(lifespan(s.person))}</small></button>}
                 {link?.label && <Truth label={link.label} />}
+                {link && (link.record || link.why) && <Proof link={link} />}
               </li>
             </>
           )
@@ -88,6 +89,14 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
     </section>
   )
 }
+/** How we know one step: what we conclude, then the record and its own words, kept apart so nobody mixes them up. */
+const Proof = ({ link }: { link: ParentLink }) => (
+  <details class="proof-of"><summary>How we know</summary>
+    {link.why && <p>{tidy(link.why)}</p>}
+    {link.record && <p><b>{link.says ? 'The record' : 'Record'}</b> {tidy(link.record)}{link.held ? `. Held by: ${tidy(link.held)}` : ''}</p>}
+    {link.says && <><p><b>What it says</b></p><ul>{link.says.split(' / ').map((s, i) => <li key={i}>{tidy(s)}</li>)}</ul></>}
+  </details>
+)
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
 function Kin({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
