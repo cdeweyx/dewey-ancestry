@@ -8,10 +8,12 @@ The real family never goes in this repo. It lives in a data folder on one Mac (`
 
 ```sh
 npm install
-npm run setup          # checks every commit for anything about the real family
+npm run setup          # runs the privacy check before each commit in this copy
 npm run build          # the made-up family, into build/sample
 npm start              # opens it at http://localhost:4317
 ```
+
+**What the privacy check covers:** on the Mac with the data folder, it looks for the family's full names and for copies of their photos and pages. Anywhere else, GitHub included, it can't see those, so it only checks for kinds of files that don't belong here. It doesn't catch a surname alone, a place, a date or a commit message, so read those yourself.
 
 | Command | What it does |
 |---|---|

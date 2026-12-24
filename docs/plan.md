@@ -14,8 +14,8 @@ Pick somebody and you drop to their home, open their things, and keep going unti
 
 ## The flight, step by step
 
-1. **You start above the clouds, in the present.** They part, and the family is under you: glass bubbles floating over old maps, the newest close by and the oldest far off. A thread runs from each one down to you. Only one side has people this near to now, and the view has to look finished that way.
-2. **You fly forward, and the years go back.** The year is always on screen, and each era has its own maps. The view fills in from left to right as you go. When a family crossed an ocean, their thread crosses with them. Let go anywhere and it stays there.
+1. **You start above the clouds, in the present.** They part, and the family is under you: glass bubbles floating over old maps, the newest close by and the oldest far off. A thread runs from each one down to you. The view has to look finished however the people are spread out.
+2. **You fly forward, and the years go back.** The year is always on screen, and each era has its own maps. The view fills in as you go. When a family crossed an ocean, their thread crosses with them. Let go anywhere and it stays there.
 3. **You head for a bubble and it opens.** A country or state opens into towns, and a town into the round faces of the people recorded there around that year.
 4. **You pick somebody.** You see the face first, if there's a photo. Then the name, then who they are to you: "your father's father's mother". Then one true sentence, with what it's based on.
 5. **You land at their home,** if a record says where it was, in a year they lived there. The flat map rises as you come down: rooftops, trees, the river moving. Drag the years here and the place un-builds itself, where there are enough old maps.
@@ -33,11 +33,11 @@ How a person looks tells you how well we know the way back to them.
 
 - **Solid:** every parent link between you and them has a source.
 - **Faint, labeled "Family story":** at least one link has no source. Everyone behind that link is faint too, however good their own records are.
-- **A source isn't always proof.** A gravestone or a printed family history can back a link without naming the parent. So a solid person's card says in words how strong the weakest link is: "A record names the parent at every step", or "One step rests on a printed family history".
+- **A source isn't always proof.** Some sources back a link without naming the parent. So a solid person's card says in words how strong the weakest link is: "A record names the parent at every step", or "One step rests on a source that doesn't name the parent".
 - **"On record" is stricter than solid.** A parent link only says On record when somebody has read a record that names the parent.
-- **Dates that can't be right break the chain,** like a parent who'd be eight years old. Everyone behind that link is faint until somebody checks it.
+- **Dates that can't be right break the chain,** like a child born before their parent. Everyone behind that link is faint until somebody checks it.
 - **No landing without a record.** A faint person can have a bubble and a card, but you can't land at their home.
-- **Somebody entered twice in the tree** counts once here. We keep a list and never change the tree itself.
+- **Somebody entered twice in a tree** counts once here. We never change the tree itself.
 
 ## The other thing you can do: everyone at one age
 
@@ -52,13 +52,13 @@ Press **Same age** and pick ten. Every glass changes to the picture or page clos
 - **Brothers and sisters** float close around your direct ancestor as smaller bubbles, and they open up as you come down. Land at the house where they grew up and the whole household is there, as the census lists it.
 - **Cousins** have their own houses. Their threads stay faint until you tap one. Then it lights up to the grandparents you share.
 - **People with no photo** get a clear bubble with their name on it, and you see the map through it. No borrowed face, no silhouette. Opening them goes straight to the best page that names them.
-- **People nobody has found** are a patch of cloud where a parent should be: "We don't know who Ida's mother was."
+- **People nobody has found** are a patch of cloud where a parent should be: "We don't know who her mother was."
 - **Far away, people always show as place bubbles.** Single people only appear once you're close, so a crowded era stays readable.
 - **People go by date, not by generation,** because one generation can spread over a lifetime.
 - **People who moved** have a bubble in each place a record puts them, joined by a thread.
 - **People we can't place** wait at the edge of the view, at their years. If we don't know the years either, they wait beside their child. We never pick a place for them.
 - **A parent link that can't be right** puts the parent in their own era, marked "Place unknown", until somebody checks it.
-- **A country outside the main groups** gets a small piece of ground of its own, wherever that keeps west to east true.
+- **A country with only a few people** gets a small piece of ground of its own, wherever that keeps west to east true.
 - **Families that aren't simple** get shown as they were, once the closest living relative is fine with it. Somebody can have more than one set of parents, and each is named for what they were: birth, adoptive, step. Half-brothers and half-sisters go with the household each record puts them in. Second marriages both show.
 - **Living people** show nothing until they say yes. After that it's a first name, how they're related, and a photo only if they pick one. Never a current address, birthday or workplace.
 - **Living people hide in old pages too.** A 1950 census or a class photo can have them in it. We check every page and group photo first, and cover them.
@@ -100,19 +100,19 @@ The scripts in `tools/stock` run on this Mac, and the results stay out of git.
 2. **Does the view hold?** We count how many people each era and part of the world has, and how many have no date or no place.
 3. **Who can you land on?** Somebody with a sourced chain, a home on record, a map good enough to stand on, and a page we're allowed to show.
 
-**The one-town idea and the fanlight are both out.** They were answers to whether the family stayed in a few places, and this view doesn't need them to have.
+**The one-town idea and the fanlight are both out.** They depended on how spread out a family is, and this view works either way.
 
 **Full landings are limited.** Each one is real work, so four places at most get everything. The rest get one good map and no rooftops.
 
 ## Getting the tree
 
-1. **Your dad's own export comes first.** Only the tree's owner can make it. It's free, and it holds the people, dates and places. No photos. Streets need a second pass, because addresses mostly sit on the record pages.
-2. **RootsMagic Essentials gets the photos,** now that you're an Editor on the tree. It's free. Some people with Macs like yours had downloads freeze this summer, and a later update says that's fixed.
+1. **The tree owner's export comes first.** Only the owner can make it. It's free, and it holds the people, dates and places. No photos. Streets need a second pass, because addresses mostly sit on the record pages.
+2. **RootsMagic Essentials gets the photos,** for anyone with the Editor role on the tree. It's free. Some people with Macs like yours had downloads freeze this summer, and a later update says that's fixed.
 3. **If it freezes:** save the photos of the first few people by hand from the tree's gallery. If you want all of them, Family Tree Maker costs about $80.
 
 **Record pages are a separate question.** Census pages probably need a paid Ancestry month to download, and some sites don't allow their images to be shown again, even on a private site. So each page we show needs a source that allows it, like the National Archives or something your family owns. From Ancestry it'd be a few pages at most. If there isn't one, we show the typed line and a link.
 
-Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`, outside git. The clicks and both texts to your dad are in [the export notes](research/02-ancestry-export.md).
+Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`, outside git. The clicks are in [the export notes](research/02-ancestry-export.md).
 
 **Looking up a map gives away a place.** A search for a town's map tells that library's site the town's name. You've said yes to that (decision 4). We only ever send the town or county and the years, never a person's name. We save the maps, so a relative's visit never contacts a map site.
 
@@ -158,10 +158,10 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 
 | Risk | The cheap way to find out |
 |---|---|
-| A wrong parent puts a stranger's family behind you | Check every parent link. Expect much of the distance to be faint |
+| A wrong parent puts a stranger's family behind you | Check every parent link. Anything without a source stays faint |
 | A family secret goes up on the big screen, or one side feels left out | You go through a list of sensitive things before anyone else sees it, and we count what each side has |
 | Forward for time and sideways for place is one idea too many | The rough flight. If your dad can't say what year and roughly where they are, simplify it |
-| The far end is crowded, or the opening looks unfinished with only one side filled | Fly the rough version with people spread the way the real counts are |
+| The far end is crowded, or the opening looks unfinished when people are spread unevenly | Fly the rough version with made-up people, spread unevenly |
 | The rooftops look like a cheap video game | The rough flight shows it first. If they do, the map stays flat and you land on the drawing itself |
 | Old maps don't line up, so streets slide around as you drag | Line up the first person's three maps before building anything on top of them |
 | It's a beautiful map and nobody feels anything | The test with your dad. The person has to be what gets talked about |
