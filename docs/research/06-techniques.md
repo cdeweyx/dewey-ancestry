@@ -93,7 +93,7 @@ I pushed the 1886 family sideways in three.js. Travel is a share of the camera's
 
 - **[Spark](https://sparkjs.dev/examples/)** (MIT, v2.4.0, Oct 2026) sits on three.js and WebGL2. Its own advice is [1 to 3 million splats on iPhone, 1 to 2 million on Android](https://sparkjs.dev/docs/performance/) [V]. It streams detail with [a cap of 500,000 to 2.5 million splats a frame](https://worldlabs.ai/blog/spark-2.0) [V].
 - **[PlayCanvas](https://github.com/playcanvas/engine)** (MIT, v2.25.0) with [SuperSplat](https://superspl.at/) is the best free editor for cleaning a scan. Using its engine too means a second engine, so use only the editor.
-- **three.js itself** now has a [splat example](https://threejs.org/examples/webgpu_gaussian_splat.html) on its newer renderer [V, opened]. One object may not need Spark at all.
+- **three.js itself** now has a [splat example](https://threejs.org/examples/webgpu_gaussian_splat.html) on its newer renderer [V, opened]. It also got its own [splat loader in r186](https://github.com/mrdoob/three.js/releases/tag/r186), so one object doesn't need Spark.
 - **Measured on phones:** a 1.06M-splat scene took [38.5 ms a frame on an iPhone 15 Pro Max, 33.6 ms on a Snapdragon 8 Gen 3 and 105 ms on a Snapdragon 865](https://arxiv.org/html/2602.03207v1) [V]. That's the paper's own WebGPU renderer, the fastest in its test, and it's about 26, 30 and 10 frames a second. Aim for 300,000 splats or fewer for a family object [I].
 - **File size:** the [SPZ format is about 10 times smaller](https://github.com/nianticlabs/spz) than the raw file [V]. Spark puts [10 million splats at 200 to 250 MB](https://worldlabs.ai/blog/spark-2.0) in its own streaming format with full colour data [V].
 - **Live weight:** Spark's Coit Tower streaming demo pulled more than 180 MB in about ten seconds on my Mac [V, by response headers, may overcount]. Never stream like that over a phone plan.
@@ -166,7 +166,7 @@ A 1909 and an 1897 USGS map of Yosemite on real terrain, tilted, with a slider t
 ### WebGPU, December 2026
 
 - **iPhone:** [on since Safari 26.0](https://caniuse.com/webgpu), and Safari is now at 27.3. **Android:** on in Chrome and Samsung Internet [V]. Chrome's Android support has [hardware conditions](https://web.dev/blog/webgpu-supported-major-browsers) [S].
-- **Firefox:** sources disagree. caniuse lists it as off by default; web.dev and Mozilla's bug tracker say on for Windows and Apple Silicon. Treat it as off.
+- **Firefox:** on for Windows (141) and Apple Silicon (145 to 147), and off on Linux, Intel Macs and Android, by [MDN's data](12-the-bar-today.md). caniuse still lists it as off. The renderer pick doesn't change.
 - **It was rough on Apple.** A shipping game engine had to [turn it off on all Apple devices](https://bugs.webkit.org/show_bug.cgi?id=301627) in January 2026 because the picture flickered. The fix landed in Safari 26.4 in March [V].
 - **TVs:** 2026 Samsung sets run [Chromium 130](https://developer.samsung.com/smarttv/develop/specifications/web-engine-specifications.html) and 2026 LG sets [Chromium 132](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine). A 2022 Samsung is on 85, a 2022 LG on 87 [V]. Samsung's table lists WebGL and I found no mention of WebGPU. Treat TV browsers as WebGL at best, and slow [I].
 
@@ -194,6 +194,7 @@ A 1909 and an 1897 USGS map of Yosemite on real terrain, tilted, with a slider t
 **The move:** go into a picture. The photo on the wall fills the screen, gains depth, and you're in that year. Going back always retraces the same path.
 
 - **Portal inside a picture:** a standard trick, [demo opened](https://threejs.org/examples/webgpu_portal.html). Hide the swap at the moment the photo fills the frame.
+- **JPEG XL:** on in Chrome 155+, Safari 17+ and Firefox 158+, and missing in Edge and Samsung Internet ([report 12](12-the-bar-today.md)). Use it for smaller masters, with AVIF or WebP beside it.
 - **Page transitions:** the browser can morph a photo from one page to the next. [Works in Chrome 126+, Safari 18.2+ and Firefox 162](https://caniuse.com/cross-document-view-transitions) [V]; [demo opened](https://mdn.github.io/dom-examples/view-transitions/mpa/index.html). If it's missing, the page simply changes. This could carry the whole site on a weak device.
 - **Scroll-linked animation in CSS:** [Safari 26+, Chrome 115+, Firefox 159+](https://caniuse.com/mdn-css_properties_animation-timeline_scroll) [V]. No library needed. If you want one, [GSAP](https://gsap.com/standard-license) is free under its own licence and [Lenis](https://github.com/darkroomengineering/lenis) is MIT.
 - **Skip smooth-scroll libraries.** They change how the wheel and finger feel, and a TV remote doesn't scroll anyway.
