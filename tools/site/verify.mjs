@@ -1,0 +1,59 @@
+// The last check before a build replaces the old one. Any finding stops the build.
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import path from 'node:path'
+
+const files = (dir) => readdirSync(dir).flatMap((n) => { const f = path.join(dir, n); return statSync(f).isDirectory() ? files(f) : [f] })
+const TEXT = /\.(js|json|html|css|svg|txt|md)$/
+const wordsOf = (s) => s.toLowerCase().normalize('NFC').match(/\p{L}{1,30}/gu) ?? []
+/** A name as a fingerprint, so the list of people to look for never holds a name we've been told to take down. */
+export const fingerprint = (name) => createHash('sha256').update(`dewey-trace:${wordsOf(name).join(' ')}`).digest('hex').slice(0, 24)
+
+/** Every run of two to six words in a text that matches one of the fingerprints. */
+export function traces(text, prints) {
+  if (!prints.size) return []
+  const w = wordsOf(text)
+  const tried = new Set()
+  const found = new Set()
+  for (let i = 0; i < w.length; i++) for (let n = 2; n <= 6 && i + n <= w.length; n++) {
+    const run = w.slice(i, i + n).join(' ')
+    if (run.length < 6 || tried.has(run)) continue
+    tried.add(run)
+    const id = prints.get(fingerprint(run))
+    if (id) found.add(id)
+  }
+  return [...found]
+}
+
+/** `known` is everybody an earlier build showed, as id to fingerprints, so somebody who's been taken out can't leave a trace behind. */
+export function verify(dir, { everyone, macOnly = [], known = {} }) {
+  const wrong = []
+  const all = files(dir)
+  const site = JSON.parse(readFileSync(path.join(dir, 'data/site.json'), 'utf8'))
+
+  // Names that mustn't be anywhere: anybody an earlier build showed who's been taken out of the family file, or lost their name there.
+  const now = new Map(everyone.map((p) => [p.id, p]))
+  const may = (p) => !!p?.name
+  const shown = new Set(everyone.filter((p) => p.id !== 'you' && may(p)).flatMap((p) => [p.name.full, p.name.short].filter(Boolean).map(fingerprint)))
+  const gone = new Map()
+  for (const [id, prints] of Object.entries(known)) if (!may(now.get(id))) for (const f of prints) gone.set(f, id)
+  for (const f of shown) gone.delete(f)
+  for (const f of all) {
+    const rel = path.relative(dir, f)
+    const body = TEXT.test(f) ? readFileSync(f, 'utf8') : ''
+    for (const id of traces(`${rel.replace(/[-_/.]/g, ' ')} . ${body.replace(/[A-Za-z0-9+/=]{200,}/g, ' ')}`, gone)) wrong.push(`A trace of somebody who was taken out of the family file (${id}) is in ${rel}`)
+    if (/\b(?:src|href)=["']https?:/.test(body)) wrong.push(`${rel} loads something from outside`)
+  }
+  for (const f of all) if (/\/img\//.test(f) && !/^[a-f0-9]{16}-\d+\.webp$/.test(path.basename(f))) wrong.push(`A picture's file name says something: ${path.basename(f)}`)
+
+  // Pictures nothing points to
+  const used = new Set([...site.people, ...site.relatives].flatMap((p) => p.pictures.flatMap((x) => [...x.sizes, ...(x.face ?? [])].map((s) => path.basename(s.src)))))
+  for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
+
+  if (site.hosted) for (const src of macOnly) {
+    const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
+    if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
+  }
+  if (site.hosted && existsSync(path.join(dir, 'parts/landing')) && !existsSync(path.join(dir, 'parts/landing/hosted-ok'))) wrong.push("The landing isn't marked for hosting")
+  return [...new Set(wrong)]
+}

@@ -1,0 +1,26 @@
+import type { Inset } from './flight/types.ts'
+import type { Person } from './data/types.ts'
+
+// The landing is built apart from this app and dropped in as one script.
+export interface Said { label: string; text: string; source: string }
+export interface Words { land: Said[]; card: Said[]; maps: Said[]; drawing?: Said; credit?: string; ink?: { title: string; note: string }; buttons?: Record<string, string> }
+export type LandStep = 'land' | 'page' | 'ink'
+export interface OnTheGround { ready: Promise<void>; toPage(): void; toInk(): void; toLand(): void; back(): void; setYear(t: number): void; zoom(f: number): void; setInset(i: Inset): void; pause(on: boolean): void; close(): void }
+interface LandingApi {
+  load(base: string): Promise<void>
+  can(id: string): string | null
+  words(id: string): Words
+  open(host: HTMLElement, o: { person: Person; base: string; inset: Inset; reduced: boolean; quality: 'full' | 'light'; instant?: boolean; onStep(s: LandStep | { step: LandStep }): void; onState?(s: unknown): void; onRise(v?: unknown): void; onError(e: { reason: string }): void; onProgress?(n: number): void }): OnTheGround
+}
+declare global { interface Window { Landing?: LandingApi } }
+
+let loading: Promise<LandingApi> | null = null
+export function loadLanding(src: string): Promise<LandingApi> {
+  return (loading ??= new Promise<LandingApi>((ok, no) => {
+    const s = document.createElement('script')
+    s.src = src
+    s.onload = () => { const L = window.Landing; if (!L) return no(new Error('empty')); L.load(src.replace(/[^/]*$/, '')).then(() => ok(L), no) }
+    s.onerror = () => no(new Error('missing'))
+    document.head.append(s)
+  }).catch((e) => { loading = null; throw e }))
+}

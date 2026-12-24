@@ -1,0 +1,33 @@
+{
+  "name": "dewey-ancestry",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A private family-history site: the family from above.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node tools/site/pack.mjs --sample",
+    "build:family": "tsc --noEmit && vite build && node tools/site/pack.mjs --family",
+    "build:hosted": "tsc --noEmit && vite build && node tools/site/pack.mjs --family --hosted",
+    "sample": "node samples/make.mjs",
+    "start": "node server/server.mjs --site build/sample --open",
+    "check:private": "node tools/site/check-private.mjs",
+    "setup": "node tools/site/setup-hook.mjs",
+    "test": "node --test 'tests/*.test.ts' && node tools/site/check-private.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

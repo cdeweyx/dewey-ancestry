@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { buildFamily, lifespan, relationWord } from '../app/src/data/family.ts'
+import { lifeInOrder } from '../app/src/data/life.ts'
+import { buildIndex, fold, near, search } from '../app/src/data/search.ts'
+import type { Person, Site } from '../app/src/data/types.ts'
+// @ts-expect-error a plain script
+import { cleanPerson } from '../tools/site/pack.mjs'
+
+const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.meta.url), 'utf8'))
+const fit = (p: unknown): Person => ({ ...cleanPerson(p), pictures: [] })
+const site = { format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, show: [], parts: { flight: null, landing: null } } as Site
+const f = buildFamily(site)
+
+test('everybody on the line leads back to You, one parent at a time', () => {
+  for (const p of f.people) {
+    const steps = f.line(p.id)
+    assert.equal(steps[0].person.id, 'you')
+    assert.equal(steps.at(-1)!.person.id, p.id)
+    for (let i = 1; i < steps.length; i++) assert.ok(steps[i - 1].person.parents.some((q) => q.id === steps[i].person.id))
+  }
+})
+test('a relation is said the way the family says it', () => {
+  assert.equal(relationWord(0, null), 'You')
+  assert.equal(relationWord(2, 'mother'), 'Your grandmother')
+  assert.equal(relationWord(3, 'father'), 'Your great-grandfather')
+  assert.equal(relationWord(5, 'mother'), 'Your 3rd great-grandmother')
+  assert.equal(relationWord(14, 'father'), 'Your 12th great-grandfather')
+  assert.equal(relationWord(2, 'parent'), 'Your grandparent')
+})
+test('a relative who isn’t on the line has a page and no line', () => {
+  const aunt = f.get('p9001')!
+  assert.equal(f.relation(aunt), 'Your aunt')
+  assert.equal(f.line(aunt.id).length, 0)
+  assert.ok(f.children('p1').includes(aunt))
+})
+test('dates never fill in what we don’t know', () => {
+  const p = (born: any, died: any) => lifespan({ living: false, born, died } as Person)
+  const w = (text: string) => ({ year: 1, about: false, text })
+  assert.equal(p(w('1891'), w('1972')), '1891 to 1972')
+  assert.equal(p(w('about 1650'), null), 'Born about 1650')
+  assert.equal(p(null, w('1702')), 'Died 1702')
+  assert.equal(p(null, null), 'Dates not known')
+})
+test('a life goes in order, and nothing without a year is given one', () => {
+  const life = lifeInOrder(f.get('p1')!)
+  const years = life.dated.map((m) => m.year!)
+  assert.deepEqual(years, [...years].sort((a, b) => a - b))
+  assert.equal(life.undated.length, 2)
+  assert.ok(life.undated.every((m) => m.when === ''))
+  assert.equal(new Set(life.dated.map((m) => m.when + m.text)).size, life.dated.length)
+})
+test('a checked line replaces the tree’s version of the same thing', () => {
+  const p = { ...f.get('p1')!, lines: [{ text: 'Born in Massillon.', label: 'Probably', year: 1919, source: 'x' }] } as Person
+  assert.equal(lifeInOrder(p).dated.filter((m) => /^Born/.test(m.text)).length, 1)
+})
+test('the same home in two records is one stay', () => {
+  const home = (year: number) => ({ kind: 'home', year, until: null, about: false, name: 'Akron, Ohio', lat: null, lon: null, close: null })
+  const p = { ...f.get('p1')!, born: null, died: null, lines: [], places: [home(1930), home(1940), home(1950)] } as Person
+  assert.deepEqual(lifeInOrder(p).dated.map((m) => m.when), ['1930 to 1950'])
+})
+test('everybody with a name can be found by it', () => {
+  const index = buildIndex(f)
+  for (const p of f.shown.filter((x) => x.name.known)) assert.ok(search(index, p.name.full, 9999).some((h) => h.person.id === p.id), p.name.full)
+})
+test('search forgives accents, one slip, order and case', () => {
+  const index = buildIndex(f)
+  const first = (q: string) => search(index, q)[0]?.person.name.full
+  assert.equal(first('walter merrow'), 'Walter Merrow')
+  assert.equal(first('merrow walter'), 'Walter Merrow')
+  assert.equal(first('Jospehine Hale'), 'Josephine Hale')
+  assert.equal(fold('Ågot Øvre Dæl'), 'agot ovre dael')
+  assert.ok(search(index, 'ovre').length)
+  assert.ok(search(index, 'voss, norway').length)
+  assert.deepEqual(search(index, 'zzzzzz'), [])
+  assert.deepEqual(search(index, '   '), [])
+  assert.ok(near('clara', 'calra') && !near('clara', 'carol'))
+})

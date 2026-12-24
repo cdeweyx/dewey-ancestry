@@ -1,0 +1,33 @@
+// Makes the double-click app: a small folder macOS treats as an app. It starts the server and opens the browser.
+import { chmodSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { REPO } from './data-folder.mjs'
+
+export async function makeApp(app, site) {
+  const inside = path.join(app, 'Contents')
+  rmSync(app, { recursive: true, force: true })
+  mkdirSync(path.join(inside, 'MacOS'), { recursive: true })
+  mkdirSync(path.join(inside, 'Resources'))
+  cpSync(path.join(REPO, 'server'), path.join(inside, 'Resources/server'), { recursive: true })
+  const icon = path.join(REPO, 'tools/site/icon.icns')
+  if (existsSync(icon)) cpSync(icon, path.join(inside, 'Resources/icon.icns'))
+  writeFileSync(path.join(inside, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>CFBundleName</key><string>Dewey Ancestry</string><key>CFBundleIdentifier</key><string>local.dewey-ancestry</string><key>CFBundleExecutable</key><string>open-site</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>LSUIElement</key><true/><key>LSMinimumSystemVersion</key><string>13.0</string><key>NSDocumentsFolderUsageDescription</key><string>The family's site is kept in your Documents folder.</string></dict></plist>
+`)
+  const rel = path.relative(path.dirname(app), site)
+  writeFileSync(path.join(inside, 'MacOS/open-site'), `#!/bin/sh
+# Finds Node, starts the site on this Mac only, and opens it. The server stops when the last window closes.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+site="$here/../../${rel}"
+for n in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.volta/bin/node" "$(command -v node 2>/dev/null)"; do [ -x "$n" ] && node="$n" && break; done
+if [ -z "$node" ]; then /usr/bin/osascript -e 'display alert "Dewey Ancestry needs Node" message "Install Node 24 or newer from nodejs.org, then open this again."'; exit 1; fi
+if [ ! -f "$site/index.html" ]; then /usr/bin/osascript -e 'display alert "The site is missing" message "Keep this app in the dewey-ancestry-data folder, next to the site folder."'; exit 1; fi
+if [ -n "$DEWEY_NO_BROWSER" ]; then exec "$node" "$here/Resources/server/server.mjs" --site "$site"; fi
+exec "$node" "$here/Resources/server/server.mjs" --site "$site" --open
+`)
+  chmodSync(path.join(inside, 'MacOS/open-site'), 0o755)
+  try { execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', app], { stdio: 'ignore' }) } catch { /* it still opens on the Mac that made it */ }
+  return `Double-click: ${app}`
+}

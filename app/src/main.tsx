@@ -1,0 +1,28 @@
+import { render } from 'preact'
+import { App } from './app.tsx'
+import { buildFamily } from './data/family.ts'
+import type { Site } from './data/types.ts'
+import './styles/base.css'
+import './styles/site.css'
+
+const root = document.getElementById('root')!
+
+async function start() {
+  root.innerHTML = '<p class="boot">Opening the family…</p>'
+  try {
+    const res = await fetch('data/site.json')
+    if (!res.ok) throw new Error(String(res.status))
+    const site = (await res.json()) as Site
+    if (site.format !== 1 || !Array.isArray(site.people)) throw new Error('format')
+    root.textContent = ''
+    render(<App f={buildFamily(site)} />, root)
+  } catch (e) {
+    console.warn('The family did not open:', e)
+    root.innerHTML = '<div class="boot" role="alert"><p>The family didn’t open.</p><button class="btn main" id="again">Try again</button></div>'
+    document.getElementById('again')!.onclick = start
+  }
+}
+start()
+
+// Tells the Mac that a window is open. When the last one closes, the site stops, and so does the phone.
+if (['localhost', '127.0.0.1'].includes(location.hostname) && import.meta.env.PROD) new EventSource('alive')

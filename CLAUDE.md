@@ -1,6 +1,6 @@
 # Dewey Ancestry
 
-A private family-history site: the family from above. Forward is back in time, left to right is west to east, and you zoom into a place, a person, and the ink on a record. Stage: `docs/plan.md` is approved. The next step is taking stock of the tree. Don't write product code until Conor picks a look (type, color, glass).
+A private family-history site: the family from above. Forward is back in time, left to right is west to east, and you zoom into a place, a person, and the ink on a record. Stage: Conor approved `docs/plan.md` and the direction (daytime, over old maps, with the real family), and the build is on. It runs from Conor's Mac only. Hosting behind a password comes later, and only on Conor's yes. A night look is still open, and nothing waits on it.
 
 - **Family data never goes in git.** It lives in `~/Documents/development/projects.nosync/dewey-ancestry-data`. Ask before sending any name, date, place, photo or record to a search, a model or any other service.
 - **Reading the tree:** use `tools/stock`, on the read-only copy in that folder. It prints counts, towns and years only, and those results stay out of git too.

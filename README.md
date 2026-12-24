@@ -1,7 +1,30 @@
 # Dewey Ancestry
 
-Our family from above, back through time. Private.
+A private family-history site: the family from above. You fly forward to go back in time over old maps, find a person, land where they lived, and zoom to the ink on their records.
 
-Right now this is research and [an approved plan](docs/plan.md), with no site built yet. [tools/stock](tools/stock) counts what's in the tree without printing any names. The research is in [docs/research](docs/research).
+The real family never goes in this repo. It lives in a data folder on one Mac (`dewey-ancestry-data`), and the build reads it from there. Everything here runs on the Merrows, a made-up family.
 
-Family names, dates, photos and records don't go in this repo.
+## Run it
+
+```sh
+npm install
+npm run setup          # checks every commit for anything about the real family
+npm run build          # the made-up family, into build/sample
+npm start              # opens it at http://localhost:4317
+```
+
+| Command | What it does |
+|---|---|
+| `npm run build:family` | Builds the real family into the data folder, and makes `Dewey Ancestry.app` there to double-click |
+| `npm run build:hosted` | The same, without anything marked "this Mac only". Not hosted anywhere yet: see `docs/hosting.md` |
+| `npm test` | The family logic, the builds, the server, the password and the privacy check |
+| `npm run test:browser` | A whole visit in Chromium and Safari's engine |
+
+## Where things are
+
+- `app/` is the site: Preact and TypeScript, built with Vite. `app/src/data` is the family logic, `app/src/ui` is what you see.
+- `app/src/flight/types.ts` is what the site needs from the view from above. The real flight and the landing are dropped into the data folder's `parts/`, and `plain.ts` stands in when there isn't one.
+- `tools/site/pack.mjs` puts a site together. `verify.mjs` checks it before it replaces the last one.
+- `server/` runs it on this Mac, lets a phone in with a password, and can put the whole site behind a password later.
+- `tools/stock` takes stock of the tree without printing names.
+- `docs/` has the plan and the research.

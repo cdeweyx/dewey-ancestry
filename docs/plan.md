@@ -1,6 +1,6 @@
 # The plan
 
-**Approved by Conor on 2026-12-24, then changed the same day:** the view from above is now about time first and place second, and it covers everywhere the family lived. No product code gets written until Conor picks a look.
+**Approved by Conor on 2026-12-24, then changed the same day:** the view from above is now about time first and place second, and it covers everywhere the family lived. Conor has approved the direction too: daytime, over old maps, with the real family. The build is on, and it runs from Conor's Mac only. Hosting behind a password comes later.
 
 ## The idea
 
@@ -152,7 +152,7 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 - **Pass:** your dad gets from the present to the ink and back without help, doesn't feel queasy, and starts telling you about the person.
 - **Fail:** your dad talks about the graphics, or asks what to press.
 
-**The look is still open.** Type, color, the kind of glass and the mark get picked from the options being made now. Nothing above depends on that pick.
+**The look is approved:** daytime, over old maps. A night version is still open, and nothing waits on it.
 
 ## Risks
 
