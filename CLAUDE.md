@@ -1,6 +1,6 @@
 # Dewey Ancestry
 
-A private family-history walk. Stage: `docs/plan.md` is on hold. The look is changing to the whole family seen from above, which you zoom into. Don't build the product until Conor approves the rewritten plan.
+A private family-history site: the family's real town from above, which you fly back in time and zoom into, down to the ink on a record. Stage: `docs/plan.md` is approved. The next step is taking stock of the tree. Don't write product code until Conor picks a look (type, color, glass).
 
 - **Family data never goes in git.** It lives in `~/Documents/development/projects.nosync/dewey-ancestry-data`. Ask before sending any name, date, place, photo or record to a search, a model or any other service.
 - **No scraping or signing in to Ancestry.** `docs/research/02-ancestry-export.md` has the allowed routes.
