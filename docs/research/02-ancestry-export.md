@@ -10,35 +10,35 @@ Lane A. Every page was read on 2026-12-24, without logging in anywhere. Dates in
 
 ## The answer
 
-- **First: Dad exports a GEDCOM.** It's free, only the tree's owner can make it, and it holds the people, dates and places. It has no photos. It doesn't depend on any other app, so it's the part we can count on.
-- **Then, for the photos: Dad makes you an Editor, and you download the whole tree with the free RootsMagic Essentials app.** RootsMagic lists "the trees you own and the trees shared with you as an Editor", then [downloads the tree and its photos](https://www.rootsmagic.com/ancestry/download-tree). Dad sends one link. You do the rest on your Mac. [V]
+- **First: the tree's owner exports a GEDCOM.** It's free, only the owner can make it, and it holds the people, dates and places. It has no photos. It doesn't depend on any other app, so it's the part we can count on.
+- **Then, for the photos: the owner makes you an Editor, and you download the whole tree with the free RootsMagic Essentials app.** RootsMagic lists "the trees you own and the trees shared with you as an Editor", then [downloads the tree and its photos](https://www.rootsmagic.com/ancestry/download-tree). The owner sends one link. You do the rest on your Mac. [V]
 - **Fallback: save the photos and stories by hand.** Use it if RootsMagic can't see the tree, freezes, or misses photos.
 - **The one real unknown is record images.** Census pages and certificates probably need a paid Ancestry membership on the account that downloads them. Family photos may come down without one. Run the free download first, count what's missing, then decide whether to pay.
 - **Don't point an AI browser agent at Ancestry.** Section 8 has the wording. Feeding AI the files you exported is a different act.
 
-## Why the old link failed
+## How invite links work
 
-Ancestry's sharing page says "[Each person needs their own link](https://help.ancestry.com/hc/en-us/articles/53954890064787-Sharing-a-Family-Tree)." [V] (2026-12-18) That fits the "already used" message.
+Ancestry's sharing page says "[Each person needs their own link](https://help.ancestry.com/hc/en-us/articles/53954890064787-Sharing-a-Family-Tree)." [V] (2026-12-18)
 
 - Ancestry's help doesn't say whether an unused link expires. [U]
-- If you or someone else accepted the old link, the tree may already be in that account. Look under Trees, then Create & Manage Trees, then **Trees Shared with Me**.
-- If it's there, Dad doesn't need a new link. He only needs to change your role.
+- Once somebody accepts a link, the tree should be in that account. Look under Trees, then Create & Manage Trees, then **Trees Shared with Me**.
+- If it's there, you don't need a new link. The owner only needs to change your role.
 
 ## All the routes side by side
 
 | Route | You get | You lose | Cost | Who does it, and effort | Main risk |
 |---|---|---|---|---|---|
-| **RootsMagic as Editor (pick for photos)** | People, facts, notes, sources, photos and other media, on your Mac | Comments, stickies, DNA. Maybe record images | Free. Perhaps one month of Ancestry | Dad: one link. You: install and download | Media download had bugs in mid-2026. An Editor can change the real tree |
-| **Owner's GEDCOM (safety copy)** | People, dates, places, relationships, facts | All photos, media and stories | Free | Dad only, a few clicks on the website | Low |
-| **Family Tree Maker 2024** | People, facts, notes, sources, most media | Comments, photo tags, web links, albums, some stories | $80 | Safest with Dad's sign-in | Nothing official says it works for a shared tree |
+| **RootsMagic as Editor (pick for photos)** | People, facts, notes, sources, photos and other media, on your Mac | Comments, stickies, DNA. Maybe record images | Free. Perhaps one month of Ancestry | Owner: one link. You: install and download | Media download had bugs in mid-2026. An Editor can change the real tree |
+| **Owner's GEDCOM (safety copy)** | People, dates, places, relationships, facts | All photos, media and stories | Free | Owner only, a few clicks on the website | Low |
+| **Family Tree Maker 2024** | People, facts, notes, sources, most media | Comments, photo tags, web links, albums, some stories | $80 | Safest with the owner's sign-in | Nothing official says it works for a shared tree |
 | **Save items by hand** | Original photos, uploaded stories, record images you can open | Links between a photo and its person, unless you write them down | Free, or a membership for records | Anyone who can view. One item at a time | Slow, and easy to miss some |
-| **Account data download** | Billing, device and message history, plus a GEDCOM per tree you own | Uploaded photos aren't listed | Free | Dad, for his own trees | Wasted effort. It adds nothing to the GEDCOM |
+| **Account data download** | Billing, device and message history, plus a GEDCOM per tree you own | Uploaded photos aren't listed | Free | The owner, for their own trees | Wasted effort. It adds nothing to the GEDCOM |
 | **Print or PDF** | Facts pages, LifeStory pages, tree sections | Structure and full-size images | Free. Some reports need Pro Tools | One person or one screen at a time | Poor input for a website |
 | **Screenshots read by AI** | Whatever is on screen | Hidden sources, exact links, image quality | Free | You, page by page | Misread names and dates |
-| **FamilySearch start** | Shared public tree for ancestors who have died | Dad's own work, photos and stories | Free | You | Other people's mistakes |
-| **Scraper or AI browser agent** | Unclear | Possibly Dad's account | Not worth pricing | Nobody | Breaks the terms as I read them |
+| **FamilySearch start** | Shared public tree for ancestors who have died | The owner's work, photos and stories | Free | You | Other people's mistakes |
+| **Scraper or AI browser agent** | Unclear | Possibly the owner's account | Not worth pricing | Nobody | Breaks the terms as I read them |
 
-## 1. Dad exports a GEDCOM
+## 1. The owner exports a GEDCOM
 
 **Who can do it**
 - "[Only the owner of a family tree can export and download the tree](https://help.ancestry.com/hc/en-us/articles/53933352542867-Uploading-and-Downloading-Trees). You don't need a membership to upload or download your tree." [V] (2026-11-16)
@@ -56,7 +56,7 @@ If it's still generating after ten minutes, Ancestry says to refresh the page an
 **The phone app**
 - Ancestry's app article lists [what Tree Settings can do in the app](https://help.ancestry.com/hc/en-us/articles/53933348349459-Managing-a-Tree-in-the-Ancestry-App): rename, privacy, home person, invite, delete. Export isn't on the list. [V] (2026-11-16)
 - No page says outright that the app can't export. Treat it as website only. [U]
-- That app screen also holds **Delete Tree**, which is permanent. Keep Dad off it.
+- That app screen also holds **Delete Tree**, which is permanent. Stay off it.
 
 **What's in the file**
 
@@ -85,13 +85,13 @@ There are [three roles](https://help.ancestry.com/hc/en-us/articles/539548900647
 | Editor | "can automatically view living people, remove and edit existing content, and add people, records, comments, photos, and stories" | Yes | [Yes](https://help.ancestry.com/hc/en-us/articles/53933288106259-Notes-Stickies-and-Comments-in-Family-Trees) | No | [Yes](https://www.rootsmagic.com/ancestry/download-tree) |
 | Owner | Everything, including settings and invites | Yes | Yes | Yes | Yes |
 
-- **Living people:** Dad can also let a guest [see living people without making them an editor](https://help.ancestry.com/hc/en-us/articles/53933332126227-Living-People-in-Family-Trees). Everyone else sees "Private." [V] (2026-07-30)
+- **Living people:** the owner can also let a guest [see living people without making them an editor](https://help.ancestry.com/hc/en-us/articles/53933332126227-Living-People-in-Family-Trees). Everyone else sees "Private." [V] (2026-07-30)
 - **Changing a role:** "[You can change or revoke the level of access you grant to your tree at any time](https://help.ancestry.com/hc/en-us/articles/53954890064787-Sharing-a-Family-Tree)." On the website it's Tree Settings, the **Invitations** tab, edit the role, **Save Changes**. [V]
 - **What you need:** a free Ancestry account. An invited person [can view the tree without a membership](https://help.ancestry.com/hc/en-us/articles/53933331416467-Free-Registered-Guest-Accounts). [V] (2026-12-10)
 - **What a free account can't see:** most record images and transcriptions, "[including those already attached to your family trees](https://help.ancestry.com/hc/en-us/articles/53933331416467-Free-Registered-Guest-Accounts)". [V]
 - **Moving ownership:** "[It's not currently possible to transfer ownership](https://help.ancestry.com/hc/en-us/articles/53933332330259-Transferring-Ownership-of-an-Ancestry-Family-Tree)." [V] (2026-11-16)
-- **Copying the tree:** Dad can export the GEDCOM and you can [upload it to your own account](https://help.ancestry.com/hc/en-us/articles/53933314587411-Moving-Trees-Between-Accounts). One Ancestry page says it relinks media that's still available. [The ownership page](https://help.ancestry.com/hc/en-us/articles/53933332330259-Transferring-Ownership-of-an-Ancestry-Family-Tree) says you must add all media by hand. The two disagree, so don't count on it. [V that they conflict]
-- **Copying people without Dad:** [one person at a time](https://help.ancestry.com/hc/en-us/articles/53933287663635-Copying-People-from-Trees), deceased only, without sources. Not practical. [V] (2026-10-12)
+- **Copying the tree:** the owner can export the GEDCOM and you can [upload it to your own account](https://help.ancestry.com/hc/en-us/articles/53933314587411-Moving-Trees-Between-Accounts). One Ancestry page says it relinks media that's still available. [The ownership page](https://help.ancestry.com/hc/en-us/articles/53933332330259-Transferring-Ownership-of-an-Ancestry-Family-Tree) says you must add all media by hand. The two disagree, so don't count on it. [V that they conflict]
+- **Copying people without the owner:** [one person at a time](https://help.ancestry.com/hc/en-us/articles/53933287663635-Copying-People-from-Trees), deceased only, without sources. Not practical. [V] (2026-10-12)
 
 ## 3. The two apps that connect to Ancestry
 
@@ -136,7 +136,7 @@ There are [three roles](https://help.ancestry.com/hc/en-us/articles/539548900647
 
 - **Photos and documents:** open the item and use the **download icon** in the media toolbar. Ancestry gives this step for [media in another person's tree, including trees you're invited to](https://help.ancestry.com/hc/en-us/articles/53933315029523-Saving-Media-from-Another-Family-Tree). [V] (2026-07-30)
 - **Limit on saving between trees:** "[Media from other family trees is saved one item at a time](https://help.ancestry.com/hc/en-us/articles/53933315029523-Saving-Media-from-Another-Family-Tree)." [V]
-- **Bulk download:** I found no official button for tree photos. The [data page](https://help.ancestry.com/hc/en-us/articles/53933330503187-Requesting-a-Download-of-Your-Account-Data) offers bulk ZIP files only for iMemories, Ancestry's paid digitizing service. If Dad ever sent in a box of photos or tapes, that's a real shortcut. [V]
+- **Bulk download:** I found no official button for tree photos. The [data page](https://help.ancestry.com/hc/en-us/articles/53933330503187-Requesting-a-Download-of-Your-Account-Data) offers bulk ZIP files only for iMemories, Ancestry's paid digitizing service. It only helps for photos or tapes somebody sent in. [V]
 - **Record images:** open the image, then the tools icon, then [Download or Print](https://help.ancestry.com/hc/en-us/articles/53933324634003-Viewing-Downloading-and-Printing-Record-Images). You need a membership that includes that record. [V] (2026-07-30)
 - **Stories that were uploaded as files:** Media Gallery, **Stories** tab, click the name and [it downloads](https://help.ancestry.com/hc/en-us/articles/53933332771475-Adding-Stories-to-a-Tree). [V] (2026-11-16)
 - **Stories typed into Ancestry:** the same page says only uploaded ones can be downloaded, "not entered manually". Copy and paste them, or check for .htm files in the RootsMagic media folder, where [another user saw them](https://community.rootsmagic.com/t/15845). [V, V-forum]
@@ -149,12 +149,12 @@ There are [three roles](https://help.ancestry.com/hc/en-us/articles/539548900647
 **What a membership costs**
 - U.S. Discovery is [$24.99 a month](https://www.ancestry.com/c/offers/us-discovery-subscription). World Explorer starts at $39.99 and All Access at $59.99. [V]
 - U.S. Discovery covers U.S. records, so immigrant records from abroad may need World Explorer.
-- **Preserve My Tree** is a cheaper plan for records on trees you own. It [doesn't cover trees shared with you](https://help.ancestry.com/hc/en-us/articles/53933287962387-Preserve-My-Tree-Membership), and it's a test that not everyone sees. It could suit Dad if his membership lapsed. It won't help you. [V]
+- **Preserve My Tree** is a cheaper plan for records on trees you own. It [doesn't cover trees shared with you](https://help.ancestry.com/hc/en-us/articles/53933287962387-Preserve-My-Tree-Membership), and it's a test that not everyone sees. It's for the owner, so it won't help you. [V]
 
 ## 5. "Request your data"
 
 - **Account file:** [billing, device data, contact with Ancestry, and messages](https://help.ancestry.com/hc/en-us/articles/53933330503187-Requesting-a-Download-of-Your-Account-Data), as CSV files. It can take up to 30 days. [V] (2026-11-17)
-- **Tree file:** a GEDCOM of each tree he owns, the same kind as in section 1. [V]
+- **Tree file:** a GEDCOM of each tree the account owns, the same kind as in section 1. [V]
 - **Uploaded photos:** not listed anywhere on the page. [V that they aren't listed]
 - **What you'd get:** your own account data only. "[You can't download family trees hosted on someone else's account and shared with you](https://help.ancestry.com/hc/en-us/articles/53933330503187-Requesting-a-Download-of-Your-Account-Data)." [V]
 - **Verdict:** skip it.
@@ -205,50 +205,50 @@ If you break them:
 **What that means, in plain words (my reading, not legal advice)**
 
 - **AI browser agents:** people on X are doing it, and the terms don't allow it in any useful form. An agent clicking through a tree to copy it is an automated method beyond standard human use. Handing it your sign-in may also count as letting an unauthorized third party use your credentials. The terms never use the words "browser agent", so a tiny use is a grey area. Copying a tree isn't.
-- **What's at stake:** the account doing it can be suspended. If that's Dad's, his work is what's at risk.
+- **What's at stake:** the account doing it can be suspended. If that's the owner's, their work is what's at risk.
 - **RootsMagic is different.** It uses [the connection Ancestry provides](https://community.rootsmagic.com/t/15740), and [Ancestry's own help page](https://help.ancestry.com/hc/en-us/articles/53933332279699-RootsMagic-Software) describes it moving people, notes, citations and photos. [V]
 - **AI on your exported files:** the AI clause bans using Ancestry data to "train, develop, or fine-tune" a model. Having AI read your files to help build a page isn't training. Use a tool setting that doesn't train on your files.
 - **Record images on the site:** use a few, not hundreds. For the rest, show the facts with a citation and a link, or get a copy from the archive that holds the original.
-- **Family photos and stories you or Dad uploaded:** yours to use. Photos saved from a stranger's tree aren't, so ask them.
+- **Family photos and stories you or the owner uploaded:** yours to use. Photos saved from a stranger's tree aren't, so ask them.
 
 ## The pick, step by step
 
-### What Dad does
+### What the owner does
 
-This needs a computer with a browser, not the phone app. The words come from Ancestry's help pages. I couldn't sign in to check them against his screen.
+This needs a computer with a browser, not the phone app. The words come from Ancestry's help pages. I couldn't sign in to check them against the real screens.
 
-**Part 1: invite Conor**
+**Part 1: send an invite**
 1. Go to ancestry.com and sign in.
 2. Click **Trees** at the top and pick the family tree.
 3. On the left side, click **More** (the three dots), then **Invite**.
 4. Choose **Invite link**.
 5. In the **Role** menu, pick **Editor**.
-6. Click **Copy link** and send it to Conor. Make it a new link, just for him.
+6. Click **Copy link** and send it. Each person needs a new link.
 
 **Part 2: save a copy of the tree**
 1. In the same tree, click **More** (the three dots), then **Tree Settings**.
 2. On the right, click **Export tree**, then **Export**.
 3. Wait for it to stop spinning. It can take a few minutes.
 4. Click **Download Your GEDCOM File**.
-5. Email that file to Conor. It's in the Downloads folder.
+5. Email that file to whoever's building the site. It's in the Downloads folder.
 
-**If you've already joined the tree:** Dad skips Part 1. He opens **Tree Settings**, clicks the **Invitations** tab, changes your role to **Editor**, and clicks **Save Changes**.
+**If you've already joined the tree:** the owner skips Part 1. They open **Tree Settings**, click the **Invitations** tab, change your role to **Editor**, and click **Save Changes**.
 
 ### What you do
 
-1. Open Dad's link and accept it with your own Ancestry account. A free one works.
-2. Wait for Dad's GEDCOM before you touch anything. It's the "before" copy.
+1. Open the owner's link and accept it with your own Ancestry account. A free one works.
+2. Wait for the owner's GEDCOM before you touch anything. It's the "before" copy.
 3. Install [RootsMagic Essentials](https://www.rootsmagic.com/rootsmagic/essentials), version 12 or later.
 4. Go to **File**, **Create a New RootsMagic file**, **Download from an Online Tree**, **Ancestry**.
 5. Name the file and save it outside iCloud. A user says RootsMagic support [advised against iCloud folders](https://community.rootsmagic.com/t/16495). [V-forum]
 6. Sign in on the Ancestry page that opens, pick the tree, and click **Download Ancestry Tree**.
 7. Keep the Mac awake until the photos finish.
-8. Compare the people count with Dad's GEDCOM. Compare the media count with the tree's Media Gallery.
+8. Compare the people count with the owner's GEDCOM. Compare the media count with the tree's Media Gallery.
 9. If only record images are missing, take one month of Ancestry on your account and download again into a new file. Then cancel.
-10. Ask Dad to set you back to Guest or Contributor.
+10. Ask the owner to set you back to Guest or Contributor.
 
 **Two safety rules**
-- Never edit the tree on Ancestry while you're an Editor. Your changes are real changes to Dad's tree.
+- Never edit the tree on Ancestry while you're an Editor. Your changes are real changes to the owner's tree.
 - Stay on free Essentials. Two-way sync [comes only with the full version](https://www.rootsmagic.com/ancestry), so you can't push changes by accident. [V]
 
 **If the photos don't come**
@@ -258,19 +258,11 @@ This needs a computer with a browser, not the phone app. The words come from Anc
 
 ### The fallback
 
-1. Dad does Part 2 only. You have the tree.
+1. The owner does Part 2 only. You have the tree.
 2. You save photos and uploaded stories one at a time from the Media Gallery. Any role that can view should do. The help page confirms the download icon for trees you're invited to. Whether a Guest sees it is [U].
 3. Name each file with the person as you go, because the GEDCOM won't connect them for you.
 4. Start with the people who'll appear first on the site, not the whole gallery.
-5. Dad's own albums and shoeboxes are better than Ancestry's copies. Scan those when you're together.
-
-## Text to send Dad
-
-> Hey Dad! I'm working on something fun with our family history and I'd love to use the tree you've built. That old invite link has already been used, so could you send me a new one? On a computer, open the tree on Ancestry, click the three dots on the left, then Invite, then Invite link. Pick "Editor" for my role and text me the link. Editor lets me save a copy with the photos. I won't change anything in your tree. If it's a pain, call me and we'll do it together. Love you!
-
-Send this once he's done the first part:
-
-> Got it, thank you! One more when you have a minute. Same three dots, then Tree Settings, then Export tree. When it's done, click Download and email me the file. That way we've both got a backup of all your work.
+5. Original prints are better than Ancestry's copies. Scan those when you can.
 
 ## What I couldn't verify
 
@@ -280,7 +272,6 @@ Send this once he's done the first part:
 - Whether the app has any hidden export.
 - Exactly which notes, sources and stories land in the GEDCOM.
 - Whether Family Tree Maker lists trees shared with you.
-- Whether Dad has a paid membership now, and whether the tree is his. If someone else owns it, only that person can invite you as Editor or export.
 
 ## Dead ends, so nobody repeats them
 
@@ -292,8 +283,8 @@ Send this once he's done the first part:
 
 ## What this means for the build
 
-- **Plan for two inputs:** Dad's GEDCOM for the tree, and the RootsMagic file with its media folder for photos and notes.
+- **Plan for two inputs:** the owner's GEDCOM for the tree, and the RootsMagic file with its media folder for photos and notes.
 - **Don't block on record images.** Build on facts and family photos, and treat records as something that may arrive later.
 - **Hide living people by default.** An Editor's download includes them, and Ancestry was hiding them for a reason.
 - **Keep the raw export out of git.** It'll hold living relatives' details.
-- **The next gate is Dad's reply.** Nothing else here can move until he sends the link.
+- **The next gate is the owner's export and invite.** Nothing else here can move until those arrive.

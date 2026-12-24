@@ -265,7 +265,7 @@ Bodoni Moda and Newsreader each carry an optical-size setting [V], so thin strok
 **Build these three first, in order**
 1. Strokes on one valley in WebGL, zooming on a real phone. If they shimmer, bake them as tiles per zoom, as Old first did.
 2. The five-step change under a moving camera, next to a crossfade.
-3. A lopsided real-shaped tree: one side ten generations deep, the other two.
+3. A lopsided made-up tree, with one side much deeper than the other.
 
 ## Dead ends and gaps
 - **Refused, so I left them:** shadedrelief.com, loc.gov collection pages, Esri's blog, Criterion, Roger Ebert, Slant, CodePen, Nichibunken's Yoshida database.
