@@ -1,7 +1,7 @@
 # Dewey Ancestry
 
-A walk through the past for our family. Private.
+Our family's town from above, back through time. Private.
 
-Right now this is research, with nothing built. It's in [docs/research](docs/research). [The plan](docs/plan.md) is on hold while the look changes.
+Right now this is research and a plan, with nothing built. [The plan](docs/plan.md) is waiting for approval, and the research is in [docs/research](docs/research).
 
 Family names, dates, photos and records don't go in this repo.
