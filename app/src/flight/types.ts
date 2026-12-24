@@ -21,10 +21,11 @@ export interface FlightOptions {
 }
 /** What the app needs from the view from above. The real one is built apart from this app and dropped in. */
 export interface Flight {
-  setActive(on: boolean): void
+  /** `unload` lets go of the maps and keeps the last frame. Turning it on again resolves once it's drawing. */
+  setActive(on: boolean, o?: { unload?: boolean }): Promise<unknown> | void
   home(o?: { instant?: boolean }): Promise<void> | void
   /** `low` comes in closer and keeps sinking, for the moment before a landing opens. */
-  goTo(id: string, o?: { instant?: boolean; low?: boolean }): Promise<void> | void
+  goTo(id: string, o?: { instant?: boolean; low?: boolean; pitch?: number; place?: { lat: number; lon: number; name: string; close: string } }): Promise<void> | void
   goYear(year: number, o?: { instant?: boolean }): Promise<void> | void
   select(id: string | null): void
   setInset(i: Inset): void

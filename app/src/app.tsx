@@ -39,6 +39,13 @@ export function App({ f }: { f: Family }) {
   const [learn, setLearn] = useState(s.learned ? 3 : 0)
   const [showAt, setShowAt] = useState<number | null>(null)
   const [groundPart, setGroundPart] = useState<LandStep | undefined>()
+  // Whose ground is on screen. It stays up a moment after you leave, as the cover while the flight wakes up behind it.
+  const [down, setDown] = useState<string | null>(null)
+  const [out, setOut] = useState(false)
+  const waking = useRef<Promise<unknown>>(Promise.resolve())
+  const arriving = useRef<Promise<unknown>>(Promise.resolve())
+  const groundInset = useRef<Inset | null>(null)
+  const yearOf = useRef<{ year: number; until: number } | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const labels = useRef<HTMLDivElement>(null)
   const flight = useRef<Flight | null>(null)
@@ -61,6 +68,7 @@ export function App({ f }: { f: Family }) {
   // ---- the flight
   const tellInset = useCallback(() => {
     const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: 76, right: 62, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
+    if (groundInset.current) return flight.current?.setInset(groundInset.current)
     const i = insets.current
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
@@ -82,7 +90,8 @@ export function App({ f }: { f: Family }) {
       })
       if (gone) return fl.destroy()
       flight.current = fl
-      fl.on('view', (v) => setView(v.atHome ? { ...v, year: 2026 } : v))
+      // Waking up behind the ground, the flight passes through other years on its way back. The plate keeps the person's.
+      fl.on('view', (v) => { const keep = yearOf.current; if (keep && live.current.route.at !== 'above' && Date.now() < keep.until) v = { ...v, year: keep.year }; setView(v.atHome ? { ...v, year: 2026 } : v) })
       fl.on('press', ({ id }) => { if (live.current.showAt !== null) return; if (id) go({ at: 'person', id }); else if (live.current.route.at === 'person') go({ at: 'above' }) })
       fl.on('lost', () => { fl.destroy(); flight.current = null; setState('bad') })
       tellInset(); setState('ok')
@@ -92,22 +101,43 @@ export function App({ f }: { f: Family }) {
   }, [tryNo, list])
   useEffect(() => { flight.current?.setReduced(s.still) }, [s.still, state])
   useEffect(() => {
-    const tell = () => flight.current?.setActive(!document.hidden && !list && !landed)
+    const tell = () => { flight.current?.setActive(!document.hidden && !list && !landed, { unload: landed && small }) }
     tell(); document.addEventListener('visibilitychange', tell); return () => document.removeEventListener('visibilitychange', tell)
   }, [list, landed, state])
+
+  const land = person && f.site.parts.landing ? f.site.landings[person.id] : undefined
+  const ground = route.at === 'home' && land ? person!.id : null
+  useEffect(() => { if (land) loadLanding(f.site.parts.landing!).catch(() => {}) }, [!!land])
+  useEffect(() => {
+    if (ground) { setDown(ground); setOut(false); if (!yearOf.current || Date.now() > yearOf.current.until) yearOf.current = view.atHome ? null : { year: view.year, until: Infinity }; return }
+    if (!down) return
+    groundInset.current = null; setLanded(false)
+    if (yearOf.current) yearOf.current = route.at === 'person' && person?.id === down ? { ...yearOf.current, until: Date.now() + 4000 } : null
+    if (list) return setDown(null)
+    let here = true, t = 0
+    const awake = waking.current = Promise.race([Promise.resolve(flight.current?.setActive(!document.hidden)), new Promise((ok) => setTimeout(ok, 5000))])
+    awake.then(() => { if (!here) return; setOut(true); t = window.setTimeout(() => { setDown(null); setOut(false) }, 750) })
+    return () => { here = false; clearTimeout(t) }
+  }, [ground, list])
+  /** Every move waits for the flight to be awake. */
+  const fly = (go: (f: Flight) => unknown) => waking.current.then(() => { if (flight.current) return go(flight.current) })
 
   const first = useRef(true)
   useEffect(() => {
     if (state !== 'ok' || list || showing) return
     const instant = first.current; first.current = false
-    if (person) { flight.current?.goTo(person.id, { instant, low: route.at === 'home' }); if (!started) setStarted(true) }
-    else if (instant) flight.current?.home({ instant: true })
-    else flight.current?.select(null)
+    if (person) {
+      const id = person.id
+      if (ground) arriving.current = fly((x) => { tellInset(); return x.goTo(id, { instant, low: true, pitch: land?.pitch, place: land?.at ?? undefined }) })
+      else fly((x) => { tellInset(); x.goTo(id, { instant }) })
+      if (!started) setStarted(true)
+    } else if (instant) fly((x) => x.home({ instant: true }))
+    else fly((x) => x.select(null))
   }, [route.at, person?.id, state])
   useEffect(() => { document.title = person ? `${callThem(person)}, ${f.site.title}` : list ? `Everyone, ${f.site.title}` : f.site.title }, [person?.id, list])
 
   const open = (id: string) => go({ at: 'person', id })
-  const home = () => { flight.current?.home(); if (route.at !== 'above') go({ at: 'above' }) }
+  const home = () => { fly((x) => x.home()); if (route.at !== 'above') go({ at: 'above' }) }
   const picture = (l: Picture[], i: number) => setOver({ is: 'picture', list: l, i })
   const begin = () => { setStarted(true); if (state === 'ok') canvas.current?.focus({ preventScroll: true }) }
 
@@ -122,13 +152,14 @@ export function App({ f }: { f: Family }) {
 
   // ---- the showing
   const steps = f.site.show
+  const after = (go: () => void) => setTimeout(go, 60) // once the new address has taken effect, and the flight has begun to wake
   const showStep = (i: number) => {
     setShowAt(i); setStarted(true); setOverNow(null)
     const to = steps[i].go
-    if (to.to === 'home') { go({ at: 'above' }); flight.current?.home() }
-    else if (to.to === 'year') { go({ at: 'above' }); flight.current?.goYear(to.year) }
-    else if (to.to === 'person') { go({ at: 'person', id: to.id }); flight.current?.goTo(to.id) }
-    else if (to.to === 'land') { setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }) }
+    if (to.to === 'home') { go({ at: 'above' }); after(() => fly((x) => x.home())) }
+    else if (to.to === 'year') { go({ at: 'above' }); after(() => fly((x) => x.goYear(to.year))) }
+    else if (to.to === 'person') { go({ at: 'person', id: to.id }); after(() => fly((x) => x.goTo(to.id))) }
+    else if (to.to === 'land') { const there = live.current.route.at === 'home'; setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }); if (!there) arriving.current = fly((x) => x.goTo(to.id, { low: true, pitch: f.site.landings[to.id]?.pitch, place: f.site.landings[to.id]?.at ?? undefined })) }
     else { go({ at: 'person', id: to.id }); const l = f.get(to.id)!.pictures; setOverNow({ is: 'picture', list: l, i: Math.max(0, l.findIndex((x) => x.id === to.picture)) }) }
   }
   const startShow = () => leaveOver(() => {
@@ -136,7 +167,7 @@ export function App({ f }: { f: Family }) {
     if (f.site.parts.landing && steps.some((x) => x.go.to === 'land')) loadLanding(f.site.parts.landing).catch(() => {})
     showStep(0)
   })
-  const endShow = () => { setShowAt(null); setGroundPart(undefined); setOverNow(null); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go({ at: 'above' }); flight.current?.home() }
+  const endShow = () => { setShowAt(null); setGroundPart(undefined); setOverNow(null); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go({ at: 'above' }); after(() => fly((x) => x.home())) }
   useEffect(() => { document.documentElement.dataset.show = String(showing); tellInset() }, [showing])
 
   useEffect(() => {
@@ -168,6 +199,7 @@ export function App({ f }: { f: Family }) {
       {!list && !started && <Opening f={f} state={state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={() => setTry(tryNo + 1)} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
+        {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={setLanded} onLeave={() => (showing ? undefined : go({ at: 'person', id: (ground ?? down)! }))} />}
         {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
         {state === 'bad' && <Broken onRetry={() => setTry(tryNo + 1)} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
@@ -183,12 +215,11 @@ export function App({ f }: { f: Family }) {
           {state === 'ok' && learn < 3 && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {route.at === 'person' && !showing && (person
-          ? <Sheet id={person.id} small={small} label={callThem(person)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={person} heading={head} onPicture={picture} />}>
+          ? <Sheet id={person.id} small={small} swap={!!down} label={callThem(person)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={person} heading={head} onPicture={picture} />}>
               <PersonBody f={f} p={person} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: person.id }) : null} />
             </Sheet>
           : <div class="center-say pane" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={home}>See the whole family</button></div>)}
-        {route.at === 'home' && person && f.site.landings[person.id] && f.site.parts.landing && <Ground key={person.id} f={f} p={person} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} onShown={setLanded} onLeave={() => (showing ? undefined : go({ at: 'person', id: person.id }))} />}
-        {route.at === 'home' && !(person && f.site.landings[person.id] && f.site.parts.landing) && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See the whole family</button></div>}
+        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See the whole family</button></div>}
       </main>}
 
       {list && <ListView f={f} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}

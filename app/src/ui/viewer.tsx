@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Picture as Pic } from '../data/types.ts'
-import { altFor, picName, tidy, trapTab, useFocusHere } from './bits.tsx'
+import type { Label, Picture as Pic } from '../data/types.ts'
+import { Truth, altFor, picName, tidy, trapTab, useFocusHere } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
 interface View { k: number; x: number; y: number } // k = 1 fits the whole picture. x and y are the middle, 0 to 1
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 /** One picture or page, big. Drag, pinch, scroll, keys or buttons, and one press to the part worth reading. */
-export function Viewer({ list, start, still, showing = false, onClose }: { list: Pic[]; start: number; still: boolean; showing?: boolean; onClose(): void }) {
+export function Viewer({ list, start, still: stillAll, showing = false, onClose }: { list: Pic[]; start: number; still: boolean; showing?: boolean; onClose(): void }) {
   const [i, setI] = useState(start)
   const pic = list[i]
+  const still = stillAll || !!pic.calm
   const stage = useRef<HTMLDivElement>(null)
   const img = useRef<HTMLImageElement>(null)
   const v = useRef<View>({ k: 1, x: 0.5, y: 0.5 })
@@ -19,19 +20,21 @@ export function Viewer({ list, start, still, showing = false, onClose }: { list:
   const [close, setClose] = useState(false)
   const head = useFocusHere<HTMLHeadingElement>(null)
 
-  const fit = () => { const s = stage.current; const w = s?.clientWidth || 1, h = s?.clientHeight || 1; const k = Math.min(w / pic.width, h / pic.height, pic.width < 1600 ? 1 : 9); return { w, h, pw: pic.width * k, ph: pic.height * k } }
+  // Small scans have a width they shouldn't go past. On a sharp screen they start a little under it, so they stay crisp.
+  const most1 = pic.max ?? (pic.width < 1600 ? pic.width : 0)
+  const fit = () => { const s = stage.current; const w = s?.clientWidth || 1, h = s?.clientHeight || 1; const k = Math.min(w / pic.width, h / pic.height, most1 ? (most1 / pic.width) * (devicePixelRatio > 1 && most1 < 800 ? 0.8 : 1) : 9); return { w, h, pw: pic.width * k, ph: pic.height * k } }
   // A small scan never gets bigger than it is: the ink would only turn to mush.
-  const most = () => (pic.width < 1600 ? Math.max(1, pic.width / fit().pw) : Math.max(3, (pic.width / fit().pw) * 1.6))
+  const most = () => (most1 ? Math.max(1, most1 / fit().pw) : Math.max(3, (pic.width / fit().pw) * 1.6))
   const hold = (g: View): View => {
     const { w, h, pw, ph } = fit(); const k = clamp(g.k, 1, most())
     const half = (box: number, size: number) => Math.min(0.5, box / (size * k) / 2)
     return { k, x: clamp(g.x, half(w, pw), 1 - half(w, pw)), y: clamp(g.y, half(h, ph), 1 - half(h, ph)) }
   }
   const paint = () => { const e = img.current; if (!e || !stage.current) return; const { w, h, pw, ph } = fit(), { k, x, y } = v.current; e.style.width = `${pw}px`; e.style.height = `${ph}px`; e.style.transform = `translate(${w / 2 - x * pw * k}px,${h / 2 - y * ph * k}px) scale(${k})` }
-  const run = () => {
+  const run = (slow = false) => {
     cancelAnimationFrame(raf.current)
     const tick = () => {
-      const a = v.current, b = goal.current, t = still ? 1 : 0.16
+      const a = v.current, b = goal.current, t = still ? 1 : slow ? 0.055 : 0.16
       v.current = { k: a.k * Math.pow(b.k / a.k, t), x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
       const done = Math.abs(b.k / a.k - 1) < 0.002 && Math.hypot(b.x - a.x, b.y - a.y) < 0.0005
       if (done) v.current = { ...b }
@@ -40,16 +43,17 @@ export function Viewer({ list, start, still, showing = false, onClose }: { list:
     }
     tick(); setClose(goal.current.k > 1.4)
   }
-  const to = (g: View) => { goal.current = hold(g); run() }
+  const to = (g: View, slow = false) => { goal.current = hold(g); run(slow) }
   const zoomAt = (f: number, cx?: number, cy?: number) => {
     const { w, h, pw, ph } = fit(), g = goal.current, k = clamp(g.k * f, 1, most())
     const ox = (cx ?? w / 2) - w / 2, oy = (cy ?? h / 2) - h / 2
     to({ k, x: g.x + (ox / pw) * (1 / g.k - 1 / k), y: g.y + (oy / ph) * (1 / g.k - 1 / k) })
   }
-  const whole = () => to({ k: 1, x: 0.5, y: 0.5 })
-  const part = () => { if (!pic.zoom) return; const [x, y, zw, zh] = pic.zoom, { w, h, pw, ph } = fit(); to({ k: Math.min(w / (zw * pw), h / (zh * ph)) * 0.72, x: x + zw / 2, y: y + zh / 2 }) }
+  const whole = () => to({ k: 1, x: 0.5, y: 0.5 }, true)
+  const part = () => { if (!pic.zoom) return; const [x, y, zw, zh] = pic.zoom, { w, h, pw, ph } = fit(); to({ k: Math.min(w / (zw * pw), h / (zh * ph)) * 0.86, x: x + zw / 2, y: y + zh / 2 }, true) }
 
-  useEffect(() => { setState('loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); paint() }, [i])
+  // A picture the browser already has can finish before this runs, so ask instead of waiting for a load that's been and gone.
+  useEffect(() => { const e = img.current; setState(e?.complete && e.naturalWidth ? 'ok' : 'loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); paint() }, [i])
   // On the big screen nobody is at the controls, so once the room has seen the whole page we move in to the words that matter.
   useEffect(() => { if (!showing || state !== 'ok' || !pic.zoom) return; const t = setTimeout(part, 2600); return () => clearTimeout(t) }, [showing, state, i])
   useEffect(() => { const o = new ResizeObserver(() => { goal.current = hold(goal.current); v.current = goal.current; paint() }); o.observe(stage.current!); return () => { o.disconnect(); cancelAnimationFrame(raf.current) } }, [i])
@@ -72,8 +76,7 @@ export function Viewer({ list, start, still, showing = false, onClose }: { list:
   }, [i])
 
   const key = (e: KeyboardEvent) => {
-    trapTab(e)
-    if (e.key === 'Escape') { e.stopPropagation(); if (goal.current.k > 1.05) whole(); else onClose(); return }
+    if (e.key === 'Escape') { e.preventDefault(); if (goal.current.k > 1.05) whole(); else onClose(); return }
     const g = goal.current, s = 0.12 / g.k
     if (e.key === '+' || e.key === '=') zoomAt(1.5); else if (e.key === '-') zoomAt(1 / 1.5)
     else if (e.key.startsWith('Arrow')) {
@@ -82,23 +85,27 @@ export function Viewer({ list, start, still, showing = false, onClose }: { list:
       to({ k: g.k, x: g.x + (e.key === 'ArrowRight' ? s : e.key === 'ArrowLeft' ? -s : 0), y: g.y + (e.key === 'ArrowDown' ? s : e.key === 'ArrowUp' ? -s : 0) })
     }
   }
+  // Keys work wherever the focus is, even after a button that had it goes away.
+  const keys = useRef(key); keys.current = key
+  useEffect(() => { if (showing) return; const k = (e: KeyboardEvent) => keys.current(e); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [showing])
   const step = (d: number) => setI((n) => clamp(n + d, 0, list.length - 1))
   return (
-    <div class="viewer" role="dialog" aria-modal="true" aria-label={picName(pic)} onKeyDown={key}>
+    <div class="viewer" role="dialog" aria-modal="true" aria-label={picName(pic)} onKeyDown={trapTab}>
       <div class="viewer-stage" ref={stage}>
-        <img key={pic.id} ref={img} class={state} alt={altFor(pic)} src={pic.sizes[pic.sizes.length - 1].src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
+        <img key={pic.id} ref={img} class={`${state}${most1 && !pic.calm && pic.kind !== 'From the time' ? ' print' : ''}`} alt={altFor(pic)} src={pic.sizes[pic.sizes.length - 1].src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
         {state === 'loading' && <p class="viewer-say">Opening…</p>}
         {state === 'bad' && <p class="viewer-say">This picture didn’t load. Close it and try again.</p>}
       </div>
       <div class="viewer-foot">
         <div class="viewer-words">
           <h2 ref={head} tabIndex={-1}>{close && pic.reads ? `Reads: ${pic.reads}` : picName(pic)}</h2>
-          <p><b class="kind">{pic.kind}{pic.label ? `, ${tidy(pic.label).toLowerCase()}` : ''}</b>{pic.year ? ` ${pic.about ? 'About ' : ''}${pic.year}. ` : ' '}{pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}{pic.kind === 'From the time' && pic.source ? <span class="src">{tidy(pic.source)}</span> : null}</p>
-          {(pic.source || pic.why || pic.missing) && <details><summary>How we know</summary><p>{[pic.why, pic.missing, pic.source && `From: ${pic.source}`].filter(Boolean).map((s) => tidy(s as string).replace(/([^.?!])$/, '$1.')).join(' ')}</p></details>}
+          <p>{!pic.calm && <b class="kind">{pic.kind}</b>}{pic.year && !picName(pic).includes(String(pic.year)) ? ` ${pic.about ? 'About ' : ''}${pic.year}.` : ''} {pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>
+          <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(pic.label)}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}</p>
+          {(pic.why || pic.missing) && <details><summary>How we know</summary>{pic.why && <p>{tidy(pic.why)}</p>}{pic.missing && <p><b>Still open.</b> {tidy(pic.missing)}</p>}</details>}
         </div>
         <div class="viewer-acts">
-          {pic.zoom && !close && <button class="btn main" onClick={part}>Go to the name</button>}
-          {close && <button class="btn main" onClick={whole}>The whole {pic.kind === 'Record' ? 'page' : 'picture'}</button>}
+          {/* One button that changes its words, so the keyboard doesn't lose its place when it's pressed. */}
+          {(close || (pic.zoom && most() > 1.3)) && <button class="btn main" onClick={close ? whole : part}>{close ? `The whole ${pic.kind === 'Record' ? 'page' : 'picture'}` : 'Go to the line'}</button>}
           <button class="icon-btn" onClick={() => zoomAt(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button>
           <button class="icon-btn" onClick={() => zoomAt(1.6)} aria-label="Closer"><Icon name="plus" /></button>
           {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1)} disabled={i === 0} aria-label="The one before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1)} disabled={i === list.length - 1} aria-label="The next one"><Icon name="next" /></button></>}

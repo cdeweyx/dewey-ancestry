@@ -14,7 +14,7 @@ import { fingerprint, traces } from './verify.mjs'
 const OURS = new Set(['app/public/icon.svg', 'app/public/fonts/bodoni.woff2', 'app/public/fonts/hanken.woff2', 'samples/pictures/walter.svg', 'samples/pictures/page.svg', 'tools/site/icon.icns'])
 const TEXT = /\.(m?[jt]sx?|json|html|css|md|txt|py|sh|yml|yaml|toml|svg|plist|csv|webmanifest)$|^(\.gitignore|\.gitkeep|LICENSE|README)$/i
 const BINARY_OK = /\.(woff2|icns)$/
-// Pages about one real, proved ancestor were in the research before this check. Names of historic public people are fine too.
+// Names of historic public people, such as mapmakers, are fine.
 
 export function checkFiles(files, { names = new Map(), hashes = new Map(), read }) {
   const wrong = []

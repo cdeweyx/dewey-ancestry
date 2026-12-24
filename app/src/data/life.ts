@@ -11,7 +11,7 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
   const rows: (Moment & { rank: number })[] = []
   const said = (kind: string, year: number | null, place: string) => p.lines.some((l) =>
     (kind === 'born' && /^Born\b/.test(l.text)) || (kind === 'died' && /^Died\b/.test(l.text)) || (kind === 'buried' && /^Buried\b/.test(l.text)) ||
-    (l.year === year && l.text.includes(place.split(',')[0])))
+    (kind === 'home' && year !== null && l.year === year) || (l.year === year && l.text.includes(place.split(',')[0])))
   let last: Spot | null = null
   let row: (typeof rows)[number] | null = null
   for (const s of p.places) {

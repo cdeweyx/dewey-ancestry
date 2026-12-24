@@ -24,6 +24,7 @@ export interface Person {
   /** Your own name, for your own page */
   ownName?: string
   parents: ParentLink[]
+  sections?: Section[]
   born: When | null
   died: When | null
   places: Spot[]
@@ -33,6 +34,12 @@ export interface Person {
   pictures: Picture[]
 }
 /** A picture or page, ready to show. `src` is the smallest file that's still sharp at that width. */
+/** Several records that belong together, in one place in a life. */
+export interface Section {
+  id: string; year: number; title: string; text: string; label: Label; why: string; missing: string
+  named: { name: string; year: number; age: string; text: string; scan: Picture | null }[]
+  census: { year: number; text: string; label: Label; why: string; missing: string; pages: Picture[] } | null
+}
 export interface Picture {
   id: string
   kind: PictureKind
@@ -56,8 +63,12 @@ export interface Picture {
   label: string | null
   /** For anything that isn't certain, what would settle it */
   missing: string
+  /** The widest a small scan should ever be shown, in pixels */
+  max?: number | null
+  /** Opens and moves without any animation */
+  calm?: boolean
 }
-export interface Landing {
+export interface Landing { pitch?: number; at?: { lat: number; lon: number; name: string; close: string } | null;
   level: 'place' | 'county'
   place: string
 }
