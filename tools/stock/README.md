@@ -20,4 +20,5 @@ Scripts that count what's in the family tree, on this Mac, without showing who's
 - The parent-link check says which records are attached to both people. It doesn't prove a link. Somebody has to read the page.
 - Family photos and record scans get sorted by title and by what they're attached to, so that split is a good guess.
 - Someone counts as living unless there's a death, burial or probate fact, or their dates (or their children's) put them past 110.
+- A town that exists in two regions isn't placed when its region has an old name. Add old names to `old-regions.json` beside the public town list, like `{"XX|old region": "region today"}`.
 - Maps are a separate step. `maps.json` beside the copies holds which places have maps good enough to land on.

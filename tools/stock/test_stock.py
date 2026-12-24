@@ -114,9 +114,10 @@ def ged_file(path):
 
 
 def small_gazetteer(folder):
-    files = {'countryInfo.txt': 'US\tUSA\t840\tUS\tUnited States\nIE\tIRL\t372\tEI\tIreland\n', 'admin1CodesASCII.txt': 'US.OH\tOhio\tOhio\t1\nUS.PA\tPennsylvania\tPennsylvania\t2\n',
+    files = {'countryInfo.txt': 'US\tUSA\t840\tUS\tUnited States\nIE\tIRL\t372\tEI\tIreland\n', 'admin1CodesASCII.txt': 'US.OH\tOhio\tOhio\t1\nUS.PA\tPennsylvania\tPennsylvania\t2\nIE.X1\tNorthshire\tNorthshire\t8\nIE.X2\tSouthshire\tSouthshire\t9\n',
              'admin2Codes.txt': 'US.OH.045\tFairfield County\tFairfield County\t3\nUS.PA.071\tLancaster County\tLancaster County\t4\n',
-             'towns.tsv': 'US\tOH\t045\tLancaster\ttown\t40000\nUS\tPA\t071\tLancaster\ttown\t58000\nUS\tOH\t045\tTownship of Hocking\ttownship\t0\n'}
+             'towns.tsv': 'US\tOH\t045\tLancaster\ttown\t40000\nUS\tPA\t071\tLancaster\ttown\t58000\nUS\tOH\t045\tTownship of Hocking\ttownship\t0\nIE\tX1\t\tMerrowby\ttown\t900\nIE\tX2\t\tMerrowby\ttown\t50\n',
+             'old-regions.json': '{"IE|Oldshire": "Southshire"}'}
     for n, text in files.items():
         with open(os.path.join(folder, n), 'w') as f:
             f.write(text)
@@ -171,6 +172,9 @@ class Stock(unittest.TestCase):
         self.assertEqual(f('Fairfield County, Ohio, USA')[:2], (None, 'Fairfield County, Ohio'))
         self.assertEqual(f('Ireland'), (None, None, 'Ireland'))
         self.assertEqual(f('Hepzibah Stroud place, nowhere'), (None, None, None))
+        self.assertEqual(f('Merrowby, Southshire, Ireland')[0], 'Merrowby, Southshire, Ireland')
+        self.assertEqual(f('Merrowby, Oldshire, Ireland')[0], 'Merrowby, Southshire, Ireland')   # a region that was renamed
+        self.assertEqual(f('Merrowby, Someshire, Ireland'), (None, None, 'Ireland'))             # we don't know which one, so we don't pick
 
     def test_dates(self):
         for text, want in (('D.+18810403..+00000000..', (1881, 1881)), ('DB+18810000..+00000000..', (None, 1881)), ('DA+18810000..+00000000..', (1881, None)),

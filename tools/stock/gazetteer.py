@@ -4,6 +4,7 @@ Nothing from the tree is sent anywhere: the whole public list is downloaded, the
 """
 import csv
 import io
+import json
 import os
 import re
 import unicodedata
@@ -77,6 +78,12 @@ class Gazetteer:
             cc, a1, a2 = code.split('.', 2)
             self.counties.setdefault((cc, a1), {})[re.sub(COUNTY, '', key(name)).strip()] = a2
             self.county_name[cc, a1, a2] = name
+        old = os.path.join(folder, 'old-regions.json')      # yours to add: {"XX|old region": "region today"}
+        if os.path.exists(old):
+            with open(old, encoding='utf-8') as f:
+                for was, now in json.load(f).items():
+                    cc, was = was.split('|')
+                    self.states.setdefault((cc, key(was)), self.states[cc, key(now)])
         self.towns = {}
         for cc, a1, a2, name, sort, pop in table('towns.tsv'):
             k = key(name)
@@ -123,6 +130,8 @@ class Gazetteer:
             bare = re.sub(r'\s+', ' ', re.sub(TOWNSHIP, '', p)).strip()
             bare = re.sub(r' city$', '', bare) if (cc, bare) not in self.towns else bare
             hits = [h for h in self.towns.get((cc, bare), []) if (a1 is None or h[0] == a1) and (a2 is None or not h[1] or h[1] == a2)]
+            if hits and a1 is None and p != parts[-1] and len({h[0] for h in hits}) > 1:
+                continue                    # it names a region we don't know, and more than one region has this town
             if hits:
                 township = p != bare or not any(h[3] == 'town' for h in hits)
                 best = (max(hits, key=lambda h: (h[3] == 'town', h[4])), township)
