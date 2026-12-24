@@ -1,9 +1,9 @@
 import type { JSX } from 'preact'
 const D: Record<string, JSX.Element> = {
   find: <><circle cx="10.5" cy="10.5" r="6.2" /><path d="M15.2 15.2 20.5 20.5" /></>,
-  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  list: <><path d="M9 6h11M9 12h11M9 18h11" /><g fill="currentColor" stroke="none"><circle cx="4.6" cy="6" r="1.3" /><circle cx="4.6" cy="12" r="1.3" /><circle cx="4.6" cy="18" r="1.3" /></g></>,
   everyone: <><circle cx="12" cy="18" r="2.6" /><circle cx="6" cy="6" r="2.6" /><circle cx="18" cy="6" r="2.6" /><path d="M12 15.4c0-4-6-3-6-6.8M12 15.4c0-4 6-3 6-6.8" /></>,
-  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  more: <g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></g>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   back: <path d="M10.5 5.5 4 12l6.5 6.5M4.5 12H20" />,
   next: <path d="M13.5 5.5 20 12l-6.5 6.5M19.5 12H4" />,

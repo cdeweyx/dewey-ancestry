@@ -18,7 +18,7 @@ export function ListView({ f, id, onOpen, onAll, onFly, onPicture, canFly }: { f
     <div class="paper">
       <nav class="paper-nav" aria-label="Pages">
         {p ? <button class="btn dark" onClick={onAll}><Icon name="back" />Everyone</button> : <span class="paper-title">{f.site.title}</span>}
-        {canFly && <button class="btn dark" onClick={() => onFly(p ? p.id : null)}><Icon name="everyone" />{p ? 'See them from above' : 'See the family from above'}</button>}
+        {canFly && <button class="btn dark" onClick={() => onFly(p ? p.id : null)}><Icon name="everyone" />From above</button>}
       </nav>
       <main id="main">
         {id && !p ? <article class="page"><h2 ref={head} tabIndex={-1}>We can’t find that person</h2><p class="plain-say">The link may be old.</p></article>

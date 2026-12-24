@@ -66,9 +66,17 @@ export function listPictures(people, finds, dirs, off = []) {
   // The same picture can come from both files. A labeled photo in the family file came from the finds list, which says more
   // about it, so the finds list wins there. A photo that only the family file has stays first: it's the face they picked.
   const inFinds = new Set(found.filter((x) => x.kind === 'Photo' && x.people.length === 1).map((x) => x.people[0]))
-  const own = all.filter((x) => !(inFinds.has(x.people[0]) && x.people.length === 1 && (x.id.startsWith('more-') || (x.id.startsWith('face-') && x.label))))
+  // A found picture of a couple takes the place of the small cut-outs of each of them. Each keeps their cut-out as the round
+  // face, and pressing it opens the whole picture.
+  const cut = new Map(all.filter((x) => x.id.startsWith('face-') && !x.label).map((x) => [x.people[0], x]))
+  const couples = new Set()
+  const finds2 = found.flatMap((x) => {
+    if (x.kind !== 'Photo' || x.people.length < 2 || pulled.has(x.id) || !x.people.every((id) => cut.has(id) && !together.has(byId.get(id).photo.together))) return [x]
+    return x.people.map((id, i) => { couples.add(id); return { ...x, id: i ? `${x.id}-${id}` : x.id, people: [id], face: cut.get(id).face } })
+  })
+  const own = all.filter((x) => !(couples.has(x.people[0]) && x.id.startsWith('face-')) && !(inFinds.has(x.people[0]) && x.people.length === 1 && (x.id.startsWith('more-') || (x.id.startsWith('face-') && x.label))))
   const main = own.filter((x) => x.id.startsWith('face-')), rest = own.filter((x) => !x.id.startsWith('face-'))
-  return [...main, ...found, ...rest].filter((x) => x.people.length && x.people.every((id) => byId.has(id)) && !pulled.has(x.id) && !pulled.has(stem(x.from)))
+  return [...main, ...finds2, ...rest].filter((x) => x.people.length && x.people.every((id) => byId.has(id)) && !pulled.has(x.id) && !pulled.has(stem(x.from)))
 }
 
 async function writeSizes(file, out, widths) {

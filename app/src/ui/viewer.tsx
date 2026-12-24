@@ -7,7 +7,7 @@ interface View { k: number; x: number; y: number } // k = 1 fits the whole pictu
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 /** One picture or page, big. Drag, pinch, scroll, keys or buttons, and one press to the part worth reading. */
-export function Viewer({ list, start, still, onClose }: { list: Pic[]; start: number; still: boolean; onClose(): void }) {
+export function Viewer({ list, start, still, showing = false, onClose }: { list: Pic[]; start: number; still: boolean; showing?: boolean; onClose(): void }) {
   const [i, setI] = useState(start)
   const pic = list[i]
   const stage = useRef<HTMLDivElement>(null)
@@ -19,7 +19,7 @@ export function Viewer({ list, start, still, onClose }: { list: Pic[]; start: nu
   const [close, setClose] = useState(false)
   const head = useFocusHere<HTMLHeadingElement>(null)
 
-  const fit = () => { const s = stage.current!; const w = s.clientWidth, h = s.clientHeight; const k = Math.min(w / pic.width, h / pic.height, pic.width < 1600 ? 1 : 9); return { w, h, pw: pic.width * k, ph: pic.height * k } }
+  const fit = () => { const s = stage.current; const w = s?.clientWidth || 1, h = s?.clientHeight || 1; const k = Math.min(w / pic.width, h / pic.height, pic.width < 1600 ? 1 : 9); return { w, h, pw: pic.width * k, ph: pic.height * k } }
   // A small scan never gets bigger than it is: the ink would only turn to mush.
   const most = () => (pic.width < 1600 ? Math.max(1, pic.width / fit().pw) : Math.max(3, (pic.width / fit().pw) * 1.6))
   const hold = (g: View): View => {
@@ -50,6 +50,8 @@ export function Viewer({ list, start, still, onClose }: { list: Pic[]; start: nu
   const part = () => { if (!pic.zoom) return; const [x, y, zw, zh] = pic.zoom, { w, h, pw, ph } = fit(); to({ k: Math.min(w / (zw * pw), h / (zh * ph)) * 0.72, x: x + zw / 2, y: y + zh / 2 }) }
 
   useEffect(() => { setState('loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); paint() }, [i])
+  // On the big screen nobody is at the controls, so once the room has seen the whole page we move in to the words that matter.
+  useEffect(() => { if (!showing || state !== 'ok' || !pic.zoom) return; const t = setTimeout(part, 2600); return () => clearTimeout(t) }, [showing, state, i])
   useEffect(() => { const o = new ResizeObserver(() => { goal.current = hold(goal.current); v.current = goal.current; paint() }); o.observe(stage.current!); return () => { o.disconnect(); cancelAnimationFrame(raf.current) } }, [i])
   useEffect(() => {
     const s = stage.current!, fingers = new Map<number, [number, number]>(); let gap = 0, moved = 0, last = 0
@@ -91,7 +93,7 @@ export function Viewer({ list, start, still, onClose }: { list: Pic[]; start: nu
       <div class="viewer-foot">
         <div class="viewer-words">
           <h2 ref={head} tabIndex={-1}>{close && pic.reads ? `Reads: ${pic.reads}` : picName(pic)}</h2>
-          <p><b class="kind">{pic.kind}{pic.label ? `, ${tidy(pic.label).toLowerCase()}` : ''}</b>{pic.year ? ` ${pic.about ? 'About ' : ''}${pic.year}. ` : ' '}{pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>
+          <p><b class="kind">{pic.kind}{pic.label ? `, ${tidy(pic.label).toLowerCase()}` : ''}</b>{pic.year ? ` ${pic.about ? 'About ' : ''}${pic.year}. ` : ' '}{pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}{pic.kind === 'From the time' && pic.source ? <span class="src">{tidy(pic.source)}</span> : null}</p>
           {(pic.source || pic.why || pic.missing) && <details><summary>How we know</summary><p>{[pic.why, pic.missing, pic.source && `From: ${pic.source}`].filter(Boolean).map((s) => tidy(s as string).replace(/([^.?!])$/, '$1.')).join(' ')}</p></details>}
         </div>
         <div class="viewer-acts">

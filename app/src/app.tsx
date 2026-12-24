@@ -62,7 +62,7 @@ export function App({ f }: { f: Family }) {
   const tellInset = useCallback(() => {
     const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: 76, right: 62, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
     const i = insets.current
-    flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: innerHeight * 0.26, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
+    flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
   useEffect(() => {
@@ -153,7 +153,7 @@ export function App({ f }: { f: Family }) {
 
   const head = useFocusHere<HTMLHeadingElement>(person?.id, !!person && route.at === 'person' && !showing)
   const upright = tall
-  const covered = !!over && over.is !== 'find' || list
+  const covered = over?.is === 'picture' || list
   const say = useMemo(() => (person && !list ? `${callThem(person)}. ${f.relation(person)}` : ''), [person, list])
 
   return (
@@ -193,13 +193,16 @@ export function App({ f }: { f: Family }) {
 
       {list && <ListView f={f} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
 
-      {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} />}
+      {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {over?.is === 'find' && <Finder f={f} onOpen={(id) => leaveOver(() => open(id))} onClose={() => setOver(null)} onList={() => leaveOver(() => go({ at: 'list', id: null }))} />}
       {over?.is === 'menu' && <Menu s={s} set={set} showing={showing} onClose={() => setOver(null)} onShow={steps.length && state === 'ok' ? startShow : null} onList={() => leaveOver(() => go({ at: 'list', id: null }))} onLearn={state === 'ok' ? () => leaveOver(() => { from.current = null; setLearn(0); home() }) : null} />}
-      {over?.is === 'picture' && <Viewer list={over.list} start={over.i} still={s.still} onClose={() => (showing ? endShow() : setOver(null))} />}
+      {over?.is === 'picture' && <Viewer key={over.list[over.i]?.id} list={over.list} start={over.i} still={s.still} showing={showing} onClose={() => (showing ? endShow() : setOver(null))} />}
     </>
   )
 }
+
+/** How much of the bottom the showing's words take. */
+export const bandHeight = () => parseFloat(document.documentElement.style.getPropertyValue('--band')) || innerHeight * 0.28
 
 /** Where you are: the year, the land and the map under you. */
 function Where({ v }: { v: FlightView }) {

@@ -21,7 +21,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, showing }: 
   const head = useFocusHere<HTMLHeadingElement>(p.id, !showing)
   const place = f.site.landings[p.id]?.place ?? ''
   const inset = (s: LandStep): Inset => {
-    if (showing) return { top: 40, right: 40, bottom: innerHeight * 0.3, left: 40 }
+    if (showing) return { top: 40, right: 40, bottom: (parseFloat(document.documentElement.style.getPropertyValue('--band')) || innerHeight * 0.28) + 24, left: 40 }
     if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : innerHeight * 0.46, left: 0 }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
     return { top: 60, right: s === 'ink' ? 40 : Math.min(29 * rem, innerWidth * 0.44) + 1.25 * rem + 32, bottom: s === 'ink' ? 170 : 40, left: 40 }

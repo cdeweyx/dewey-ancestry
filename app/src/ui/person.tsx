@@ -14,7 +14,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
     <header class="who">
       {face && <button class="who-face" onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${callThem(p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}><Face p={p} big />{face.label && face.label !== 'On record' && <span class="face-says">{tidy(face.label)}</span>}</button>}
       <div>
-        <h2 ref={heading} tabIndex={-1} class={p.name.full.length > 30 ? 'long' : ''}>{p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.full : callThem(p)}</h2>
+        <h2 ref={heading} tabIndex={-1} class={p.name.full.length > 30 ? 'long' : p.name.full.length > 17 ? 'mid' : ''}>{p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.full : callThem(p)}</h2>
         <p class="who-is">{p.id === 'you' ? 'You' : f.relation(p)}</p>
         {(!p.living || p.born) && <p class="years">{lifespan(p)}</p>}
       </div>
@@ -40,7 +40,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
         {page >= 0 && !(onLand && landing) && <button class="btn main" onClick={() => onPicture(p.pictures, page)}><Icon name="page" />See the record</button>}
       </div>}
       {p.pictures.length > 0 && <section aria-label="Pictures and records"><h3>Pictures and records</h3>
-        <ul class="pics">{p.pictures.map((x, i) => <li key={x.id}><button onClick={() => onPicture(p.pictures, i)}><Picture pic={x} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}</b>{picName(x) !== x.kind && <> {picName(x)}</>}{x.year ? <>, {x.about ? 'about ' : ''}{x.year}</> : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
+        <ul class="pics">{p.pictures.map((x, i) => <li key={x.id}><button onClick={() => onPicture(p.pictures, i)}><Picture pic={x} class={x.kind === 'From the time' ? 'whole' : ''} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
       </section>}
       {!blank && <section><h3>Life, in order</h3>
         {life.dated.length > 0 && <ol class="life">{life.dated.map((m, i) => <li key={i}><span class="when">{m.when}</span><Said m={m} once={from} /></li>)}</ol>}

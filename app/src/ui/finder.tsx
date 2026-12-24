@@ -46,7 +46,7 @@ export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: s
           {rows.map(({ person: p, why }, i) => (
             <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} onClick={() => onOpen(p.id)} onPointerMove={() => i !== at && setOn(i)}>
               <Face p={p} />
-              <span class="hit-main"><b>{callThem(p)}</b><small>{f.relation(p)}</small></span>
+              <span class="hit-main"><b>{callThem(p)}</b><small>{f.relation(p)}</small><small class="hit-low">{[lifespan(p), why || mainPlace(p)].filter(Boolean).join(' · ')}</small></span>
               <span class="hit-side"><span>{lifespan(p)}</span><small>{why || mainPlace(p) || ''}</small></span>
             </li>
           ))}
