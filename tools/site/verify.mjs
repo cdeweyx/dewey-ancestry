@@ -47,7 +47,7 @@ export function verify(dir, { everyone, macOnly = [], known = {} }) {
   for (const f of all) if (/\/img\//.test(f) && !/^[a-f0-9]{16}-\d+\.webp$/.test(path.basename(f))) wrong.push(`A picture's file name says something: ${path.basename(f)}`)
 
   // Pictures nothing points to
-  const used = new Set([...site.people, ...site.relatives].flatMap((p) => p.pictures.flatMap((x) => [...x.sizes, ...(x.face ?? [])].map((s) => path.basename(s.src)))))
+  const used = new Set([...site.people, ...site.relatives].flatMap((p) => [...p.pictures, ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])])].flatMap((x) => [...x.sizes, ...(x.face ?? [])].map((s) => path.basename(s.src)))))
   for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
 
   if (site.hosted) for (const src of macOnly) {

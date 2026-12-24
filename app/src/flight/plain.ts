@@ -11,7 +11,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const LANDS = [
   { name: 'America', from: -170, to: -30, x0: -11, x1: -1.5 },
   { name: 'Britain', from: -30, to: 3.5, x0: 0.6, x1: 4.4 },
-  { name: 'Norway', from: 3.5, to: 180, x0: 6.4, x1: 11 },
+  { name: 'Europe', from: 3.5, to: 180, x0: 6.4, x1: 11 },
 ]
 
 interface Dot { p: Person; x: number; z: number; r: number; year: number; land: number; sx: number; sy: number; sr: number; child: Dot | null }

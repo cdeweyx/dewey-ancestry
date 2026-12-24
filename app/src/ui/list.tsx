@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { callThem, isSolid, lifespan, mainPlace } from '../data/family.ts'
 import { fold } from '../data/search.ts'
@@ -14,8 +14,12 @@ type Sort = 'close' | 'name' | 'place'
 export function ListView({ f, id, onOpen, onAll, onFly, onPicture, canFly }: { f: Family; id: string | null; onOpen(id: string): void; onAll(): void; onFly(id: string | null): void; onPicture(l: Picture[], i: number): void; canFly: boolean }) {
   const p = f.get(id)
   const head = useFocusHere<HTMLHeadingElement>(id)
+  // A page opens at its top, and coming back to everyone returns you to where you were.
+  const paper = useRef<HTMLDivElement>(null)
+  const was = useRef(0)
+  useLayoutEffect(() => { paper.current?.scrollTo(0, id ? 0 : was.current) }, [id])
   return (
-    <div class="paper">
+    <div class="paper" ref={paper} onScroll={(e) => { if (!id) was.current = e.currentTarget.scrollTop }}>
       <nav class="paper-nav" aria-label="Pages">
         {p ? <button class="btn dark" onClick={onAll}><Icon name="back" />Everyone</button> : <span class="paper-title">{f.site.title}</span>}
         {canFly && <button class="btn dark" onClick={() => onFly(p ? p.id : null)}><Icon name="everyone" />From above</button>}

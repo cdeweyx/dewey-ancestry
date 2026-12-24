@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { callThem, isSolid, lifespan } from '../data/family.ts'
-import { lifeInOrder } from '../data/life.ts'
-import type { Label, ParentLink, Person, Picture as Pic } from '../data/types.ts'
+import { lifeInOrder, type Moment } from '../data/life.ts'
+import type { Label, ParentLink, Person, Picture as Pic, Section } from '../data/types.ts'
 import { Icon } from './icons.tsx'
 import { Face, Picture, Truth, altFor, faceOf, picName, tidy } from './bits.tsx'
 
@@ -26,7 +26,11 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
 export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'heading'>) {
   const blank = p.living && !p.born && !p.places.length && !p.lines.length
   const life = lifeInOrder(p)
-  const page = p.pictures.findIndex((x) => x.kind === 'Record')
+  const pics = p.pictures
+  // A section goes in the order of the life, after everything from its year or earlier.
+  const dated: (Moment | { year: number; section: Section })[] = [...life.dated]
+  for (const section of p.sections ?? []) { const i = dated.findIndex((m) => m.year! > section.year); dated.splice(i < 0 ? dated.length : i, 0, { year: section.year, section }) }
+  const page = pics.findIndex((x) => x.kind === 'Record')
   const landing = f.site.landings[p.id]
   // Far back, every line rests on the same thing. Say it once, at the end.
   const lines = [...life.dated, ...life.undated]
@@ -34,16 +38,16 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
   const tree = [...life.dated, ...life.undated].some((m) => m.label === 'In the family tree')
   return (
     <>
-      {p.story && <div class="story"><p>{tidy(p.story.text)}</p><Truth label={p.story.label} />{p.story.source && <span class="src">{tidy(p.story.source)}</span>}</div>}
+      {p.story && <div class="story"><p>{tidy(p.story.text)}</p>{!firstHand(p.story.source) && <Truth label={p.story.label} />}{p.story.source && <span class="src">{tidy(p.story.source)}</span>}</div>}
       {(onLand && landing || page >= 0) && <div class="acts">
         {onLand && landing && <button class="btn main" onClick={onLand}><Icon name="down" />Go down to {landing.place}</button>}
-        {page >= 0 && !(onLand && landing) && <button class="btn main" onClick={() => onPicture(p.pictures, page)}><Icon name="page" />See the record</button>}
+        {page >= 0 && !(onLand && landing) && <button class="btn main" onClick={() => onPicture(pics, page)}><Icon name="page" />See the record</button>}
       </div>}
-      {p.pictures.length > 0 && <section aria-label="Pictures and records"><h3>Pictures and records</h3>
-        <ul class="pics">{p.pictures.map((x, i) => <li key={x.id}><button onClick={() => onPicture(p.pictures, i)}><Picture pic={x} class={x.kind === 'From the time' ? 'whole' : x.kind === 'Photo' && x.height > x.width * 2.2 ? 'tall' : ''} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
+      {pics.length > 0 && <section aria-label="Pictures and records"><h3>Pictures and records</h3>
+        <ul class="pics">{pics.map((x, i) => <li key={x.id} class={x.width > x.height * 2.2 ? 'strip' : ''} style={x.max ? { maxWidth: `${x.max}px` } : undefined}><button onClick={() => onPicture(pics, i)}><Picture pic={x} class={x.kind === 'From the time' ? 'whole' : x.kind === 'Photo' && x.height > x.width * 2.2 ? 'tall' : ''} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year && !picName(x).includes(String(x.year)) ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
       </section>}
       {!blank && <section><h3>Life, in order</h3>
-        {life.dated.length > 0 && <ol class="life">{life.dated.map((m, i) => <li key={i}><span class="when">{m.when}</span><Said m={m} once={from} /></li>)}</ol>}
+        {dated.length > 0 && <ol class="life">{dated.map((m, i) => 'section' in m ? <li key={i}><div class="part-of"><People s={m.section} onPicture={onPicture} /></div></li> : <li key={i}><span class="when">{m.when}</span><Said m={m} once={from} /></li>)}</ol>}
         {life.undated.length > 0 && <><h4>{life.dated.length ? 'No year for these' : 'We have no years'}</h4><ul class="life">{life.undated.map((m, i) => <li key={i}><Said m={m} once={from} /></li>)}</ul></>}
         {!life.dated.length && !life.undated.length && <p class="plain-say">We have a place in the family and nothing else yet.</p>}
         {from && <p class="note">Where this comes from: {tidy(from).charAt(0).toLowerCase() + tidy(from).slice(1).replace(/\.$/, '')}.</p>}
@@ -55,7 +59,29 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
   )
 }
 
-const Said = ({ m, once }: { m: { text: string; label: Label; source: string }; once: string }) => <div><p>{tidy(m.text)}</p><Truth label={m.label} />{m.source && m.source !== once && <span class="src">{tidy(m.source)}</span>}</div>
+const Why = ({ why, missing }: { why: string; missing: string }) => !why && !missing ? null : <details class="proof-of"><summary>How we know</summary>{why && <p>{tidy(why)}</p>}{missing && <p><b>Still open.</b> {tidy(missing)}</p>}</details>
+/** People in one person's records: several names, one name, or only the number a census gave. A name with a page opens it. */
+function People({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
+  const c = s.census
+  return (
+    <section aria-label={tidy(s.title)}>
+      <h4 class="named-title">{tidy(s.title)}</h4>
+      <Truth label={s.label} />
+      {s.text && <p class="named-text">{tidy(s.text)}</p>}
+      {s.named.length > 0 && <ul class="named">{s.named.map((n) => <li key={n.name + n.year}>{n.scan ? <button onClick={() => onPicture([n.scan!], 0)} aria-label={`${n.name}. See the page`}>{n.name}</button> : <b>{n.name}</b>}<small>{[n.year, tidy(n.age)].filter(Boolean).join('. ')}</small>{n.text && <p>{tidy(n.text)}</p>}</li>)}</ul>}
+      <Why why={s.why} missing={s.missing} />
+      {c && <div class={s.named.length ? 'named-census' : 'named-count'}>
+        {c.text && <p>{tidy(c.text)}</p>}
+        {(s.named.length > 0 || c.label !== s.label) && <Truth label={c.label} />}
+        {c.pages.length > 0 && <div class="acts">{c.pages.map((g, i) => <button key={g.id} class="btn small" onClick={() => onPicture(c.pages, i)}><Icon name="page" />{i === 0 ? `See the ${c.year} page` : c.pages.length > 2 ? `Page ${i + 1}` : 'The next page'}</button>)}</div>}
+        <Why why={c.why} missing={c.missing} />
+      </div>}
+    </section>
+  )
+}
+/** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. */
+const firstHand = (source?: string) => /family knows this first-?hand/i.test(source ?? '')
+const Said = ({ m, once }: { m: { text: string; label: Label; source: string }; once: string }) => <div><p>{tidy(m.text)}</p>{!firstHand(m.source) && <Truth label={m.label} />}{m.source && m.source !== once && <span class="src">{tidy(m.source)}</span>}</div>
 
 /** The line from You up to somebody, one parent at a time. Long lines fold in the middle. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
@@ -72,7 +98,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
         {show.map(({ s, i }) => {
           const prev = steps[i - 1]?.person
           const link = prev?.parents.find((q) => q.id === s.person.id)
-          const role = i === 0 ? '' : `${prev!.id === 'you' ? 'Your' : 'Their'} ${s.role ?? 'parent'}`
+          const role = i === 0 ? '' : `${prev!.id === 'you' ? 'Your' : prev!.name.known && prev!.name.short ? `${callThem(prev!).split(' ')[0]}’s` : 'Their'} ${s.role ?? 'parent'}`
           return (
             <>
               {fold && i === steps.length - 3 && <li class="fold"><button class="btn small" onClick={() => setAll(true)}>Show all {steps.length - 1} steps</button></li>}
@@ -114,13 +140,15 @@ function Kin({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void 
           return who ? <li key={i}><Go who={who} role={role} onOpen={onOpen} /></li>
             : <li key={i}><span class="kin-none"><small>{role}</small><b>{tidy(q.why ?? "We don't know.")}</b></span></li>
         })}
-        {wed.map((k) => <li key={k.id}><Go who={k} role="Married" onOpen={onOpen} /></li>)}
+        {wed.map((k) => <li key={k.id}><Go who={k} role={saysMarried(p, k) || saysMarried(k, p) ? 'Married' : 'With'} onOpen={onOpen} /></li>)}
         {kids.map((k) => <li key={k.id}><Go who={k} role="Child" onOpen={onOpen} /></li>)}
         {sibs.map((k) => <li key={k.id}><Go who={k} role="Brother or sister" onOpen={onOpen} /></li>)}
       </ul>
     </section>
   )
 }
+/** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
+const saysMarried = (a: Person, b: Person) => a.lines.some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n)))
 const Go = ({ who, role, onOpen }: { who: Person; role: string; onOpen(id: string): void }) => (
   <button onClick={() => onOpen(who.id)}><Face p={who} /><span><small>{role}</small><b>{callThem(who)}</b>{(!who.living || who.born) && <small>{lifespan(who)}</small>}</span></button>
 )

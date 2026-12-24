@@ -9,17 +9,17 @@ const pick = (a) => a[Math.floor(rnd() * a.length)]
 const GIVEN = {
   us: ['Walter', 'Josephine', 'Raymond', 'June', 'Samuel', 'Clara', 'Arthur', 'Rose', 'Otto', 'Lena', 'Frank', 'Mae', 'Elias', 'Ada', 'William', 'Nell', 'John', 'Karl', 'Anna', 'Daniel', 'Ida', 'Amos', 'Ruth', 'Joseph', 'Thomas', 'Keziah', 'Jonas', 'Tabitha'],
   en: ['Hugh', 'Agnes', 'Giles', 'Joan', 'Ralph', 'Cicely', 'Edmund', 'Alice', 'Roger', 'Margery', 'Simon', 'Isabel'],
-  no: ['Lars', 'Ingeborg', 'Knut', 'Sigrid', 'Halvor', 'Ragnhild', 'Tore', 'Guri', 'Nils', 'Åse', 'Bjørn', 'Kari'],
+  gr: ['Nikos', 'Eleni', 'Petros', 'Kalliópi', 'Stavros', 'Despina', 'Yannis', 'Zoë', 'Manolis', 'Fotiní', 'Spyros', 'Anthí'],
 }
 const LAST = {
   us: ['Merrow', 'Hale', 'Voss', 'Abbott', 'Reed', 'Keller', 'Brandt', 'Lowell', 'Pruitt', 'Carter', 'Weiss', 'Lockwood', 'Dale', 'Quinn', 'Fenn'],
   en: ['Merrow', 'Pell', 'Garrow', 'Ashdown', 'Thorley', 'Whitcombe', 'Sedge'],
-  no: ['Larsen Vik', 'Knutsdatter', 'Halvorsen Lunde', 'Torsdatter Øvre Dal', 'Nilsen', 'Olsdatter Bakke'],
+  gr: ['Merakis', 'Papastathópoulos', 'Kontós', 'Vlachogiánnis tou Vounoú', 'Raptis', 'Tsakáli'],
 }
 const PLACE = {
-  us: [['Massillon, Ohio', 40.7967, -81.5215, 'town'], ['Stark County, Ohio', 40.81, -81.37, 'county'], ['Lancaster, Pennsylvania', 40.0379, -76.3055, 'town'], ['Ohio', 40.29, -82.79, 'region'], ['Northampton, Massachusetts', 42.3251, -72.6412, 'town'], ['Burlington, Vermont', 44.4759, -73.2121, 'town'], ['Richmond, Virginia', 37.5407, -77.436, 'town'], ['Galveston, Texas', 29.3013, -94.7977, 'town']],
+  us: [['Massillon, Ohio', 40.7967, -81.5215, 'town'], ['Stark County, Ohio', 40.81, -81.37, 'county'], ['Lancaster, Pennsylvania', 40.0379, -76.3055, 'town'], ['Ohio', 40.29, -82.79, 'region'], ['Northampton, Massachusetts', 42.3251, -72.6412, 'town'], ['Portland, Maine', 43.6591, -70.2568, 'town'], ['Richmond, Virginia', 37.5407, -77.436, 'town'], ['Galveston, Texas', 29.3013, -94.7977, 'town']],
   en: [['Maidstone, Kent, England', 51.2704, 0.5227, 'town'], ['Ludlow, Shropshire, England', 52.3676, -2.718, 'town'], ['Suffolk, England', 52.18, 1.0, 'county'], ['England', null, null, null]],
-  no: [['Voss, Norway', 60.6289, 6.4148, 'town'], ['Gran, Oppland, Norway', 60.38, 10.56, 'near'], ['Hordaland, Norway', 60.2, 6.0, 'region'], ['Norway', null, null, null]],
+  gr: [['Nafplio, Greece', 37.5673, 22.8016, 'town'], ['Corfu, Ionian Islands, Greece', 39.6243, 19.9217, 'near'], ['Crete, Greece', 35.24, 24.81, 'region'], ['Greece', null, null, null]],
 }
 const WHY = { gone: "The tree named someone who can't be right, so we took them off.", none: "We don't know." }
 
@@ -36,7 +36,7 @@ function person(back, childBorn, role, surname, region, solid) {
   const about = back > 6 && rnd() < 0.4
   const noDates = back > 7 && rnd() < 0.08
   const b = childBorn - 22 - Math.floor(rnd() * 14)
-  const from = region === 'us' && b < 1850 && rnd() < 0.3 ? pick(['en', 'no']) : region === 'us' && b < 1640 ? 'en' : region
+  const from = region === 'us' && b < 1850 && rnd() < 0.3 ? pick(['en', 'gr']) : region === 'us' && b < 1640 ? 'en' : region
   const d = Math.min(b + 28 + Math.floor(rnd() * 55), 2016)
   const first = pick(GIVEN[from])
   const last = role === 'father' && from === region ? surname : pick(LAST[from])

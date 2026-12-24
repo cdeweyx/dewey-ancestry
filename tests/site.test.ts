@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
@@ -8,7 +9,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { listPictures, pack } from '../tools/site/pack.mjs'
+import { listPictures, pack, sizeNote } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
@@ -71,16 +72,41 @@ test('somebody taken out of the family file can’t leave a trace, and the old s
 test('the family’s own portrait stays first, and a found picture of a couple replaces their cut-outs', () => {
   const person = (id: string, photo: object) => ({ id, name: { short: id }, photo })
   const people = [
-    person('a', { file: 'a.jpg', caption: 'Smiling, in later years', label: 'Probably', more: [{ file: 'a2.jpg', caption: 'By the water. Thought to be A.' }] }),
-    person('b', { file: 'b.jpg', caption: 'Half of a card', together: 'card.jpg', label: 'Probably' }),
-    person('c', { file: 'c.jpg', caption: 'Half of a card', together: 'card.jpg', label: 'Probably' }),
+    person('a', { file: 'a.jpg', caption: 'Holding a red umbrella', label: 'Probably', more: [{ file: 'a2.jpg', caption: 'On a tall ladder. Somebody wrote A on the back.' }] }),
+    person('b', { file: 'b.jpg', caption: 'Left out of the frame', together: 'tandem.jpg', label: 'Probably' }),
+    person('c', { file: 'c.jpg', caption: 'Left out of the frame', together: 'tandem.jpg', label: 'Probably' }),
   ]
   const item = (id: string, who: string[], caption: string) => ({ id, kind: 'Photo', people: who, caption, title: id, file: `ready/${id}.jpg`, label: 'Probably' })
-  const all = listPictures(people, { items: [item('water', ['a'], 'By the water. Thought to be A.'), item('card', ['b', 'c'], 'The whole card')] }, { photos: '/f', finds: '/g' })
+  const all = listPictures(people, { items: [item('ladder', ['a'], 'On a tall ladder. Somebody wrote A on the back.'), item('tandem', ['b', 'c'], 'Both of them, on a tandem')] }, { photos: '/f', finds: '/g' })
   const of = (id: string) => all.filter((x: any) => x.people.includes(id)).map((x: any) => [x.id, !!x.face])
-  assert.deepEqual(of('a'), [['face-a', true], ['water', false]])
-  assert.deepEqual(of('b'), [['card', true]])
-  assert.deepEqual(of('c'), [['card-c', true]])
+  assert.deepEqual(of('a'), [['face-a', true], ['ladder', false]])
+  assert.deepEqual(of('b'), [['tandem', true]])
+  assert.deepEqual(of('c'), [['tandem-c', true]])
+})
+
+test('a section stays in one place in one life, and a hosted build leaves it out', async () => {
+  const family = sample(), who = family.people[5].id
+  const section = { id: 'market-day', people: [who], year: 1901, label: 'Probably', title: 'Two names in a ledger', text: 'Both are on one page.', why: 'The ink matches.', missing: '', where: 'this Mac only',
+    named: [{ id: 'one', name: 'One', year: 1901, age: '', text: 'On the first line.', says: '“One”', source: 'A ledger', file: 'ready/one.jpg' }] }
+  // Most of these records give a number and no names, and some have no page to show.
+  const count = { ...section, id: 'count', year: 1902, title: 'Nine people', named: [], why: '', census: { year: 1902, label: 'Probably', text: 'It counted nine.', why: 'Same street.', missing: '', source: 'A ledger', pages: [{ id: 'count-a', file: 'ready/one.jpg' }] } }
+  const bare = { ...section, id: 'bare', year: 1903, title: 'One person', named: [{ id: 'two', name: 'Two', year: 1903, age: '', text: '' }], census: null }
+  const list = { items: [], sections: [section, count, bare] }
+  const show = [{ title: 'x', text: 'y', go: { to: 'picture', id: who, picture: 'one' } }, { title: 'x', text: 'y', go: { to: 'home' } }]
+  const go = async (hosted: boolean) => { const out = path.join(box, `section-${hosted}`); await pack({ family, finds: list, show, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, hosted }); return JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) }
+  const mac = await go(false), p = mac.people.find((x: any) => x.id === who)
+  assert.equal(p.sections[0].named[0].name, 'One')
+  assert.deepEqual(p.sections[1].named, []); assert.equal(p.sections[1].census.pages.length, 1)
+  assert.equal(p.sections[2].named[0].scan, null)
+  assert.ok(!p.pictures.some((x: any) => x.id === 'one'))
+  assert.equal(mac.show.length, 1)
+  assert.ok(!JSON.stringify(await go(true)).includes('ledger'))
+})
+
+test('a note about size becomes a limit, and never reaches the page', () => {
+  assert.deepEqual(sizeNote('The date is a guess. The scan is small, so show it no wider than about 1,300 pixels.'), { max: 1300, missing: 'The date is a guess.' })
+  assert.deepEqual(sizeNote('It is a stamp, so show it small.'), { max: null, missing: '' })
+  assert.deepEqual(sizeNote('The other half is torn off.'), { max: null, missing: 'The other half is torn off.' })
 })
 
 test('git refuses the real family: names, photos, databases and family files', () => {
@@ -112,6 +138,19 @@ test('the Mac’s server answers this Mac only, and nothing outside its folder',
     assert.equal((await get(s.url + 'phone', { method: 'POST' })).status, 403)
   } finally { s.close() }
 })
+test('opening it twice shows the same site, and a port somebody else has is left alone', async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dewey-open-')); writeFileSync(path.join(root, 'index.html'), 'hello')
+  const other = http.createServer((_, r) => r.end('not ours')); await new Promise<void>((ok) => other.listen(0, '127.0.0.1', ok))
+  const port = (other.address() as any).port
+  const run = () => { const c = spawn(process.execPath, ['server/server.mjs', '--site', root, '--port', String(port), '--stay']); return new Promise<any>((ok) => c.stdout.once('data', (d) => ok({ c, url: String(d).trim() }))) }
+  const a = await run(), b = await run()
+  try {
+    assert.notEqual(a.url, `http://localhost:${port}/`)
+    assert.equal(b.url, a.url)
+    assert.equal(await (await fetch(a.url)).text(), 'hello')
+  } finally { a.c.kill(); b.c.kill(); other.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
 test('the server stops when the last window closes, and takes the phone with it', async () => {
   let ended = false
   const s = await startServer({ root, port: 0, grace: 60, onExit: () => (ended = true), lan: () => '127.0.0.1' })

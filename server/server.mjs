@@ -4,7 +4,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { randomInt } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { serveFile, send, HEADERS } from './files.mjs'
 import { createGate, hashPassword } from './gate.mjs'
@@ -17,6 +17,9 @@ export function lanAddress(nets = os.networkInterfaces()) {
   const all = Object.entries(nets).flatMap(([name, list]) => (list ?? []).filter((a) => a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address)).map((a) => ({ name, address: a.address })))
   return (all.find((a) => a.name === 'en0') ?? all.find((a) => a.name.startsWith('en')))?.address ?? null
 }
+
+/** Says which folder a running server shows, without giving its path away. */
+const rootMark = (root) => createHash('sha256').update(path.resolve(root)).digest('hex').slice(0, 16)
 
 export function startServer({ root, port = 4317, grace = 45_000, stay = false, onExit = () => process.exit(0), lan = lanAddress }) {
   root = path.resolve(root)
@@ -54,6 +57,7 @@ export function startServer({ root, port = 4317, grace = 45_000, stay = false, o
     if (!/^(localhost|127\.0\.0\.1):\d+$/.test(req.headers.host ?? '')) return send(res, 421, 'Not here')
     const { pathname } = new URL(req.url, 'http://x')
     const json = (v, status = 200) => send(res, status, JSON.stringify(v), { 'Content-Type': 'application/json' })
+    if (pathname === '/hello') return json({ site: 'dewey-ancestry', root: rootMark(root) })
     if (pathname === '/alive') {
       if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return send(res, 403, 'Not allowed')
       windows++; opened = true; clearTimeout(timer)
@@ -85,11 +89,18 @@ if (import.meta.main) {
   const root = path.resolve(arg('site', 'build/sample'))
   const port = Number(arg('port', 4317))
   if (!existsSync(path.join(root, 'index.html'))) { console.error(`There's no built site in ${root}`); process.exit(1) }
-  try {
-    const { url } = await startServer({ root, port, stay: has('stay') })
-    show(url)
-  } catch (e) {
-    if (e.code !== 'EADDRINUSE') throw e
-    show(`http://localhost:${port}/`) // it's already running, so just open another window
+  // The page only opens once the server answers. If this site is already running, open another window on it. If some other
+  // program has the port, use the next one.
+  for (let p = port; ; p++) {
+    try {
+      const { url } = await startServer({ root, port: p, stay: has('stay') })
+      show(url)
+      break
+    } catch (e) {
+      if (e.code !== 'EADDRINUSE') throw e
+      const who = await fetch(`http://localhost:${p}/hello`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => null)
+      if (who?.site === 'dewey-ancestry' && who.root === rootMark(root)) { show(`http://localhost:${p}/`); break }
+      if (p >= port + 20) { console.error('Every port we tried is in use. Restart the Mac and open this again.'); process.exit(2) }
+    }
   }
 }

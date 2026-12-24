@@ -25,7 +25,10 @@ for n in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.volta/bin/node" "$(c
 if [ -z "$node" ]; then /usr/bin/osascript -e 'display alert "Dewey Ancestry needs Node" message "Install Node 24 or newer from nodejs.org, then open this again."'; exit 1; fi
 if [ ! -f "$site/index.html" ]; then /usr/bin/osascript -e 'display alert "The site is missing" message "Keep this app in the dewey-ancestry-data folder, next to the site folder."'; exit 1; fi
 if [ -n "$DEWEY_NO_BROWSER" ]; then exec "$node" "$here/Resources/server/server.mjs" --site "$site"; fi
-exec "$node" "$here/Resources/server/server.mjs" --site "$site" --open
+"$node" "$here/Resources/server/server.mjs" --site "$site" --open 2>"$TMPDIR/dewey-ancestry.log"
+code=$?
+if [ $code -ne 0 ]; then /usr/bin/osascript -e 'display alert "The site didn’t open" message "Try opening it again. If it still won’t, restart the Mac."'; fi
+exit $code
 `)
   chmodSync(path.join(inside, 'MacOS/open-site'), 0o755)
   try { execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', app], { stdio: 'ignore' }) } catch { /* it still opens on the Mac that made it */ }
