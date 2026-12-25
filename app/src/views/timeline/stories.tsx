@@ -34,7 +34,13 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
     for (const li of el.children) o.observe(li)
     return () => o.disconnect()
   }, [moments])
-  const to = (i: number, behavior: ScrollBehavior) => list.current?.children[i]?.scrollIntoView({ behavior, block: 'start' })
+  // A far one starts a screen away, so the pictures in between are never fetched just to fly past.
+  const to = (i: number, behavior: ScrollBehavior) => {
+    const el = list.current?.children[i]; if (!el) return
+    const box = boxOf(el), far = el.getBoundingClientRect().top - box.getBoundingClientRect().top, near = box.clientHeight
+    if (behavior === 'smooth' && Math.abs(far) > near * 2) box.scrollTo({ top: box.scrollTop + far - Math.sign(far) * near, behavior: 'instant' })
+    el.scrollIntoView({ behavior, block: 'start' })
+  }
   // An address with a moment in it opens there, and coming back from Lives returns to the last one, unless this page was already scrolled somewhere.
   useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
   return (

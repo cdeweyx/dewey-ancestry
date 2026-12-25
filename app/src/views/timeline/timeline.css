@@ -6,13 +6,9 @@
 }
 .v-timeline .tl-link { display: inline-flex; align-items: center; min-height: 44px; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 
-/* The page fades into the wall under the clock and the name at the top, and under the bar at the bottom. */
-.v-timeline .tl::before, .v-timeline .tl:not(.tl-full)::after { content: ''; position: fixed; z-index: 2; left: 0; right: 0; pointer-events: none; }
-.v-timeline .tl::before { top: 0; height: 124px; background: linear-gradient(var(--dw-wall-mid) 66%, transparent); }
-.v-timeline .tl:not(.tl-full)::after { bottom: 0; height: 140px; background: linear-gradient(transparent, var(--dw-wall-edge)); }
-
 /* The two pieces of glass. They step aside while somebody's page is open. */
 .v-timeline .tl-two { position: fixed; z-index: 3; top: 26px; left: 50%; translate: -50% 0; transition: opacity var(--dw-press); }
+.v-timeline .tl-two button::before { content: ''; position: absolute; inset: -5px 0; }
 .v-timeline .tl-years { position: fixed; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 62px; padding: 5px; transition: opacity var(--dw-press); }
 .v-timeline .tl-years button { position: relative; height: 44px; font: 400 1.118rem/1 var(--dw-serif); text-align: center; }
 .v-timeline .tl-years .tl-now { font-size: 1rem; }
@@ -21,8 +17,10 @@
 .v-timeline .tl-away { opacity: 0; }
 
 /* Stories. On a computer they're the two columns the Summary has too (styles/columns.css), with a smaller year and the people under the title. */
-.v-timeline .tl-stories { --dw-columns-top: 150px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 92px; padding-block: 150px calc(var(--tl-foot) + 30vh); }
+.v-timeline .tl-stories { --dw-columns-top: 150px; display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 150px calc(var(--tl-foot) + 30vh); }
+/* The space after a moment is its own, so some moment is always at the middle of the screen. */
 .v-timeline .tl-stories > li { scroll-margin-top: 150px; }
+.v-timeline .tl-stories > li:not(:last-child) { padding-bottom: 92px; }
 .v-timeline .tl-stories .dw-year { margin: 9px 0 0 -6px; font-size: 4.235rem; }
 .v-timeline .tl-stories h2 { max-width: 320px; margin-top: 4px; }
 .v-timeline h2 { overflow-wrap: break-word; }
@@ -33,7 +31,9 @@
 .v-timeline .tl-stories .dw-story { max-width: 620px; line-height: 1.364; }
 .v-timeline .tl-stories :is(.dw-print, .tl-chain) + .tl-more { margin-top: 16px; }
 .v-timeline .tl-stories .tl-more { max-width: 620px; }
-.v-timeline .tl-sheet figure button { width: 100%; }
+.v-timeline .tl-sheet figure button { position: relative; width: 100%; }
+/* A strip can be thinner than a fingertip. */
+.v-timeline .tl-sheet figure button::before { content: ''; position: absolute; inset: -6px 0; }
 .v-timeline .tl-sheet .dw-columns-shown + .dw-columns-shown { margin-top: 4px; }
 .v-timeline .tl-pic { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; object-position: var(--at); }
 .v-timeline span.tl-pic { display: grid; place-items: center; color: var(--dw-ink-2); }
@@ -56,7 +56,7 @@
 
 /* Lives that reach back: the names beside the lines, or over them on a phone. --mid is where the line sits in its row. */
 .v-timeline .tl-chain { --mid: 50%; }
-.v-timeline .tl-chain li { position: relative; height: 60px; }
+.v-timeline .tl-chain li { position: relative; height: 3.53rem; }
 .v-timeline .tl-chain button { position: absolute; z-index: 1; left: calc(var(--stop) + 20px); top: 8px; height: 44px; display: flex; align-items: center; gap: 9px; text-align: left; white-space: nowrap; }
 .v-timeline .tl-chain .tl-late button { left: auto; right: calc(100% - var(--start) + 20px); }
 .v-timeline .tl-chain small { font: 450 var(--dw-t-small)/1.3 var(--dw-sans); color: var(--dw-ink-2); }
@@ -97,10 +97,17 @@
 
 /* A phone: rows, and one moment at a time. The frame's name and its two choices sit over the top. */
 .v-timeline .tl-rows { padding: calc(92px + env(safe-area-inset-top)) 20px 26px; }
-.v-timeline .tl-dim { z-index: 5; animation: timeline-in var(--dw-close) var(--dw-ease); transition: opacity var(--dw-close); }
+/* The sheet is over the frame's own fades and under a person's page, which is at 3 with its dimming at 1. While a page is open the frame dims the rows, and the sheet dims itself. */
+.v-timeline .tl-rows li + li { margin-top: 18px; }
+.v-timeline .tl-dim { z-index: 1; animation: timeline-in var(--dw-close) var(--dw-ease); transition: opacity var(--dw-close); }
 .v-timeline .tl-dim.tl-gone { opacity: 0; pointer-events: none; }
 /* It goes on below the screen, so pulling it up past its top never shows its end. */
-.v-timeline .tl-sheet { z-index: 6; inset: auto 0 -48px; max-height: calc(100dvh - 34px - env(safe-area-inset-top)); padding-bottom: calc(var(--row, 92px) + 66px); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
+.v-timeline .tl-sheet { --tl-under: 48px; z-index: 1; inset: auto 0 calc(-1 * var(--tl-under)); max-height: calc(100dvh - 34px - env(safe-area-inset-top)); display: flex; padding: 0; overflow: hidden; background: var(--sheet-end, var(--dw-wall-light)); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
+.v-timeline .tl-inner { isolation: isolate; container-type: inline-size; position: relative; flex: 1; min-width: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 34px 20px calc(var(--row, 92px) + 66px); }
+.v-timeline .tl-sheet::after { content: ''; position: absolute; inset: 0 0 var(--tl-under); pointer-events: none; background: inherit; mask-image: var(--under-bar); transition: opacity .2s; }
+.v-timeline .tl-sheet[data-end]::after { opacity: 0; }
+.v-timeline .tl-sheet > .dw-dim { position: absolute; z-index: 2; pointer-events: none; opacity: 0; transition: opacity var(--dw-close); }
+.v-timeline .tl-sheet.tl-covered > .dw-dim { opacity: 1; }
 .v-timeline .tl-grip { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 36px; height: 5px; border-radius: 99px; background: var(--dw-line); }
 .v-timeline .tl-close { position: absolute; z-index: 1; top: 14px; right: 16px; border-radius: 50%; }
 .v-timeline .tl-sheet .tl-lead { padding-right: 52px; }
@@ -110,14 +117,20 @@
 .v-timeline .tl-sheet .tl-who { display: grid; }
 .v-timeline .tl-sheet .tl-who button { width: 100%; justify-content: space-between; }
 .v-timeline .tl-sheet .tl-chain { --mid: calc(100% - 5px); }
-.v-timeline .tl-sheet .tl-chain li { height: 66px; }
+.v-timeline .tl-sheet .tl-chain li { height: 3.89rem; }
 /* The words keep off the time both were alive: after it, or before the line starts. */
 .v-timeline .tl-sheet .tl-chain button { left: calc(var(--clear) + 7px); top: auto; bottom: 10px; display: grid; align-content: end; gap: 0; }
 .v-timeline .tl-sheet .tl-chain .tl-late button { left: auto; right: calc(100% - var(--start) + 7px); }
 .v-timeline .tl-sheet .tl-chain li:first-child button { left: 0; }
+/* With large text there's no room beside the lines, so everybody's words start at the edge, over their own line. */
+@container (max-width: 18rem) {
+  .v-timeline .tl-sheet .tl-chain li { height: auto; padding: 10px 0 14px; }
+  .v-timeline .tl-sheet .tl-chain li button, .v-timeline .tl-sheet .tl-chain .tl-late button { position: relative; inset: auto; height: auto; min-height: 44px; white-space: normal; }
+}
 
 .v-timeline .tl-bad { display: grid; justify-items: center; gap: 12px; padding: 34vh 20px 0; text-align: center; font: 400 var(--dw-t-story)/1.32 var(--dw-serif); }
 
+@media (pointer: coarse) { .v-timeline .tl-stories .tl-who button { min-height: 44px; } }
 @media (hover: hover) and (pointer: fine) {
   .v-timeline .tl-who button:hover .dw-name, .v-timeline .tl-close-family button:hover b, .v-timeline .tl-chain button:hover b { text-decoration: underline 1px; text-underline-offset: .2em; }
   .v-timeline .tl-head h2 button:hover, .v-timeline .tl-link:hover, .v-timeline .tl-how button:hover { text-decoration-color: currentColor; }

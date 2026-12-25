@@ -90,8 +90,8 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
         {w > 0 && <i class="tl-band" aria-hidden="true" style={{ left: `${bars[mine].x0}px`, width: `${bars[mine].x1 - bars[mine].x0}px`, top: `${scene.top}px` }} />}
         {!risen && w > 0 && <p class="tl-others" style={{ top: `${scene.stripTop}px` }}>The rest of the family</p>}
         <canvas ref={canvas} class={over >= 0 ? 'tl-hit' : ''} aria-hidden="true" onPointerMove={(e) => { if (e.pointerType === 'mouse') setOn(under(e)) }} onPointerLeave={() => setOn(-1)} onClick={(e) => { const i = under(e); if (i >= 0) pick(bars[i].life.p.id) }} />
-        <div class="tl-keys" role="listbox" tabIndex={0} aria-label="Everybody, by when they were born" aria-activedescendant="tl-now" onKeyDown={key} onBlur={() => setOn(-1)} style={{ top: `${scene.stripTop}px` }}>
-          <span class="sr" id="tl-now" role="option" aria-selected={now === mine} aria-setsize={order.length} aria-posinset={nowAt + 1}>{w > 0 && text(now)}</span>
+        <div class="tl-keys" role="listbox" tabIndex={0} aria-label="Everybody, by when they were born" aria-activedescendant={`tl-at-${now}`} onKeyDown={key} onBlur={() => setOn(-1)} style={{ top: `${scene.stripTop}px` }}>
+          <span class="sr" key={now} id={`tl-at-${now}`} role="option" aria-selected={now === mine} aria-setsize={order.length} aria-posinset={nowAt + 1}>{w > 0 && text(now)}</span>
         </div>
         {over >= 0 && !scene.close.some((r) => r.life === bars[over].life) && <Tag bar={bars[over]} spot={scene.spots[over]} w={w} name={called(f, bars[over].life.p)} years={yearsOf(bars[over].life.p)} />}
         {w > 0 && <ol class="tl-close-family" aria-label={risen ? `${name} and close family, oldest first` : `A few people alive at the same time as ${name}, oldest first`}>

@@ -6,7 +6,7 @@ import { Icon } from '../../ui/icons.tsx'
 const slid = (y: number) => `translate3d(0,${y}px,0)`
 /** One moment on a phone: a sheet over the rows, as tall as what it says. A pull down from its top closes it, and so do the ×, Back and Escape. */
 export function MomentSheet({ label, leaving, covered, onClose, children }: { label: string; /** closed, and on its way out */ leaving: boolean; /** somebody's page is open over it */ covered: boolean; onClose(): void; children: ComponentChildren }) {
-  const box = useRef<HTMLElement>(null), run = useRef<Moving | null>(null), held = useRef(0), speed = useRef(0)
+  const box = useRef<HTMLElement>(null), inner = useRef<HTMLDivElement>(null), run = useRef<Moving | null>(null), held = useRef(0), speed = useRef(0)
   const g = useRef<{ id: number; x: number; y: number; from: number; moved: boolean; pace: Pace } | null>(null), hush = useRef(0)
   const pos = () => run.current?.now().x[0] ?? held.current, tall = () => box.current!.offsetHeight
   const put = (y: number) => { held.current = y; box.current!.style.transform = y ? slid(y) : '' }
@@ -21,6 +21,9 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
     e.addEventListener('touchmove', touch, { passive: false }); e.addEventListener('click', click, true)
     return () => { run.current?.stop() }
   }, [])
+  // The words fade out before the row at the bottom, until the last of them is up.
+  const look = () => { const e = inner.current; if (e) box.current!.toggleAttribute('data-end', e.scrollHeight - e.scrollTop - e.clientHeight < 8) }
+  useLayoutEffect(() => { look(); const o = new ResizeObserver(look); o.observe(inner.current!); for (const c of inner.current!.children) o.observe(c); return () => o.disconnect() }, [])
   useLayoutEffect(() => {
     if (!leaving) return
     g.current = null
@@ -33,7 +36,7 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
   })
 
   const down = (e: PointerEvent) => {
-    if (e.button || g.current || leaving || (box.current!.scrollTop > 0) || (e.pointerType === 'mouse' && !(e.target as Element).closest('.tl-grip'))) return
+    if (e.button || g.current || leaving || inner.current!.scrollTop > 0 || (e.pointerType === 'mouse' && !(e.target as Element).closest('.tl-grip'))) return
     const from = pos(); run.current?.stop(); run.current = null; put(from)
     g.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from, moved: false, pace: new Pace() }; g.current.pace.add(e)
   }
@@ -59,11 +62,14 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
   }
   return (
     <>
-      <div class={`dw-dim tl-dim${leaving ? ' tl-gone' : ''}`} aria-hidden="true" onClick={onClose} />
-      <section ref={box} class="dw-sheet tl-sheet" aria-label={label} inert={leaving || covered || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        <i class="tl-grip" aria-hidden="true" />
-        <button class="tl-close dw-glass dw-tap" aria-label="Close and go back to the timeline" onClick={onClose}><Icon name="close" /></button>
-        {children}
+      <div class={`dw-dim tl-dim${leaving || covered ? ' tl-gone' : ''}`} aria-hidden="true" onClick={onClose} />
+      <section ref={box} class={`dw-sheet tl-sheet${covered ? ' tl-covered' : ''}`} aria-label={label} inert={leaving || covered || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div class="tl-inner" ref={inner} onScroll={look}>
+          <i class="tl-grip" aria-hidden="true" />
+          <button class="tl-close dw-glass dw-tap" aria-label="Close and go back to the timeline" onClick={onClose}><Icon name="close" /></button>
+          {children}
+        </div>
+        <i class="dw-dim" aria-hidden="true" />
       </section>
     </>
   )
