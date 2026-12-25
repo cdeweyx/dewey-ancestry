@@ -6,7 +6,7 @@ import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layColumns } from '../app/src/views/artifacts/columns.ts'
 import { layPhone, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
-import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
+import { called, dated, gather, halves, hasBoth, named, only, piecesFor, saysMore, sideOf, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { closerOf, firstOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STANDS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
@@ -74,6 +74,12 @@ test('a strip as long as the wall gets a row, and small scans share a column ins
   const strip = (cap: number, shape: number, year: number): Shape => ({ shape, strip: true, cap, year }), photo = (year: number): Shape => ({ shape: 1.5, strip: false, cap: 1600, year })
   const long = layColumns([strip(4000, 40, 1900)], 1000); assert.equal(long[0].cols[0][0].w, 990)
   const rows = layColumns([photo(1950), strip(500, 5, 1949), strip(500, 5, 1948), photo(1947)], 1200); assert.ok(rows.some((r) => r.cols.some((c) => c.length > 1)))
+})
+test('with only photos or only records dated, the wall opens on those, and there’s nothing to choose between', () => {
+  const of = (...all: Picture[]) => gather(family([person('p1', all)])), photo = (year: number | null) => pic(`photo-${year}`, 900, 600, { kind: 'Photo', year }), record = (year: number | null) => pic(`record-${year}`, 900, 700, { year })
+  const both = of(photo(1950), record(1900)), records = of(photo(null), record(1900)), photos = of(photo(1950), record(null)), none = of(photo(null), record(null))
+  assert.deepEqual([both, records, photos, none].map(hasBoth), [true, false, false, false])
+  assert.deepEqual((['all', 'photos', 'records'] as const).map((s) => [both, records, photos, none].map((all) => sideOf(all, s))), [['all', 'all', 'all', 'all'], ['photos', 'records', 'photos', 'photos'], ['records', 'records', 'photos', 'records']])
 })
 test('small scans get more white around them instead of leaving a hole or going soft', () => {
   const photo = (year: number, cap = 1600): Shape => ({ shape: 1.4, strip: false, cap, year }), strip = (year: number, cap: number): Shape => ({ shape: 7, strip: true, cap, year }), stone = (year: number): Shape => ({ shape: 0.62, strip: false, cap: 900, year })

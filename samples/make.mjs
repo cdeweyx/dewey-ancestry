@@ -88,7 +88,7 @@ name(jo, 'Josephine Hale', 'Josephine Hale')
 name(ray, 'Raymond Voss', 'Raymond Voss')
 Object.assign(walt, {
   born: { year: 1919, about: false, text: '1919' }, died: { year: 1998, about: false, text: '1998' },
-  photo: { file: 'walter.svg', sure: 'fairly sure', why: 'A drawing made for this sample. Nobody real is in it.' },
+  photo: { file: 'walter.svg', year: 1958, about: true, sure: 'fairly sure', why: 'A drawing made for this sample. Nobody real is in it.' },
   places: [
     { kind: 'born', year: 1919, about: false, name: 'Massillon, Ohio', lat: 40.7967, lon: -81.5215, close: 'town' },
     { kind: 'home', year: 1940, about: false, name: 'Massillon, Ohio', lat: 40.7967, lon: -81.5215, close: 'town' },

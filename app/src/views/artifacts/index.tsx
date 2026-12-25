@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { ViewProps } from '../view.ts'
 import { fetchMade, NONE, type Made } from './made.ts'
 import { Open } from './open.tsx'
-import { gather, isRecord, named, only, SORTS, type Piece, type Sort } from './pieces.ts'
+import { gather, hasBoth, isRecord, named, only, sideOf, SORTS, type Piece, type Sort } from './pieces.ts'
 import { Wall } from './wall.tsx'
 import './artifacts.css'
 
@@ -17,8 +17,8 @@ function useDense() {
 export default function Artifacts({ f, path, setPath, person, openPerson, small, still, base, lit, setSheet, heading }: ViewProps) {
   const dense = useDense(), all = useMemo(() => gather(f, dense), [f, dense])
   const picked = path[0] === 'photos' || path[0] === 'records' ? path[0] : null, id = path[picked ? 1 : 0], found = id ? named(all, id) : -1
-  // A phone always shows one or the other, and the frame has the choice between them.
-  const sort: Sort = picked ?? (small ? 'photos' : 'all'), pieces = useMemo(() => only(all, sort), [all, sort])
+  // A phone always shows one or the other, and the frame has the choice between them. With only one of them there's no choice to draw.
+  const both = hasBoth(all), sort = sideOf(all, picked ?? (small ? 'photos' : 'all')), pieces = useMemo(() => only(all, sort), [all, sort])
   const [read, setMade] = useState<Made | null>(base ? null : NONE), made = read ?? NONE
   useEffect(() => { if (!base) return; let gone = false; fetchMade(base).then((m) => { if (!gone) setMade(m) }); return () => { gone = true } }, [base])
 
@@ -43,9 +43,9 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   const title = (e: HTMLHeadingElement | null) => { top.current = e; if (typeof heading === 'function') heading(e); else if (heading) heading.current = e }
 
   return (
-    <div class="dw">
+    <div class="dw" data-one-side={both ? undefined : ''}>
       <h1 ref={title} tabIndex={-1}>Artifacts</h1>
-      {!small && !person && <Choices sort={sort} inert={!!shown} onPick={(s) => setPath(s === 'all' ? [] : [s], 'replace')} />}
+      {!small && !person && both && <Choices sort={sort} inert={!!shown} onPick={(s) => setPath(s === 'all' ? [] : [s], 'replace')} />}
       <Wall all={all} pieces={pieces} sort={sort} small={small} made={read} hidden={shown?.id ?? null} inert={!!one} lit={lit} years={!person} onOpen={open} />
       {shown && <Open f={f} list={list} x={shown} made={made} base={base} small={small} still={still} under={!!person} leaving={!one}
         onGo={(x) => setPath([...pre, x], 'replace', person ? null : undefined)} onClose={close} onGone={() => setLast(null)} openPerson={openPerson} />}
