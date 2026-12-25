@@ -26,7 +26,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `--dw-red` | `#a82e1c` | The family line |
 | `--dw-told` | The same red, 5px on and 5px off | A step on the family line that's only Family story |
 | `--dw-mist` | `#e9eef2` | The page's own top and bottom edge, and the bars a phone's browser draws past them |
-| `--dw-lens` | Ink-blue glass, `rgb(46 60 88 / .82)` down to `rgb(24 38 64 / .76)`, white words | The view that's open |
+| `--dw-lens` | Ink-blue glass, `rgb(22 34 60 / .86)` at the upper left to `rgb(44 60 94 / .8)`, with a thin bright edge from the left, white words | The view that's open |
 | `--dw-lens-soft` | `rgb(40 72 112 / .15)`, ink words | The choice you've made inside a view, on glass |
 | `--dw-lens-pale` | `#d6dfe7`, ink words | The same tint where there's no glass under it |
 | `--dw-deep` | `#1b322d` | The dark edge round words on the sea in Places |
