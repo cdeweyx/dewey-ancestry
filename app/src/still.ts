@@ -15,8 +15,8 @@ export const still = {
   meet: (calm: boolean) => page()?.meet(map()?.proj, calm) ?? Promise.resolve(0),
 }
 
-/** How big the closest family's pictures are on the map, all together, or 0 until every one is there. The still has them already, so the map waits for its own to arrive and stop growing. */
-export const sizeNow = () => { const all = (map()?.people ?? []).filter((p) => p.core && p.ph); return all.every((p) => (p.r0 ?? 0) > 0 && (p.pin ?? 1) > .97) ? all.reduce((n, p) => n + (p.sr ?? p.r0 ?? 0), 0) : 0 }
+/** How big the closest family's pictures are on the map, all together, or 0 until every one is there (1 when none of them has a picture). The still has them already, so the map waits for its own to arrive and stop growing. */
+export const sizeNow = () => { const all = (map()?.people ?? []).filter((p) => p.core && p.ph); return !all.length ? 1 : all.every((p) => (p.r0 ?? 0) > 0 && (p.pin ?? 1) > .97) ? all.reduce((n, p) => n + (p.sr ?? p.r0 ?? 0), 0) : 0 }
 
 /** Whether the map has drawn land yet: a blank sky is one color all over. Asked in the same frame it draws in. */
 export const hasLand = (c: HTMLCanvasElement | null, atLeast: number) => {
