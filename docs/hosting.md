@@ -32,7 +32,7 @@ The names, dates and places of everyone in the family file are in the hosted cop
 4. It stops if a view that's on is missing its files, or the stills of the Overview are missing, or their `hosted-ok` mark.
 5. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.
 6. Open the build in a browser, at computer and phone sizes.
-6. `cd host && node host.mjs release <built site>`
+7. `cd host && node host.mjs release <built site>`
 
 To try the door on this Mac first: `zsh host/local.sh <built site>`, then `node host/test.mjs http://localhost:8799 <password file>` and `node host/sweep.mjs <built site> http://localhost:8799 <password file>`. The test password is `~/.config/dewey-ancestry/test-password`.
 
