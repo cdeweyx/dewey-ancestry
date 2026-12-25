@@ -10,7 +10,7 @@
 }
 /* What's pressed on a name reaches 8px past it, and that never makes the page scroll sideways. */
 /* The room to the right of the story. The years are as wide as four digits at any text size, and the story always ends 14 clear of them. */
-.v-summary .su-page { --dw-columns-side: max(clamp(108px, 11.57vw, 148px), var(--su-years, 62px) + 46px); }
+.v-summary .su-page { --dw-columns-side: max(clamp(108px, 11.57vw, 148px), var(--su-years, 84px) + 46px); }
 .v-summary .su-page { overflow-x: clip; min-height: 100%; box-sizing: border-box; padding-block: var(--dw-columns-top) 9rem; }
 .v-summary :is(h1, h2):focus { outline: none; box-shadow: none; }
 
@@ -151,11 +151,10 @@
 @container su-met (max-width: 43em) { .v-summary .su-meet { --dash: 17px; --by: 8px; } .v-summary .su-kids { gap: 16px; } .v-summary .su-kids::before { margin-right: -12px; } .v-summary .su-join.su-across { width: 40px; } .v-summary [data-down='false'] .su-unsure { margin-inline: 6px; } .v-summary [data-down='false'] .su-unsure span { padding-inline: 0; } }
 
 /* ---- the years */
-.v-summary .su-years { position: fixed; z-index: 2; right: 32px; top: max(96px, calc(50vh - var(--n) * 22px - 5px)); min-width: 62px; }
-.v-summary .su-years ol { position: relative; max-height: calc(100vh - 210px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; padding: 5px; box-sizing: border-box; border-radius: 31px; }
-.v-summary .su-years ol::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 44px; border-radius: 22px; background: var(--dw-lens-soft); translate: 0 calc(var(--at) * 44px); opacity: 0; }
+.v-summary .su-years { position: fixed; z-index: 2; right: 32px; top: max(96px, calc(50vh - var(--n) * 22px - 5px)); }
+.v-summary .su-years ol { position: relative; right: auto; top: auto; translate: none; max-height: calc(100vh - 210px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; }
+.v-summary .su-years ol::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 44px; border-radius: 22px; background: var(--lens); translate: 0 calc(var(--at) * 44px); opacity: 0; }
 .v-summary .su-years ol[data-on='true']::before { opacity: 1; }
-.v-summary .su-years a { position: relative; display: grid; place-items: center; height: 44px; padding-inline: 7px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); text-decoration: none; border-radius: 22px; }
 
 /* Somebody's page, or a search, takes the right side: the story slides left until it's clear of it, and the year it slides over fades out. */
 .v-summary .su-page:not([data-small='true']) .dw-columns > :last-child { transform: translateX(var(--slide, 0px)); }

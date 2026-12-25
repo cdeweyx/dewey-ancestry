@@ -222,7 +222,7 @@ try {
   const kept = site.people.find((x) => x.id !== 'you' && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
   ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
 
-  // A page says how sure we are of somebody's years the same way Lives does, even when a line under it gives the same years on record.
+  // A page says how sure we are of somebody's years, even when a line under it gives the same years on record.
   { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && x.back > 2).slice(0, 3).map((x) => x.id)
     const told = (id) => { const p = site.people.find((x) => x.id === id); return { text: `Lived from ${p.born.year} to ${p.died.year}.`, label: 'On record', source: 'A page' } }
     await d.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), x = await res.json(); for (const id of whose) { const p = Array.isArray(x.people) ? x.people.find((y) => y.id === id) : x.people[id]; if (p?.born) p.born.label = 'Probably'; if (p?.lines) p.lines.unshift(told(id)) } await r.fulfill({ response: res, json: x }) })
