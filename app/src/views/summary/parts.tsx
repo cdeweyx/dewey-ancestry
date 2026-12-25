@@ -35,13 +35,13 @@ export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string
 const SMALL = { under: 600, width: 240 }
 
 /** One picture, at its own shape and never past its own size. `sizes` and `srcset` come before `src`, or Safari fetches the biggest file as well. It's fetched about a screen ahead, and its place is held in its own color. */
-export function Shot({ pic, small, room, first, half, bare, onOpen }: { pic: StoryPicture; small: boolean; room: Room; first?: boolean; /** one of two, side by side */ half?: boolean; /** edge to edge, with no white edge of its own */ bare?: boolean; onOpen: (() => void) | null }) {
-  const c = small ? pic.phone : pic.wide, wide = small ? 0 : widthIn(c, { wide: half ? room.wide / 2 - 21 : room.wide, tall: first ? Math.min(590, room.h * .66) : room.tall }), old = small && !first && !half && pic.kind === 'Photo' && c.max < SMALL.under, box = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
+export function Shot({ pic, small, room, half, onOpen }: { pic: StoryPicture; small: boolean; room: Room; /** one of two, side by side */ half?: boolean; onOpen: (() => void) | null }) {
+  const c = small ? pic.phone : pic.wide, wide = small ? 0 : widthIn(c, { wide: half ? room.wide / 2 - 21 : room.wide, tall: room.tall }), old = small && !half && pic.kind === 'Photo' && c.max < SMALL.under, box = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
-  const print = bare ? 'su-frame' : 'su-frame dw-print', inside = (
+  const print = 'su-frame dw-print', inside = (
     <span class="su-place">{bad ? <span class="su-lost">The picture didn’t load</span>
-      : near && <img alt={tidy(pic.alt)} sizes={wide ? `${wide}px` : old ? `${SMALL.width}px` : half ? '50vw' : '100vw'} srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{!bad && c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: pc(m[0]), top: pc(m[1]), width: pc(m[2]), height: pc(m[3]) }} />)}</span>
+      : near && <img alt={tidy(pic.alt)} sizes={wide ? `${wide}px` : old ? `${SMALL.width}px` : half ? '50vw' : '100vw'} srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} decoding="async" draggable={false} onError={() => setBad(true)} />}{!bad && c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: pc(m[0]), top: pc(m[1]), width: pc(m[2]), height: pc(m[3]) }} />)}</span>
   )
   return (
     <div class="su-shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${old ? Math.min(SMALL.width, c.max) : c.max}px`, '--own': pic.own.join(' ') }}>
