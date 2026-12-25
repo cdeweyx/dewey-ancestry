@@ -1,6 +1,7 @@
 // The whole visit, driven like a person would, in a real browser: node tests/browser.mjs [url] [chromium|webkit] [WxH[xt]]
 // It finds its own people in the site's data, so it runs on the made-up sample or on the real site, and prints only ids.
 import * as pw from 'playwright'
+import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
@@ -37,6 +38,14 @@ const looks = (p) => p.evaluate(() => {
   }
   return [...new Set(out)]
 })
+/** Whether land is on screen: the picture under the labels and panels has many colors, and a blank canvas has about one. */
+const drawn = async (p) => {
+  const hide = await p.addStyleTag({ content: '.hud, .opening, .skip, .flight-labels, .first-view { visibility: hidden !important } .hud *, .opening * { visibility: hidden !important }' })
+  const { data } = await sharp(await p.screenshot()).removeAlpha().resize(40, 40, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true })
+  await hide.evaluate((x) => x.remove())
+  const seen = new Set(); for (let i = 0; i < data.length; i += 3) seen.add(`${data[i] >> 3},${data[i + 1] >> 3},${data[i + 2] >> 3}`)
+  return seen.size
+}
 const tidy = async (p, where) => { const l = await looks(p); ok(!l.length, `${where}: nothing cut off or off the edge${l.length ? ` (${l.join('; ')})` : ''}`) }
 
 try {
@@ -119,8 +128,9 @@ try {
       HTMLCanvasElement.prototype.getContext = function (t, ...a) { const c = real.call(this, t, ...a); if (t === 'webgl2' && c) { window.__asked++; if (left-- > 0) c.getExtension('WEBGL_lose_context').loseContext() } return c }
     })
     await g.goto(url + at); if (!at) await start(g)
-    const back = await g.waitForFunction(() => window.__asked > 1 && window.__flight?.check?.() === true, null, { timeout: 45000 }).then(() => true, () => false)
-    ok(back, `the map comes back after losing its graphics, from ${at ? 'a person’s link' : 'the opening'}`); await g.context().close()
+    const back = await g.waitForFunction(() => window.__asked > 1 && window.__flight?.gx && !window.__flight.gx()[0].isContextLost(), null, { timeout: 45000 }).then(() => true, () => false)
+    await g.waitForTimeout(3000); const n = await drawn(g)
+    ok(back && n > 60, `the map comes back after losing its graphics, from ${at ? 'a person’s link' : 'the opening'} (${n} colors)`); await g.context().close()
   }
 
   // On the hosted copy a visit ends. The next thing it asks for brings the password page, once.
