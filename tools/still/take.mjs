@@ -12,8 +12,8 @@ import { KINDS } from './kinds.mjs'
 
 const HIDE = '.hud, .name, .views, .row, .pair, .find, .skip, .mist, .made-up, .sky::before { visibility: hidden !important }'
 
-/** The page goes on `below` px under the window, as it does behind Safari's bar on an iPhone (styles/under.css), and the map draws that ground too. */
-const longer = (below) => `:root { --sink: ${below}px !important } html { height: auto !important; overflow: visible !important } body { position: relative !important; height: calc(100vh + ${below}px) !important; overflow: visible !important } #root { height: auto !important } :root :is(.sky, .first) { position: absolute !important; inset: 0 !important }`
+/** The page goes on `below` px under the window, as it does behind Safari's bar on an iPhone (styles/under.css), and the map's canvas is that much longer than the window it's laid out for. */
+const longer = (below) => `:root { --sink: ${below}px !important } html { height: auto !important; overflow: visible !important } body { position: relative !important; height: calc(100vh + ${below}px) !important; overflow: visible !important } #root { height: auto !important } :root :is(.sky, .first) { position: absolute !important; inset: 0 !important } :root .sky { bottom: auto !important; height: 100vh !important } :root .sky .flight { height: calc(100% + ${below}px) !important }`
 /** What's on screen, and under it the ground below the window, in one picture. */
 async function wholeOf(p, { sizes: [[w, h]], dpr, below = 0 }) {
   const top = await p.screenshot(); if (!below) return top
