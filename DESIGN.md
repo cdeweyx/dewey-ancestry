@@ -185,9 +185,11 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 
 - **On a computer** it's half a wheel, opening upward from the bar, with Conor's 108px picture at the bottom middle. Each ring is one generation further back, and the rings get thinner as they go. **On a phone** it's the whole wheel with Conor in the center.
 - **Three colors, one for each side we know,** at about the same width each. A side nobody knows gets no slice, no word and no gap. Each ring back is a little paler.
-- **Names are always level,** never turned to follow the ring. The first four rings are all named, each ring at one size and never bigger than the ring inside it: 19px, then 16 in the fourth. A name keeps 8px clear of its slice's edges. Further back nobody is, so a bare slice never looks like a mistake. Parents and grandparents have their pictures. If a name in the first four rings doesn't fit, make the ring thicker. Never drop it.
+- **Names are always level,** never turned to follow the ring. On a computer the first four rings are all named, each ring at one size and never bigger than the ring inside it: 19px, then 16 in the fourth. A name keeps 8px clear of its slice's edges. Further back nobody is, so a bare slice never looks like a mistake. Parents and grandparents have their pictures. If a name in the first four rings doesn't fit, make the ring thicker. Never drop it.
 - **Pointing at somebody,** or pressing them, puts a gold dot on their slice and a card beside it: the name at 25px, the relation and years, and a truth label if there's doubt. The slices from them to Conor keep their full color, with one red edge around all of them together. Everybody else pales, names and faces both. Past the seventh ring the slices are slivers, so the edge gives way to one 3px red line out to the dot.
 - **Red is only that edge.** Never fill a slice with it. The edge is broken (`--dw-told`) around a step that's only Family story.
+
+- **On a phone** only the three grandparents are named, inside their slices. Everybody else's name comes up on the card when they're pressed. The red edge gives way to the 3px line after the fifth ring, not the seventh.
 
 ## The Summary and the Timeline
 
