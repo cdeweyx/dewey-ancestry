@@ -10,7 +10,7 @@ const b = await pw[engine].launch(), bad = [], ok = (yes, what) => { if (!yes) b
 const site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.some((y) => y.face)).id
 
 /** What's open: the address, and everything that lies on top of a view. */
-const state = (p) => p.evaluate(() => JSON.stringify([location.hash.replace(/^#\/?$/, '#/'), ...['.sheet:not(.leaving)', '.ar-open:not([inert])', '.find.is-open', '.pl-close', '.tl-close', '.picture-wait', 'dialog[open]'].map((s) => document.querySelectorAll(s).length)]))
+const state = (p) => p.evaluate(() => JSON.stringify([location.hash.replace(/^#\/?$/, '#/'), ...['.sheet:not(.leaving)', '.ar-open:not([inert])', '.find.is-open', '.pl-close', '.tl-close', '.picture-wait', '.su-page[data-cover]', 'dialog[open]'].map((s) => document.querySelectorAll(s).length)]))
 // Where it starts, how it's opened from there, and its Close. `press` is a button to open it with, and otherwise it's an address.
 const CASES = [
   ['somebody over the map', '#/', { to: `#/person/${who}` }, '.sheet-x'], ['somebody over the Tree', '#/tree', { to: `#/tree?person=${who}` }, '.sheet-x'], ['somebody over the wall', '#/artifacts', { to: `#/artifacts?person=${who}` }, '.sheet-x'],
