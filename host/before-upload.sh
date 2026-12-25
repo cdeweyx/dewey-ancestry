@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Every folder check, before a copy goes up. Any failure means it stays off: zsh host/before-upload.sh
 cd ${0:A:h}; D=~/Documents/development/projects.nosync/dewey-ancestry-data; R=${0:A:h:h}; H=$D/site/hosted
-# The two pictures anybody can see. The real ones are in the data folder, and a plain stand-in never goes online. It takes a second, so it comes first, even while a browser run is going.
+# The password page and the two pictures anybody can see. The real ones are in the data folder's door/, and a plain stand-in never goes online. It takes a second, so it comes first, even while a browser run is going.
 node check-open.mjs --real $D || { echo "STOP: don't upload"; exit 1 }
 # check-pages.mjs needs about 1.9 GB, so not while memory is tight or somebody's browser run is going.
 (( $(sysctl -n kern.memorystatus_vm_pressure_level) == 1 )) || { echo "NOT STARTED: memory pressure isn't normal"; exit 3 }

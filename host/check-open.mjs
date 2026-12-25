@@ -1,6 +1,6 @@
 // The few files anybody can get carry a picture and nothing else: no author, place, date, software, thumbnail or note, and nothing after the end.
 //   node host/check-open.mjs                          looks at src/open as it is; test.mjs runs the same check on what the door really sends
-//   node host/check-open.mjs --real <data folder>     the ones going online: takes the real ones from its door/ folder, puts them in src/open, and stops on a plain stand-in
+//   node host/check-open.mjs --real <data folder>     the ones going online: takes the real picture, icon and password page from its door/ folder, puts them in src/open, and stops on a plain stand-in
 //   add --look to change nothing, and stop unless src/open already holds the real ones
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import path from 'node:path'
 export const WANT = { 'share.jpg': { w: 1200, h: 630, most: 300_000 }, 'apple-touch-icon.png': { w: 180, h: 180, most: 60_000 } }
@@ -32,6 +32,15 @@ export function wrongWith(name, b) {
   if (w !== want.w || h !== want.h) bad.push(`${w}x${h}, not ${want.w}x${want.h}`)
   return bad
 }
+/** What's wrong with the password page that goes online. Its form has to be the plain page's, word for word. The page is in the data folder because it holds pictures, which git refuses. */
+const PAGE = 'sign-in.html', PLAIN = path.join(import.meta.dirname, 'src/sign-in.html'), FORM = /<form[\s\S]*?<\/form>/
+export function wrongWithPage(s) {
+  const bad = [], plain = readFileSync(PLAIN, 'utf8'), is = (yes, what) => { if (yes) bad.push(`sign-in.html ${what}`) }, art = [...s.matchAll(/data:image\/(\w+);base64,([A-Za-z0-9+/=]+)/g)]
+  is(s === plain || /stand-in/i.test(s), 'is the plain stand-in'); is(!FORM.test(s) || s.match(FORM)[0] !== plain.match(FORM)[0], "doesn't have the same form as the plain page"); is(s.split('{{note}}').length !== 2, 'needs {{note}} once'); is(/<script|javascript:|\son\w+\s*=/i.test(s), 'has a script in it')
+  is(Buffer.byteLength(s) > 150_000, 'is over 150 KB'); is(/url\(\s*["']?(?!["']?data:)/i.test(s) || [...s.matchAll(/<(?:link|img|iframe)\b[^>]*?(?:href|src)="([^"]*)"/g)].some(([, u]) => !u.startsWith('data:') && u !== '/apple-touch-icon.png'), 'asks for a file the door refuses')
+  is(art.some(([, k, b]) => k !== 'webp' || /EXIF|XMP |ICCP/.test(Buffer.from(b, 'base64').toString('latin1'))), 'has a picture in it with hidden details, or one that is not WebP')
+  return bad
+}
 /** A stand-in is one flat color, however it was saved. Real art has other colors in it. The share of the picture that isn't its commonest color. */
 async function drawn(b) {
   const sharp = createRequire(path.join(process.env.REPO ?? path.join(import.meta.dirname, '..'), 'package.json'))('sharp'), { data, info } = await sharp(b).flatten({ background: '#fff' }).toColourspace('srgb').raw().toBuffer({ resolveWithObject: true })
@@ -48,16 +57,16 @@ export async function real(data, look = false) {
     const b = readFileSync(f), w = wrongWith(n, b); bad.push(...w.map((x) => `${n}: ${x}`)); if (w.length) continue
     const share = await drawn(b); if (share < 0.02) bad.push(`${n} is a plain stand-in: ${(share * 100).toFixed(1)}% of it is any other color`); else got.set(n, b)
   }
-  if (/in dark letters on a pale ground/.test(readFileSync(path.join(import.meta.dirname, 'src/sign-in.html'), 'utf8'))) bad.push('sign-in.html still describes the stand-in (og:image:alt)')
+  const f = path.join(from, PAGE); if (!existsSync(f)) bad.push(`the real ${PAGE} isn't in the data folder's door/`); else { const b = readFileSync(f), w = wrongWithPage(b.toString('utf8')); bad.push(...w); if (!w.length) got.set(PAGE, b) }
   if (!bad.length && !look) { mkdirSync(to, { recursive: true }); for (const [n, b] of got) writeFileSync(path.join(to, n), b) }
   const here = existsSync(to) ? readdirSync(to) : []
   for (const [n, b] of got) if (!bad.length || look) { if (!here.includes(n) || !readFileSync(path.join(to, n)).equals(b)) bad.push(`src/open/${n} isn't the real one`) }
-  for (const n of here) if (!WANT[n]) bad.push(`src/open/${n} doesn't belong there`)
+  for (const n of here) if (!WANT[n] && n !== PAGE) bad.push(`src/open/${n} doesn't belong there`)
   return bad
 }
 if (import.meta.main) {
   const D = path.join(import.meta.dirname, 'src/open'), at = process.argv.indexOf('--real')
   let bad; if (at > 0) bad = await real(process.argv[at + 1], process.argv.includes('--look'))
-  else { const here = existsSync(D) ? readdirSync(D) : []; bad = [...here.flatMap((n) => wrongWith(n, readFileSync(path.join(D, n))).map((x) => `${n}: ${x}`)), ...Object.keys(WANT).filter((n) => !here.includes(n)).map((n) => `${n} is missing`)] }
-  for (const x of bad) console.log('WRONG', x); console.log(bad.length ? 'STOP' : at > 0 ? 'the real picture and icon are in the door, with nothing hidden in them' : 'the open files are a picture and nothing else'); process.exit(bad.length ? 1 : 0)
+  else { const here = existsSync(D) ? readdirSync(D) : []; bad = [...here.filter((n) => n !== PAGE).flatMap((n) => wrongWith(n, readFileSync(path.join(D, n))).map((x) => `${n}: ${x}`)), ...[...Object.keys(WANT), PAGE].filter((n) => !here.includes(n)).map((n) => `${n} is missing`)] }
+  for (const x of bad) console.log('WRONG', x); console.log(bad.length ? 'STOP' : at > 0 ? 'the real page, picture and icon are in the door, with nothing hidden in them' : 'the open files are a picture and nothing else'); process.exit(bad.length ? 1 : 0)
 }

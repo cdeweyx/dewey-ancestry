@@ -1,7 +1,7 @@
 // The door to the hosted site. It runs before every file: without the password, a visitor gets the sign-in page or a
 // plain refusal, and nothing else. If a secret is missing it refuses everyone.
 import { DurableObject } from 'cloudflare:workers'
-import PAGE from './sign-in.html'
+import PAGE from './open/sign-in.html' // the finished page, or a copy of the plain one beside this file
 import SHARE from './open/share.jpg'
 import ICON from './open/apple-touch-icon.png'
 
