@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { nameFor } from '../../data/family.ts'
+import { lifespan, nameFor } from '../../data/family.ts'
 import { Picture, Truth, altFor, faceOf, picName, tidy } from '../../ui/bits.tsx'
 import type { Person } from '../../data/types.ts'
 import { Icon } from '../../ui/icons.tsx'
@@ -77,7 +77,10 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   }
   return <div class="tl-rows" ref={list}><ol>{moments.map((x) => <li key={x.id} data-id={x.id}><PictureRow title={x.title} under={under(x)} pic={x.pic} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
 }
-const under = (m: Moment) => [m.year, m.place].filter(Boolean).join(', ')
+/** The year is said once: here, or where the picture would be. */
+const under = (m: Moment) => [m.pic ? m.year : '', m.place].filter(Boolean).join(', ')
+/** Two people in one moment can have the same name, so then each has their years. */
+const twins = (m: Moment, f: Props['f'], p: Person) => m.people.filter((q) => nameFor(f, q) === nameFor(f, p)).length > 1 && (!p.living || !!p.born)
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
@@ -88,7 +91,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
       {m.chain && <Chain f={f} links={m.chain} openPerson={openPerson} />}
       {m.pic && x && w && <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(m.pic.max ? { maxWidth: `${m.pic.max}px` } : {}) }}>
         <button class="dw-print" data-pic={m.pic.id} onClick={see}><Picture pic={x} alt={altFor(m.pic)} width={small ? '100vw' : w.how === 'strip' ? '92vw' : w.how === 'small' ? '320px' : '58vw'} class="tl-pic" /></button>
-        <figcaption>{picName(m.pic)}</figcaption>
+        <figcaption>{tidy(m.from) || picName(m.pic)}</figcaption>
       </figure>}
       <div class="tl-say">
         <p class="tl-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
@@ -96,7 +99,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
         <div class="tl-more">
           <p class="dw-story">{tidy(m.text)}</p>
           {m.label && m.label !== 'On record' && <p class="tl-label"><Truth label={m.label} /></p>}
-          {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="dw-name">{nameFor(f, p)}</span><Round p={p} /></button></li>)}</ul>}
+          {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="dw-name">{nameFor(f, p)}</span>{twins(m, f, p) && <span class="dw-small">{lifespan(p)}</span>}<Round p={p} /></button></li>)}</ul>}
         </div>
       </div>
     </article>

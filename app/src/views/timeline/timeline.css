@@ -6,6 +6,12 @@
 }
 .v-timeline .tl-link { display: inline-flex; align-items: center; min-height: 44px; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 
+/* The page fades into the wall under the clock and the name at the top, and under the bar at the bottom. */
+.v-timeline .tl::before, .v-timeline .tl:not(.tl-full)::after { content: ''; position: fixed; z-index: 2; left: 0; right: 0; pointer-events: none; }
+.v-timeline .tl::before { top: 0; height: 104px; background: linear-gradient(var(--dw-wall-mid) 45%, transparent); }
+.v-timeline .tl:not(.tl-full)::after { bottom: 0; height: 140px; background: linear-gradient(transparent, var(--dw-wall-edge)); }
+.v-timeline .tl:has(.tl-page)::before { display: none; }
+
 /* The two pieces of glass. They step aside while somebody's page is open. */
 .v-timeline .tl-two { position: fixed; z-index: 3; top: 26px; left: 50%; translate: -50% 0; transition: opacity var(--dw-press); }
 .v-timeline .tl-years { position: fixed; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 62px; padding: 5px; transition: opacity var(--dw-press); }
@@ -25,7 +31,7 @@
 .v-timeline .tl-one figcaption { margin-top: 12px; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 .v-timeline .tl-year { font: 400 var(--dw-t-part)/1.15 var(--dw-serif); color: var(--dw-ink-2); }
 .v-timeline .tl-one h2 { margin-top: 4px; font: 400 var(--dw-t-person)/1.08 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
-.v-timeline .tl-more { margin-top: 18px; }
+.v-timeline .tl-more { margin-top: 18px; text-wrap: pretty; }
 .v-timeline .tl-label { margin-top: 8px; }
 .v-timeline .tl .truth { font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-3); }
 .v-timeline .tl .truth i { display: none; }
@@ -36,8 +42,8 @@
 .v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 26px; }
 .v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--tl-gap); }
 .v-timeline :is(.tl-strip, .tl-words) .tl-more { grid-column: 2; grid-row: 1 / span 2; margin-top: 4px; }
-.v-timeline .tl-small { grid-template-columns: auto minmax(0, 1fr); }
-.v-timeline .tl-small figure { width: 340px; }
+/* A small print stands beside its words, so the words keep the same edge all the way down. */
+.v-timeline .tl-small figure { width: 340px; justify-self: end; }
 
 /* Lives that reach back */
 .v-timeline .tl-chain li { position: relative; height: 68px; }

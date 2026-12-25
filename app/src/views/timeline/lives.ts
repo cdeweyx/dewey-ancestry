@@ -105,6 +105,12 @@ export function pack(lives: Life[], s: Scale, k: Look): { bars: Bar[]; rows: num
 // ---- One person's close family
 
 export interface Kin { life: Life; /** "Mother", "Brother", what they are to the picked person */ word: string; near: number }
+/** "mother" or "father" when the family file says so, from their own children or their own relation. */
+function roleOf(f: Family, p: Person): 'mother' | 'father' | null {
+  for (const k of f.children(p.id)) { const r = k.parents.find((q) => q.id === p.id)?.role; if (r === 'mother' || r === 'father') return r }
+  return /mother|aunt|sister|daughter|wife|niece/i.test(p.relation) ? 'mother' : /father|uncle|brother|\bson\b|husband|nephew/i.test(p.relation) ? 'father' : null
+}
+const either = (f: Family, p: Person, she: string, he: string, other: string) => ({ mother: she, father: he, none: other })[roleOf(f, p) ?? 'none']
 const great = (n: number, base: string) => (n < 2 ? base : `${n === 2 ? 'Grand' : 'Great-grand'}${base.toLowerCase()}`)
 
 /** Parents, brothers, sisters, whoever they married and children, always. Then up to three generations each way, only if their lives overlapped. Closest first. */
@@ -115,14 +121,14 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
   const add = (p: Person | undefined, word: string, near: number) => { const life = p && at.get(p.id); if (life && p.id !== id && !out.has(p.id)) out.set(p.id, { life, word, near }) }
   const role = (r: string) => (r === 'father' ? 'Father' : r === 'mother' ? 'Mother' : 'Parent')
   for (const q of me.parents) add(f.get(q.id), role(q.role), 1)
-  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(me, p) || saysMarried(p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? 'Married' : 'With', 1.1) }
-  for (const k of byBirth(f.children(id))) add(k, 'Child', 1.2)
+  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(me, p) || saysMarried(p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? either(f, p, 'Wife', 'Husband', 'Married') : either(f, p, 'Children’s mother', 'Children’s father', 'Children’s other parent'), 1.1) }
+  for (const k of byBirth(f.children(id))) add(k, either(f, k, 'Daughter', 'Son', 'Child'), 1.2)
   for (const s of siblings(f, me)) add(s, siblingWord(f, s), 1.3)
   let up = me.parents.flatMap((q) => f.get(q.id) ?? []), down = f.children(id)
   for (let n = 2; n <= 3; n++) {
     const over = up.flatMap((p) => p.parents.map((q) => ({ p: f.get(q.id), r: role(q.role) }))), under = down.flatMap((p) => f.children(p.id))
     for (const { p, r } of over) if (p && at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, r), n)
-    for (const p of byBirth(under)) if (at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, 'Child'), n + 0.1)
+    for (const p of byBirth(under)) if (at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, either(f, p, 'Daughter', 'Son', 'Child')), n + 0.1)
     up = over.flatMap(({ p }) => p ?? []); down = under
   }
   return [...out.values()].sort((a, b) => a.near - b.near)
@@ -136,12 +142,12 @@ export function apart(f: Family, k: Kin, me: Person, first: string): string {
   const mine = plain(me.born), theirs = plain(p.born), gone = p.living ? null : plain(p.died)
   if (!mine) return ''
   const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-  if (f.children(p.id).includes(me) || /father|mother|parent/i.test(k.word)) {
+  if (k.near !== 1.1 && (f.children(p.id).includes(me) || /father|mother|parent/i.test(k.word))) {
     if (gone && gone.year < mine.year) return Cap(`${about(gone, mine) ? 'died about' : 'died'} ${years(mine.year - gone.year)} before ${first} was born`)
     return theirs && mine.year > theirs.year ? Cap(`${about(theirs, mine)}${mine.year - theirs.year} when ${first} was born`) : ''
   }
   if (!theirs) return ''
-  if (/child$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${about(theirs, mine)}${theirs.year - mine.year}` : ''
+  if (/(child|son|daughter)$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${about(theirs, mine)}${theirs.year - mine.year}` : ''
   const d = theirs.year - mine.year
   return d === 0 ? (about(theirs, mine) ? 'About the same age' : 'Born the same year') : Cap(`${about(theirs, mine)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
 }

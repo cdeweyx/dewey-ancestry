@@ -3,8 +3,8 @@ import type { Label, Person, Picture } from '../../data/types.ts'
 import { chain, type Life, type Link } from './lives.ts'
 
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw { id: string; year: number; date?: string; title: string; text: string; people?: string[]; label?: string; picture?: string | null; place?: string | null; chain?: string; show?: string }
-export interface Moment { id: string; year: number; date: string; title: string; text: string; place: string; people: Person[]; label: Label | null; pic: Picture | null; /** the overlapping lives that stand where its picture would be */ chain: Link[] | null }
+interface Raw { id: string; year: number; date?: string; title: string; text: string; people?: string[]; label?: string; picture?: string | null; place?: string | null; chain?: string; source?: string; show?: string }
+export interface Moment { id: string; year: number; date: string; title: string; text: string; place: string; /** what its picture is a picture of */ from: string; people: Person[]; label: Label | null; pic: Picture | null; /** the overlapping lives that stand where its picture would be */ chain: Link[] | null }
 const number = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
 const label = (v: unknown) => LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null
@@ -29,7 +29,7 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>):
     const links = m.chain && label(m.chain) ? chain(f, lives, label(m.chain)!) : null
     if (m.chain && (!links || links.length < 3)) return []
     const fill = (t: string) => (links ? t.replaceAll('{Lives}', cap(number(links.length))).replaceAll('{lives}', number(links.length)).replaceAll('{year}', String(links[links.length - 1].life.from)) : t)
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: fill(m.title), text: fill(m.text), place: m.place ?? '', chain: links, people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), label: label(m.label), pic: allowed(pics.get(m.picture ?? ''), m.show) }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: fill(m.title), text: fill(m.text), place: m.place ?? '', from: m.source ?? '', chain: links, people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), label: label(m.label), pic: allowed(pics.get(m.picture ?? ''), m.show) }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }

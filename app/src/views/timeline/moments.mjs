@@ -11,6 +11,8 @@ const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], HOSTE
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 
 /** How a moment's picture may be shown, from the writer's note. A note about showing or linking that isn't one of these stops the copy, so a rule can't be missed. */
+/** A caption says only what the picture shows, and a source lists what it shows first. The rest backs up the words. */
+export const pictured = (source) => source.replace(/(?:, and |\. The ).*$/s, '')
 export function ruleIn(note) {
   const s = String(note ?? '').replace(/\u2019/g, "'")
   if (/never show it|never link|don't show it\b/i.test(s)) return 'words'
@@ -35,13 +37,13 @@ export function cleanMoments(list, people, pictures) {
     if (m.label && !LABELS.includes(m.label)) bad("a label we don't use")
     for (const id of m.people ?? []) if (!people.has(id)) bad(`${id} isn't in the family file`)
     if (m.picture && !pictures.has(m.picture)) bad("its picture isn't in the finds list")
-    if (/politis|\b\d{3}-\d{2}-\d{4}\b/i.test(JSON.stringify([m.title, m.text, m.place, m.date]))) bad('it has words that never go on the site')
-    if (/https?:|\/Users\//.test(JSON.stringify([m.title, m.text, m.place, m.date]))) bad('an address in its words')
+    if (/politis|\b\d{3}-\d{2}-\d{4}\b/i.test(JSON.stringify([m.title, m.text, m.place, m.date, m.source]))) bad('it has words that never go on the site')
+    if (/https?:|\/Users\//.test(JSON.stringify([m.title, m.text, m.place, m.date, m.source]))) bad('an address in its words')
     if (/\u2014/.test(m.title + m.text)) bad('an em dash')
     let show = null
     try { show = ruleIn(m.note) } catch (e) { bad(e.message) }
     if (show === 'words' && m.picture) bad('it has a picture, and its note says never to show one')
-    return { id: m.id, year: m.year, date: m.date ?? '', title: m.title, text: m.text, people: m.people ?? [], label: m.label ?? null, picture: m.picture ?? null, place: m.place ?? '', ...(show ? { show } : {}) }
+    return { id: m.id, year: m.year, date: m.date ?? '', title: m.title, text: m.text, people: m.people ?? [], label: m.label ?? null, picture: m.picture ?? null, place: m.place ?? '', ...(m.picture ? { source: pictured(String(m.source ?? '')) } : {}), ...(show ? { show } : {}) }
   })
   if (wrong.length) throw new Error(`\n- ${wrong.join('\n- ')}`)
   return moments

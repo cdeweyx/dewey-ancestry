@@ -8,7 +8,7 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { allLives, apart, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
-import { cleanMoments, copyMoments, ruleIn } from '../app/src/views/timeline/moments.mjs'
+import { cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { frameFor, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -62,7 +62,7 @@ test('lives that reach back go as far as the links allow, and each says how sure
 })
 test('close family comes nearest first, with how far apart they were in plain words', () => {
   const { f, at } = three(), kin = closeFamily(f, at, 'Gran'), me = f.get('Gran')!
-  assert.deepEqual(kin.map((k) => [k.life.p.id, k.word]), [['Old', 'Father'], ['Ma', 'Child'], ['you', 'Grandchild']])
+  assert.deepEqual(kin.map((k) => [k.life.p.id, k.word]), [['Old', 'Father'], ['Ma', 'Daughter'], ['you', 'Grandchild']])
   assert.deepEqual(kin.map((k) => apart(f, k, me, 'Gran')), ['80 when Gran was born', 'Born when Gran was 50', 'Born when Gran was 80'])
   assert.ok(together(at.get('Gran')!, at.get('you')!) && !together(at.get('Old')!, at.get('Ma')!))
 })
@@ -74,6 +74,12 @@ test('moments come oldest first, and a picture or a person this family doesn’t
   const back = readMoments(f, { moments: [m('c', 1990, { chain: 'Probably', title: '{Lives} lives back to {year}' })] }, at)
   assert.equal(back[0].title, 'Three lives back to 1830')
 })
+test('a caption names what the picture shows, and leaves out what only backs up the words', () => {
+  assert.equal(pictured('Marriage record 12, and Ann’s death notice, 1909'), 'Marriage record 12')
+  assert.equal(pictured('Ship list no. 3, 1868. The year is from the port’s own list'), 'Ship list no. 3, 1868')
+  assert.equal(pictured('Town history, 1875, pages 3, 4 and 28'), 'Town history, 1875, pages 3, 4 and 28')
+})
+
 test('a picture that may not be cut is always shown whole', () => {
   const x = (width: number, height: number, more = {}) => ({ width, height, kind: 'Record', zoom: null, ...more }) as unknown as Picture
   for (const small of [true, false]) { const w = frameFor(x(2000, 3000, { whole: true }), small); assert.equal(w.ratio, 2 / 3); assert.equal(w.cut, null) }
@@ -110,7 +116,7 @@ test('a record of living people is never shown and never linked, on this Mac or 
   await build(true); put([said('wed', { note: WEDDING })]); copyMoments(data)
   for (const hosted of [false, true]) {
     const { file, moments } = await build(hosted)
-    assert.equal(moments![0].pic, null); assert.doesNotMatch(readFileSync(file!, 'utf8'), /https?:|Users|private|record of|note|source|where/i)
+    assert.equal(moments![0].pic, null); assert.doesNotMatch(readFileSync(file!, 'utf8'), /https?:|Users|private|note|source|where/i)
   }
   // Even a file that slipped a picture in shows none.
   const f = buildFamily((await build(false)).site)

@@ -82,7 +82,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
     <div class="tl-lives">
       <header class="tl-head">
         {risen
-          ? <><h2 aria-live="polite"><button onClick={() => openPerson(id)}><span>{name}</span></button></h2><button class="tl-link" onClick={down}><span>Everyone</span></button></>
+          ? <><h2 aria-live="polite"><button onClick={() => openPerson(id)}><span>{name}</span></button> and close family</h2><button class="tl-link" onClick={down}><span>Everyone</span></button></>
           : <h2 aria-live="polite">Alive at the same time as <button onClick={() => pick(id)}><span>{name}</span></button></h2>}
       </header>
       <div class="tl-stage" ref={stage}>
@@ -104,22 +104,23 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
   )
 }
 
-/** Words that belong to a line start where it starts, or end where it ends when it's near the right edge. */
-const sideOf = (b: Bar, w: number) => (b.x0 > w * 0.6 ? { right: `${Math.max(0, w - b.x1)}px` } : { left: `${Math.max(0, b.x0)}px` })
+/** Words start where their line starts, and slide left only as far as they must to stay on the page. */
+const sideOf = (b: Bar, w: number, pad = 0) => ({ left: `${Math.max(0, b.x0)}px`, transform: `translateX(min(0px, calc(${w - Math.max(0, b.x0) + pad}px - 100%)))` })
 function Tag({ bar, spot, w, name, years, picked }: { bar: Bar; spot: Spot; w: number; name: string; years: string; picked?: boolean }) {
   return (
     <>
       {!picked && <i class="tl-over" aria-hidden="true" style={{ left: `${bar.x0}px`, width: `${Math.max(3, bar.x1 - bar.x0)}px`, top: `${spot.y}px` }} />}
-      <span class={`tl-tag${picked ? ' tl-picked' : ''}`} aria-hidden="true" style={{ ...sideOf(bar, w), top: `${spot.y}px` }}><b class="dw-name">{name}</b>{years && <small>{years}</small>}</span>
+      <span class={`tl-tag${picked ? ' tl-picked' : ''}`} aria-hidden="true" style={{ ...sideOf(bar, w, 18), top: `${spot.y}px` }}><b class="dw-name">{name}</b>{years && <small>{years}</small>}</span>
     </>
   )
 }
 function RowOf({ f, r, me, bar, w, top, h, open, onPress }: { f: Family; r: Row; me: Person; bar: Bar; w: number; top: number; h: number; open: boolean; onPress(): void }) {
   const p = r.life.p, far = r.word ? apart(f, r as Kin, me, firstName(f, me)) : ''
+  const small = [r.word, far || (p.living && !p.born ? '' : lifespan(p))].filter(Boolean).join(', ').replace(/, ([A-Z])/, (_, c: string) => `, ${c.toLowerCase()}`)
   return (
     <li style={{ top: `${top}px`, height: `${h}px` }}>
       <button class={r.word ? '' : 'tl-me'} aria-current={open ? 'true' : undefined} style={sideOf(bar, w)} onClick={onPress}>
-        <b class="dw-name">{nameFor(f, p)}</b><small>{[r.word, far || (p.living && !p.born ? '' : lifespan(p))].filter(Boolean).join(', ').replace(/, ([A-Z])/, (_, c: string) => `, ${c.toLowerCase()}`)}</small>
+        <b class="dw-name">{nameFor(f, p)}</b><small>{small}</small>
       </button>
     </li>
   )
