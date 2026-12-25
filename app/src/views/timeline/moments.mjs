@@ -90,13 +90,23 @@ export function shorten(moments, short) {
   return out
 }
 
+/** Pictures with a rule in site-content/picture-rules.json are never cut, circled or pointed into, at any size, so each is marked to be shown whole. A list that can't be read stops the copy. */
+export function keepWhole(moments, file) {
+  if (!Array.isArray(file?.rules) || !file.rules.every((x) => x.id)) throw new Error('picture-rules.json has no list of rules')
+  const ruled = new Set(file.rules.map((x) => x.id)), cut = moments.filter((m) => ruled.has(m.picture) && (m.look || m.phone || m.mark || Array.isArray(m.small)))
+  if (cut.length) throw new Error(`\n- ${cut.map((m) => `${m.id}: its picture may never be cut`).join('\n- ')}`)
+  return moments.map((m) => (ruled.has(m.picture) ? { ...m, whole: true } : m))
+}
+
 export function copyMoments(data) {
   const from = path.join(data, 'stories/finished')
   if (!existsSync(from)) throw new Error('there is no stories/finished in the data folder')
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
   const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), marks = path.join(from, 'summary-looks.json'), cuts = path.join(data, 'parts/views/timeline-cuts.json'), short = path.join(data, 'parts/views/timeline-short.json')
-  const moments = shorten(looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), existsSync(short) ? read(short) : null)
+  let moments = shorten(looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), existsSync(short) ? read(short) : null)
+  const rules = path.join(data, 'site-content/picture-rules.json')
+  if (existsSync(rules)) moments = keepWhole(moments, read(rules))
   if (!moments.length) throw new Error('there are no moments in it')
   const out = path.join(data, 'parts/views/timeline'), to = path.join(out, 'moments.json'), mark = path.join(out, 'hosted-ok')
   mkdirSync(out, { recursive: true, mode: 0o700 }); rmSync(mark, { force: true })
@@ -109,7 +119,7 @@ export function copyMoments(data) {
 if (import.meta.main) {
   try {
     const r = copyMoments(process.argv[2] ?? DATA), none = r.moments.filter((m) => !m.picture)
-    console.log(`${r.moments.length} moments. Words alone: ${none.map((m) => m.id).join(', ') || 'none'}. Words alone online: ${r.macOnly.join(', ') || 'none more'}. Rules: ${r.moments.filter((m) => m.show).map((m) => `${m.id} ${m.show}`).join(', ') || 'none'}`)
+    console.log(`${r.moments.length} moments. Words alone: ${none.map((m) => m.id).join(', ') || 'none'}. Words alone online: ${r.macOnly.join(', ') || 'none more'}. Rules: ${r.moments.filter((m) => m.show).map((m) => `${m.id} ${m.show}`).join(', ') || 'none'}. Never cut: ${r.moments.filter((m) => m.whole).map((m) => m.id).join(', ') || 'none'}`)
     console.log(!r.built ? 'Not marked for hosting: there is no hosted build to look through' : r.held.length ? `Not marked for hosting. These stay on this Mac and are in the hosted build: ${r.held.join(', ')}` : 'Marked for hosting: nothing that stays on this Mac is in the hosted build')
     if (!r.built || r.held.length) process.exit(1)
   } catch (e) { console.error(`Stopped: ${e.message}`); process.exit(1) }
