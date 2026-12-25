@@ -1,27 +1,30 @@
-import { PHONE, PHONE_ROOM, WIDE, type Sizes } from './look.ts'
+import { AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from './look.ts'
 
-/** What the layout needs to know about a picture, and nothing else. */
+/** What the layout needs to know about a picture, and nothing else. `cap` is the widest it may be. */
 export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null }
-export interface Cell { i: number; /** the picture */ w: number; h: number; /** the picture and its words */ room: number }
-export interface Row { kind: 'pics' | 'ink'; cells: Cell[]; /** strips stacked beside the pictures, when there was space left */ beside: Cell[]; /** from edge to edge */ full: boolean }
+/** The picture itself is `w` by `h`. `room` is the width its print and its words take together. */
+export interface Cell { i: number; w: number; h: number; room: number }
+export interface Row { kind: 'pics' | 'ink' | 'slide'; cells: Cell[]; /** from edge to edge */ full: boolean }
 
 export const sizesFor = (room: number): Sizes => (room < PHONE_ROOM ? PHONE : WIDE)
 
-const cellAt = (x: Shape, i: number, h: number, words: number): Cell => { const w = Math.min(x.shape * h, x.cap); return { i, w, h: w / x.shape, room: Math.max(w, words) } }
-const total = (cells: Cell[], gap: number) => cells.reduce((n, c) => n + c.room, 0) + gap * (cells.length - 1)
+const cellAt = (x: Shape, i: number, h: number, words: number): Cell => { const w = Math.min(x.shape * h, x.cap); return { i, w, h: w / x.shape, room: Math.max(w + 2 * EDGE, words) } }
+export const total = (cells: Cell[], gap: number) => cells.reduce((n, c) => n + c.room, 0) + gap * (cells.length - 1)
 
 /** The height at which these fill the row exactly. Null when they're too wide even at the least, and `full` is false when they can't reach the edge. */
-function fill(all: Shape[], from: number, to: number, room: number, s: Sizes, least: number, most: number): { cells: Cell[]; h: number; full: boolean } | null {
+function fill(all: Shape[], from: number, to: number, room: number, s: Sizes, least: number, most: number): { cells: Cell[]; h: number; full: boolean; slide?: boolean } | null {
   const at = (h: number) => { const c: Cell[] = []; for (let i = from; i < to; i++) c.push(cellAt(all[i], i, h, s.words)); return c }
   if (total(at(least), s.gap) > room + 0.01) return null
   if (total(at(most), s.gap) < room - 0.01) return { cells: at(most), h: most, full: false }
   let a = least, b = most
-  for (let n = 0; n < 34; n++) { const m = (a + b) / 2; if (total(at(m), s.gap) > room) b = m; else a = m }
+  for (let n = 0; n < 30; n++) { const m = (a + b) / 2; if (total(at(m), s.gap) > room) b = m; else a = m }
   return { cells: at(a), h: a, full: true }
 }
+/** Small scans stand lower than the rest of their row. A little is fine, and a lot looks like a missing tooth. */
+const uneven = (c: Cell[], h: number) => c.reduce((n, x) => n + (1 - Math.min(1, x.h / h)) ** 2, 0)
 
 /** Breaks a list into rows the way a good typesetter breaks a paragraph: by looking at all of them, not one row at a time. */
-function breakUp(all: Shape[], room: number, s: Sizes, kind: Row['kind']): { cost: number; rows: Row[] } {
+function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { cost: number; rows: Row[] } {
   const n = all.length; if (!n) return { cost: 0, rows: [] }
   const { want, least, most } = kind === 'ink' ? s.ink : s.pic
   const best = [0, ...Array<number>(n).fill(Infinity)], cut = Array<number>(n + 1).fill(0), made = Array<Row | null>(n + 1).fill(null)
@@ -29,13 +32,13 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: Row['kind']): { cos
     if (best[i] === Infinity) continue
     for (let j = i + 1; j <= n; j++) {
       let r = fill(all, i, j, room, s, least, most)
-      // One that's too wide even alone still gets its row: at the full width, or, when that would make a ribbon of it, taller than fits, to slide along.
-      if (!r && j === i + 1) { const x = all[i], whole = Math.min(room, x.cap), slide = x.strip && whole / x.shape < s.ink.thin, w = slide ? Math.min(want * x.shape, x.cap) : whole; r = { cells: [{ i, w, h: w / x.shape, room }], h: w / x.shape, full: true } }
+      // One that's too wide even alone still gets its row, at the full width. A very long one would be a thread there, so it's a window onto it.
+      if (!r && j === i + 1) { const x = all[i], w = Math.min(room - 2 * EDGE, x.cap); r = { cells: [{ i, w, h: w / x.shape, room }], h: w / x.shape, full: true, slide: x.strip && w / x.shape < s.ink.least && x.cap > w * (w / x.shape < THIN ? 1 : 1.02) } }
       if (!r) break
       if (!r.full) { const h = Math.min(want * 1.12, most); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, s.words)), h } }
       const off = Math.log(r.h / want), empty = r.full ? 0 : 1 - Math.min(1, total(r.cells, s.gap) / room)
-      const cost = best[i] + 0.12 + off * off * 4 + empty * empty * 6
-      if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = { kind, cells: r.cells, beside: [], full: r.full } }
+      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8
+      if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = r.slide ? { kind: 'slide', cells: [slideCell(all[i], i, room, s.ink.least)], full: true } : { kind, cells: r.cells, full: r.full } }
     }
   }
   const out: Row[] = []
@@ -46,7 +49,7 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: Row['kind']): { cos
 const astray = (all: Shape[]) => { let n = 0; for (let i = 1; i < all.length; i++) n += Math.max(0, (all[i].year ?? 0) - (all[i - 1].year ?? 0)) / 10; return n }
 
 /** Newest first, but two neighbors in time may trade places when the rows come out fuller for it. */
-function rows(all: Shape[], room: number, s: Sizes, kind: Row['kind']): Row[] {
+function rows(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): Row[] {
   let order = all.map((_, i) => i), got = breakUp(all, room, s, kind), least = got.cost
   for (let pass = 0, better = true; better && pass < 4; pass++) {
     better = false
@@ -58,23 +61,31 @@ function rows(all: Shape[], room: number, s: Sizes, kind: Row['kind']): Row[] {
   }
   return got.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: order[c.i] })) }))
 }
-
-/** A stretch of years: its pictures, then its writing. When the last row of pictures stops short, writing fills the space beside it. */
-export function layStretch(all: Shape[], room: number, s = sizesFor(room)): Row[] {
-  const split = all.findIndex((x) => x.strip), at = split < 0 ? all.length : split
-  const pics = rows(all.slice(0, at), room, s, 'pics')
-  let strips = all.slice(at), off = at
-  const last = pics.at(-1)
-  if (last && !last.full && room >= PHONE_ROOM) {
-    const left = room - total(last.cells, s.gap) - s.gap * 1.5, tall = Math.max(...last.cells.map((c) => c.h))
-    let used = 0
-    while (strips.length && left >= 320) {
-      const x = strips[0], w = Math.min(left, x.cap, x.shape * s.ink.most), h = w / x.shape
-      if (h < s.ink.least * 0.75 || (used && used + h > tall * 1.15)) break
-      last.beside.push({ i: off, w, h, room: left }); used += h + 78; strips = strips.slice(1); off++
-      if (used > tall) break
-    }
+/** One kind of picture, a few at a time. What's left over at the end of one batch starts the next, so only the last row can stop short. */
+function run(all: Shape[], pick: number[], room: number, s: Sizes, kind: 'pics' | 'ink'): Row[] {
+  const out: Row[] = []
+  let left: number[] = [], at = 0
+  while (at < pick.length || left.length) {
+    const end = pick.length - at <= AT_ONCE * 1.5 ? pick.length : at + AT_ONCE, batch = [...left, ...pick.slice(at, end)]
+    left = []; at = end
+    const got = rows(batch.map((i) => all[i]), room, s, kind).map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: batch[c.i] })) }))
+    if (at < pick.length) for (const r of got.splice(0)) if (r.full) got.push(r); else left.push(...r.cells.map((c) => c.i))
+    out.push(...got)
+    if (at >= pick.length) break
   }
-  const ink = rows(strips, room, s, 'ink').map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: c.i + off })) }))
-  return [...pics, ...ink]
+  return out
 }
+/** Where a row belongs in time: the middle of its years. Those without one come last. */
+const when = (all: Shape[], r: Row) => { const y = r.cells.map((c) => all[c.i].year).filter((x): x is number => typeof x === 'number'); return y.length ? y.reduce((a, b) => a + b, 0) / y.length : -Infinity }
+
+/** The whole wall, newest first: rows of pictures and rows of writing, each in its place in time. */
+export function layWall(all: Shape[], room: number, s = sizesFor(room)): Row[] {
+  const slide = room < PHONE_ROOM
+  // One or two wide pictures can't fill a row of writing, so they hang with the rest.
+  const wide = all.filter((x) => x.strip), few = !slide && wide.length < 4 && wide.length < all.length / 4 && wide.every((x) => x.shape < 5)
+  const pick = (strip: boolean) => all.map((_, i) => i).filter((i) => (all[i].strip && !few) === strip)
+  const ink: Row[] = slide ? pick(true).map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, SLIDE)], full: true })) : run(all, pick(true), room, s, 'ink')
+  return [...run(all, pick(false), room, s, 'pics'), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map((x) => x.r)
+}
+/** A window as wide as the row onto a strip that's tall enough to read. `w` is the whole strip's width, and `room` the window's. */
+function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); return { i, w, h: w / x.shape, room: Math.min(room, w + 2 * EDGE) } }

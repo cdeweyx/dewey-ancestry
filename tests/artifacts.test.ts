@@ -3,39 +3,37 @@ import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
-import { layStretch, sizesFor, type Shape } from '../app/src/views/artifacts/layout.ts'
-import { gather, named, only, stretches, type Piece } from '../app/src/views/artifacts/pieces.ts'
-import { STRIP, THIN } from '../app/src/views/artifacts/look.ts'
+import { layWall, sizesFor, total, type Shape } from '../app/src/views/artifacts/layout.ts'
+import { gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
+import { pageOf, type Made } from '../app/src/views/artifacts/made.ts'
+import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
+import { EDGE, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
 const family = (people: Person[], relatives: Person[] = []) => buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, show: [], parts: { flight: null, landing: null } } as Site)
 
 const WIDTHS = [...Array.from({ length: 60 }, (_, i) => 288 + i * 13), ...Array.from({ length: 40 }, (_, i) => 1070 + i * 38)]
-/** Everything a wall has to be, at one width. Says what's wrong, and never who's in it. */
+const shapes = (all: Piece[]): Shape[] => all.map((x) => ({ shape: x.shape, strip: x.strip, cap: x.cap, year: x.year }))
+/** Everything a wall has to be, at one width. Says what's wrong, and never who's in it. Gives how many rows stop short of the right edge. */
 function check(pieces: Piece[], room: number, thinOk = 0) {
-  const s = sizesFor(room), out: number[] = []; let thin = 0
-  for (const part of stretches(pieces)) {
-    const got = layStretch(part.pieces.map((x) => ({ shape: x.shape, strip: x.strip, cap: x.cap, year: x.year })), room), seen: number[] = []
-    for (const [n, r] of got.entries()) {
-      const at = `row ${n} of ${part.id} at ${room}`, wide = r.cells.reduce((a, c) => a + c.room, 0) + s.gap * (r.cells.length - 1)
-      assert.ok(r.cells.length, at)
-      assert.ok(wide <= room + 0.5, `${at} is ${wide.toFixed(1)} wide`)
-      if (r.full) assert.ok(wide >= room - 0.5, `${at} stops short at ${wide.toFixed(1)}`)
-      if (r.beside.length) assert.ok(wide + s.gap + Math.max(...r.beside.map((c) => c.w)) <= room + 0.5, `${at}: what’s beside it doesn’t fit`)
-      for (const c of [...r.cells, ...r.beside]) {
-        const x = part.pieces[c.i]; seen.push(c.i)
-        assert.ok(Math.abs(c.w / c.h - x.shape) < 1e-6 * x.shape + 1e-9, `${at}: a picture lost its shape`)
-        assert.ok(c.w <= x.cap + 0.01, `${at}: bigger than it may be`)
-        assert.ok(c.w <= c.room + 0.01 || (x.strip && r.cells.length === 1), `${at}: a picture leaves its place`)
-        if (x.strip && c.h < THIN - 0.01) thin++
-      }
+  const s = sizesFor(room), seen: number[] = []; let thin = 0, short = 0
+  for (const [n, r] of layWall(shapes(pieces), room, s).entries()) {
+    const at = `row ${n} at ${room}`, wide = total(r.cells, s.gap)
+    assert.ok(r.cells.length, at)
+    assert.ok(wide <= room + 0.5, `${at} is ${wide.toFixed(1)} wide`)
+    if (!r.full) short++; else if (r.kind !== 'slide') assert.ok(wide >= room - 0.5, `${at} stops short at ${wide.toFixed(1)}`)
+    for (const c of r.cells) {
+      const x = pieces[c.i]; seen.push(c.i)
+      assert.ok(Math.abs(c.w / c.h - x.shape) < 1e-6 * x.shape + 1e-9, `${at}: a picture lost its shape`)
+      assert.ok(c.w <= x.cap + 0.01, `${at}: bigger than it may be`)
+      assert.ok(c.w + 2 * EDGE <= c.room + 0.01 || r.kind === 'slide', `${at}: a picture leaves its place`)
+      if (x.strip && c.h < THIN - 0.01) thin++
     }
-    assert.deepEqual([...seen].sort((a, b) => a - b), part.pieces.map((_, i) => i), `${part.id} at ${room}: every picture, once`)
-    out.push(...seen)
   }
-  assert.equal(out.length, pieces.length)
+  assert.deepEqual(seen.sort((a, b) => a - b), pieces.map((_, i) => i), `${room}: every picture, once`)
   assert.ok(thin <= thinOk, `${thin} strips under ${THIN} at ${room}`)
+  return short
 }
 
 test('the wall holds for any mix of pictures at any width', () => {
@@ -57,19 +55,42 @@ test('a face cut out of a picture of two people isn’t shown beside it', () => 
 test('newest first, and what nobody has dated comes last', () => {
   const years = [1700, null, 1950, 1800, 2001, 1799], all = gather(family([person('p1', years.map((year, i) => pic(`x${i}`, 500, 400, { year })))]))
   assert.deepEqual(all.map((x) => x.year), [2001, 1950, 1800, 1799, 1700, null])
-  assert.equal(stretches(all).at(-1)!.id, 'no-year'); assert.deepEqual(stretches([]), [])
+  assert.deepEqual(halves(all).map((x) => x.label), ['2000 to Today', '1950 to 1999', '1800 to 1849', '1750 to 1799', '1700 to 1749', 'No Date']); assert.deepEqual(halves([]), [])
 })
-test('a small scan stays small, and the widest size in the finds list always wins', () => {
-  const all = gather(family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000)])])), cap = (id: string) => all[named(all, id)].cap
-  assert.ok(cap('small') < 400); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000)
-  const row = layStretch([{ shape: 24, strip: true, cap: 4000 } satisfies Shape], 358)
+test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and the widest size in the finds list always wins', () => {
+  const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40)])])
+  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), 400 / dense); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * 17.5) }
+  const row = layWall([{ shape: 24, strip: true, cap: 4000 }], 358)
   assert.ok(row[0].cells[0].h >= THIN && row[0].cells[0].w > 358, 'too long for a phone, so it slides'); assert.ok(24 > STRIP)
+})
+test('gravestones hang with the records, a face with no title stays off, and a face we aren’t sure of says so', () => {
+  const all = gather(family([person('p1', [pic('p1-stone', 800, 900, { kind: 'Photo' }), pic('face-p1', 300, 400, { kind: 'Photo', title: '' }), pic('old', 800, 900, { kind: 'Photo', label: 'Probably' }), pic('sure', 800, 900, { kind: 'Photo', label: 'On record' }), pic('town', 800, 900, { kind: 'From the time', label: 'From the time' })])]))
+  assert.deepEqual(only(all, 'records').map((x) => x.id), ['p1-stone']); assert.deepEqual(only(all, 'photos').map((x) => [x.id, x.label]), [['old', 'Probably'], ['sure', null], ['town', 'From the time']])
+})
+
+// Somebody living may be on these, so they're checked here with made-up ones.
+test('a record about somebody living is never shown, and their photos are', () => {
+  const alive = { ...person('p2', [pic('wedding', 900, 1200, { year: 1995, people: ['p2', 'p1'] }), pic('party', 900, 600, { kind: 'Photo', year: 1995, people: ['p2'] })]), living: true }
+  // It's found through the other person on it too.
+  const all = gather(family([person('p1', [pic('wedding', 900, 1200, { year: 1995, people: ['p2', 'p1'] }), pic('old', 900, 600)]), alive]))
+  assert.deepEqual(all.map((x) => x.id).sort(), ['old', 'party'])
+})
+test('a census page from 1950 or later is never shown whole', () => {
+  for (const year of [1950, 1951, 2009, null, undefined]) assert.equal(wholeIsOpen(year), false, `${year}`)
+  for (const year of [1949, 1940, 1642]) assert.equal(wholeIsOpen(year), true, `${year}`)
+  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {} }
+  const all = gather(family([person('p1', [pic('c50', 900, 200, { year: 1950 }), pic('c40', 900, 300, { year: 1940 })])]))
+  assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
 })
 
 // The real list, when somebody points at it: DEWEY_SITE=<data folder>/site/next/data/site.json. It prints counts and nothing else.
 const real = process.env.DEWEY_SITE
 test('the real wall, at every width', { skip: !real || !existsSync(real) }, () => {
-  const all = gather(buildFamily(JSON.parse(readFileSync(real!, 'utf8')) as Site)), marked = all.filter((x) => x.strip && x.pic.max && x.cap / x.shape < THIN).length
-  for (const sort of ['all', 'photos', 'records'] as const) for (let w = 280; w <= 2600; w += 7) check(only(all, sort), w, marked)
-  console.log(`${all.length} pictures, ${all.filter((x) => x.strip).length} strips, ${marked} kept thinner by the finds list`)
+  for (const dense of [1, 2]) {
+  const all = gather(buildFamily(JSON.parse(readFileSync(real!, 'utf8')) as Site), dense), marked = all.filter((x) => x.strip && x.pic.max && x.cap / x.shape < THIN).length
+  let walls = 0, short = 0
+  for (const sort of ['all', 'photos', 'records'] as const) for (let w = 280; w <= 2600; w += 17) { walls++; short += check(only(all, sort), w, marked) }
+  for (let w = 280; w < 640; w += 9) for (const d of halves(only(all, 'photos'))) check(d.pieces, w, marked)
+  console.log(`${all.length} pictures, ${all.filter((x) => x.strip).length} strips, ${marked} kept thinner by the finds list. ${short} rows stop short in ${walls} walls`)
+  }
 })

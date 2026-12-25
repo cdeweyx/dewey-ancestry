@@ -2,12 +2,14 @@
 //   node tools/artifacts/whole-pages.mjs --look <folder>   copies to look at first, one file a page, and what each is for
 //   node tools/artifacts/whole-pages.mjs                   the real ones, only for pages somebody has looked at and passed
 // A page goes in when finds/whole-pages.json says it's ready, its picture may go in the hosted copy, and its id is in
-// parts/views/artifacts-passed.json, which is written by hand after looking. It prints ids and sizes only.
+// parts/views/artifacts-passed.json, which is written by hand after looking. Nothing from 1950 on goes in, since somebody on it may
+// be living (app/src/views/artifacts/private.ts). It prints ids and sizes only.
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
 import { DATA } from '../site/data-folder.mjs'
+import { wholeIsOpen } from '../../app/src/views/artifacts/private.ts'
 
 sharp.concurrency(2)
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), F = path.join(DATA, 'finds')
@@ -15,7 +17,7 @@ const finds = new Map(read(path.join(F, 'finds.json')).items.map((x) => [x.id, x
 const PASSED = path.join(DATA, 'parts/views/artifacts-passed.json')
 const list = read(path.join(F, 'whole-pages.json')).items.filter((x) => {
   const y = finds.get(x.id)
-  return x.status === 'ready' && !x.alreadyWhole && y?.where === 'hosted too' && !y.hosting && !x.hosting && !/on this Mac/i.test(x.rights ?? '')
+  return wholeIsOpen(y?.year) && x.status === 'ready' && !x.alreadyWhole && y?.where === 'hosted too' && !y.hosting && !x.hosting && !/on this Mac/i.test(x.rights ?? '')
 })
 const lookAt = process.argv.includes('--look') ? process.argv[process.argv.indexOf('--look') + 1] : null
 /** The page the picture was cut from is the one most of its lines are on. */
@@ -81,7 +83,8 @@ if (lookAt) {
     index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: sure ? got.box.map((v) => +v.toFixed(5)) : null, lines }
     console.log(x.id, `${page.width}x${page.height}`, lines.length, sure ? 'found' : 'NOT found', got.score.toFixed(2))
   }
-  writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify(index))
+  const starts = path.join(DATA, 'parts/views/artifacts-starts.json') // where the family's words start on each strip, written by hand after looking
+  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: existsSync(starts) ? read(starts) : {} }))
   const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out)
   if (existsSync(path.join(old, 'hosted-ok'))) console.log('The last one was marked for hosting. Look at this one and mark it again.')
   rmSync(old, { recursive: true, force: true }); console.log(`${Object.keys(index).length} records, ${made.size} pages`)
