@@ -14,14 +14,14 @@ const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', '
 /** "Christoffer’s", "James’s". */
 export const own = (name: string) => `${name}’s`
 
-const DAY = /(?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{1,2})?/
+const DAY = /(?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{1,2}(?!\d))?/
 /** A year, with the word that belongs to it: "about 1650", "after 1920". Never the plain year when the file only knows a side of it. */
 export function yearOf(w: When): string {
   const said = w.text.replace(/^(baptized |by (?=about ))/i, '').replace(new RegExp(`${DAY.source},? `, 'g'), '').trim()
   return /\d{3}/.test(said) ? said : `${w.about ? 'about ' : ''}${w.year}`
 }
-/** The day, when the file has one: "October 10". It goes in the list of dates, beside its year. */
-export const dayOf = (w: When) => DAY.exec(w.text)?.[0] ?? ''
+/** What the file has besides the year: "October 10", or "in May" when it only knows the month, or "before June". It goes in the list of dates, beside its year. */
+export const dayOf = (w: When) => { const m = new RegExp(`(?:\\b([Bb]efore|[Aa]fter|[Aa]bout) )?(${DAY.source})`).exec(w.text); return !m ? '' : m[1] ? `${lower(m[1])} ${m[2]}` : / \d/.test(m[2]) ? m[2] : `in ${m[2]}` }
 /** "1891 to 1972", "Born about 1650", "1853 to after 1920", or "Dates not known". Years only, and never a guess at the missing half. */
 export function lifespan(p: Person): string {
   if (p.living) return p.born ? `Born ${yearOf(p.born)}` : 'Living'
