@@ -19,6 +19,8 @@
     :root :is(.sky, .first, .view, .hud) { position: absolute; isolation: isolate; }
     :root .hud { bottom: auto; height: var(--tall); }
     :root .view-in { margin-bottom: var(--sink); }
+    /* Pictures on the wall go on under our bar, so they go on behind Safari's too. */
+    :root .view[data-view='artifacts'] .view-in { margin-bottom: 0; padding-bottom: calc(var(--row, 0px) + var(--sink)); scroll-padding-bottom: calc(var(--row, 0px) + var(--sink)); }
     /* Everything on the map is laid out for the window. Only its drawing goes on below, once it says it can (`data-under`), so nobody on it moves. */
     :root .sky { bottom: auto; height: var(--tall); }
     .flight[data-under] { height: calc(100% + var(--sink)); }

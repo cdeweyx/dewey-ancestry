@@ -147,7 +147,7 @@ function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; 
   useEffect(() => {
     const box = wall.current?.closest<HTMLElement>('.view-in'); if (!box) return // this can run a moment after somebody has left, and then there's no wall
     let frame = 0
-    const look = () => { frame = 0; const top = box.getBoundingClientRect().top + box.clientHeight * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
+    const look = () => { frame = 0; const top = box.getBoundingClientRect().top + Math.min(box.clientHeight, innerHeight) * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
     const on = () => { frame ||= requestAnimationFrame(look) }
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])
