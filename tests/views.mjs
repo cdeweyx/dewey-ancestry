@@ -67,6 +67,8 @@ try {
     const at = await pad(); ok(at === (small ? '0,0,98,0' : '76,0,104,0'), `the map keeps room for the frame and nothing else (${at})`)
     if (small) { await p.setViewportSize({ width: height, height: width }); await W(p, 700); const over = await pad(); await p.setViewportSize({ width, height }); await W(p, 700); ok(over === '54,0,68,0' && await pad() === at, `and only what the name and the row take when it's held sideways (${over})`) }
   }
+  // A view that scrolls and has a list of names: the first one that's still like that.
+  let list = ''; for (const v of ['summary', 'places', 'timeline', 'artifacts']) { await go(p, `#/${v}`); if (await p.evaluate(() => { const e = document.querySelector('.view-in'); return !!e && e.scrollHeight > e.clientHeight + 200 && e.querySelectorAll('button').length > 12 })) { list = v; break } }
   if (small) {
     // The top of a phone. The clock's own space can only be put on in Chrome's engine.
     const cdp = engine === 'chromium' ? await p.context().newCDPSession(p) : null, clock = cdp ? 59 : 0
@@ -89,7 +91,7 @@ try {
     }
     await p.evaluate(() => { document.documentElement.style.fontSize = '' }); await p.setViewportSize({ width, height: height - 1 }); await p.setViewportSize({ width, height }); await W(p, 300); ok(!large.length, `in large type every word at the top and bottom has its room ${large.join(', ')}`)
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await W(p, 300) }
-    await go(p, `#/timeline?person=${who.id}`, 900); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('.name')).zIndex > 6), 'the name is dimmed once, by itself'); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
+    await go(p, `#/${list || 'timeline'}?person=${who.id}`, 900); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('.name')).zIndex > 6), 'the name is dimmed once, by itself'); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
     const veiled = () => p.evaluate(() => getComputedStyle(document.querySelector('.view'), '::before').backgroundImage.includes('rgb(166, 173, 182)')), still = await veiled(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 200 }); await W(p, 300); ok(!still && await veiled(), 'what has moved up behind the name stays covered with a page open'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 300)
     ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('.view'), '::after'), e = document.querySelector('.view .sheet'); return a.opacity === '1' && +a.zIndex >= +getComputedStyle(e).zIndex && a.backgroundColor === getComputedStyle(e, '::before').backgroundColor }), 'the open page ends before the row, in its own color')
     await p.evaluate(() => document.querySelector('.view .sheet').classList.add('full')); await W(p, 300); ok(await p.evaluate(() => ['.name', '.pair'].every((x) => getComputedStyle(document.querySelector(x)).opacity === '0')), 'a page pulled all the way up has the top to itself'); await p.evaluate(() => document.querySelector('.view .sheet').classList.remove('full'))
@@ -99,8 +101,7 @@ try {
     await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
   }
 
-  // A person's page over a view that scrolls and has a list of names: the first one that's still like that.
-  let list = ''; for (const v of ['summary', 'places', 'timeline', 'artifacts']) { await go(p, `#/${v}`); if (await p.evaluate(() => { const e = document.querySelector('.view-in'); return !!e && e.scrollHeight > e.clientHeight + 200 && e.querySelectorAll('button').length > 12 })) { list = v; break } }
+  // A person's page over that view.
   if (list) {
   await go(p, `#/${list}`); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
   const fades = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('.view'), '::after'); return [+c.getPropertyValue('--head-fade'), +c.getPropertyValue('--foot-fade')].join() }); await W(p, 300); const mid1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 1e6 }); await W(p, 500); const end1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 500); const top1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 300)
