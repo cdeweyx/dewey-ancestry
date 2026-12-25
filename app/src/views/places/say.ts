@@ -1,5 +1,5 @@
 import { closeness, type Family } from '../../data/family.ts'
-import { nameFor } from '../../data/words.ts'
+import { kindWord, nameFor } from '../../data/words.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay, type Voyage } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
@@ -46,7 +46,7 @@ export function lookOf(f: Family, files: Files, area: string, part?: string, cir
   return { pic: null, shot: null, land: files.lands?.land[area] ?? null }
 }
 /** The few words under a picture. The whole caption is with the picture when it's opened. */
-export const shotParts = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title, pic.label && pic.label !== 'On record' ? pic.label : pic.kind === 'From the time' ? pic.kind : ''].filter(Boolean) as string[] : [])
+export const shotParts = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title, pic.label && pic.label !== 'On record' ? kindWord(pic.label) : pic.kind === 'From the time' ? kindWord(pic.kind) : ''].filter(Boolean) as string[] : [])
 /** The country, where it says something the name doesn't, and the years. */
 export const underSay = (a: Area, years = yearsSay(a.runs)) => [a.country === a.name || a.country === AMERICA ? '' : a.country, years].filter(Boolean).join(', ')
 export const cantPlace = (n: number) => `${n} ${n === 1 ? 'Person' : 'People'} Not on the Map`
