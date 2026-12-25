@@ -33,7 +33,7 @@ const storyCuts = (dir, site) => {
   const f = site.views?.summary && path.join(dir, site.views.summary, 'story.json')
   if (!f || !existsSync(f)) return []
   const s = JSON.parse(readFileSync(f, 'utf8'))
-  return [s.cover, ...s.chapters.flatMap((c) => c.screens.flatMap((x) => [x.pic, x.also?.pic]))].flatMap((p) => (p ? [...p.wide.sizes, ...p.phone.sizes] : [])).map((x) => path.basename(x.src))
+  return s.steps.flatMap((x) => [...(x.lines ?? []), ...(x.faces ?? []), x.photo]).flatMap((p) => p?.sizes ?? []).map((x) => path.basename(x.src))
 }
 
 /** `known` is everybody an earlier build showed, as id to fingerprints, so somebody who's been taken out can't leave a trace behind. */

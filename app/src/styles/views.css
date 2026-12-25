@@ -122,3 +122,7 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
 }
 /* On its side a view's sheet can stand beside the view (`is-beside`): it goes up past the two choices, which wait until it's closed, and the name isn't dimmed. */
 @media (max-height: 480px) and (min-width: 561px) { html:has(.dw-sheet.is-beside:not(.is-leaving)) nav.pair { visibility: hidden; } html:has(.dw-sheet.is-beside) .name.is-dim::after { content: none; } }
+/* The Summary puts one step to a screen, so nothing goes on under the name or the bar, and what waits at its edges stays clear. */
+.view:has([data-fits='true'])::after { display: none; }
+/* Held sideways, a step that fits has names in the corners beside the bar, and nothing goes under it. */
+@media (max-height: 480px) and (orientation: landscape) { html:has(.view [data-fits='true']) .mist { visibility: hidden; } }

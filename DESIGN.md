@@ -148,7 +148,7 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-**Two exceptions.** One is the small scans on the Artifacts wall, above. The other is the Summary and the Timeline on a computer, where a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
+**Two exceptions.** One is the small scans on the Artifacts wall, above. The other is the Timeline on a computer, where a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
 
 **Two columns** hold both of those pages on a computer (`Columns` and `Print` in `ui/columns.tsx`). The year, the title and the people hold still on the left, 112px in. Pictures and words go by on the right, 492px in and 700 wide. A print fills the 700 or takes half of it, and a scan shows only the part its words are about. Phones don't use this.
 
@@ -191,7 +191,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, solid. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
 - **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.
-- **The first picture** on Places and Summary runs edge to edge with no white edge, about 356px tall. The title under it is 34px. One with faces in it starts under the controls. One without runs to the top.
+- **The first picture** on Places runs edge to edge with no white edge, about 356px tall. The title under it is 34px. One with faces in it starts under the controls. One without runs to the top.
 - **Back to Conor** is a glass pill 44px tall, 12px above the row, in the middle: Conor's 34px picture, then the words at 20px. It shows once Conor has scrolled out of the tree.
 - **At 360 wide** the row's words are 19px with 8px either side, the name is 130px wide, and a view's two choices are 17px with 7px either side.
 
@@ -199,7 +199,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 
 - The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
 - When somebody's picked, only their line to Conor is red, at 3px.
-- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. **Only Family story breaks a line, in every view.** Probably stays whole, with its word beside it where a view says one.
+- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. **Only Family story breaks a line, in every view.** Probably stays whole, with its word beside it where a view says one. The Summary draws no lines.
 - **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. They're the shape of the family, not people to press one by one. The branches over somebody are one thing to press, at least 44px across, and they stay over that person, never over a neighbor. No faces among them: they'd be too small to know.
 - **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
 - **When a page opens** the tree and the fan keep their size and slide left. How far:
@@ -234,22 +234,16 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 
 - **On a phone** only the three grandparents are named, inside their slices. Everybody else's name comes up on the card when they're pressed. The red edge gives way to the 3px line after the fifth ring, not the seventh.
 
-## The Summary and the Timeline
+## The Timeline
 
-Both are one long page on the same two columns, so going between them feels like turning a page. They share `dw-columns`: `Columns` and `Print` in `ui/columns.tsx`.
+It's one long page on two columns, `dw-columns`: `Columns` and `Print` in `ui/columns.tsx`.
 
-- **The left column** starts 112px in. It holds the big year (120px in the Summary, 72px in the Timeline) and the title at 27px. It stays put while that chapter's or moment's pictures go by, so nobody loses the year. Where names there have to wrap, people stand further apart than the lines of one name.
-- **The right column** starts 492px in and is 700px wide in the Timeline. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. In the Timeline nothing goes under a picture, since the title and the sentence already say what it is. In the Summary a caption is there only when it says something they don't.
-- **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px in the Timeline. They can reach their own full pixels here, and no further.
-- **The Summary is told larger.** Its right column is up to 800px, ending 148px from the edge of the screen, so it's 800 at 1440 and about 695 at 1280. From 1400px up its words are 24px on 32px lines, 690px wide at most, and a picture is up to 440px tall. Below that they're 22 on 30, and 400.
-- **A picture under 420px wide has its words beside it** in the Summary, 40px to the right and level with its top, so nobody's portrait sits next to an empty half. The caption stays under the picture.
+- **The left column** starts 112px in. It holds the big year at 72px and the title at 27px. It stays put while that moment's pictures go by, so nobody loses the year. Where names there have to wrap, people stand further apart than the lines of one name.
+- **The right column** starts 492px in and is 700px wide. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. Nothing goes under a picture, since the title and the sentence already say what it is.
+- **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px. They can reach their own full pixels here, and no further.
 - **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. Leave at least 10px of paper beside the words, and stop before the next column's rule. If the page has the very lines the story tells, show those, not the ones that only name the person. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed. The band goes on only when some of the lines aren't theirs: a list that's all family has none. What the page says is typed out under it only when it's in handwriting.
-- **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. A name has no years beside it unless two people in that same moment share it. There's 92px between one moment and the next.
-- **The Summary opens** on one family picture as wide as the column, with everybody's shoulders in it. Beside it are the title at 72px on two lines, the opening sentence, and Full Screen. The sentence doesn't count the stories, since that number changes. (Not Present: next to a row of years, that reads as today.) A chapter ends on the red line of names, at 21px, from its oldest person down to Conor.
-- **The Summary ends on both sides meeting.** Conor's parents hang side by side, each half the column. Under the last words are two red lines of names, one for each side. They join and run to round pictures of Conor and his sister. The opening photo doesn't come back, since each picture shows once.
-- **With a person's page open** on the Summary, the year and its title fade out and the right column slides left, at its own size, until it's 24px clear of the panel. The name that was pressed stays at the same height.
-- **Full Screen** is for a whole room, so it's larger than the page. A picture that can be 900px wide goes on top, up to 1040 by 560, with its words under it at 28px on 38px lines. A smaller one stands beside its words at 32 on 42, the two centered together. Pictures keep their white edge. The year and the chapter's title are at the top left, and "3 of 31" is between the arrows.
-- **The years** are down the right edge as in every view, 32px in, oldest at the top, with none picked on the opening.
+- **The people in a moment** sit under its title with a 34px picture right after a name that has one, so the names line up. A name has no years beside it unless two people in that same moment share it. There's 92px between one moment and the next.
+- **The years** are down the right edge as in every view, 32px in, oldest at the top.
 - **On a phone** the columns stack: the year, the title, the picture, the sentence.
 
 ## A picture open
@@ -280,13 +274,34 @@ The same painted land and sea as the Overview, seen from straight above, still a
 - **A place's picture** is often of the place, not of the family. Its caption says where and when, and "Not from the family" goes beside it.
 - **People we can't put on the map** are one underlined line at the bottom left ("4 People Not on the Map"). It opens their names.
 
+## The Summary
+
+One step to a screen, and nothing on it that isn't the step. The largest thing is always places, names, faces or what somebody said, in Goudy, straight on the page. There are no cards and no columns.
+
+- **It opens on places,** before anybody's name. East is on the right and west on the left, so every move goes right to left. An ocean is a wide empty gap. The place a family gets to is the largest and in ink. The ones before it are smaller and in slate, with the year beside each in Goudy 18 (25 on a computer). Two places on the same ground stand one right on top of the other.
+- **A place whose turn hasn't come** waits at the edge, the same as a name does, and so does one a family has reached. They're there to be seen, so a screen reader doesn't hear them on every step.
+- **The places give way to the names.** The last place of each family goes to where its name will stand and shrinks to the small line under it, and the name comes in above. No place crosses another on the way.
+
+- **The three names** are the same three things all the way down. The one a step is about is the largest: about 100px on a phone, and an eighth of the width on a computer. The others wait at the edges, small (about 24px and 43px), in the same ink. They stand closer as the story goes on, and names that have come together wait together.
+- **Somebody beside one of the three** is a little smaller and in slate (`--dw-ink-3`), so nobody takes them for one of the three.
+- **The words** come under the picture or the names: one line at 28px and a few sentences at 20px on a phone, up to 38px and 26px on a computer. The truth label and where it's from are one quiet line at 15px.
+- **Two people who marry** are two round pictures, slightly overlapping, each with its own name right under it. The one of the three they come from is over them.
+- **An old school print stays small** (about 100px on a phone, 140px on a computer), since its dots show when it's large.
+- **The two steps about people with no last names** have only words, larger, with the page to themselves. No names, no pictures, and nothing moves.
+- **The last step** is one photo, whole, with the three names large and stepped: beside it on a computer, above it on a phone.
+- **Going on:** scroll, swipe, the arrow keys, or the round glass button. It's at the right on a computer and at the bottom on a phone. A thin ring on it fills as the story goes, and that's all that says how far along it is. The names start to move with the first touch.
+- **With a person's page open** on a computer, the step fits itself to the room that's left.
+- **Full Screen** is the same page for a whole room, with Back, "3 of 17", Next and Leave in one glass bar at the bottom. A press anywhere goes on.
+- **A phone held sideways** has the names on the left and the words beside them, never smaller than 15px. Next is at the right edge, and whoever's waiting is in the corners beside the bars. A strip along the bottom belongs to the bar, or to Full Screen's buttons, and no words go under it. A screen too short for that scrolls like any page.
+
 ## Motion
 
-Things move to show where they came from. Nothing plays by itself, and nothing fades in on scroll.
+Things move to show where they came from. Nothing plays by itself, and nothing fades in on scroll, except in the Summary, where the names cross the page as it's scrolled and one step's words are gone before the next one's come.
 
 | What | How | With less motion |
 | --- | --- | --- |
 | Press | Scale to .96, 150ms | No scale |
+| The Summary goes to the next step | The three names, or the places before them, slide from where they were to where they are next, with the finger, or in 950ms after a wheel, a key or a button. A new place comes in from the east. The step where places become names takes 1.8 seconds | Each step is just there |
 | The lens moves to another word | Spring .43 / .76, or 360ms `--dw-ease` | It's just there |
 | Glass opens: search, a panel | Grows from what you pressed, spring .41 / .81, or 460ms | Fades, 150ms |
 | Glass closes | Back the way it came, spring .35 / .95, or 260ms | Fades, 150ms |
