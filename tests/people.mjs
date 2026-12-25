@@ -18,10 +18,10 @@ try {
     await p.route(/data\/[\w-]+\.json/, async (r) => { const got = await r.fetch(), j = await got.json().catch(() => null); return j?.relatives ? r.fulfill({ response: got, json: more(j) }) : r.fulfill({ response: got }) })
     await p.goto(`http://localhost:${port}/?views#/everyone`); await p.waitForSelector('.every li'); await p.waitForFunction(() => document.querySelectorAll('.every li').length > 1000, null, { timeout: 20000 })
     const hash = () => p.evaluate(() => location.hash), W = (n) => p.waitForTimeout(n), type = async (q) => { await p.locator('.find input').fill(q); await W(250) }, chosen = () => p.locator('.found [aria-selected=true]').count()
-    // The line is broken at every step that isn't on record, the first of each kind has its word, and somebody listening hears which step it is.
+    // The line is broken only at a step that's Family story, the first of each kind that isn't on record has its word, and somebody listening hears which step it is.
     await p.evaluate((x) => { location.hash = x }, `#/everyone/${low.id}`); await p.waitForSelector('.every .line-of li'); await W(800)
     const got = await p.evaluate(() => { const rows = [...document.querySelectorAll('.every .line-of li')], has = (c) => rows.map((r) => +r.classList.contains(c)).join(''); return { up: has('up-told'), down: has('down-told'), words: rows.map((r) => r.querySelector('.step-says')?.textContent ?? '-').join(), heard: rows.map((r) => r.querySelector('.sr')?.textContent ?? '').join('|') } })
-    ok(got.up === '101100' && got.down === '011000' && got.words === 'Probably,-,-,Family story,-,-' && /^, probably \S+’s child\|\|, probably \S+’s child\|, \S+’s child: Family story\|\|$/.test(got.heard), `${at}: the line is broken where a step isn’t on record, and says so once (${JSON.stringify(got)})`)
+    ok(got.up === '000100' && got.down === '001000' && got.words === 'Probably,-,-,Family story,-,-' && /^, probably \S+’s child\|\|, probably \S+’s child\|, \S+’s child: Family story\|\|$/.test(got.heard), `${at}: the line is broken only where a step is Family story, and each kind says so once (${JSON.stringify(got)})`)
     await p.evaluate(() => { location.hash = '#/everyone' }); await W(600)
     await p.locator('.find-open').first().click(); await p.waitForSelector('.find.is-open'); await W(500)
     const last = await p.evaluate(async () => (await (await fetch('data/site.json')).json()).people.find((x) => x.id !== 'you' && x.name.known && !x.living && x.name.last.length > 4).name.last)

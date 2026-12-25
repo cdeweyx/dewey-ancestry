@@ -79,7 +79,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .line-of li { position: relative; padding-left: 30px; }
 /* Each row draws its half of the way up and its half of the way down, so either can be broken where a step isn't on record. The first of those has its word beside it, in `--more` room over the row. */
 .line-of { --told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px); --solid: linear-gradient(var(--dw-red), var(--dw-red)); --none: linear-gradient(transparent, transparent); }
-.line-of li { --up: var(--solid); --down: var(--solid); --more: 0px; margin-top: var(--more); } .line-of .has-word { --more: 1rem; } .line-of .has-word:first-child { --more: 1.5rem; } .line-of .up-told { --up: var(--told); } .line-of .down-told { --down: var(--told); } .line-of li:first-child:not(.up-told) { --up: var(--none); } .line-of li:last-child { --down: var(--none); }
+.line-of li { --up: var(--solid); --down: var(--solid); --more: 0px; margin-top: var(--more); } .line-of .has-word { --more: 1rem; } .line-of .has-word:first-child { --more: 1.5rem; } .line-of .up-told { --up: var(--told); } .line-of .down-told { --down: var(--told); } .line-of li:first-child:not(.up-told, .has-word) { --up: var(--none); } .line-of li:last-child { --down: var(--none); }
 .line-of li::before { content: ''; position: absolute; left: calc((var(--line-dot) - var(--line-wide)) / 2); top: calc(-1px - var(--more)); bottom: -1px; width: var(--line-wide); background: var(--up) top / 100% calc(50% + var(--more) / 2 + 1px) no-repeat, var(--down) bottom / 100% calc(50% - var(--more) / 2 + 1px) no-repeat; }
 .line-of .step-says { position: absolute; left: 30px; top: calc(var(--more) / -2); translate: 0 -50%; line-height: 1; color: var(--dw-ink-3); }
 .line-of li::after { content: ''; position: absolute; left: 0; top: calc(50% - var(--line-dot) / 2); width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
@@ -137,7 +137,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find-results { position: absolute; right: 0; top: calc(var(--panel-top) - var(--find-top)); width: var(--panel-wide); max-height: calc(100dvh - var(--panel-top) - var(--panel-foot)); box-sizing: border-box; padding: var(--dw-4); overflow-y: auto; overscroll-behavior: contain; container-type: inline-size; border-radius: var(--panel-round); background: var(--panel-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); scrollbar-width: none; transition: opacity var(--dw-close); }
 .find:not(.is-open) .find-results { opacity: 0; pointer-events: none; }
 /* A list longer than the panel fades out at its foot. */
-.find:not(.is-phone) .find-results { padding-bottom: 0; } .find:not(.is-phone) .find-results::after { content: ''; display: block; position: sticky; bottom: 0; height: 28px; margin-top: -10px; background: linear-gradient(transparent, #fcfdfb); pointer-events: none; }
+.find:not(.is-phone) .find-results { padding-bottom: 0; } .find:not(.is-phone) .find-results::after { content: ''; display: block; position: sticky; bottom: 0; height: 28px; margin: -10px calc(4px - var(--dw-4)) 0; border-radius: 0 0 calc(var(--panel-round) - 4px) calc(var(--panel-round) - 4px); background: linear-gradient(transparent, #fcfdfb calc(100% - 4px), transparent); pointer-events: none; }
 .find-results > .act { padding-inline: var(--dw-4); } .find-none { margin: 0; padding: var(--dw-2) var(--dw-4); overflow-wrap: anywhere; }
 /* A long list only draws the rows on the screen. */
 .found li { content-visibility: auto; contain-intrinsic-size: auto 60px; }
@@ -227,7 +227,9 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .who h2 { margin-bottom: var(--dw-1); }
   /* The pictures run off the edge, and a thumb pushes them along. */
   .prints:not(.is-all) { margin-inline: calc(-1 * var(--panel-pad)); padding: 2px var(--panel-pad) var(--dw-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; } .prints::-webkit-scrollbar { display: none; }
-  .prints:not(.is-all) li:nth-child(n), .prints:not(.is-all) .is-later { display: block; flex: none; width: min(calc(var(--shape) * 148px + 10px), 100%); }
+  .prints:not(.is-all) li:nth-child(n), .prints:not(.is-all) .is-later { display: block; flex: none; width: min(calc(var(--shape) * var(--row) + 10px), 200%); max-width: none; }
+  /* One height for all of them (rowHigh). A long line of a record stops at two screens and shows its start, and the whole of it is a press away. */
+  .prints:not(.is-all) .print-of { width: 100%; } .prints:not(.is-all) .print-of .dw-print img { height: var(--row); aspect-ratio: auto; object-fit: cover; object-position: left; }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }

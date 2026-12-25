@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { doubtOf, type Family, heardDoubt, type Step as Kin } from '../../data/family.ts'
+import { breaks, doubtOf, type Family, heardDoubt, type Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
 import { firstName, fromTo, kindWord, middleName, nameFor } from '../../data/words.ts'
 import { Round, tidy } from '../../ui/bits.tsx'
@@ -90,11 +90,11 @@ const Name = ({ f, at, onPerson, p, children }: Going & { p: Person; children: C
   ? <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={nameFor(f, p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>{children}</a>
   : <span class="su-named dw-name">{children}</span>
 
-/** The steps of one drawing. One that isn't on record is a broken line, and the first of each kind has its word beside it. A screen reader hears it with the child's name. */
+/** The steps of one drawing. One that's only Family story is a broken line, and the first of each kind that isn't on record has its word beside it. A screen reader hears it with the child's name. */
 function steps(called: (p: Person) => string) {
   const said = new Set<Label>()
   return {
-    broken(from: Kin, to?: Kin) { const l = to && doubtOf(from, to); if (!l) return null; const first = !said.has(l); said.add(l); return <i class="su-unsure" aria-hidden="true">{first && <span class="dw-small">{tidy(l)}</span>}</i> },
+    broken(from: Kin, to?: Kin) { const l = to && doubtOf(from, to); if (!l) return null; const first = !said.has(l); said.add(l); return <i class={`su-unsure${breaks(l) ? '' : ' is-whole'}`} aria-hidden="true">{first && <span class="dw-small">{tidy(l)}</span>}</i> },
     heard(from: Kin | undefined, to: Kin) { const l = from && doubtOf(from, to); return l ? <span class="su-heard">, {heardDoubt(l, called(from.person))}</span> : null },
   }
 }
@@ -122,7 +122,7 @@ export function Meet({ sides, on, tight, ...go }: Going & { sides: [Kin[], Kin[]
   const { f } = go, called = caller(f, [...sides.flat(), ...on]), child = on[0].person, [mine, theirs] = sides.map((s) => f.children(s[s.length - 1].person.id))
   const kids = on.length > 1 ? [child] : [child, ...mine.filter((p) => p !== child && theirs.includes(p))], rest = on.slice(1)
   const long = Math.max(...sides.map((s) => s.reduce((n, x) => n + called(x.person).length * .47 + 2.1, -2.1)))
-  const { broken, heard } = steps(called), ends = sides.map((s) => s[s.length - 1]), loose = ends.map((x) => (doubtOf(x, on[0]) ? 'is-unsure' : undefined))
+  const { broken, heard } = steps(called), ends = sides.map((s) => s[s.length - 1]), loose = ends.map((x) => (breaks(doubtOf(x, on[0])) ? 'is-unsure' : undefined))
   const says = (l: Kin[]) => `From ${called(l[0].person)} to ${called(l[l.length - 1].person)}, parent to child`
   return (
     <div class="su-down su-met">

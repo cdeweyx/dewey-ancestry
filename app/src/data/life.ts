@@ -12,7 +12,7 @@ const onDay = (verb: string, w: When | null, place = '') => { const day = w && d
 
 /** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. A birth or a death with only a year, and no
  *  source to show, isn't a row: the year is beside the name, with how sure we are. `nowhere` is which of the two nobody has a place for.
- *  A line that only repeats the year isn't a row either. It's in `quiet` when it has a source, so How We Know can still give it. */
+ *  A line that only repeats the year isn't a row either. It's in `quiet`, so How We Know can still say where that year comes from: a source, or only a family tree. */
 export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; nowhere: ('born' | 'died')[]; quiet: Moment[] } {
   const tree: Label = 'In the family tree'
   const rows: (Moment & { rank: number })[] = []
@@ -40,6 +40,11 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; no
   }
   for (const l of lines) rows.push({ year: l.year ?? null, when: l.year ? ((w) => (w?.year === l.year ? yearOf(w!) : String(l.year)))(/^Born\b/.test(l.text) ? p.born : /^Died\b/.test(l.text) ? p.died : null) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
 
+  // What How We Know says about a birth or a death that's only a year at the top: a line that repeats it, or what the family file has for the year itself.
+  const quiet = (['born', 'died'] as const).flatMap((k): Moment[] => {
+    const w = p[k], again = p.lines.filter((l) => !lines.includes(l) && (k === 'born') === /^Born/.test(l.text)); if (!w || rows.some((r) => (k === 'born' ? /^(Born|Baptized)\b/ : /^(Died|Buried)\b/).test(r.text))) return []
+    return (again.length ? again : [w]).flatMap((x) => { const label = x.label ?? tree, source = x.source ?? ''; return source || !p.living && !p.near && label !== 'On record' ? [{ year: w.year, when: yearOf(w), text: '', label, source }] : [] })
+  })
   const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year! || a.rank - b.rank)
   const seen = new Set<string>()
   const strip = ({ year, when, text, label, source }: Moment): Moment => ({ year, when, text, label, source })
@@ -47,8 +52,7 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; no
     dated: dated.filter((r) => { const k = `${r.when}|${r.text}`; if (seen.has(k)) return false; seen.add(k); return true }).map(strip),
     undated: rows.filter((r) => r.year === null).map(strip),
     nowhere: p.living ? [] : nowhere,
-    quiet: [...p.lines.filter((l) => !lines.includes(l)).map((l) => ({ w: /^Born/.test(l.text) ? p.born : p.died, label: l.label, source: l.source })), ...nowhere.filter((k) => !dayOf(p[k]!)).map((k) => ({ w: p[k], label: p[k]!.label ?? tree, source: p[k]!.source }))]
-      .flatMap(({ w, label, source }) => (w && source ? [{ year: w.year, when: yearOf(w), text: '', label, source }] : [])),
+    quiet,
   }
 }
 

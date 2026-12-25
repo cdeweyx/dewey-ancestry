@@ -17,7 +17,9 @@ interface Common { f: Family; small: boolean; places: Places; files: Files; pers
 /** How sure we are, after the words it's about. Pressed, it says what that means, the same as on a person's page. The space keeps the two apart when they're read aloud. */
 function Told({ children: label, means }: { children: string; /** for a kind of picture, which has no meaning of its own yet */ means?: string }) {
   const [on, set] = useState(false)
-  return <><Gap /><button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{truth(label) || tidy(label)}</span></button>{on && <span class="pl-means">{tidy(means ?? MEANS[label as Label])}</span>}</>
+  const say = means ?? MEANS[label as Label], word = truth(label) || tidy(label)
+  if (!say) return <><Gap /><span class="pl-told">{word}</span></>
+  return <><Gap /><button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{word}</span></button>{on && <span class="pl-means">{tidy(say)}</span>}</>
 }
 
 /** One place, or one town in it: its picture, the nearest people, its story, and where the ones who left went. A phone and a computer have the same page. */

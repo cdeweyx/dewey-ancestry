@@ -248,7 +248,7 @@ function About({ f, x, page, whole, small, place, onWhole, closer, onLook, openP
         {page && <button onClick={onWhole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
         {knows && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
-      {why && <div class="ar-proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? (p.label === 'From the time' ? NOT_OURS : ''))}</p>}{proof.map((y) => (
+      {why && <div class="ar-proof">{p.label && (MEANS[p.label as keyof typeof MEANS] || p.label === 'From the time') && <p>{tidy(MEANS[p.label as keyof typeof MEANS] || NOT_OURS)}</p>}{proof.map((y) => (
         <div key={y.id}>
           {y.why && <p>{tidy(y.why)}</p>}
           {y.missing && y.label !== 'On record' && <p>{tidy(y.missing)}</p>}
