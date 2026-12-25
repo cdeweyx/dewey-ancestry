@@ -3,8 +3,8 @@
 .dw-pic-row:last-child { margin-bottom: 0; }
 .dw-pic-row.is-bare { grid-template-columns: minmax(0, 1fr); }
 .dw-pic-row .dw-print > img { object-position: 50% 36%; }
-/* A portrait keeps the top of the head. */
-.dw-pic-row .dw-print.is-tall > img { object-position: 50% 8%; }
+/* This shape would cut a tall portrait through the face, so it's whole. */
+.dw-pic-row .dw-print.is-tall > img { object-fit: contain; }
 .dw-pic-row .dw-print.is-whole > img { object-fit: contain; }
 .dw-pic-row .dw-print .no-pic { display: block; width: 96px; height: 74px; font-size: 0; }
 .dw-pic-stand { font: 400 var(--dw-t-person)/1 var(--dw-serif); color: var(--dw-ink-2); }

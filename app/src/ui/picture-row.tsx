@@ -18,7 +18,7 @@ interface Props {
 /** One row of a list on a phone: a small print, a title and one quiet line. The whole row is the button. The Timeline and Places both use it, inside `dw`. */
 export const PictureRow = ({ title, under, pic, stand, onPress }: Props) => (
   <button class={`dw-pic-row${pic || stand ? '' : ' is-bare'}`} onClick={onPress}>
-    {pic ? <span class={`dw-print${pic.whole ? ' is-whole' : pic.kind === 'Photo' && pic.height > pic.width ? ' is-tall' : ''}`}><Picture pic={cutOf(pic)} alt="" width="96px" /></span> : stand ? <span class="dw-pic-stand" aria-hidden="true">{stand}</span> : null}
+    {pic ? <span class={`dw-print${pic.whole ? ' is-whole' : pic.kind === 'Photo' && pic.height > pic.width * 1.2 ? ' is-tall' : ''}`}><Picture pic={cutOf(pic)} alt="" width="96px" /></span> : stand ? <span class="dw-pic-stand" aria-hidden="true">{stand}</span> : null}
     <span class="dw-pic-say"><span class="dw-pic-title">{tidy(title)}</span>{under && <span class="dw-small">{tidy(under)}</span>}</span>
   </button>
 )

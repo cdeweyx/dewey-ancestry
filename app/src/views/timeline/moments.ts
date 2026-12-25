@@ -1,10 +1,15 @@
-import { cap, type Family } from '../../data/family.ts'
+import { cap, lifespan, type Family } from '../../data/family.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
-import { chain, type Life, type Link } from './lives.ts'
+import { chain, type Life } from './lives.ts'
 
+/** One life in a chain: the years somebody was surely living, and in words. `open` ends are years nobody knows, so they end in dots. */
+export interface Lived { p: Person; from: number; to: number; open: [boolean, boolean]; years: string; /** years alive at the same time as the one before, who was born later */ shared: number }
+interface RawLife { id: string; from: number; to: number | null; open?: [boolean, boolean]; years: string; shared?: number }
+interface RawChain { title: string; text: string; label?: string | null; chain?: string | RawLife[] }
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw { id: string; year: number; date?: string; title: string; text: string; people?: string[]; label?: string; picture?: string | null; place?: string | null; chain?: string; source?: string; show?: string }
-export interface Moment { id: string; year: number; date: string; title: string; text: string; place: string; /** what its picture is a picture of */ from: string; people: Person[]; label: Label | null; pic: Picture | null; /** the overlapping lives that stand where its picture would be */ chain: Link[] | null }
+interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** the same thing told with a shorter chain */ other?: RawChain }
+export interface Told { title: string; text: string; label: Label | null; /** the overlapping lives that stand where its picture would be, the latest first */ chain: Lived[] | null }
+export interface Moment extends Told { id: string; year: number; date: string; place: string; /** what its picture is a picture of */ from: string; people: Person[]; pic: Picture | null; other: Told | null }
 const number = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
 const label = (v: unknown) => LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null
@@ -16,6 +21,23 @@ export function allowed(x: Picture | undefined, show: string | undefined): Pictu
   if (!show) return x
   return x.width > x.height * 2.6 ? { ...x, url: null, line: null, zoom: null } : null
 }
+/** The words, and the chain when there is one. A chain is either written out, person by person, or a label that says how sure every parent link has to be, and then
+ *  who's in it, how many and how far back are worked out from the family file. A chain that can't be shown whole gives nothing. */
+function tell(f: Family, m: RawChain, lives: Map<string, Life>): Told | null {
+  if (!m.chain) return { title: m.title, text: m.text, label: label(m.label), chain: null }
+  const now = new Date().getFullYear()
+  if (Array.isArray(m.chain)) {
+    const all = m.chain.flatMap((l): Lived[] => { const p = f.get(l.id); return p ? [{ p, from: l.from, to: l.to ?? now, open: l.open ?? [false, false], years: l.years, shared: l.shared ?? 0 }] : [] })
+    return all.length === m.chain.length && all.length > 1 ? { title: m.title, text: m.text, label: label(m.label), chain: all } : null
+  }
+  const allow = label(m.chain), links = allow ? chain(f, lives, allow) : []
+  if (links.length < 3) return null
+  const fill = (t: string) => t.replaceAll('{Lives}', cap(number(links.length))).replaceAll('{lives}', number(links.length)).replaceAll('{year}', String(links[links.length - 1].life.from))
+  const least = LABELS.filter((l) => links.some((x) => x.label === l)).at(-1) ?? null
+  return { title: fill(m.title), text: fill(m.text), label: label(m.label) ?? least, chain: links.map(({ life: l, shared }) => ({ p: l.p, from: l.from, to: l.to, open: [l.start === 'dots', l.end === 'dots'], years: l.p.living ? `born ${l.p.born?.text ?? ''}`.trim() : lifespan(l.p).replace(/^[A-Z]/, (c) => c.toLowerCase()), shared })) }
+}
+/** The years a chain runs across. */
+export const spanOf = (lives: Lived[]) => ({ first: Math.min(...lives.map((l) => l.from)), last: Math.max(...lives.map((l) => l.to)) })
 /** Oldest first, with only the people and pictures this family has. A picture that isn't in this build is left out, and the words stay. */
 export function readMoments(f: Family, file: unknown, lives: Map<string, Life>): Moment[] {
   const d = (file ?? {}) as { moments?: Raw[] }
@@ -25,11 +47,9 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>):
   const moments = (Array.isArray(d.moments) ? d.moments : []).flatMap((m): Moment[] => {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
-    // "chain" says how sure every parent link in it has to be. Who's in it, how many and how far back come from the family file.
-    const links = m.chain && label(m.chain) ? chain(f, lives, label(m.chain)!) : null
-    if (m.chain && (!links || links.length < 3)) return []
-    const fill = (t: string) => (links ? t.replaceAll('{Lives}', cap(number(links.length))).replaceAll('{lives}', number(links.length)).replaceAll('{year}', String(links[links.length - 1].life.from)) : t)
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: fill(m.title), text: fill(m.text), place: m.place ?? '', from: m.source ?? '', chain: links, people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), label: label(m.label), pic: allowed(pics.get(m.picture ?? ''), m.show) }]
+    const told = tell(f, m, lives), other = m.other ? tell(f, m.other, lives) : null
+    if (!told) return []
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), ...told, other, place: m.place ?? '', from: m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic: allowed(pics.get(m.picture ?? ''), m.show) }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }

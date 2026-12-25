@@ -1,4 +1,4 @@
-// The timeline's lines, checked on a whole family: node tests/lives.mjs [site.json]
+// The timeline's lines, checked on a whole family: node tests/lives.mjs [site.json] [seven-lives.json]
 // It prints counts only, never a name, so it can run on the real file on this Mac.
 import { readFileSync } from 'node:fs'
 import { buildFamily } from '../app/src/data/family.ts'
@@ -26,4 +26,16 @@ const fam = lives.map((l) => closeFamily(f, at, l.p.id).length).sort((a, b) => a
 console.log(`     close family: half have ${q(0.5)} or fewer, nine in ten ${q(0.9)}, the most ${q(1)}`)
 const first = opensOn(lives); ok(first, `it opens on somebody, alive with ${lives.filter((l) => first && together(first, l)).length} others`)
 for (const allow of ['On record', 'Probably', 'Family story']) { const c = chain(f, at, allow); console.log(`     chain, ${allow}: ${c.length} lives, back to ${c.at(-1)?.life.from}, shared ${c.slice(1).map((x) => x.shared).join(' ')}, ${c.map((x) => x.label[0]).join('')}`) }
+// The chain somebody wrote down from the records, and the one worked out from the family file, should be the same people. Until the family file has the
+// years that were read for it, they can't be, so this waits for them:  node tests/lives.mjs site.json stories/finished/seven-lives.json
+if (process.argv[3]) {
+  const d = JSON.parse(readFileSync(process.argv[3], 'utf8')), year = (v) => Number(/\d{4}/.exec(String(v))?.[0])
+  const both = [['Probably', d.people], ['On record', d.on_record_chain.people]]
+  const behind = [...new Set(both.flatMap(([, people]) => people).filter((p) => Math.abs((at.get(p.id)?.from ?? 0) - year(p.born)) > 1).map((p) => p.id))]
+  for (const [allow, people] of both) {
+    const same = chain(f, at, allow).map((x) => x.life.p.id).join() === people.map((p) => p.id).join()
+    if (behind.length && !same) console.log(`wait  ${allow}: not the same lives yet, and the family file still has another birth year for ${behind.join(', ')}`)
+    else ok(same, `${allow}: worked out and written down are the same ${people.length} lives`)
+  }
+}
 console.log(bad.length ? `${bad.length} wrong` : 'all right'); process.exit(bad.length ? 1 : 0)

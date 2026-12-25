@@ -8,7 +8,7 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { allLives, apart, besideOf, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
-import { cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
+import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { frameFor, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -72,7 +72,7 @@ test('moments come oldest first, and a picture or a person this family doesn’t
   assert.deepEqual(got.map((x) => x.id), ['a', 'b']); assert.deepEqual(got[1].people.map((p) => p.id), ['Gran']); assert.equal(got[1].pic, null); assert.equal(got[1].label, "We don't know")
   assert.deepEqual(readMoments(f, null, at), [])
   const back = readMoments(f, { moments: [m('c', 1990, { chain: 'Probably', title: '{Lives} lives back to {year}' })] }, at)
-  assert.equal(back[0].title, 'Three lives back to 1830')
+  assert.equal(back[0].title, 'Three lives back to 1830'); assert.equal(back[0].label, 'Probably', 'how sure it is, said once for all of it'); assert.deepEqual(back[0].chain!.map((l) => l.shared), [0, 10, 10])
 })
 test('a big page shows the family’s own piece on a computer, and a page of print keeps its whole lines', () => {
   const cut = [{ w: 1000, src: 'cut.webp' }], page = { kind: 'Record', width: 3000, height: 2200, zoom: [0.05, 0.6, 0.4, 0.06], line: { wide: cut, square: cut } } as unknown as Picture
@@ -86,6 +86,24 @@ test('a name goes beside its line, on the side with the room', () => {
   assert.equal(besideOf({ x0: 200, x1: 300 }, 1000, 300, 'before'), 'after')
   assert.equal(besideOf({ x0: 700, x1: 900 }, 1000, 300, 'after'), 'before')
   assert.equal(besideOf({ x0: 200, x1: 700 }, 1000, 400, 'before'), 'after', 'neither fits, so the roomier side')
+})
+
+const lived = (id: string, name: string, born: number | string, last_alive: string, shared: number | null, died = false) => ({ id, name, born, last_alive, shared_years_with_previous: shared, text: `${name} was there in 1850. More words.`, claims: died ? [{ says: `${name} died ${last_alive}`, label: 'On record' }] : [], where: '/Users/somebody/x.jpg' })
+const written = (more = {}) => ({ slug: 'three', title: 'Three lives', label: 'Probably', status: 'Passed its second read, 2026-01-01', people: [lived('you', 'Kit', 1990, 'living', null), lived('Gran', 'Gran', 1920, 'May 2, 2000', 9, true), lived('Old', 'Old', 'by about 1830', 'June 1925', 5)], on_record_chain: { slug: 'two', title: 'Two lives', label: 'On record', people: [lived('you', 'Kit', 1990, 'living', null), lived('Gran', 'Gran', 1920, 'May 2, 2000', 10, true)] }, ...more })
+test('a written chain keeps its own years, and an end nobody knows is open', () => {
+  const who = new Set(['you', 'Gran', 'Old']), m = chainMoment(written(), who)
+  assert.equal(m.year, 1990); assert.deepEqual(m.chain.map((l: any) => [l.years, l.open]), [['born 1990', [false, false]], ['1920 to 2000', [false, false]], ['born by about 1830, alive in 1925', [true, true]]])
+  assert.doesNotMatch(JSON.stringify(m), /Users|claims|where/); assert.match(m.text, /alive at the same time/)
+  const { f, at } = three(), [got] = readMoments(f, { moments: [m] }, at)
+  assert.deepEqual([got.label, got.chain!.length, got.other!.label, got.other!.chain!.length], ['Probably', 3, 'On record', 2])
+  assert.deepEqual(readMoments(f, { moments: [{ ...m, chain: [...m.chain, { id: 'nobody', from: 1700, to: 1840, years: '' }] }] }, at), [], 'never a chain with somebody missing')
+})
+test('a chain that isn’t finished, doesn’t overlap or says people knew each other stops the copy', () => {
+  const who = new Set(['you', 'Gran', 'Old'])
+  assert.throws(() => chainMoment(written({ status: 'Draft' }), who), /second read/)
+  assert.throws(() => chainMoment(written({ people: [lived('you', 'Kit', 1990, 'living', null), lived('Gran', 'Gran', 1900, 'May 2, 1980', 9, true)] }), who), /overlap/)
+  assert.throws(() => chainMoment(written({ title: 'They knew each other' }), who), /knew/)
+  assert.throws(() => chainMoment(written(), new Set(['you', 'Gran'])), /isn't in the family file/)
 })
 
 test('a caption names what the picture shows, and leaves out what only backs up the words', () => {

@@ -10,9 +10,9 @@ import { DATA } from '../../../../tools/site/data-folder.mjs'
 const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], HOSTED = 'hosted too'
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 
-/** How a moment's picture may be shown, from the writer's note. A note about showing or linking that isn't one of these stops the copy, so a rule can't be missed. */
 /** A caption says only what the picture shows, and a source lists what it shows first. The rest backs up the words. */
 export const pictured = (source) => source.replace(/(?:, and |\. The ).*$/s, '')
+/** How a moment's picture may be shown, from the writer's note. A note about showing or linking that isn't one of these stops the copy, so a rule can't be missed. */
 export function ruleIn(note) {
   const s = String(note ?? '').replace(/\u2019/g, "'")
   if (/never show it|never link|don't show it\b/i.test(s)) return 'words'
@@ -61,12 +61,40 @@ export function heldBackIn(site, finds, findsFolder) {
   })
 }
 
+const yearIn = (v) => Number(/\b(1[0-9]|20)\d\d\b/.exec(String(v ?? ''))?.[0] ?? NaN)
+/** One written chain of lives, the latest first. An end nobody knows is left open: a birth that isn't a plain year, and a last year with no death behind it. */
+function chainOf(c, people) {
+  const wrong = [], lives = c.people.map((p, i) => {
+    const living = p.last_alive === 'living', from = yearIn(p.born), to = living ? null : yearIn(p.last_alive), known = typeof p.born === 'number'
+    const died = !living && (p.claims ?? []).some((x) => /\bdied\b/.test(x.says) && x.says.includes(String(to)))
+    if (!people.has(p.id)) wrong.push(`${p.id} isn't in the family file`)
+    if (!Number.isInteger(from) || (!living && !Number.isInteger(to))) wrong.push(`${p.id} has no years`)
+    return { id: p.id, from, to, open: [!known, !living && !died], years: living ? `born ${p.born}` : died && known ? `${from} to ${to}` : `born ${p.born}, ${died ? 'died' : 'alive'} in ${to}`, shared: p.shared_years_with_previous ?? 0 }
+  })
+  for (let i = 1; i < lives.length; i++) {
+    const a = lives[i - 1], b = lives[i], both = Math.min(a.to ?? Infinity, b.to ?? Infinity) - Math.max(a.from, b.from)
+    if (!(b.from < a.from) || !(b.shared > 0) || Math.abs(both - b.shared) > 1) wrong.push(`${b.id} and ${a.id} don't overlap the way it says`)
+  }
+  if (!LABELS.includes(c.label)) wrong.push("a label we don't use")
+  const first = c.people[0], last = c.people.at(-1), about = /^.+?[a-z\d]\.(?=\s|$)/.exec(last.text)?.[0] ?? last.text
+  const text = `${first.text} Each person here was alive at the same time as the next, back to ${last.name}. ${about}`
+  if (/\b(knew|met|know each)\b/i.test(text + c.title)) wrong.push('it says somebody knew somebody')
+  if (wrong.length) throw new Error(`\n- ${wrong.map((w) => `${c.slug}: ${w}`).join('\n- ')}`)
+  return { title: c.title, text, label: c.label, chain: lives }
+}
+/** The lives that reach back, as one moment in the year the latest was born. It has a shorter chain in it with nothing uncertain. */
+export function chainMoment(d, people) {
+  if (!/^passed its second read/i.test(d.status ?? '')) throw new Error(`${d.slug} hasn't passed its second read`)
+  return { id: d.slug, year: yearIn(d.people[0].born), date: '', people: [], picture: null, place: '', ...chainOf(d, people), ...(d.on_record_chain ? { other: chainOf(d.on_record_chain, people) } : {}) }
+}
+
 export function copyMoments(data) {
   const from = path.join(data, 'stories/finished')
   if (!existsSync(from)) throw new Error('there is no stories/finished in the data folder')
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
-  const moments = cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), pictures)
+  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json')
+  const moments = [...cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), ...(existsSync(chains) ? [chainMoment(read(chains), people)] : [])]
   if (!moments.length) throw new Error('there are no moments in it')
   const out = path.join(data, 'parts/views/timeline'), to = path.join(out, 'moments.json'), mark = path.join(out, 'hosted-ok')
   mkdirSync(out, { recursive: true, mode: 0o700 }); rmSync(mark, { force: true })
@@ -79,7 +107,7 @@ export function copyMoments(data) {
 if (import.meta.main) {
   try {
     const r = copyMoments(process.argv[2] ?? DATA), none = r.moments.filter((m) => !m.picture)
-    console.log(`${r.moments.length} moments. Words alone: ${none.map((m) => m.id).join(', ') || 'none'}. Words alone online: ${r.macOnly.join(', ') || 'none more'}. Rules: ${r.moments.filter((m) => m.show).map((m) => `${m.id} ${m.show}`).join(', ') || 'none'}`)
+    console.log(`${r.moments.length} moments. Lives that reach back: ${r.moments.filter((m) => m.chain).map((m) => `${m.chain.length} and ${m.other?.chain.length ?? 0}`).join() || 'none'}. Words alone: ${none.filter((m) => !m.chain).map((m) => m.id).join(', ') || 'none'}. Words alone online: ${r.macOnly.join(', ') || 'none more'}. Rules: ${r.moments.filter((m) => m.show).map((m) => `${m.id} ${m.show}`).join(', ') || 'none'}`)
     console.log(!r.built ? 'Not marked for hosting: there is no hosted build to look through' : r.held.length ? `Not marked for hosting. These stay on this Mac and are in the hosted build: ${r.held.join(', ')}` : 'Marked for hosting: nothing that stays on this Mac is in the hosted build')
     if (!r.built || r.held.length) process.exit(1)
   } catch (e) { console.error(`Stopped: ${e.message}`); process.exit(1) }
