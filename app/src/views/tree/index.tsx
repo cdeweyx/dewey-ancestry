@@ -151,7 +151,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
       {phone && <div class={`tree-rests${sideways ? ' is-sideways' : ''}`} aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
       {phone && <div class={`dw-wall tree-foot${away && !person ? ' is-on' : ''}`} aria-hidden="true" />}
-      {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away && !person ? ' is-on' : ''}`} inert={!away || !!person} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
+      {phone && <button type="button" class={`dw dw-glass dw-back tree-back${away && !person ? ' is-on' : ''}`} inert={!away || !!person} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}<span>Back to {kin.name(conor)}</span>
       </button>}
       {fan && !small && card && card.id !== person && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><Lived p={card} /></div>}

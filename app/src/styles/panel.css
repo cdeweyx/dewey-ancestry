@@ -125,8 +125,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* ---- Find Someone. The glass grows to the left from where it was pressed, and the magnifying glass goes along with it. */
 .find { position: fixed; z-index: 12; top: var(--find-top); right: var(--panel-side); width: var(--find-rest); height: var(--find-high); color-scheme: light; }
 .find.is-open:not(.is-phone) { width: var(--panel-wide); }
-.find-field { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--dw-glass); }
-.is-here .find-field { background: var(--dw-glass-read); }
+.find-field { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .find-open { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 18px; border-radius: 99px; font: 450 var(--dw-t-fact)/1 var(--dw-sans); white-space: nowrap; color: var(--dw-ink); }
 .find-open .icon { width: 25px; height: 25px; margin: 0 -2.6px 0 -3.4px; translate: 0 -.75px; stroke-width: 2; }
 .find.is-open .find-open { pointer-events: none; } .find-open span { transition: opacity var(--dw-press); } .find.is-open .find-open span { opacity: 0; }

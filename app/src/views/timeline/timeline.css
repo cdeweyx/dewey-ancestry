@@ -12,7 +12,7 @@
 .v-timeline .tl-years { position: fixed; z-index: 3; right: 32px; top: 50%; translate: 0 -50%; display: grid; min-width: 62px; box-sizing: border-box; padding: 5px; transition: opacity var(--dw-press); }
 .v-timeline .tl-years button { position: relative; height: 44px; padding-inline: 5px; font: 400 1.118rem/1 var(--dw-serif); font-variant-numeric: lining-nums; text-align: center; }
 .v-timeline .tl-years .tl-now { font-size: 1rem; }
-.v-timeline .tl-lens { position: absolute; left: 5px; right: 5px; top: 0; height: var(--h); translate: 0 var(--y); border-radius: 99px; background: var(--dw-lens-pale); }
+.v-timeline .tl-lens { position: absolute; left: 5px; right: 5px; top: 0; height: var(--h); translate: 0 var(--y); border-radius: 99px; background: var(--dw-lens-soft); }
 .v-timeline [data-none] .tl-lens { opacity: 0; }
 .v-timeline .tl-away { opacity: 0; }
 
