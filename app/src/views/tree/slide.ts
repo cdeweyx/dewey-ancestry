@@ -22,6 +22,8 @@ export function slideFor(s: Scene, { way, picked }: Ways, rest: number, free: nu
   else {
     const first = fan ? Math.min(...slices.map((n) => ends(fan, n.wedge)[0])) * z : lo(names)
     x = Math.min(x, Math.max(look.fromLeft - first, free - look.clearOfPage - hi(names)))
+    // Moved up to somebody, with more names than there's room for: they stand in the middle of what's left
+    if (!fan && !home && lo(names) + x < look.fromLeft) x = Math.min(x, free / 2 - me[0].x * z)
     keep(me)
   }
   return x
