@@ -1,6 +1,6 @@
 /* The opening: the whole family over the real map, in the site's own pieces. The water is one flat color, so the ground picture can end anywhere.
    The name, search and the bar's room are where they are on the map, so nothing has to be learned twice. */
-.opening { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.opening { --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
 .op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
@@ -9,6 +9,13 @@
 .op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; } .op-ties .story { stroke-dasharray: 3.4 2.4; }
 .op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(21 34 56 / .2); }
 .op-year span { position: absolute; right: calc(60vw + 24px); bottom: .25rem; font: 450 var(--dw-t-small)/1 var(--dw-sans); font-variant-numeric: tabular-nums lining-nums; color: var(--dw-ink-2); }
+
+/* Before the app is here (first.js): the same blue, the same light at the top, and the name where it stays. The words under it only hold their room. */
+.first { background: var(--water); } .first .op-title > :not(h1) { visibility: hidden; white-space: nowrap; } html:not([data-first]) .first .op-title { visibility: hidden; }
+@media (max-aspect-ratio: 999/1000) { .first .op-haze { height: 120px; } } @media (max-height: 480px) and (pointer: coarse) and (min-aspect-ratio: 1/1) { .first .op-haze { height: 90px; } }
+.first-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* On a slow connection the land comes up out of the sea when it arrives. */
+.op-land img.late { opacity: 0; } .op-land img.late.here { opacity: 1; transition: opacity .5s ease; }
 
 /* Faces are flat photos in a thin gilt edge. Names stand under them, or on the outside at the end of a row. No line goes there. */
 .op-seat { position: absolute; width: 0; height: 0; }
@@ -22,7 +29,7 @@
 
 /* The words: the name on its cloth case, one line, and one thing to press. */
 .op-title { position: absolute; left: 64%; bottom: 112px; }
-.op-title h1 { margin: 0; font-size: 0; } .op-title .dw-case { --w: clamp(260px, 23vw, 400px); transform-origin: 0 0; }
+.op-title h1 { margin: 0; font: 0/0 var(--dw-serif); } .op-title .dw-case { --w: clamp(260px, 23vw, 400px); transform-origin: 0 0; }
 .op-title p { margin: 18px 0 0; }
 .op-ways { margin-top: 18px; } .op-ways.two { display: flex; gap: 12px; }
 .op-start { min-height: 54px; padding: 0 28px; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); cursor: pointer; }
