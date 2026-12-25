@@ -183,16 +183,19 @@ export function App({ f: family }: { f: Family }) {
   const [land0, setLand0] = useState(false)
   useEffect(() => {
     setLand0(false); setDrawn(false); setBare(false); if (state !== 'ok') return
-    let t0 = performance.now(), raf = 0, n = 0, shown = false
+    let t0 = performance.now(), raf = 0, wait = 0, n = 0, shown = false
+    // The canvas is blank until the map draws in that frame. Asking again from inside this one would keep this look ahead of the map
+    // in every frame after it, and it would never see land. After the frame, the map has already asked, so this comes second.
+    const next = () => { wait = window.setTimeout(() => { raf = requestAnimationFrame(look) }) }
     const look = () => {
-      if (live.current.away) { t0 = performance.now(); n = 0; raf = requestAnimationFrame(look); return } // put away, it isn't drawing on purpose
+      if (live.current.away) { t0 = performance.now(); n = 0; return next() } // put away, it isn't drawing on purpose
       const waited = performance.now() - t0; n++
       if (hasLand(canvas.current, live.current.started ? 12 : 50)) { failed.current = 0; landed0(); return setLand0(true) }
       if (live.current.started && waited > 1500 && !shown) { shown = true; setLand0(true) } // somebody who came straight to a person isn't held up
       if (waited > 6000 && n > 60) { console.warn('The flight drew nothing'); flight.current?.destroy(); flight.current = null; return again() }
-      raf = requestAnimationFrame(look)
+      next()
     }
-    raf = requestAnimationFrame(look); return () => cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(look); return () => { clearTimeout(wait); cancelAnimationFrame(raf) }
   }, [state])
   // Under the opening it settles into the opening's own view, so it's already there when somebody reaches for it.
   useEffect(() => { if (!land0 || cover !== 'up') return; const { x, z, d } = POSE[innerWidth < innerHeight ? 'tall' : 'wide']; tellInset(); flight.current?.setView({ x, z, d, sel: null }) }, [land0])
