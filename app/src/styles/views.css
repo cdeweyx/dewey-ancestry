@@ -32,7 +32,7 @@
 .dw-bar[data-unlit] > .dw-lens { opacity: 0; } .dw-bar:not([data-set]) > .dw-lens { transition: none; }
 
 /* On the made-up family only: it says so under the name. */
-.hud > .made-up { pointer-events: none; position: fixed; left: 32px; top: 84px; margin: 0; }
+.made-up { position: fixed; left: 32px; top: 84px; margin: 0; }
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) { .made-up { left: max(16px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); } }
 
 /* A computer. They hold still whatever opens, and an open page stops 16px above the bar. */

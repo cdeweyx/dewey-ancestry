@@ -13,12 +13,12 @@
 .flight-labels { transition: opacity .6s; }
 .plain-name { position: absolute; left: 0; top: 0; padding: .1rem .6rem; border-radius: .8rem; background: #10181ccc; font-weight: 620; font-size: var(--t-xs); white-space: nowrap; }
 
-.hud > .made-up { pointer-events: none; position: absolute; bottom: var(--foot); font-size: 1rem !important; }
+.made-up { position: absolute; bottom: var(--foot); font-size: 1rem !important; }
 .acts { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
 
 /* ---- over the flight */
 .hud { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
-.hud > * { pointer-events: auto; }
+.hud > :not(.made-up) { pointer-events: auto; }
 .plate { position: absolute; left: var(--edge); top: var(--top); padding: .95rem 1.4rem 1rem; min-width: 14rem; max-width: 22rem; border-radius: 24px; pointer-events: none; }
 .plate h1 { font-size: var(--d-s); }
 /* Room for all three lines, so the plate keeps its size while the words change. */
