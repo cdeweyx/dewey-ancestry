@@ -27,6 +27,12 @@
 .v-timeline .tl-stories .dw-story { max-width: 620px; line-height: 1.364; }
 .v-timeline .tl-stories .dw-print + .tl-more { margin-top: 16px; }
 .v-timeline .tl-stories .tl-more { max-width: 620px; }
+/* Somebody's page, or a search, takes the right side: the moment slides left until it's clear. Where there isn't room for all of it, the story goes over the year and the names, and
+   they fade out. A key that goes to those names brings them back in its place. */
+.v-timeline .tl-stories[data-aside='whole'] .dw-columns, .v-timeline .tl-stories[data-aside='story'] .dw-columns > :last-child { transform: translateX(var(--tl-slide)); }
+.v-timeline .tl-stories[data-aside='story'] .dw-columns > :first-child { opacity: 0; pointer-events: none; }
+.v-timeline .tl-stories[data-aside='story'] .dw-columns:has(> :first-child :focus-visible) > :first-child { opacity: 1; }
+.v-timeline .tl-stories[data-aside='story'] .dw-columns:has(> :first-child :focus-visible) > :last-child { opacity: 0; }
 .v-timeline .tl-sheet figure button { position: relative; width: 100%; }
 /* A strip can be thinner than a fingertip. */
 .v-timeline .tl-sheet figure button::before { content: ''; position: absolute; inset: -6px 0; }
@@ -76,6 +82,7 @@
 .v-timeline .tl-sheet .tl-who button { width: 100%; justify-content: space-between; }
 /* On its side the moment stands beside the rows, where a person's page does, and nothing is dimmed. */
 @media (max-height: 480px) and (min-width: 561px) {
+  .v-timeline .tl-rows[data-beside] { padding-right: calc(var(--panel-wide) + var(--panel-side) + 20px); }
   .v-timeline .tl-sheet { --panel-top: 10px; --tl-under: 0px; inset: var(--panel-top) var(--panel-side) var(--panel-foot) auto; width: var(--panel-wide); max-height: none; border-radius: 28px; }
   .v-timeline .tl-sheet .dw-year { font-size: min(2.59rem, 72px); }
   .v-timeline .tl-inner { padding-block: 20px 28px; }
@@ -93,6 +100,10 @@
   .v-timeline .tl-who button:hover .dw-name { text-decoration: underline 1px; text-underline-offset: .2em; }
   .v-timeline .tl-link:hover { text-decoration-color: currentColor; }
 }
-@media (prefers-reduced-motion: no-preference) { .v-timeline .tl:not(.tl-calm) .tl-lens { transition: translate var(--dw-lens-move) var(--dw-ease); } }
+@media (prefers-reduced-motion: no-preference) {
+  .v-timeline .tl:not(.tl-calm) .tl-lens { transition: translate var(--dw-lens-move) var(--dw-ease); }
+  .v-timeline .tl:not(.tl-calm) .dw-columns, .v-timeline .tl:not(.tl-calm) .dw-columns > :last-child { transition: transform var(--dw-open) var(--dw-ease); }
+  .v-timeline .tl:not(.tl-calm) .dw-columns > :first-child { transition: opacity var(--dw-press); }
+}
 @media (prefers-reduced-motion: reduce) { .v-timeline .tl-dim { animation: none; } }
 .v-timeline .tl-calm .tl-dim { animation: none; }
