@@ -50,7 +50,7 @@ const tidy = async (p, where) => { const l = await looks(p); ok(!l.length, `${wh
 
 try {
   const p = await fresh()
-  await p.goto(url); await ready(p); await tidy(p, 'the first frame'); ok(await p.evaluate(() => ['.name', '.find', '.years-bar, .row'].every((q) => document.querySelector(q)?.getClientRects().length) && !/start here/i.test(document.body.innerText)), 'a visit starts on the Overview, with its controls there and nothing to press first'); ok(await p.locator('.made-up').count() === (site.madeUp ? 1 : 0), site.madeUp ? 'the sample says its family is made up' : 'nothing says the family is made up'); await p.waitForTimeout(2500); await tidy(p, 'the first view')
+  await p.goto(url); await ready(p); await tidy(p, 'the first frame'); ok(await p.evaluate(() => ['.name', '.find', '.over-years, .row'].every((q) => document.querySelector(q)?.getClientRects().length) && !/start here/i.test(document.body.innerText)), 'a visit starts on the Overview, with its controls there and nothing to press first'); ok(await p.locator('.made-up').count() === (site.madeUp ? 1 : 0), site.madeUp ? 'the sample says its family is made up' : 'nothing says the family is made up'); await p.waitForTimeout(2500); await tidy(p, 'the first view')
 
   await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
   ok(await p.locator('.find [role=option]').count(), 'finding someone by first name')

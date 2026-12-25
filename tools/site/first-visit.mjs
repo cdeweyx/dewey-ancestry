@@ -8,7 +8,7 @@ import { brotliCompressSync, constants } from 'node:zlib'
 export const PHONE = '(max-width: 760px), (max-height: 480px) and (pointer: coarse)'
 const COMPUTER = '(min-width: 761px) and (min-height: 481px), (min-width: 761px) and (pointer: fine)'
 /** A slow phone is 1.6 Mbps, so 200 KB is a second. These are the most a first visit may weigh, in KB as sent. */
-export const LIMITS = { phone: 780, computer: 6000 }
+export const LIMITS = { phone: 780, 'phone on its side': 860, computer: 6000 }
 
 const AS = { '.js': 'script', '.woff2': 'font', '.webp': 'fetch', '.json': 'fetch', '.bin': 'fetch' }
 /**
@@ -43,15 +43,15 @@ export function nameFirst(html, title) {
 }
 
 const squeezed = (f) => { const b = readFileSync(f); return /\.(html|js|css|json|svg|txt)$/.test(f) ? brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : b.length }
-/** Everything the page's own head asks for on that kind of screen, with its size as sent. */
+/** Everything the page's own head asks for on that kind of screen, with its size as sent. A phone on its side has a phone's map and a still of its own. */
 export function weigh(dir, who) {
-  const html = readFileSync(path.join(dir, 'index.html'), 'utf8'), phone = who === 'phone'
+  const html = readFileSync(path.join(dir, 'index.html'), 'utf8'), phone = who !== 'computer', mine = { phone: 'phone', computer: 'computer' }[who] ?? 'side'
   const files = [['index.html', squeezed(path.join(dir, 'index.html'))]], gone = [], stills = []
   for (const [tag] of html.matchAll(/<(?:link|script)\b[^>]*>/g)) {
     const at = /(?:href|src)="(?:\.\/)?([^"]+)"/.exec(tag)?.[1], media = /media="([^"]+)"/.exec(tag)?.[1]
     if (!at || (/rel="icon"/.test(tag))) continue
     const f = path.join(dir, at), still = /data-still="(\w+)"/.exec(tag)?.[1]
-    if (still) { if (still === who) stills.push([at, existsSync(f) ? squeezed(f) : gone.push(at) && 0]); continue }
+    if (still) { if (still === mine) stills.push([at, existsSync(f) ? squeezed(f) : gone.push(at) && 0]); continue }
     if (media && (media === PHONE) !== phone) continue
     if (existsSync(f)) files.push([at, squeezed(f)]); else gone.push(at)
   }
@@ -63,7 +63,7 @@ const FONTS = ['goudy.woff2', 'hanken.woff2']
 /** What's wrong with the first visit, in words. */
 export function tooHeavy(dir, limits = LIMITS) {
   const at = path.join(dir, 'fonts'), extra = existsSync(at) ? readdirSync(at).filter((f) => /\.(woff2?|ttf|otf)$/.test(f) && !FONTS.includes(f)) : []
-  return [...extra.map((f) => `A typeface the look doesn't use is in the build: ${f}`), ...['phone', 'computer'].flatMap((who) => {
+  return [...extra.map((f) => `A typeface the look doesn't use is in the build: ${f}`), ...Object.keys(limits).flatMap((who) => {
     const w = weigh(dir, who)
     return [...w.gone.map((f) => `The page asks for ${f} at the start, and it isn't there`), ...(w.KB > limits[who] ? [`A first visit on a ${who} is ${w.KB} KB, over the ${limits[who]} KB it may be. The biggest: ${w.files.slice(0, 5).map(([f, n]) => `${f} ${Math.round(n / 1024)}`).join(', ')}`] : [])]
   })]

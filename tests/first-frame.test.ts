@@ -18,7 +18,7 @@ const open = (stills: unknown[], { W = 390, H = 844, hash = '' } = {}) => {
   const on: Record<string, ((e: any) => void)[]> = {}, img = { style: {} as Record<string, string>, isConnected: false, src: '' }, gone: string[] = []
   const box = { hidden: false, style: {} as Record<string, string>, prepend: () => { img.isConnected = true }, addEventListener: (k: string, f: any) => (on[k] ??= []).push(f) }
   const map = { content: 'the map’s files' }, head: unknown[] = [], location = { hash }, window: any = {}
-  const document = { querySelector: (q: string) => q === '.first' ? box : q === 'script[data-stills]' ? { textContent: JSON.stringify(stills) } : q === 'template[data-map]' ? map : { remove: () => gone.push(q) }, createElement: () => img, head: { append: (x: unknown) => head.push(x) } }
+  const document = { documentElement: { dataset: {} }, querySelector: (q: string) => q === '.first' ? box : q === 'script[data-stills]' ? { textContent: JSON.stringify(stills) } : q === 'template[data-map]' ? map : q.startsWith('script[type=module]') ? null : { remove: () => gone.push(q) }, createElement: () => img, head: { append: (x: unknown) => head.push(x) } }
   const page: any = { window, document, location, innerWidth: W, innerHeight: H, matchMedia: (m: string) => ({ matches: m === 'yes' }), addEventListener: (k: string, f: any) => (on[k] ??= []).push(f), performance, requestAnimationFrame: (f: any) => setImmediate(() => f(performance.now() + 1000)), Promise }
   vm.runInNewContext(code, page)
   const fire = (k: string, e = {}) => on[k]?.forEach((f) => f({ clientX: 0, clientY: 0, pointerType: 'touch', ...e }))

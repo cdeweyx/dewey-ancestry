@@ -63,7 +63,7 @@ export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [
   for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
 
   if (site.hosted) for (const src of macOnly) {
-    const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
+    const h = createHash('sha256').update(Buffer.isBuffer(src) ? src : readFileSync(src)).digest('hex').slice(0, 16)
     if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
   }
   // The uncovered original of a picture that's shown covered, or the whole page behind a cut-down one: not here under any name.

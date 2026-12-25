@@ -15,7 +15,7 @@ try {
     await p.addInitScript((size) => { const set = () => (document.documentElement ? (document.documentElement.style.fontSize = `${1.0625 * size}%`) : requestAnimationFrame(set)); set() }, size)
     await p.goto(`http://localhost:${port}/`); await p.waitForSelector('.hud'); await p.waitForTimeout(400)
     const wrong = await p.evaluate(() => {
-      const all = Object.entries({ 'the name': '.name .dw-case', 'Find Someone': '.find-open', 'the row': '.row .dw-bar, nav.views', 'the choice': 'nav.pair', 'the years': '.years-bar' }).flatMap(([what, q]) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r?.height ? [[what, r]] : what === 'the choice' || what === 'the years' ? [] : [[what, null]] }), out = []
+      const all = Object.entries({ 'the name': '.name .dw-case', 'Find Someone': '.find-open', 'the row': '.row .dw-bar, nav.views', 'the choice': 'nav.pair', 'the years': '.over-years' }).flatMap(([what, q]) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r?.height ? [[what, r]] : what === 'the choice' || what === 'the years' ? [] : [[what, null]] }), out = []
       for (const [i, [what, r]] of all.entries()) {
         if (!r) { out.push(`${what} isn’t there`); continue }
         if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) out.push(`${what} is off the screen`)
@@ -25,18 +25,18 @@ try {
     })
     ok(!wrong.length, `${w}x${h}, text at ${size}%: ${wrong.join(', ') || 'every control is there and clear'}`); await c.close()
   }
-  let usual = 0 // the room beside the picked year at the ordinary size, which larger text never has less of
+  // The map's years are the same strip as every other view's: 84 wide, steps of 44, and a lens 5 in from the glass all round with 12 beside its word, or more in larger text.
   for (const [w, h] of [[1280, 720], [1440, 900]]) for (const size of [100, 150, 200]) {
     const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage()
     await p.addInitScript((size) => { const set = () => (document.documentElement ? (document.documentElement.style.fontSize = `${1.0625 * size}%`) : requestAnimationFrame(set)); set() }, size)
-    await p.goto(`http://localhost:${port}/`); await p.waitForSelector('.years-bar .tick')
-    const look = () => p.evaluate(() => { const bar = document.querySelector('.years-bar').getBoundingClientRect(), bead = document.querySelector('.years-bar .bead').getBoundingClientRect(), of = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
-      const air = (e, box) => { const r = of(e); return Math.min(r.left - box.left, box.right - r.right) }
-      return { bar: bar.width, bead: bead.width, air: Math.min(...[...document.querySelectorAll('.years-bar .tick')].map((e) => air(e, bar))), on: air(document.querySelector('.years-bar .bead'), bead), off: bar.right > innerWidth } })
-    const today = await look(); await p.focus('.years-track'); await p.keyboard.press('PageUp'); await p.keyboard.press('PageUp'); await p.waitForTimeout(500); const then = await look()
-    const on = Math.min(today.on, then.on); if (size === 100) usual = on
-    const fits = [today, then].every((x) => x.air >= 5 && !x.off) && on >= 3 && on >= usual - .2, same = size > 100 || (today.bar === 62 && today.bead === 54)
-    ok(fits && same, `${w}x${h}, text at ${size}%: the bar of years is ${today.bar.toFixed(0)} wide, with ${Math.min(today.air, then.air).toFixed(0)} beside the widest year and ${Math.min(today.on, then.on).toFixed(0)} inside the lens`); await c.close()
+    await p.goto(`http://localhost:${port}/`); await p.waitForSelector('.over-years')
+    const look = () => p.evaluate(() => {
+      const q = (x) => document.querySelector(`.over-years ${x}`), box = (e) => e.getBoundingClientRect(), of = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }, glass = box(document.querySelector('.over-years')), lens = box(q('.dw-years-lens')), word = of(q('.dw-years-lens .dw-years-one')), all = [...document.querySelectorAll('.years-track > .dw-years-one')]
+      return { wide: glass.width, side: innerWidth - glass.right, gaps: [lens.left - glass.left, glass.right - lens.right, lens.top - glass.top, glass.bottom - lens.bottom], beside: Math.min(word.left - lens.left, lens.right - word.right), step: box(all[1]).top - box(all[0]).top, tall: lens.height, corners: [document.querySelector('.over-years'), q('.dw-years-lens')].map((e) => getComputedStyle(e).borderRadius).join(), fonts: new Set(all.map((e) => getComputedStyle(e).font)).size, word: q('.dw-years-lens').textContent }
+    })
+    const near = (a, x) => Math.abs(a - x) < .6, today = await look(); await p.focus('.years-track'); await p.keyboard.press('Home'); await p.waitForTimeout(2500); const back = await look()
+    const same = [today, back].every((x) => near(x.gaps[0], 5) && near(x.gaps[1], 5) && x.beside >= 11.5 && near(x.step, 44) && near(x.tall, 44) && near(x.side, 32) && x.corners === '27px,22px' && x.fonts === 1 && (size > 100 || near(x.wide, 84))) && near(today.gaps[3], 5) && back.gaps[2] < 12
+    ok(same, `${w}x${h}, text at ${size}%: the years are ${today.wide.toFixed(0)} wide, ${today.beside.toFixed(1)} beside ${today.word} and ${back.beside.toFixed(1)} beside ${back.word}${same ? '' : ` ${JSON.stringify([today, back])}`}`); await c.close()
   }
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)
