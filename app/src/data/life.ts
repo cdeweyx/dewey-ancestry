@@ -6,7 +6,7 @@ export interface Moment { year: number | null; when: string; text: string; label
 const VERB: Record<Spot['kind'], string> = { born: 'Born in', baptized: 'Baptized in', home: 'Lived in', journey: 'Traveled:', died: 'Died in', buried: 'Buried in' }
 const RANK: Record<string, number> = { born: 0, baptized: 1, home: 2, journey: 2, line: 2, died: 4, buried: 5 }
 
-/** "Born October 10 in Reston, Virginia." The year stands in its own column. A day in a church book is the baptism's. */
+/** "Born October 10 in Merrow Harbor, Maine." The year stands in its own column. A day in a church book is the baptism's. */
 const onDay = (verb: string, w: When | null, place = '') => { const day = w && dayOf(w), church = !!day && /^baptized/i.test(w!.text); return `${verb}${day && !church ? ` ${day}` : ''}${place && ` in ${place}`}${church ? `, baptized ${day}` : ''}.` }
 
 /** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. */
