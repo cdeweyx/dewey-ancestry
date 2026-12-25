@@ -12,7 +12,7 @@ const baseOf = (f: Family) => (f.site.views?.artifacts ? new URL(f.site.views.ar
 export const askForPictures = (f: Family) => (asked ??= fetchIt(baseOf(f)).then((x) => (here = x), (e) => { asked = null; throw e }))
 
 /** A picture over the page it was pressed on. It's there at once when its code is, and says so when that takes long. */
-export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Family; list: Picture[]; start: number; small: boolean; still: boolean; leaving: boolean; onClose(): void; /** It's back in its place */ onGone(): void; openPerson(id: string): void; high: boolean }) {
+export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Family; list: Picture[]; start: number; from: number; button: HTMLElement | null; onTurn(i: number): void; small: boolean; still: boolean; leaving: boolean; onClose(): void; /** It's back in its place */ onGone(): void; openPerson(id: string): void; high: boolean }) {
   const [got, setGot] = useState(here), [slow, setSlow] = useState(false), [bad, setBad] = useState(false), close = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (got) return
