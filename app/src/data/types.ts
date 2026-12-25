@@ -24,6 +24,10 @@ export interface Person {
   /** the family asked for no other surname on their page or in the search */
   birthNameOnly?: boolean
   spouses: string[]
+  /** What a husband or wife is called on this person's page, by their id, in the family's own words: "First wife", "Married 1995". Without it the page works it out */
+  spouseSays?: Record<string, string>
+  /** Husbands and wives a record proves that isn't in this copy of the site. Only that they were married, never which record */
+  wed?: string[]
   children: string[]
   /** Your own name, for your own page */
   ownName?: string
@@ -112,8 +116,6 @@ export interface Site {
   records?: Record<string, RecordPrint>
   chapters?: Chapter[]
   parts: { flight: string | null; landing: string | null }
-  /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
-  tree?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string
   /** The folder of files made for one view alone, by the view's id */

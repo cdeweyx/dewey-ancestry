@@ -226,7 +226,7 @@ function About({ f, x, page, whole, small, place, onWhole, closer, onLook, openP
   const sure = place && x.sure && x.label ? kindWord(x.label) : null
   const typed = reads.length > 0 && p.kind === 'Record' && <div class="ar-typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
-  const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(called(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
+  const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in It">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(called(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
     <>
       {small && who}

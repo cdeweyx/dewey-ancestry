@@ -10,10 +10,13 @@ export function picturesIn(f: Pick<Family, 'site'>, c: Chapter): { pic: Picture;
   const all = [...f.site.people, ...f.site.relatives].flatMap((p) => p.pictures)
   return c.pictures.flatMap((x) => { const pic = all.find((y) => y.id === x.id); return pic ? [{ pic: x.caption ? { ...pic, caption: x.caption } : pic, after: x.after }] : [] })
 }
+/** Something the family knows without looking it up, like whose mother somebody was. No label says how sure we are of that. */
+export const familyKnows = (source?: string) => /family knows this first-?hand/i.test(source ?? '')
+
 /** What to say after a paragraph that isn't all on record. It's the kind of doubt that counts for most of it, and pressing it shows each claim with its own. */
-export function doubtIn(how: { label: Label }[]): Label | null {
+export function doubtIn(how: { label: Label; source: string }[]): Label | null {
   const n = new Map<Label, number>()
-  for (const { label } of how) if (label !== 'On record') n.set(label, (n.get(label) ?? 0) + 1)
+  for (const { label, source } of how) if (label !== 'On record' && !familyKnows(source)) n.set(label, (n.get(label) ?? 0) + 1)
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 

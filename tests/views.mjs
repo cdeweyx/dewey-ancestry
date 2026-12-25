@@ -29,20 +29,20 @@ try {
   const off = await fresh(); await off.goto(`${url}#/tree`); await W(off, 1500)
   if (!(await off.locator('.views, .row').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
 
-  const p = await fresh(); await p.goto(on); await p.waitForSelector('.op-start', { timeout: 60000 })
+  const p = await fresh(); await p.goto(on); await p.waitForSelector('.hud', { timeout: 60000 })
   // Search is there from the first screen, in the place it keeps.
   {
     const at = () => p.evaluate(() => { const r = document.querySelector('.find').getBoundingClientRect(); return [r.left, r.top].map(Math.round).join() }), a = await p.locator('.find').count() ? await at() : 'none'
-    ok(await p.evaluate(() => { const c = document.querySelector('.opening'), f = document.querySelector('.find-open').getBoundingClientRect(); return !c.contains(document.elementFromPoint(f.x + f.width / 2, f.y + f.height / 2)) }), 'nothing on the first screen covers it')
+    ok(await p.evaluate(() => { const f = document.querySelector('.find-open'), r = f.getBoundingClientRect(); return f.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }), 'nothing on the first screen covers it')
     if (small) {
       const low = await p.evaluate(() => [...document.querySelectorAll('.row a')].map((e) => Math.round(e.getBoundingClientRect().height))); ok(low.every((h) => h >= 44), `the row's words are at least 44px tall to press (${low})`)
       const gap = await p.evaluate(() => { const f = document.querySelector('.find').getBoundingClientRect(), r = document.querySelector('.row .dw-bar').getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - f.right), Math.round(f.left - r.right)] }); ok(Math.abs(gap[0] - gap[1]) <= 1 && gap[2] === 10, `the first screen has the whole row, in the middle (${gap})`)
       await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 500); ok(await p.locator('[id^=hit-]').count() > 0 && await p.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'pressing it there opens Find Someone, ready to type')
-      await p.goBack(); await W(p, 700); ok(await p.locator('.op-start').isVisible() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
-      ok(await hash(p) === `#/person/${who.id}` && !(await p.locator('.opening').count()), 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.op-start', { timeout: 60000 })
+      await p.goBack(); await W(p, 700); ok(await p.locator('.sky:not(.covered)').count() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
+      ok(await hash(p) === `#/person/${who.id}`, 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.hud', { timeout: 60000 })
     }
     else ok(await p.locator('.find-open').isVisible(), 'Find Someone is on the first screen')
-    await p.click('.op-start'); await W(p, 3000); ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
+    await W(p, 3000); ok(await at() === a, `and it doesn’t move when the map comes in (${a} ${await at()})`)
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const came = () => new Set(p.got.flatMap((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.exec(u)?.[1] ?? [])), code = () => came().size, first = code() // a view can come in two files, and a picture opened before this shares one of the Artifacts'
@@ -209,7 +209,7 @@ try {
     for (const short of [10, 40]) { await g.evaluate((n) => { const s = document.querySelector('.every .sheet-scroll'), e = s.parentElement; s.style.cssText = `flex: none; box-sizing: border-box; max-height: none; height: ${parseFloat(getComputedStyle(e).maxHeight) - parseFloat(getComputedStyle(e).paddingBottom) - n}px` }, short); await W(g, 400); tops.push(await g.evaluate(() => Math.round(document.querySelector('.every .sheet').getBoundingClientRect().top))) }
     ok(tops.join() === '64,104', `a page 10px short of the top line goes up to it, and one 40px short stays (${tops})`)
   }
-  { await go(g, '#/everyone', 700); const rows = await g.locator('.every-in li button').evaluateAll((all) => all.map((b) => { const [n, s] = b.children, r = b.getBoundingClientRect(), f = b.querySelector('.dw-round')?.getBoundingClientRect(), a = n.getBoundingClientRect(), l = s.getBoundingClientRect(); return { high: Math.round(r.height), under: !s.innerText || l.top >= a.bottom - 1 && Math.abs(l.left - a.left) < 1, face: !f || Math.abs((f.top + f.bottom) / 2 - (a.top + l.bottom) / 2) < 4 && (f.right <= a.left || f.left >= Math.max(a.right, l.right) - 1) && f.width === 40 } })
+  { await go(g, '#/everyone', 700); const rows = await g.locator('.every-in li button').evaluateAll((all) => all.map((b) => { const [n, s] = b.children, r = b.getBoundingClientRect(), f = b.querySelector('.dw-round')?.getBoundingClientRect(), a = n.getBoundingClientRect(), l = s.getBoundingClientRect(); return { high: Math.round(r.height), under: !s.innerText || l.top >= a.bottom - 1 && Math.abs(l.left - a.left) < 1, face: !f || Math.abs((f.top + f.bottom) / 2 - (a.top + l.bottom) / 2) < 1.5 && (f.right <= a.left || f.left >= Math.max(a.right, l.right) - 1) && f.width === 40 } })
     ), high = rows.map((x) => x.high).sort((a, b) => a - b); ok(high[0] === 57 && high[high.length >> 1] === 57 && rows.every((x) => x.under && x.face), `every row in Everyone is the same shape, with its line under the name (${high[0]} to ${high.at(-1)})`) }
   // Everyone's own layout stays out of a page that's open over it.
   if (!touch) { await go(g, `#/everyone/${who.id}`, 1200); const over = await g.evaluate(() => { const s = document.querySelector('.every .sheet').getBoundingClientRect(), w = document.querySelector('.every .sheet-scroll').getBoundingClientRect(); return [Math.round(document.querySelector('.views').getBoundingClientRect().top - s.bottom), Math.round(s.width - w.width)] }); ok(over[0] >= 15 && over[1] === 0, `a page over Everyone stops above the bar and fills its panel (${over})`) } await g.context().close()
@@ -222,7 +222,7 @@ try {
   const kept = site.people.find((x) => x.id !== 'you' && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
   ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
 
-  // A page says how sure we are of somebody's years the same way Lives does, even when a line under it gives the same years on record.
+  // A page says how sure we are of somebody's years, even when a line under it gives the same years on record.
   { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && x.back > 2).slice(0, 3).map((x) => x.id)
     const told = (id) => { const p = site.people.find((x) => x.id === id); return { text: `Lived from ${p.born.year} to ${p.died.year}.`, label: 'On record', source: 'A page' } }
     await d.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), x = await res.json(); for (const id of whose) { const p = Array.isArray(x.people) ? x.people.find((y) => y.id === id) : x.people[id]; if (p?.born) p.born.label = 'Probably'; if (p?.lines) p.lines.unshift(told(id)) } await r.fulfill({ response: res, json: x }) })

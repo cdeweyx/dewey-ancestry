@@ -1,9 +1,14 @@
-import type { Person, Site, Spot } from './types.ts'
+import type { Label, Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
-import { callsThemWed } from './wed.ts'
+import { callsThemWed, recordWeds, saysTheyWed } from './wed.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
+
+/** What's said about one step, from a parent to their child, when it isn't on record. A line is broken there, on a person's page and in the Summary. */
+export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
+/** The same, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
+export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
 
 export interface Family {
   site: Site
@@ -152,7 +157,7 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
     const both = f.children(p.id).filter((k) => k.parents.some((q) => q.id === id)).length
-    out.set(s.name.last, saysMarried(f, p, s) || saysMarried(f, s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
+    out.set(s.name.last, areMarried(f, p, s) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
   }
   for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
   return [...out].map(([last, say]) => ({ last, say }))
@@ -168,14 +173,39 @@ export function childOf(f: Family, p: Person): string {
 /** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
 export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 const firsts = new WeakMap<Site, Set<string>>()
-/** The tree pairs some couples only because they had a child. "Married" needs a line that says so: the word itself with the other
- *  one's name, or "his wife" or "her husband" with it, when the line is about the two of them. */
+/** The tree pairs some couples only because they had a child. "Married" needs a line that says so about these two: the word itself with the other
+ *  one's first name, or "his wife" or "her husband" with it, when the line is about the two of them. */
 export function saysMarried(f: Pick<Family, 'site'>, a: Person, b: Person): boolean {
-  if (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) return true
   const all = firsts.get(f.site) ?? firsts.set(f.site, new Set([...f.site.people, ...(f.site.relatives ?? [])].map((p) => p.name.first).filter(Boolean))).get(f.site)!
   const can = (who: 'a' | 'b', word: 'his' | 'her') => manOrWoman(f, who === 'a' ? a : b) !== (word === 'his' ? 'woman' : 'man')
-  return [...a.lines, ...(a.story ? [a.story] : [])].some((l) => (/\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n))) || callsThemWed(l.text, a.name, b.name, (w) => all.has(w), can))
+  if (/^Married to\b/.test(a.relation) && saysTheyWed(a.relation, a.name, b.name, (w) => all.has(w))) return true
+  return [...a.lines, ...(a.story ? [a.story] : [])].some((l) => saysTheyWed(l.text, a.name, b.name, (w) => all.has(w)) || callsThemWed(l.text, a.name, b.name, (w) => all.has(w), can))
 }
+
+/** Whether two people were husband and wife: the family says so itself, or a line, a record or a gravestone does. A record counts when it's how we know one of
+ *  their children is theirs, or when one of them is in its picture. */
+export function areMarried(f: Pick<Family, 'site' | 'children'>, a: Person, b: Person): boolean {
+  const said = a.spouseSays?.[b.id] ?? b.spouseSays?.[a.id]
+  if (said) return /\b(wife|husband|spouse|married)\b/i.test(said) && !/\b(not|never)\b/i.test(said)
+  if (a.wed?.includes(b.id) || b.wed?.includes(a.id) || saysMarried(f, a, b) || saysMarried(f, b, a)) return true
+  const both = f.children(a.id).flatMap((k) => (k.parents.some((q) => q.id === b.id) ? k.parents.filter((q) => q.id === a.id || q.id === b.id).map((q) => q.says) : []))
+  return [...both, ...[a, b].flatMap((p) => p.pictures.map((x) => x.reads))].some((t) => t && recordWeds(t, a.name, b.name))
+}
+/** What to call `w` on p's page, or nothing when nobody says they were married. The family's own words win. */
+export const spouseWord = (f: Pick<Family, 'site' | 'children'>, p: Person, w: Person) => p.spouseSays?.[w.id] ?? (areMarried(f, p, w) ? { man: 'Husband', woman: 'Wife', '': 'Spouse' }[manOrWoman(f, w) ?? ''] : '')
+
+/** Whether two people had one parent in common and not the other. Both parents of each have to be known, or the family has to say it. Somebody's half-brother is
+ *  one to that person's full brothers and sisters too. */
+export function areHalf(f: Family, a: Person, b: Person): boolean {
+  const known = (p: Person) => p.parents.flatMap((q) => (q.id && f.get(q.id) ? [q.id] : [])), x = known(a), y = known(b)
+  if (x.length > 1 && y.length > 1) return x.filter((id) => y.includes(id)).length === 1
+  return [[a, y, b], [b, x, a]].some(([half, theirs, other]) => {
+    const of = /\bhalf-(brother|sister)/i.test((half as Person).relation) ? namedIn(f, half as Person) : undefined
+    return !!of && (of === other || known(of).length > 1 && known(of).every((id) => (theirs as string[]).includes(id)))
+  })
+}
+/** "Brother", or "Half-sister". */
+export const siblingWord = (f: Family, p: Person, x: Person) => { const w = { man: 'Brother', woman: 'Sister', '': 'Brother or sister' }[manOrWoman(f, x) ?? '']; return areHalf(f, p, x) ? `Half-${lower(w)}` : w }
 
 /** For somebody who isn't on the map: the closest person who is. */
 export function nearestOnMap(f: Family, p: Person): Person | null {
@@ -262,6 +292,8 @@ const MANY = 6
  *  Whoever leads to Conor always shows. With the red line right under them, `line` leaves that one to it, so nobody is named twice in a row. */
 export function around(f: Family, p: Person, line = false): Kin[][] {
   const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, person.born || person.died ? lower(apart(f, person)) : ''].filter(Boolean).join(', ') })
+  /** The same when what they are names somebody else. The dates go first, or they'd read as that person's: "Born about 1854, had a son with Amos". */
+  const named = (person: Person, role: string): Near => { const when = person.born || person.died ? apart(f, person) : ''; return { person, name: nameFor(f, person), role: when ? `${when}, ${/^(Had|With)\b/.test(role) ? lower(role) : role}` : role } }
   const steps = toConor(f, p), next = steps[steps.length - 2]?.person, rest: Kin[] = []
   const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
   // A parent nobody knows leaves no gap.
@@ -270,12 +302,17 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
     if (who) up.push(row(who, cap(q.role === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, who) ?? ''] : q.role)))
   }
   const sibs = siblings(f, p), kids = byBirth(f.children(p.id))
-  const sib = sibs.map((x) => row(x, { man: 'Brother', woman: 'Sister', '': 'Brother or sister' }[manOrWoman(f, x) ?? '']))
+  const sib = sibs.map((x) => row(x, siblingWord(f, p, x)))
   const many = up.length + sibs.length + p.spouses.length + kids.length > MANY
-  const more = sib.filter((x) => x.person !== next), all = (r: string) => more.every((x) => x.role.split(',')[0] === r)
+  const more = sib.filter((x) => x.person !== next)
   if (many && more.length > 1) {
     up.push(...sib.filter((x) => x.person === next))
-    up.push({ more: `${more.length} ${more.length < sib.length ? 'Other ' : ''}${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: more })
+    // The ones who had only one parent in common have a line of their own, so neither line says too much.
+    for (const half of [false, true]) {
+      const some = more.filter((x) => x.role.startsWith('Half-') === half), all = (r: string) => some.every((x) => x.role.split(',')[0] === (half ? `Half-${lower(r)}` : r)), other = sib.some((x) => x.person === next && x.role.startsWith('Half-') === half)
+      if (some.length < 2) { up.push(...some); continue }
+      up.push({ more: `${some.length} ${other ? 'Other ' : ''}${half ? 'Half-' : ''}${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: some })
+    }
   } else up.push(...sib)
 
   // Conor's own line runs through one child, who always shows.
@@ -287,13 +324,13 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
   const wed: Kin[] = [], other: Kin[] = [], beside = new Map<Person, Kin[]>()
   for (const w of p.spouses.flatMap((id) => f.get(id) ?? [])) {
-    if (saysMarried(f, p, w) || saysMarried(f, w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Spouse' }[manOrWoman(f, w) ?? ''])); continue }
+    const word = spouseWord(f, p, w); if (word) { wed.push(row(w, word)); continue }
     const both = [...seen, ...folded].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
     const is = as === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, w) ?? ''] : as
-    if (!both) { other.push(row(w, `With ${first}`)); continue }
+    if (!both) { other.push(named(w, `With ${first}`)); continue }
     // "William's mother" is a riddle on William's own page, and so is a child who's only named further down, by the red line.
     const riddle = (line && both === next) || [p, ...p.parents.flatMap((q) => f.get(q.id) ?? [])].some((x) => firstName(x) === firstName(both))
-    const they = row(w, riddle ? `Had a ${{ man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, both) ?? '']} with ${first}` : `${own(firstName(both))} ${is}`)
+    const they = named(w, riddle ? `Had a ${{ man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, both) ?? '']} with ${first}` : `${own(firstName(both))} ${is}`)
     if (riddle) { wed.push(they); continue } // that says it by itself, so they come first, like a husband or a wife
     const last = here.findLast((k) => k.person.parents.some((q) => q.id === w.id))?.person
     if (last) beside.set(last, [...(beside.get(last) ?? []), they]); else other.push(they)

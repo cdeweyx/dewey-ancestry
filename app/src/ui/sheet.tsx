@@ -152,7 +152,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
 }
 
 /** The bar on top. A tap or a key opens the sheet all the way, and again puts it back. */
-export const Grip = ({ full, go }: { full: boolean; go(f: boolean): void }) => <button class="grip" onClick={() => go(!full)} aria-expanded={full} aria-label={full ? 'Show less' : 'Show more'}><i /></button>
+export const Grip = ({ full, go }: { full: boolean; go(f: boolean): void }) => <button class="grip" onClick={() => go(!full)} aria-expanded={full} aria-label={full ? 'Show Less' : 'Show More'}><i /></button>
 
 /**
  * Something else on the same panel: the next person, a chapter, or the same person down at their town. The glass and the Close button hold

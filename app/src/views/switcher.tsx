@@ -18,7 +18,7 @@ export const switching = shown.length > 0
 if (switching) document.documentElement.classList.add('framed')
 
 /** Words on glass, with the lens under the lit one. The lens slides to another word, and only appears the first time. */
-function Bar({ kind, solid = false, label, inert, children, lit }: { kind: string; /** nothing shows through it */ solid?: boolean; label: string; inert: boolean; lit: string; children: ComponentChildren }) {
+function Bar({ kind, label, inert, children, lit }: { kind: string; label: string; inert: boolean; lit: string; children: ComponentChildren }) {
   const bar = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const b = bar.current!; let was = document.documentElement.hasAttribute('data-two-rows')
@@ -38,14 +38,12 @@ function Bar({ kind, solid = false, label, inert, children, lit }: { kind: strin
     const t = setTimeout(() => b.setAttribute('data-set', ''), 60)
     document.fonts?.ready.then(() => b.isConnected && put())
     return () => { o.disconnect(); clearTimeout(t) }
-  }, [lit, solid])
-  return <nav ref={bar} class={`dw dw-bar dw-glass ${kind}${solid ? ' is-read' : ''}`} aria-label={label} inert={inert || undefined}><i class="dw-lens" />{children}</nav>
+  }, [lit])
+  return <nav ref={bar} class={`dw dw-bar dw-glass ${kind}`} aria-label={label} inert={inert || undefined}><i class="dw-lens" />{children}</nav>
 }
 
 interface Props {
   route: Route; small: boolean; inert: boolean
-  /** The opening is still up: the ways between views are there, and the choices at the top come with the map */
-  early: boolean
   /** A sheet is open on a phone: the choices dim with the page behind it */
   dim: boolean
   /** Somebody is typing in Find Someone, so on a phone the row makes room for the keyboard */
@@ -59,7 +57,7 @@ interface Props {
  * one row at the bottom, the same everywhere, and the two choices of the lit word at the top right. They're real links, so they can
  * be copied or opened beside this one. They stay put while the page changes under them. Find Someone draws its own button beside them, since it grows out of it: ui/find.tsx.
  */
-export function Nav({ route, small, inert, early, dim, finding, onStart }: Props) {
+export function Nav({ route, small, inert, dim, finding, onStart }: Props) {
   const now = spotOf(route)
   if (!switching || !now && route.at !== 'everyone') return null
   const link = (label: string, lit: boolean, to: string) => (
@@ -69,14 +67,12 @@ export function Nav({ route, small, inert, early, dim, finding, onStart }: Props
     }}>{label}</a>
   )
   const words = wordsFor(isOn), word = now && words.find((w) => w.two.some((s) => s.view === now?.view))
-  // The Fan's lines run under the bar when somebody comes closer, so it's solid there.
-  const solid = !!now && keyOf(now) === 'tree/fan'
   // A computer has a name for every view, so there the choice is only for the two halves of one, unless that view has its own.
-  const two = !early && route.at !== 'home' && word?.two.length === 2 && now && (small || (!word.phone && word.two.every((s) => s.view === now?.view))) ? word.two : null
+  const two = route.at !== 'home' && word?.two.length === 2 && now && (small || (!word.phone && word.two.every((s) => s.view === now?.view))) ? word.two : null
   const pair = two && <Bar key="pair" kind={`is-choice pair${dim ? ' is-dim' : ''}`} label={word!.label} lit={`${word!.label} ${keyOf(now!)}`} inert={inert || dim}>{two.map((s) => { const lit = keyOf(s) === keyOf(now!); return link(s.label, lit, lit ? startOf(s) : lastOf([s])) })}</Bar>
   if (!small) return (
     <>
-      <Bar key="views" kind="views" solid={solid} label="Views" lit={now?.view ?? ''} inert={inert}>
+      <Bar key="views" kind="views" label="Views" lit={now?.view ?? ''} inert={inert}>
         {([['map', MAP], ...shown.map((id) => [id, labelOf(id)])] as [Spot['view'], string][]).map(([id, label]) => {
           const halves = wordsFor(isOn).flatMap((w) => w.two).filter((s) => s.view === id), lit = id === now?.view
           return link(label, lit, lit ? startOf(now!) : lastOf(halves))
@@ -89,7 +85,7 @@ export function Nav({ route, small, inert, early, dim, finding, onStart }: Props
     <>
       {pair}
       <div class="row" hidden={finding}>
-        <Bar kind="words" solid={solid} label="Views" lit={word?.label ?? ''} inert={inert}>{words.map((w) => link(w.label, w === word, w === word ? startOf(now!) : lastOf(w.two)))}</Bar>
+        <Bar kind="words" label="Views" lit={word?.label ?? ''} inert={inert}>{words.map((w) => link(w.label, w === word, w === word ? startOf(now!) : lastOf(w.two)))}</Bar>
       </div>
     </>
   )

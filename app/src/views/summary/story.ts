@@ -1,4 +1,4 @@
-import type { Family, Step as Kin } from '../../data/family.ts'
+import { doubtOf, type Family, type Step as Kin } from '../../data/family.ts'
 import type { Label, PictureKind } from '../../data/types.ts'
 
 // The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
@@ -42,8 +42,6 @@ export function meetOf([a, b]: Kin[][]): { sides: [Kin[], Kin[]]; on: Kin[] } | 
 }
 const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
 export const least = (said: (Label | '')[]) => said.reduce<Label | ''>((a, b) => (b && (!a || RANK.indexOf(b) > RANK.indexOf(a)) ? b : a), '')
-/** What's said about one step, from a parent to their child, when it isn't on record. */
-export const doubtOf = (from: Kin, to: Kin): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return l && l !== 'On record' ? l : '' }
 /** What a chapter doubts about its own line when every step on it is on record. A step that isn't is drawn broken and says so itself, so nothing is said twice. */
 export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[]): Label | '' {
   const said = line.slice(1).some((x, i) => doubtOf(line[i], x)) ? '' : least(screens.flatMap((s) => s.label ?? []))

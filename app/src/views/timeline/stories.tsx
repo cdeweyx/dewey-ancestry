@@ -7,10 +7,8 @@ import { Columns, PartOf, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
 import { PictureRow, whole } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
-import { Chain, HowWeKnow } from './chain.tsx'
-import { apartFrom } from './lives.ts'
 import { frameFor, lastWord, type Moment } from './moments.ts'
-import { Years } from './choice.tsx'
+import { Years } from './years.tsx'
 import { MomentSheet } from './sheet.tsx'
 
 type Props = Pick<ViewProps, 'f' | 'openPerson' | 'openPicture' | 'still' | 'person' | 'setPath' | 'lit' | 'inset'> & { moments: Moment[]; /** a moment's id or a year, from the address */ at: string | null }
@@ -43,12 +41,12 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
     if (behavior === 'smooth' && Math.abs(far) > near * 2) box.scrollTo({ top: box.scrollTop + far - Math.sign(far) * near, behavior: 'instant' })
     el.scrollIntoView({ behavior, block: 'start' })
   }
-  // An address with a moment in it opens there, and coming back from Lives returns to the last one, unless this page was already scrolled somewhere.
+  // An address with a moment in it opens there, and coming back returns to the last one, unless this page was already scrolled somewhere.
   useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
   return (
     <>
       <ol class="tl-stories dw-columns-room" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
-      <Years jumps={hundreds.map((y) => ({ year: y, say: String(y) }))} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
+      <Years years={hundreds} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
     </>
   )
 }
@@ -89,35 +87,26 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   )
 }
 /** While somebody is being looked for, the moments they aren't in step back. */
-const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
+const faded = (m: Moment, lit: ViewProps['lit']) => (lit && !m.people.some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
 /** A strip too thin to be cut this small says nothing, so the year stands there, as it does with no picture. */
 const standsIn = (m: Moment) => !m.pic || m.small === false
 /** The year is said once: here, or where the picture would be. How sure we are waits for the words it's about, since beside a title alone it reads as doubt about the title. */
 const under = (m: Moment) => [standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', ')
-const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
 /** One moment. On a computer the year, the title and the people hold still beside the picture and the words. On a phone it all goes down one edge. */
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
-  const [short, setShort] = useState(false), t = short && m.other ? m.other : m, turn = m.other && (short ? m : m.other)
-  const [why, setWhy] = useState(false), [rest, last] = lastWord(tidy(t.text))
+  const [why, setWhy] = useState(false), [rest, last] = lastWord(tidy(m.text))
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
   const lead = <>
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
-    <h2 class="dw-part" ref={heading} tabIndex={-1}>{whole(tidy(t.title))}</h2>
+    <h2 class="dw-part" ref={heading} tabIndex={-1}>{whole(tidy(m.title))}</h2>
   </>
   // Years stand beside a name only when somebody else in the same story has it too.
   const apart = (p: Person) => (m.people.some((q) => q !== p && nameFor(f, q) === nameFor(f, p)) ? lifespan(p) || kinWord(f, p) : '')
   const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(p) && <span class="dw-small">{apart(p)}</span>}</span><Round p={p} /></button></li>)}</ul>
-  const seen = <>
-    {t.chain && <Chain f={f} lives={t.chain} openPerson={openPerson} />}
-    {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} cut={m.cuts.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}
-  </>
-  const more = <>
-    <p class="dw-story">{rest}<span class="tl-last">{last} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
-    {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
-    {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(apartFrom(turn.title, turn.label ?? ''))}</span></button>}
-  </>
+  const seen = m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} cut={m.cuts.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)
+  const more = <p class="dw-story">{rest}<span class="tl-last">{last} {m.label && <Sure label={m.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
   return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
     : <article><Columns left={<>{lead}{who}</>}>{seen}<div class="tl-more">{more}</div></Columns></article>
 }

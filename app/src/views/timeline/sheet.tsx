@@ -66,7 +66,7 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
       <section ref={box} class={`dw-sheet is-beside tl-sheet${covered ? ' tl-covered' : ''}${leaving ? ' is-leaving' : ''}`} aria-label={label} inert={leaving || covered || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div class="tl-inner" ref={inner} onScroll={look}>
           <i class="tl-grip" aria-hidden="true" />
-          <button class="tl-close dw-glass dw-tap" aria-label="Close and go back to the timeline" onClick={onClose}><Icon name="close" /></button>
+          <button class="tl-close dw-glass dw-tap" aria-label="Close and Go Back to the Timeline" onClick={onClose}><Icon name="close" /></button>
           {children}
         </div>
         <i class="dw-dim" aria-hidden="true" />
