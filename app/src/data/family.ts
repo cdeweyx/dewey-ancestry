@@ -1,9 +1,14 @@
-import type { Person, Site, Spot } from './types.ts'
+import type { Label, Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
-import { callsThemWed } from './wed.ts'
+import { callsThemWed, saysTheyWed } from './wed.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
+
+/** What's said about one step, from a parent to their child, when it isn't on record. A line is broken there, on a person's page and in the Summary. */
+export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
+/** The same, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
+export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
 
 export interface Family {
   site: Site
@@ -152,7 +157,7 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
     const both = f.children(p.id).filter((k) => k.parents.some((q) => q.id === id)).length
-    out.set(s.name.last, saysMarried(f, p, s) || saysMarried(f, s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
+    out.set(s.name.last, saysMarried(f, p, s) || saysMarried(f, s, p) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
   }
   for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
   return [...out].map(([last, say]) => ({ last, say }))
@@ -168,13 +173,13 @@ export function childOf(f: Family, p: Person): string {
 /** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
 export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 const firsts = new WeakMap<Site, Set<string>>()
-/** The tree pairs some couples only because they had a child. "Married" needs a line that says so: the word itself with the other
- *  one's name, or "his wife" or "her husband" with it, when the line is about the two of them. */
+/** The tree pairs some couples only because they had a child. "Married" needs a line that says so about these two: the word itself with the other
+ *  one's first name, or "his wife" or "her husband" with it, when the line is about the two of them. */
 export function saysMarried(f: Pick<Family, 'site'>, a: Person, b: Person): boolean {
-  if (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) return true
   const all = firsts.get(f.site) ?? firsts.set(f.site, new Set([...f.site.people, ...(f.site.relatives ?? [])].map((p) => p.name.first).filter(Boolean))).get(f.site)!
   const can = (who: 'a' | 'b', word: 'his' | 'her') => manOrWoman(f, who === 'a' ? a : b) !== (word === 'his' ? 'woman' : 'man')
-  return [...a.lines, ...(a.story ? [a.story] : [])].some((l) => (/\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n))) || callsThemWed(l.text, a.name, b.name, (w) => all.has(w), can))
+  if (/^Married to\b/.test(a.relation) && saysTheyWed(a.relation, a.name, b.name, (w) => all.has(w))) return true
+  return [...a.lines, ...(a.story ? [a.story] : [])].some((l) => saysTheyWed(l.text, a.name, b.name, (w) => all.has(w)) || callsThemWed(l.text, a.name, b.name, (w) => all.has(w), can))
 }
 
 /** For somebody who isn't on the map: the closest person who is. */

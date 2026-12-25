@@ -8,7 +8,7 @@
   --dw-line: #93a0b1; --dw-red: #a82e1c;
   --dw-lens: #1b322d; --dw-lens-pale: #d6dfe7;
   --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12; --dw-mark: rgb(242 193 78 / .26);
-  /* A step that's only Family story, down the page and across it. In an svg it's stroke-dasharray="5 5". */
+  /* A step that isn't on record, down the page and across it. In an svg it's stroke-dasharray="5 5". */
   --dw-told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px);
   --dw-told-across: repeating-linear-gradient(90deg, var(--dw-red) 0 5px, transparent 5px 10px);
   --dw-fan-1: #b3c8d8; --dw-fan-2: #c3d3b5; --dw-fan-3: #e6d3ac; --dw-fan-12: #bccdc6;

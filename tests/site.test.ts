@@ -26,9 +26,9 @@ import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs
 import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
-import { buildFamily } from '../app/src/data/family.ts'
+import { buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
 import { isBeside, onTop, roomIn, slideFor } from '../app/src/views/summary/room.ts'
-import { doubtOf, hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
+import { hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -216,6 +216,7 @@ test('a chapter ends with the line down to today only when the story asks, and d
   assert.deepEqual(linesOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
   const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
   const unsure = [step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record'), step('d', 'c')]; assert.deepEqual(unsure.slice(1).map((x, i) => doubtOf(unsure[i], x)), ['Probably', '', ''], 'only the step that’s probable is broken')
+  assert.equal(doubtOf(step('a'), step('b', 'a', 'In the family tree')), 'Family story'); assert.deepEqual((['Probably', 'Family story', "We don't know"] as const).map((l) => heardDoubt(l, 'Ann')), ['probably Ann’s child', 'Ann’s child: Family story', 'Ann’s child: We don’t know'])
   assert.equal(surenessOf(unsure, [{ label: 'Probably' }]), '', 'and nothing under the line says it again')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }]), '')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')

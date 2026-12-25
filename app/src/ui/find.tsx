@@ -10,8 +10,8 @@ import { Round, faceOf, tidy, Under } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
 export const useIndex = (f: Family) => useMemo(() => buildIndex(f), [f])
-/** Rows before "See All". And more than anybody scrolls through: past that, another letter is quicker. */
-const FEW = 8, MOST = 300
+/** Rows before "See All" */
+const FEW = 8
 
 /** Conor's parents and grandparents. On a phone his parents are last, nearest the thumb. */
 function closest(f: Family, small: boolean): Person[] {
@@ -39,11 +39,11 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
   /** The room it takes at the right, the same way an open page says so */ onInset(i: Partial<Inset>): void
 }) {
   const index = useIndex(f), input = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLUListElement>(null)
-  const [q, setQ] = useState(''), [on, setOn] = useState(0), [all, setAll] = useState(false)
+  const [q, setQ] = useState(''), /** The row they've moved to, or null before they have */ [on, setOn] = useState<number | null>(null), [all, setAll] = useState(false)
   const typed = q.trim()
   // What it showed stays a moment, so it can be seen closing.
   const [here, setHere] = useState(open); if (open && !here) setHere(true)
-  useEffect(() => { if (open || !here) return; const t = setTimeout(() => { setHere(false); setQ(''); setAll(false); setOn(0) }, isStill() ? STILL : SHUT); return () => clearTimeout(t) }, [open])
+  useEffect(() => { if (open || !here) return; const t = setTimeout(() => { setHere(false); setQ(''); setAll(false); setOn(null) }, isStill() ? STILL : SHUT); return () => clearTimeout(t) }, [open])
   useLayoutEffect(() => { if (open) input.current?.focus({ preventScroll: true }) }, [open]) // before the next key, so nothing typed straight after / is lost
   const was = useRef(open)
   useEffect(() => { if (was.current && !open && (box.current?.contains(document.activeElement) || document.activeElement === document.body)) button.current?.focus({ preventScroll: true }); was.current = open }, [open])
@@ -52,8 +52,10 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
   const hits = useMemo(() => (typed ? search(index, typed, Infinity) : []), [index, typed])
   const spots = useMemo(() => offered(offers, typed), [offers, typed])
   const guess = useMemo(() => (typed && !hits.length && !spots.length ? nearest(index, typed) : null), [hits, spots])
-  const rows = hits.length ? hits.slice(0, all ? MOST : FEW) : guess ? search(index, guess, 3) : []
-  const names = rows.map((h) => (h.whole ? h.person.name.full : nameFor(f, h.person))), total = spots.length + rows.length, at = Math.min(on, total - 1), spot = spots[at], picked = rows[at - spots.length]?.person, chosen = spot ? `spot-${spot.id}` : picked && `hit-${picked.id}`
+  const rows = useMemo(() => (hits.length ? hits.slice(0, all ? Infinity : FEW) : guess ? search(index, guess, 3) : []), [hits, guess, all])
+  const lines = useMemo(() => { const names = rows.map((h) => (h.whole ? h.person.name.full : nameFor(f, h.person))), n = new Map<string, number>(); for (const x of names) n.set(x, (n.get(x) ?? 0) + 1); return rows.map((h, i) => ({ p: h.person, name: tidy(names[i]), say: about(f, h, n.get(names[i])! > 1) })) }, [f, rows])
+  // Enter opens the first match. When nothing matched, the others are only close, so it waits until somebody moves to one.
+  const total = spots.length + rows.length, at = on === null ? (guess ? -1 : 0) : Math.min(on, total - 1), spot = spots[at], picked = rows[at - spots.length]?.person, chosen = spot ? `spot-${spot.id}` : picked && `hit-${picked.id}`
   useEffect(() => onLit(open && hits.length ? new Set(hits.map((h) => h.person.id)) : null), [hits, open])
   useEffect(() => { if (chosen) document.getElementById(chosen)?.scrollIntoView({ block: 'nearest' }) }, [at, typed])
   useEffect(() => { onInset(open && !small && box.current ? { right: Math.round(innerWidth - box.current.offsetLeft), bottom: 0 } : { right: 0, bottom: 0 }) }, [open, small])
@@ -72,9 +74,9 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
     return () => { v.removeEventListener('resize', fit); v.removeEventListener('scroll', fit); e.style.removeProperty('--seen'); e.style.removeProperty('--off') }
   }, [here, small])
 
-  const type = (v: string) => { setQ(v); setOn(0); setAll(false) }
+  const type = (v: string) => { setQ(v); setOn(null); setAll(false) }
   const key = (e: KeyboardEvent) => {
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && total) { e.preventDefault(); setOn((at + (e.key === 'ArrowDown' ? 1 : total - 1)) % total) }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && total) { e.preventDefault(); setOn(e.key === 'ArrowDown' ? (at + 1) % total : at < 1 ? total - 1 : at - 1) }
     else if (e.key === 'Enter' && chosen && !e.isComposing) { e.preventDefault(); if (spot) onOffer(spot); else onPick(picked!.id) }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
   }
@@ -89,19 +91,17 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
         <button class="find-x dw-tap" onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}><Icon name="close" /></button>
       </div>
       {here && <div class="find-results">
-        <p class="sr" role="status">{typed ? [spots.map((o) => o.name).join(', '), hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : spots.length ? '' : 'Nothing found'].filter(Boolean).join('. ') : ''}</p>
+        <p class="sr" role="status">{typed ? [spots.map((o) => o.name).join(', '), hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : spots.length ? '' : rows.length ? `Nothing found. ${rows.length} close to that name` : 'Nothing found'].filter(Boolean).join('. ') : ''}</p>
         {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span></button></li>)}</ul>}
         {typed && !hits.length && !spots.length && <p class="find-none dw-name">Nothing found for “{typed}”.</p>}
-        {total > 0 && <ul class="found" id="found" role="listbox" aria-label={spots.length ? 'Places and people' : 'People'} ref={list}>{spots.map((o, i) => (
+        {guess && rows.length > 0 && <h3 class="find-close dw-small" id="find-close">Close to That Name</h3>}
+        {total > 0 && <ul class="found" id="found" role="listbox" aria-label={guess ? undefined : spots.length ? 'Places and people' : 'People'} aria-labelledby={guess ? 'find-close' : undefined} ref={list}>{spots.map((o, i) => (
           <li key={o.id} id={`spot-${o.id}`} role="option" aria-selected={i === at} aria-label={[o.name, o.under].filter(Boolean).join(', ')} onClick={() => onOffer(o)}><span><span class="dw-name">{matched(tidy(o.name), typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{o.under}</span></span></li>
-        ))}{rows.map((h, i) => {
-          const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
-          return (
+        ))}{lines.map(({ p, name, say }, i) => (
             <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i + spots.length === at} aria-label={[[name, say.say].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
               <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small"><Under f={f} p={p} />{say.why && `${say.say ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
             </li>
-          )
-        })}</ul>}
+        ))}</ul>}
         {hits.length > rows.length && !all ? <button class="act dw-fact" onClick={() => { setAll(true); input.current?.focus({ preventScroll: true }) }}><span class="dw-link">See All {hits.length}</span></button> : !hits.length && !spots.length && everyone}
       </div>}
     </div>

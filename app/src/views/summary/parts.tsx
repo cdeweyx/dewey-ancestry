@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Family, Step as Kin } from '../../data/family.ts'
+import { doubtOf, type Family, heardDoubt, type Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
-import { firstName, fromTo, kindWord, middleName, nameFor, own } from '../../data/words.ts'
+import { firstName, fromTo, kindWord, middleName, nameFor } from '../../data/words.ts'
 import { Round, tidy } from '../../ui/bits.tsx'
 import { widthIn, type Room } from './room.ts'
-import { doubtOf, meetOf, piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
+import { meetOf, piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
 
 /** One watcher for every picture on the page. It says when one is about a screen away. */
 let watch: { io: IntersectionObserver; root: Element; says: Map<Element, () => void> } | null = null
@@ -95,7 +95,7 @@ function steps(called: (p: Person) => string) {
   const said = new Set<Label>()
   return {
     broken(from: Kin, to?: Kin) { const l = to && doubtOf(from, to); if (!l) return null; const first = !said.has(l); said.add(l); return <i class="su-unsure" aria-hidden="true">{first && <span class="dw-small">{tidy(l)}</span>}</i> },
-    heard(from: Kin | undefined, to: Kin) { const l = from && doubtOf(from, to); return l ? <span class="su-heard">, {l === 'Probably' ? `probably ${own(called(from.person))} child` : `${own(called(from.person))} child: ${tidy(l)}`}</span> : null },
+    heard(from: Kin | undefined, to: Kin) { const l = from && doubtOf(from, to); return l ? <span class="su-heard">, {heardDoubt(l, called(from.person))}</span> : null },
   }
 }
 
