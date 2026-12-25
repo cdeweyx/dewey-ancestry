@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
@@ -281,4 +281,10 @@ test('Everyone starts with Conor and any brothers and sisters, and whoever marri
   assert.equal(g[1].say, 'Parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
   const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
   assert.equal(generations(f)[0].say, 'Wren')
+})
+test('a son or a daughter is one when a record beside a parent says so, and nobody is guessed at', () => {
+  const kid = (says?: string, more = {}) => ({ ...f.beside[0], id: 'kid', name: { full: 'Ada Reed', short: 'Ada Reed', first: 'Ada', last: 'Reed', known: true }, relation: 'A first cousin of Tom Reed', children: [], parents: [{ role: 'father', id: 'p1', ...(says ? { says } : {}) }], ...more }) as unknown as Person
+  assert.equal(manOrWoman(f, kid('"Reed, Tom", Head. / "ADA", Daughter, 12, born Ohio.')), 'woman'); assert.equal(manOrWoman(f, kid('"Ada B.", Son, 2.')), 'man')
+  for (const says of [undefined, '"Reed, Tom", Head. / "Will", Son, 12.', '"Ada", Lodger, 12.']) assert.equal(manOrWoman(f, kid(says)), null)
+  assert.equal(manOrWoman(f, kid('"Ada", Lodger, 12.', { relation: 'Married to Tom Reed' })), null); assert.equal(manOrWoman(f, f.get('you')!), 'man')
 })
