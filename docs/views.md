@@ -60,7 +60,9 @@ If you need something changed outside your folder, ask the chat that owns the fr
 
 ## Seeing it
 
-On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else.
+On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else. `&plain=timeline` puts a plain page of names in that view's place, which is what the frame's own tests use.
+
+Start your class names with a few letters of your own (`su-` in the Summary). The site's own styles use plain names like `page`, and they reach into every view. `tests/class-names.test.ts` fails when one is used twice.
 
 - `npm test` runs the rules above.
 - `node tests/views.mjs` opens every view in a real browser, on the made-up family. Give it an address, `webkit` and `390x844xt` for another build, engine or size.

@@ -6,7 +6,7 @@ import { startServer } from '../server/server.mjs'
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
 if (!url) { server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4329), stay: true }); url = `http://localhost:${process.env.PORT ?? 4329}/` }
-const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views`
+const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views&plain=timeline` // the Timeline is a plain page of names here, so these hold whatever the views become
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(new URL('data/site.json', url))).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)
@@ -28,7 +28,7 @@ try {
 
   const p = await fresh(); await p.goto(on); await p.waitForSelector('.opening .btn.main:not([disabled])', { timeout: 60000 }); await p.click('.opening .btn.main'); await W(p, 3000)
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
-  const code = () => p.got.filter((u) => /assets\/(tree|artifacts|timeline|places|summary)-[^/]*\.js/.test(u)).length, first = code()
+  const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()
   await go(p, `#/person/${who.id}`, 6000); let before = await cam()
   for (const v of views) {
     await to(p, v); await p.waitForSelector(`.view[data-view=${v}] h1`, { timeout: 8000 }); await W(p, 200)
