@@ -1,5 +1,7 @@
 import type { Family } from '../../data/family.ts'
 import { nameFor } from '../../data/words.ts'
+import { picName, tidy } from '../../ui/bits.tsx'
+import type { ViewProps } from '../view.ts'
 import { spanOf, type Lived } from './moments.ts'
 
 /** Lives that reach back, one overlapping the next, on one scale of years with the oldest on top. The band between two lines is the time both were alive.
@@ -20,5 +22,15 @@ export function Chain({ f, lives, openPerson }: { f: Family; lives: Lived[]; ope
         </li>
       ))}
     </ol>
+  )
+}
+
+/** How we know each life overlapped the one before, with the records that say so. A record opens where every other picture does. */
+export function HowWeKnow({ lives, openPicture }: { lives: Lived[]; openPicture: ViewProps['openPicture'] }) {
+  const all = [...new Set(lives.flatMap((l) => l.records))]
+  return (
+    <ul class="tl-how">
+      {lives.filter((l) => l.why).map((l) => <li key={l.p.id}>{tidy(l.why)}{l.records.map((x) => <span key={x.id}> <button data-pic={x.id} onClick={() => openPicture(all, all.indexOf(x))}>{picName(x)}</button></span>)}</li>)}
+    </ul>
   )
 }

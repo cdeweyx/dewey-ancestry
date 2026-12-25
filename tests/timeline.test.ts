@@ -110,6 +110,15 @@ test('a written chain keeps its own years, and an end nobody knows is open', () 
   assert.deepEqual([got.label, got.chain!.length, got.other!.label, got.other!.chain!.length], ['Probably', 3, 'On record', 2])
   assert.deepEqual(readMoments(f, { moments: [{ ...m, chain: [...m.chain, { id: 'nobody', from: 1700, to: 1840, years: '' }] }] }, at), [], 'never a chain with somebody missing')
 })
+test('a written chain says how we know, with the records its claims name and no others', () => {
+  const who = new Set(['you', 'Gran', 'Old']), d = written(), why = 'Both are in the 1925 census.', url = 'https://example.org/page/9'
+  Object.assign(d.people[1], { step_why: why, claims: [...((d.people[1] as any).claims ?? []), { says: 'x', where: url }, { says: 'y', where: '/somewhere/else/card.jpg' }] })
+  const pictures = new Map([['page', { file: 'ready/a.jpg', people: ['Gran'], url }], ['card', { file: 'ready/card.jpg', people: ['Gran', 'Old'] }], ['theirs', { file: 'ready/b.jpg', people: ['Old'], url }], ['none', { file: 'ready/c.jpg', people: ['Gran'] }]])
+  const m = chainMoment(d, who, pictures); assert.deepEqual([m.chain[1].why, m.chain[1].records], [why, ['page', 'card']]); assert.equal(m.chain[0].why, undefined)
+  assert.ok(!/example\.org|somewhere/.test(JSON.stringify(m)), 'an address never goes with it')
+  const { f, at } = three(), got = readMoments(f, { moments: [m] }, at)[0]; assert.equal(got.chain![1].why, why); assert.deepEqual(got.chain![1].records, [], 'a record that isn’t in this build is left out')
+  Object.assign(d.people[1], { step_why: 'They knew each other.' }); assert.throws(() => chainMoment(d, who, pictures), /knew/)
+})
 test('a chain that isn’t finished, doesn’t overlap or says people knew each other stops the copy', () => {
   const who = new Set(['you', 'Gran', 'Old'])
   assert.throws(() => chainMoment(written({ status: 'Draft' }), who), /second read/)
@@ -132,6 +141,7 @@ test('a picture that may not be cut is always shown whole', () => {
   // A marked block of rows is about all that shows, so nobody else's rows stand beside the words.
   for (const small of [true, false]) { const w = frameFor(x(1000, 2400, { zoom: [0.05, 0.8, 0.6, 0.14] }), small), tall = 1000 / 2400 / w.ratio, top = Number(/ (\d+)%/.exec(w.at)![1]) / 100 * (1 - tall); assert.ok(top <= 0.8 && top + tall >= 0.94 && tall < 0.2, `${top} ${tall}`) }
   assert.equal(frameFor(x(1700, 1000, { zoom: [0.6, 0.7, 0.3, 0.2] }), false).ratio, 1.7, 'a page that fits is shown whole')
+  assert.equal(frameFor(x(3000, 750), true).ratio, 4, 'a strip that isn’t too thin keeps its last column on a phone')
   assert.equal(frameFor(x(3000, 200, { zoom: [0.5, 0, 0.2, 1] }), true).at, '63% 50%', 'a long strip on a phone opens at its own part'); assert.equal(frameFor(x(3000, 200), true).at, '0% 50%')
 })
 

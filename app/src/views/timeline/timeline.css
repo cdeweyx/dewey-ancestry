@@ -45,6 +45,11 @@
 .v-timeline .tl-stories .tl-who .dw-round { --d: 72px; order: -1; }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+/* The reasons open under the words, so the year beside a chain stays where it was. */
+.v-timeline .tl-one:has(.tl-chain) { align-items: start; }
+.v-timeline .tl-how { display: grid; gap: 12px; margin-top: 12px; font: 450 var(--dw-t-small)/1.45 var(--dw-sans); color: var(--dw-ink-2); }
+.v-timeline .tl-how button { position: relative; font: 550 var(--dw-t-small)/1.45 var(--dw-sans); color: var(--dw-ink); text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.v-timeline .tl-how button::before { content: ''; position: absolute; inset: -12px -6px; }
 /* A long strip of ink runs the whole width. Under it, and in a row with no picture, the year is on the left with the words wide and low beside it. */
 .v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 44px; }
 .v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); column-gap: var(--tl-gap); }
@@ -128,7 +133,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .v-timeline .tl-who button:hover .dw-name, .v-timeline .tl-close-family button:hover b, .v-timeline .tl-chain button:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
-  .v-timeline .tl-head h2 button:hover, .v-timeline .tl-link:hover { text-decoration-color: currentColor; }
+  .v-timeline .tl-head h2 button:hover, .v-timeline .tl-link:hover, .v-timeline .tl-how button:hover { text-decoration-color: currentColor; }
 }
 @media (prefers-reduced-motion: no-preference) { .v-timeline .tl:not(.tl-calm) .tl-lens { transition: translate var(--dw-lens-move) var(--dw-ease); } }
 @media (prefers-reduced-motion: reduce) { .v-timeline :is(.tl-band, .tl-dim, .tl-close-family li) { animation: none; } }

@@ -5,7 +5,7 @@ import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
 import type { Label, Person } from '../../data/types.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
-import { Chain } from './chain.tsx'
+import { Chain, HowWeKnow } from './chain.tsx'
 import { frameFor, type Moment } from './moments.ts'
 import { Years } from './choice.tsx'
 import { MomentSheet } from './sheet.tsx'
@@ -89,6 +89,7 @@ interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson'
 /** One moment. The year leads on a phone, and the picture leads on a computer. */
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
   const [short, setShort] = useState(false), t = short && m.other ? m.other : m, turn = m.other && (short ? m : m.other)
+  const [why, setWhy] = useState(false)
   const w = m.pic && frameFor(m.pic, small), x = m.pic && w?.cut ? { ...m.pic, sizes: w.cut } : m.pic
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
   const seen = <>
@@ -108,8 +109,9 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
         </div>
         {small && seen}
         <div class="tl-more">
-          <p class="dw-story">{tidy(t.text)} {t.label && <Sure key={t.label} label={t.label} />}</p>
-          {turn && <button class="tl-link" onClick={() => setShort(!short)}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
+          <p class="dw-story">{tidy(t.text)} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</p>
+          {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
+          {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
           {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{twins(moments, f, p) && <span class="dw-small">{lifespan(p)}</span>}</span><Round p={p} /></button></li>)}</ul>}
         </div>
       </div>
@@ -117,7 +119,6 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   )
 }
 /** How sure we are, at the end of the words. A press says what that means. */
-function Sure({ label }: { label: Label }) {
-  const [on, set] = useState(false)
-  return <span class="tl-sure"><button aria-expanded={on} onClick={() => set(!on)}><span>{tidy(label)}</span></button><span class="tl-means" role="status">{on && MEANS[label]}</span></span>
+function Sure({ label, on, onPress }: { label: Label; on: boolean; onPress(): void }) {
+  return <span class="tl-sure"><button aria-expanded={on} onClick={onPress}><span>{tidy(label)}</span></button><span class="tl-means" role="status">{on && MEANS[label]}</span></span>
 }

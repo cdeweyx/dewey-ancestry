@@ -3,8 +3,8 @@ import type { Label, Person, Picture } from '../../data/types.ts'
 import { chain, type Life } from './lives.ts'
 
 /** One life in a chain: the years somebody was surely living, and in words. `open` ends are years nobody knows, so they end in dots. */
-export interface Lived { p: Person; from: number; to: number; open: [boolean, boolean]; years: string; /** years alive at the same time as the one before, who was born later */ shared: number }
-interface RawLife { id: string; from: number; to: number | null; open?: [boolean, boolean]; years: string; shared?: number }
+export interface Lived { p: Person; from: number; to: number; open: [boolean, boolean]; years: string; /** years alive at the same time as the one before, who was born later */ shared: number; /** how we know the two overlapped, and the records that say so */ why: string; records: Picture[] }
+interface RawLife { id: string; from: number; to: number | null; open?: [boolean, boolean]; years: string; shared?: number; why?: string; records?: string[] }
 interface RawChain { title: string; text: string; label?: string | null; chain?: string | RawLife[] }
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
 interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** where to look on its picture, when the picture doesn't say */ look?: [number, number, number, number]; /** the same thing told with a shorter chain */ other?: RawChain }
@@ -24,18 +24,18 @@ export function allowed(x: Picture | undefined, show: string | undefined): Pictu
 const looking = (x: Picture | undefined, look: Raw['look']): Picture | undefined => (x && !x.zoom && look ? { ...x, zoom: look } : x)
 /** The words, and the chain when there is one. A chain is either written out, person by person, or a label that says how sure every parent link has to be, and then
  *  who's in it, how many and how far back are worked out from the family file. A chain that can't be shown whole gives nothing. */
-function tell(f: Family, m: RawChain, lives: Map<string, Life>): Told | null {
+function tell(f: Family, m: RawChain, lives: Map<string, Life>, pics: Map<string, Picture>): Told | null {
   if (!m.chain) return { title: m.title, text: m.text, label: label(m.label), chain: null }
   const now = new Date().getFullYear()
   if (Array.isArray(m.chain)) {
-    const all = m.chain.flatMap((l): Lived[] => { const p = f.get(l.id); return p ? [{ p, from: l.from, to: l.to ?? now, open: l.open ?? [false, false], years: l.years, shared: l.shared ?? 0 }] : [] })
+    const all = m.chain.flatMap((l): Lived[] => { const p = f.get(l.id); return p ? [{ p, from: l.from, to: l.to ?? now, open: l.open ?? [false, false], years: l.years, shared: l.shared ?? 0, why: l.why ?? '', records: (l.records ?? []).flatMap((id) => pics.get(id) ?? []) }] : [] })
     return all.length === m.chain.length && all.length > 1 ? { title: m.title, text: m.text, label: label(m.label), chain: all } : null
   }
   const allow = label(m.chain), links = allow ? chain(f, lives, allow) : []
   if (links.length < 3) return null
   const fill = (t: string) => t.replaceAll('{Lives}', cap(number(links.length))).replaceAll('{lives}', number(links.length)).replaceAll('{year}', String(links[links.length - 1].life.from))
   const least = LABELS.filter((l) => links.some((x) => x.label === l)).at(-1) ?? null
-  return { title: fill(m.title), text: fill(m.text), label: label(m.label) ?? least, chain: links.map(({ life: l, shared }) => ({ p: l.p, from: l.from, to: l.to, open: [l.start === 'dots', l.end === 'dots'], years: l.p.living ? `born ${l.p.born?.text ?? ''}`.trim() : lifespan(l.p).replace(/^[A-Z]/, (c) => c.toLowerCase()), shared })) }
+  return { title: fill(m.title), text: fill(m.text), label: label(m.label) ?? least, chain: links.map(({ life: l, shared }) => ({ p: l.p, from: l.from, to: l.to, open: [l.start === 'dots', l.end === 'dots'], years: l.p.living ? `born ${l.p.born?.text ?? ''}`.trim() : lifespan(l.p).replace(/^[A-Z]/, (c) => c.toLowerCase()), shared, why: '', records: [] })) }
 }
 /** The years a chain runs across. */
 export const spanOf = (lives: Lived[]) => ({ first: Math.min(...lives.map((l) => l.from)), last: Math.max(...lives.map((l) => l.to)) })
@@ -48,7 +48,7 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>):
   const moments = (Array.isArray(d.moments) ? d.moments : []).flatMap((m): Moment[] => {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
-    const told = tell(f, m, lives), other = m.other ? tell(f, m.other, lives) : null
+    const told = tell(f, m, lives, pics), other = m.other ? tell(f, m.other, lives, pics) : null
     if (!told) return []
     return [{ id: m.id, year: m.year, date: m.date || String(m.year), ...told, other, place: m.place ?? '', from: m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic: allowed(looking(pics.get(m.picture ?? ''), m.look), m.show) }]
   })
@@ -76,7 +76,8 @@ export function frameFor(x: Picture, small: boolean): Frame {
   if (x.whole) return { how: most < 500 ? 'small' : own > 2.6 ? 'strip' : 'wide', ...all }
   // On a phone a line of ink is too thin to read whole, so it's the cut of the person's own line.
   if (small && x.line && (own > 2 || own < 1)) return { how: 'wide', ratio: 2, at: '50% 50%', cut: x.line.wide }
-  if (small && own > 3) return { how: 'wide', ratio: 3, at: `${x.zoom ? within(x.zoom[0] + x.zoom[2] / 2, 3 / own) : 0}% 50%`, cut: null }
+  // A strip that isn't too thin is shown whole there, so its last column isn't lost.
+  if (small && own > 4.5) return { how: 'wide', ratio: 3, at: `${x.zoom ? within(x.zoom[0] + x.zoom[2] / 2, 3 / own) : 0}% 50%`, cut: null }
   if (own > 2.6) return { how: 'strip', ...all }
   // When the family's part is a narrow piece of a big page, it's that piece, unless the cut is too soft at this size. A page of print keeps its whole lines.
   if (!small && x.line && x.zoom && x.zoom[2] <= 0.6 && (x.line.wide.at(-1)?.w ?? 0) >= 700) return { how: 'wide', ratio: 2, at: '50% 50%', cut: x.line.wide }
