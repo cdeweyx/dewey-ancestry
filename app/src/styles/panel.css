@@ -6,7 +6,7 @@
   --panel-gap: 26px;          /* between the parts of a page */
   --panel-row: 39px;          /* a name to press */
   --panel-face: 112px; --panel-face-row: 34px;
-  --panel-years: 6.1rem;      /* the column the dates are in */
+  --panel-years: 6.25rem;      /* the column the dates are in */
   --find-top: 26px; --find-high: 48px; --find-rest: max(175px, 10.3rem); --find-face: 40px; --find-near: 66px;
   --panel-glass: var(--dw-glass-read);
   --line-dot: 12px; --line-wide: 3px;
@@ -109,7 +109,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 
 /* ---- the dates */
 .dates { display: grid; gap: var(--dw-2); }
-.dates > li { display: grid; grid-template-columns: var(--panel-years) minmax(0, 1fr); align-items: baseline; } .dates > .is-part { grid-template-columns: minmax(0, 1fr); padding-block: var(--dw-3); }
+.dates > li { display: grid; grid-template-columns: var(--panel-years) minmax(0, 1fr); column-gap: var(--dw-3); align-items: baseline; } .dates > .is-part { grid-template-columns: minmax(0, 1fr); padding-block: var(--dw-3); }
 .dates .when::first-letter { text-transform: uppercase; } .dates p { text-wrap: pretty; }
 .full-name { margin-top: var(--dw-1); }
 
@@ -236,3 +236,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* On a phone "Probably Celia" stays on one line under the face, unless the type is large. */
 .sheet-scroll { container-type: inline-size; }
 @media (max-width: 760px), (max-height: 480px) and (min-width: 561px) { @container (min-width: 17rem) { .who-face { width: auto; min-width: var(--panel-face); justify-items: end; } .who-face .dw-small { white-space: nowrap; } } }
+/* With letters twice the size on a phone, the face goes under the name, so a long name and the years have the whole width. */
+@media (max-width: 760px) { @container (max-width: 15rem) {
+  .who h2 { font-size: 44px; } .who.has-face h2 { padding-right: 44px; } .who .years > span:not(.gap) { white-space: normal; }
+  .who.has-face { flex-direction: column; gap: 12px; } .who-face { width: auto; margin-top: 0; justify-items: start; }
+} }

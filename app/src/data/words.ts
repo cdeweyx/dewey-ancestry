@@ -28,9 +28,9 @@ export function lifespan(p: Person): string {
   const b = p.born && yearOf(p.born), d = p.died && yearOf(p.died)
   return b && d ? `${cap(b)} to ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : 'Dates not known'
 }
-/** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. */
+/** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. Nothing for anybody living, or as close as a grandparent, an aunt or a cousin: the family knows those dates. */
 const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
-export const sureOfYears = (p: Person): Label | null => LESS[Math.max(...[p.born, p.died].map((w) => (w?.label ? LESS.indexOf(w.label) : -1)))] ?? null
+export const sureOfYears = (p: Person): Label | null => p.living || p.near ? null : LESS[Math.max(...[p.born, p.died].map((w) => (w?.label ? LESS.indexOf(w.label) : -1)))] ?? null
 /** Somebody's years with how sure we are of them, wherever a page or a card says so. "Probably" goes first, where it's clear what's probable: "Probably 1912 to 2009".
  *  Any other label follows, small: "1822 to 1896" and "Family story". Faces, lists and search have `lifespan`, the years alone. */
 export function yearsOf(p: Person): { years: string; label: string } {

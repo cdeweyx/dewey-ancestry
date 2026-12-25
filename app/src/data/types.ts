@@ -19,6 +19,8 @@ export interface Person {
   back: number | null
   /** "Grandmother", "Aunt" */
   relation: string
+  /** Living, or as close as a grandparent, an aunt or a cousin. The family knows their dates first hand, so no date of theirs says how sure we are. Worked out in `buildFamily` */
+  near?: boolean
   /** the family asked for no other surname on their page or in the search */
   birthNameOnly?: boolean
   spouses: string[]

@@ -1,6 +1,6 @@
 // Looks at a finished layout the way a careful person would, but at everybody in it: crossed lines, names on top of things, people too close together.
 import { spotOf, strokes, type Pt, type Spot } from './lines.ts'
-import { nameBox, type Box } from './box.ts'
+import { nameBox, wordBoxes, type Box } from './box.ts'
 import type { Scene } from './scene.ts'
 
 export function faults(s: Scene): string[] {
@@ -22,13 +22,13 @@ export function faults(s: Scene): string[] {
     if (shared.some((c) => Math.hypot(p[0] - c.x, p[1] - c.y) < c.up + 8 || Math.abs(p[0] - c.x) < 0.6)) continue
     crossed.add(g.k + '×' + h.k); out.push(`lines cross: ${g.k} × ${h.k}`)
   }
-  const faces = s.nodes.filter((n) => n.r > 0), names = s.nodes.filter((n) => n.label).map((n) => ({ n, b: nameBox(n) }))
+  const faces = s.nodes.filter((n) => n.r > 0), names = s.nodes.filter((n) => n.label).map((n) => ({ n, b: nameBox(n), words: wordBoxes(n) }))
   for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) { const a = faces[i], b = faces[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 3) out.push(`too close: ${a.key} and ${b.key}`) }
   for (const g of segs) for (const n of faces) if (!g.ends.includes(n.key) && cuts(g.a, g.b, { x0: n.x - n.r * 0.8, x1: n.x + n.r * 0.8, y0: n.y - n.r * 0.8, y1: n.y + n.r * 0.8 })) out.push(`${g.k} runs through ${n.key}`)
-  names.forEach(({ n, b }, i) => {
+  names.forEach(({ n, b, words }, i) => {
     for (const o of names.slice(i + 1)) if (touch(b, o.b)) out.push(`${n.key}'s name is on ${o.n.key}'s`)
     for (const m of faces) if (m !== n && touch(b, { x0: m.x - m.r, x1: m.x + m.r, y0: m.y - m.r, y1: m.y + m.r })) out.push(`${n.key}'s name is on ${m.key}`)
-    for (const k of new Set(segs.filter((g) => cuts(g.a, g.b, b)).map((g) => g.k))) out.push(`${k} runs through ${n.key}'s name`)
+    for (const k of new Set(segs.filter((g) => words.some((w) => cuts(g.a, g.b, w))).map((g) => g.k))) out.push(`${k} runs through ${n.key}'s name`)
     if (b.x0 < 4 || b.x1 > s.width - 4 || b.y1 > s.height) out.push(`${n.key} is past the edge`)
   })
   // Branches stay over their own name, and nobody else's

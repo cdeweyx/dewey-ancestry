@@ -11,10 +11,11 @@ export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MA
 
 /** What each label means, for when somebody presses one. */
 export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
+/** Safari starts fetching the moment it's given an address, in the order these are written, so `loading` and `sizes` come before `srcset` and `src`. */
 export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: string; alt: string; class?: string }) {
   const [bad, setBad] = useState(false)
   if (bad) return <span class={`no-pic ${cls ?? ''}`} role="img" aria-label={alt}>The picture didn’t load</span>
-  return <img class={cls} alt={alt} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={width} width={pic.width} height={pic.height} loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} />
+  return <img loading="lazy" decoding="async" class={cls} alt={alt} width={pic.width} height={pic.height} draggable={false} onError={() => setBad(true)} sizes={width} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} />
 }
 
 /** The space before a label that follows some words. It goes away when the label drops to the next line, so nothing is left indented. */
@@ -27,13 +28,13 @@ export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */
 export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
   const f = faceOf(p)
-  return f?.face ? <span class={`face${big ? ' big' : ''}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '160px' : '56px'} loading="lazy" decoding="async" draggable={false} /></span> : null
+  return f?.face ? <span class={`face${big ? ' big' : ''}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '160px' : '56px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
 /** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. The sizes are in panel.css. */
 export const Round = ({ p, big }: { p: Person; big?: boolean }) => {
   const f = faceOf(p)
-  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '112px' : '40px'} loading="lazy" decoding="async" draggable={false} /></span> : null
+  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '112px' : '40px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
 /** Two letters at most, and none at all when we don't have the name. */

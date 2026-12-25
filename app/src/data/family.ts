@@ -87,6 +87,7 @@ export function buildFamily(site: Site): Family {
     first: years.length ? Math.min(...years) : 1500,
     last: years.length ? Math.max(...years) : 1950,
   }
+  for (const p of all) p.near = p.living || closeness(f, p) < 2.9 // cousins are 2.6, and great-grandparents 3
   return f
 }
 

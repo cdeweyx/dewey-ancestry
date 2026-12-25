@@ -119,7 +119,7 @@ A flat photo in a thin gilt edge, with light painted over it. Never bend, stretc
 - **Under 50px** it keeps only the edge and the shadow.
 - **Every face in a set is the same size,** even when its photo is small and soft. A smaller circle would say that person matters less. The half-its-pixels rule is for prints, not faces.
 - **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials, and no room kept for one: the name starts at the left edge.
-- **When we aren't sure it's them,** the label names them: "Probably Walter", never "Probably" alone under a face or a print, since everybody asks "probably what?". After a sentence, the four labels stay exactly as they are. A face too small for words never carries that doubt on its own, so its page does.
+- **When we aren't sure it's them,** the label names them: "Probably Walter", never "Probably" alone under a face or a photo, since everybody asks "probably what?". After a sentence, the four labels stay exactly as they are. A face too small for words never carries that doubt on its own, so its page does.
 
 ## Prints
 
@@ -140,7 +140,7 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×.
 2. The story. Its truth label follows the last word, underlined, and pressing it says how we know.
 3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
-4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
+4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. The cut has to show what the title names, and a page of writing gets the usual label with no name in it. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
 5. The years of their life.
 6. The red line of names from them to Conor, broken where a step is only Family story. It moves up under the family when there's no story, so a page with little on it still says how they belong.
 
@@ -175,6 +175,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
   - **At least** until these are 24px clear of the panel: whoever's picked, everybody on the red line and the whole red edge, Conor's parents and sister in the tree, and his grandparents in the fan.
   - **Then further,** so more names are clear. The tree stops when its first name is 20px from the left of the screen, and bare branches may run off there. The fan stops when its first slice is.
   - **Nobody is cut in half.** A name or picture the panel's edge would still cross fades out in 150ms. Lines and slices run on under the panel.
+  - **Lives in the Timeline slides too,** names, lines, band and years together. It goes until whoever's picked, their whole line and every name are 24px clear, then on until the last line is. It stops when the first name is 20px from the left of the screen. A year either edge would cross fades out.
 - Names that sit side by side keep 24px between them. Where they can't, both go to two lines.
 
 ### Moving up the tree
@@ -210,9 +211,10 @@ Both are one long page on the same two columns, so going between them feels like
 - **The left column** starts 112px in. It holds the big year (120px in the Summary, 72px in the Timeline) and the title at 27px. It stays put while that chapter's or moment's pictures go by, so nobody loses the year.
 - **The right column** starts 492px in and is 700px wide. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. In the Timeline nothing goes under a picture, since the title and the sentence already say what it is. In the Summary a caption is there only when it says something they don't.
 - **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px, except the Summary's opening picture. They can reach their own full pixels here.
-- **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed.
-- **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. There's 92px between one moment and the next. Stories or Lives is the view's own choice, in the top middle.
-- **Lives opens on one person,** with up to five people from the family line who were alive at the same time, each on a row of their own that says who they are and how old they were. These rows keep "Conor's", since the page is about somebody else and a bare "4th great-grandfather" would sound like that person's. Everybody else is the crowd of thin lines under them, dark when they were alive too. The years are only along the top, since every year is already on the screen.
+- **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. Leave at least 10px of paper beside the words, and stop before the next column's rule. If the page has the very lines the story tells, show those, not the ones that only name the person. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed.
+- **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. A name has no years beside it unless two people in that same moment share it. There's 92px between one moment and the next. Stories or Lives is the view's own choice, in the top middle.
+- **Lives opens on one person,** with up to five people from the family line who were alive at the same time, each on a row of their own that says who they are and how old they were. These rows keep "Conor's", since the page is about somebody else and a bare "4th great-grandfather" would sound like that person's. Everybody else is the crowd of thin lines under them, dark when they were alive too. In the crowd that dark is at 70%, so the block stays quieter than the names over it. If one row has no room for "Conor's", every row leaves it out, so the rows still match. The years are only along the top, since every year is already on the screen.
+- **Somebody's close family takes the whole page.** The crowd fades out behind them, since there it would be too thin to read or press. Everyone, at the top right, brings it back. Whoever has no dates comes after the brothers and sisters who do.
 - **The Summary opens** on one family picture as wide as the column, with everybody's shoulders in it. Beside it are the title at 72px on two lines, the opening sentence, and Full Screen. The sentence doesn't count the stories, since that number changes. (Not Present: next to a row of years, that reads as today.) It ends on the red line of names, at 21px, from the oldest person down to Conor.
 - **The years** are down the right edge as in every view, oldest at the top, with none picked on the opening.
 - **On a phone** the columns stack: the year, the title, the picture, the sentence.
@@ -276,6 +278,7 @@ A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier
 - Never explain the map, the controls or how the site works.
 - The four truth labels are exactly On record, Probably, Family story, We don't know.
 - Years read "1938 to 2018". One year alone says which it is ("born 1863"). Somebody with no years gets nothing.
+- Nobody living has a label on their dates, and neither does anybody as close as a grandparent, an aunt, an uncle or a cousin: the family knows those first hand. From great-grandparents back the label stays (`yearsOf`).
 - A label after somebody's years has a wider space before it and no comma: "1822 to 1896  Family story" (`sayYears`). "Probably" goes in front instead: "Probably 1822 to 1896".
 - Don't print a count on every heading.
 

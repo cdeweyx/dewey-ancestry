@@ -69,6 +69,17 @@ test('Probably goes before the years and any other label after them, for every v
   assert.equal(sayYears(p('Family story')), '1912 to 2009\u2002Family story'); assert.equal(sayYears(p('Probably', 'In the family tree')), '1912 to 2009\u2002Family story')
   assert.deepEqual(yearsOf(p('Family story')), { years: '1912 to 2009', label: 'Family story' }); assert.equal(sayYears({ ...p('Probably'), died: null }), 'Probably born 1912'); assert.equal(sayYears({ ...p(), born: null, died: null }), '')
 })
+test('no date says how sure we are for anybody living, or as close as a grandparent, an aunt or a cousin', () => {
+  const when = (year: number) => ({ year, about: false, text: String(year), label: 'In the family tree' }) as Person['born'], own = structuredClone(site)
+  for (const p of [...own.people, ...own.relatives]) if (p.id !== 'you') { p.born = when(1900); p.died = p.living ? null : when(1980) }
+  const f = buildFamily(own), all = [...f.people, ...f.beside], says = (p: Person) => sayYears(p).includes('Family story')
+  const close = (p: Person) => p.living || (p.back !== null ? p.back <= 2 : /^(aunt|uncle|first cousin|cousin|brother|sister|niece|nephew)\b/i.test(p.relation))
+  for (const p of all.filter((x) => x.id !== 'you' && close(x))) { assert.ok(!says(p), p.relation); assert.equal(yearsOf(p).label, '') }
+  assert.ok(f.people.some((p) => p.back === 2 && !p.living), 'a grandparent who has died is one of them'); assert.ok(f.people.some((p) => p.back === null || p.back! >= 3))
+  for (const p of f.people.filter((x) => (x.back ?? 0) >= 3 && !x.living)) assert.ok(says(p), `${p.relation} keeps it`)
+  for (const p of f.beside.filter((x) => !x.living && /^(A |Great)/.test(x.relation))) assert.ok(says(p), `${p.relation} keeps it`)
+  for (const p of all) assert.doesNotMatch(sayYears(p), /, /, 'and never after a comma')
+})
 test('dates never fill in what we don’t know', () => {
   const p = (born: any, died: any) => lifespan({ living: false, born, died } as Person)
   const w = (text: string) => ({ year: 1, about: false, text })

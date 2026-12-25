@@ -4,16 +4,19 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { buildFamily, type Family } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
-import { nameFor } from '../app/src/data/words.ts'
+import { nameFor, yearOf } from '../app/src/data/words.ts'
+import { onScreen, pressBox } from '../app/src/views/tree/box.ts'
+import { cardSpot, redOf, sliceAt } from '../app/src/views/tree/card.ts'
 import { faults } from '../app/src/views/tree/check.ts'
 import { fanLayout, pieceAt, type FanNode } from '../app/src/views/tree/fan.ts'
 import { ups } from '../app/src/views/tree/forest.ts'
 import { buildKin, type Kin } from '../app/src/views/tree/kin.ts'
 import { faceSize, placeFor, treeLayout, type Room } from '../app/src/views/tree/layout.ts'
-import { wayDown } from '../app/src/views/tree/lines.ts'
+import { spotOf, strokes, wayDown } from '../app/src/views/tree/lines.ts'
 import { look, wide as textWide } from '../app/src/views/tree/look.ts'
 import { phoneLayout } from '../app/src/views/tree/phone.ts'
 import type { Scene } from '../app/src/views/tree/scene.ts'
+import { slideFor } from '../app/src/views/tree/slide.ts'
 import { Spring, tick } from '../app/src/views/tree/spring.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -150,6 +153,61 @@ test('a phone’s wheel names only the sides, inside their own pieces, and nothi
 test('who somebody is stands alone in the tree and the fan: never whose', () => {
   for (const [who, f, kin] of families) for (const p of [...f.people, ...f.beside]) assert.ok(!/^\S+’s (?:\d|great|grand|father|mother|parent|brother|sister|aunt|uncle)/.test(kin.word(p)), `${who}: ${kin.word(p)}`)
   const kin = families[0][2], near = kin.slots.find((s) => s.back === 2)!; assert.match(kin.word(near.person), /^Grand/)
+})
+test('a year in the tree says "about" when that’s all we know', () => {
+  let some = 0
+  for (const [who, f, kin] of families) for (const s of kin.slots.filter((q) => ups(q).length)) for (const n of treeLayout(kin, room(1440, 900), { focus: s.key }).nodes) {
+    const p = n.id ? f.get(n.id) : null; if (!p?.born || !n.label?.sub || !/\d{4}/.test(n.label.sub)) continue
+    assert.equal(n.label.sub.toLowerCase(), yearOf(p.born).toLowerCase(), `${who}: ${n.key}`); if (p.born.about) some++
+  }
+  assert.ok(some > 0)
+})
+
+test('on a phone the line that’s followed leaves a couple in one piece, and no branches reach the edge', () => {
+  for (const [who, , kin] of families) for (const w of [360, 390, 430]) for (const q of [null, ...kin.slots.map((x) => x.key)]) {
+    const s = phoneLayout(kin, { width: w, top: 84, bottom: 4 }, q), by = new Map(s.nodes.map((n) => [n.key, spotOf(n)]))
+    for (const n of s.nodes) if (n.kind === 'twig') assert.ok(n.x >= 11.9 && n.x <= w - 11.9, `${who} at ${w}: ${n.key} at ${n.x}`)
+    for (const l of s.links) if (l.is === 'family' && l.parents.length === 2 && l.thin?.length === 1) {
+      const all = strokes(l, (k) => by.get(k)), one = all.filter((x) => x.parent && x.kid)
+      assert.equal(one.length, 1); assert.equal(one[0].kid, l.line); assert.ok(!l.thin.includes(one[0].parent!)); assert.equal(all.length, l.kids.length + 1)
+    }
+  }
+})
+
+test('when a page opens, whoever it’s about is clear of it, and so are Conor’s parents, or his grandparents in the fan', () => {
+  for (const [who, f, kin] of families) for (const [w, h] of SIZES) {
+    const free = w - 532, home = treeLayout(kin, room(w, h)), fan = fanLayout(kin, room(w, h)), clear = (x: number, n: Scene['nodes'][number]) => { const b = pressBox(n, 0); return b.x0 + x >= -0.5 && b.x1 + x <= free - look.clearOfPage + 0.5 }
+    for (const p of everyone(f)) {
+      if (!kin.hangs(p.id) || p.id === 'you') continue
+      const s = treeLayout(kin, room(w, h), { focus: placeFor(kin, home, p.id), picked: p.id }), me = named(s).find((n) => n.id === p.id)!, end = s.nodes.find((n) => n.slot === kin.you)!
+      const x = slideFor(s, { way: new Set([me.key, ...wayDown(s.links, me.key, end.key).map((l) => l.to)]), picked: p.id }, 0, free, 1); assert.ok(x <= 0 && clear(x, me), `${who} at ${w}: ${p.id}`)
+    }
+    for (const q of kin.slots.filter((s) => s.back > 0 && s.back < 5)) {
+      const way = new Set<string>(); for (let c: typeof q | null = q; c; c = c.child) way.add(c.key)
+      const x = slideFor(fan, { way, picked: q.person.id }, 0, free, 1); for (const n of named(fan)) if (n.id === q.person.id && way.has(n.key)) assert.ok(clear(x, n), `${who} at ${w}: ${q.key} in the fan`)
+      if (q.back === 1 && f === merrows) { const t = slideFor(home, { way, picked: q.person.id }, 0, free, 1); for (const n of named(home)) if (n.slot?.back === 1) assert.ok(clear(t, n), `${who} at ${w}: ${n.key}, a parent`) }
+    }
+  }
+})
+test('the card in the fan never covers a name, a picture or the red edge, and stands beside a picture that’s close', () => {
+  for (const [who, , kin] of families) for (const z of [1, 3]) {
+    const [W, H] = [1440, 900], s = fanLayout(kin, room(W, H)), w = 235, h = 100, seen = (s.nodes as FanNode[]).filter((n) => n.label && n.from <= z)
+    for (const me of s.nodes as FanNode[]) {
+      if (!me.slot?.back || (z > 1 && !me.r)) continue
+      const c = z > 1 ? { z, x: W / 2 - me.x * z, y: H / 2 - me.y * z } : { z, x: 0, y: 0 }, both = (n: FanNode) => { const b = onScreen(n, c); return [b.name, b.pic].filter((q) => !!q) }, way = new Set<string>(); for (let q: typeof me.slot | null = me.slot; q; q = q.child) way.add(q.key)
+      const { a0, a1, r0, r1 } = me.wedge, a = (a0 + a1) / 2, m = (r0 + r1) / 2, x = (s.cx - Math.cos(a) * m) * z + c.x, y = (s.cy - Math.sin(a) * m) * z + c.y, by = both(me)[1] ?? { x0: x, x1: x, y0: y, y1: y }
+      const names = seen.flatMap(both), red = redOf(s, way, z).map(([u, v]): [number, number] => [u * z + c.x, v * z + c.y])
+      const [l, t] = cardSpot({ by, beside: z > 1, w, h, room: { x0: 32, x1: W - 32, y0: 88, y1: H - 32 }, names, red, slice: (u, v) => sliceAt(s, (u - c.x) / z, (v - c.y) / z), was: null })
+      assert.ok(!names.some((b) => b.x0 < l + w && b.x1 > l && b.y0 < t + h && b.y1 > t), `${who}: ${me.key} at ${z}`); assert.ok(!red.some(([u, v]) => u > l && u < l + w && v > t && v < t + h), `${who}: ${me.key} at ${z}, the edge`)
+    }
+  }
+})
+test('two couples side by side stand farther apart than a couple does, and a wide join rises enough', () => {
+  const kin = families[0][2], s = treeLayout(kin, room(1440, 900)), by = new Map(s.nodes.map((n) => [n.key, n])), pairs = s.links.flatMap((l) => (l.is === 'family' || l.is === 'pair' ? [l.parents] : [])).filter((p) => p.length === 2), wed = new Set(pairs.flat()), mates = new Set(pairs.map((p) => [...p].sort().join()))
+  let some = 0
+  for (const a of named(s)) { const b = named(s).filter((n) => Math.abs(n.y - a.y) < 1 && n.x > a.x).sort((p, q) => p.x - q.x)[0]; if (!b || !wed.has(a.key) || !wed.has(b.key) || mates.has([a.key, b.key].sort().join())) continue; some++; assert.ok(pressBox(b, 0).x0 - pressBox(a, 0).x1 >= look.couples - 1.5, `${a.key} and ${b.key}`) }
+  assert.ok(some > 0)
+  for (const l of s.links) if (l.is === 'twig') { const a = by.get(l.kid)!, b = by.get(l.parent)!, across = Math.abs(a.x - b.x); if (across > look.joinWide) assert.ok((a.y - b.y) / across > look.joinRise - 0.02, l.key) }
 })
 test('a step that’s only a family story is a broken line, on every size', () => {
   const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))
