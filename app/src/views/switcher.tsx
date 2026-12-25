@@ -21,13 +21,22 @@ if (switching) document.documentElement.classList.add('framed')
 function Bar({ kind, label, inert, children, lit }: { kind: string; label: string; inert: boolean; lit: string; children: ComponentChildren }) {
   const bar = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const b = bar.current!, put = () => {
+    const b = bar.current!; let was = document.documentElement.hasAttribute('data-two-rows')
+    const put = () => {
+      // A phone's four words in large text: two rows of two when they're wider than the bar.
+      if (kind === 'words') {
+        b.classList.remove('is-two')
+        const pad = parseFloat(getComputedStyle(b).paddingLeft) * 2, two = [...b.querySelectorAll('a')].reduce((n, a) => n + a.offsetWidth, 0) > b.clientWidth - pad + 1, root = document.documentElement
+        b.classList.toggle('is-two', two)
+        if (root.toggleAttribute('data-two-rows', two) !== was) { was = two; dispatchEvent(new Event('resize')) } // the map keeps room for the row
+      }
       const on = b.querySelector<HTMLElement>('[aria-current]')
       b.toggleAttribute('data-unlit', !on)
-      if (on) { b.style.setProperty('--x', `${on.offsetLeft}px`); b.style.setProperty('--w', `${on.offsetWidth}px`) }
+      if (on) { b.style.setProperty('--x', `${on.offsetLeft}px`); b.style.setProperty('--y', `${on.offsetTop}px`); b.style.setProperty('--w', `${on.offsetWidth}px`) }
     }
-    put(); const o = new ResizeObserver(put); o.observe(b); for (const a of b.querySelectorAll('a')) o.observe(a)
+    put(); const o = new ResizeObserver(() => requestAnimationFrame(() => b.isConnected && put())); o.observe(b); for (const a of b.querySelectorAll('a')) o.observe(a)
     const t = setTimeout(() => b.setAttribute('data-set', ''), 60)
+    document.fonts?.ready.then(() => b.isConnected && put())
     return () => { o.disconnect(); clearTimeout(t) }
   }, [lit])
   return <nav ref={bar} class={`dw dw-bar dw-glass ${kind}`} aria-label={label} inert={inert || undefined}><i class="dw-lens" />{children}</nav>

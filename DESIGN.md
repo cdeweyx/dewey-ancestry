@@ -129,6 +129,8 @@ Never draw a print wider than half its own pixels. A small photo stays small: on
 
 **One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
 
+**Two columns** hold both of those pages on a computer (`Columns` and `Print` in `ui/columns.tsx`). The year, the title and the people hold still on the left, 112px in. Pictures and words go by on the right, 492px in and 700 wide. A print fills the 700 or takes half of it, and a scan shows only the part its words are about. Phones don't use this.
+
 **The row that matters** on a record gets a pale gold band behind the ink (`dw-mark`). It never covers the handwriting.
 
 ## A person's page
@@ -146,10 +148,10 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 
 The same pieces, sized for a thumb. Margins are 16px for glass and 20px for words.
 
-- **The row:** 52px tall, 16px in from the sides, in the same place in every view: Map, Tree, Artifacts, Story, 20px words with about 10px either side, under the same dark lens. Search is its own 52px glass circle, 10px to the right. Both step aside only while somebody types.
+- **The row:** 52px tall, 16px in from the sides, in the same place in every view: Map, Tree, Artifacts, Story, 20px words with about 10px either side, under the same dark lens. When large text makes the four words wider than the bar, they go in two rows of two: 104px tall, 26px corners, a 47px lens. Search is its own 52px glass circle, 10px to the right. Both step aside only while somebody types.
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
-- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 98px.
+- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 102px, in eased steps (1, .97, .86, .6, .22, 0). With somebody's page open they're covered the same way, in the dimmed wall's color.
 - **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, solid. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
@@ -206,6 +208,7 @@ Both are one long page on the same two columns, so going between them feels like
 - **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px, except the Summary's opening picture. They can reach their own full pixels here.
 - **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed.
 - **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. There's 92px between one moment and the next. Stories or Lives is the view's own choice, in the top middle.
+- **Lives opens on one person,** with up to five people from the family line who were alive at the same time, each on a row of their own that says who they are and how old they were. These rows keep "Conor's", since the page is about somebody else and a bare "4th great-grandfather" would sound like that person's. Everybody else is the crowd of thin lines under them, dark when they were alive too. The years are only along the top, since every year is already on the screen.
 - **The Summary opens** on one family picture as wide as the column, with everybody's shoulders in it. Beside it are the title at 72px on two lines, the opening sentence, and Full Screen. The sentence doesn't count the stories, since that number changes. (Not Present: next to a row of years, that reads as today.) It ends on the red line of names, at 21px, from the oldest person down to Conor.
 - **The years** are down the right edge as in every view, oldest at the top, with none picked on the opening.
 - **On a phone** the columns stack: the year, the title, the picture, the sentence.

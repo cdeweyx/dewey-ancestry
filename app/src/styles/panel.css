@@ -8,7 +8,7 @@
   --panel-face: 112px; --panel-face-row: 34px;
   --panel-years: 6.1rem;      /* the column the dates are in */
   --find-top: 26px; --find-high: 48px; --find-rest: max(172px, 10.1rem); --find-face: 40px; --find-near: 66px;
-  --panel-glass: rgb(252 253 251 / .985); /* words on the map behind it can't be read through it */
+  --panel-glass: #fcfdfb; /* solid: at .985, dark words behind it still showed */
   --line-dot: 12px; --line-wide: 3px;
 }
 /* With the bar there, the panel stops 16px above it. */
@@ -23,7 +23,6 @@
 .sheet { position: fixed; z-index: 3; right: var(--panel-side); top: var(--panel-top); width: var(--panel-wide); max-height: calc(100dvh - var(--panel-top) - var(--panel-foot)); display: flex; flex-direction: column; color-scheme: light; pointer-events: auto; }
 /* What can be seen of it is a layer of its own, so it can change height without anything being laid out again. */
 .sheet::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: var(--panel-round); background: var(--panel-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
-@media (prefers-reduced-transparency: reduce) { .sheet::before { background: #fcfdfb; } }
 @media (forced-colors: active) { .sheet::before { border: 1px solid; } }
 .sheet-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--panel-gap); align-content: start; padding: var(--panel-pad) var(--panel-pad) var(--panel-fade); scroll-padding-block: 84px var(--panel-fade); mask-image: linear-gradient(transparent var(--from, 0px), #000 var(--to, 0px) calc(100% - var(--panel-fade)), var(--panel-end, transparent) calc(100% - var(--panel-out, 0px))); border-radius: var(--panel-round); outline: none; scrollbar-width: none; }
 .sheet-scroll::-webkit-scrollbar { display: none; }
@@ -125,7 +124,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find-field { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--dw-glass); }
 .is-here .find-field { background: var(--dw-glass-read); }
 .find-open { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 18px; border-radius: 99px; font: 450 var(--dw-t-fact)/1 var(--dw-sans); white-space: nowrap; color: var(--dw-ink); }
-.find-open .icon { width: 1.35rem; height: 1.35rem; stroke-width: 2; }
+.find-open .icon { width: min(1.35rem, 28px); height: min(1.35rem, 28px); stroke-width: 2; translate: 0 -.75px; }
 .find.is-open .find-open { pointer-events: none; } .find-open span { transition: opacity var(--dw-press); } .find.is-open .find-open span { opacity: 0; }
 .find input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 54px 0 52px; border: 0; border-radius: 99px; outline: none; background: none; color: var(--dw-ink); font: 400 var(--dw-t-fact)/1.2 var(--dw-sans); appearance: none; opacity: 0; pointer-events: none; }
 .find input::placeholder { color: var(--dw-ink-3); }
@@ -147,7 +146,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find-dot { display: grid; place-items: center; height: var(--find-near); margin-bottom: var(--dw-2); } .find-dot::before { content: ''; width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
 
 /* On a phone: a round button at the right end of the bottom row. Opened, it has the whole screen, and the field sits on the keyboard. */
-.find.is-phone { top: auto; right: max(16px, calc((100vw - 430px) / 2)); bottom: max(16px, env(safe-area-inset-bottom)); width: 52px; height: 52px; }
+.find.is-phone { top: auto; right: max(16px, calc((100vw - 430px) / 2)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + (var(--row-high) - 52px) / 2); width: 52px; height: 52px; }
 .find.is-phone .find-open { padding: 0; justify-content: center; } .find.is-phone .find-open span { position: absolute; opacity: 0; }
 .find.is-phone.is-here { top: var(--off, 0px); left: 0; right: 0; bottom: auto; width: auto; height: var(--seen, 100dvh); display: flex; flex-direction: column-reverse; background: var(--dw-wall) linear-gradient(var(--dw-wall-light), var(--dw-wall-edge)); animation: fade var(--dw-press); }
 .find.is-phone.is-here:not(.is-open) { opacity: 0; pointer-events: none; transition: opacity var(--dw-press); }
@@ -198,7 +197,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
   .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px - env(safe-area-inset-top) + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
   .sheet::before { border-radius: var(--panel-round) var(--panel-round) 0 0; }
-  :root { --panel-glass: #fcfdfb; --sheet-end: var(--panel-glass); --panel-fade: calc(var(--edge-of-bar) + 76px); --panel-out: var(--edge-of-bar); } /* gone before it reaches the bar, so nothing is read through the glass */
+  :root { --sheet-end: var(--panel-glass); --panel-fade: calc(var(--edge-of-bar) + 76px); --panel-out: var(--edge-of-bar); } /* gone before it reaches the bar, so nothing is read through the glass */
   /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
   [data-dim] :is(.view, .hud) > .sheet { --panel-end: #000; } [data-dim] :is(.view, .hud) > .sheet-dim { background: none; }
   .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
