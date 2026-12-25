@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Part } from './fit.ts'
 
 const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
-/** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. */
+/** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. A month keeps its day on its line. */
 export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{“])'(?=\p{L})(?!(?:tis|twas|em|til|round)\b)/giu, '$1‘').replace(/'/g, '’')
+  .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December) (?=\d{1,2}(?!\d))/g, '$1\u00a0')
 
 /** The four truth labels, always in words. The mark in front is only a second way to see the same thing. */
 export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MARK[label]}`}><i aria-hidden="true" />{tidy(label)}</span>
