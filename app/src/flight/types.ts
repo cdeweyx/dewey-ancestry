@@ -20,6 +20,8 @@ export interface FlightOptions {
   photo: (id: string) => string | { src: string; max: number } | null
   /** For somebody with no photo: a small paper print of the record that names them. */
   record?: (id: string) => { src: string; w: number; h: number; title: string; label: string; year: number | null } | null
+  /** What to call somebody and who they are to Conor, in the words every view uses. Without it the map uses the family file's own. */
+  words?: (id: string) => { name: string; kin: string; line: string } | null
   quality: 'full' | 'light'
   reduced: boolean
   onProgress: (part: number) => void
