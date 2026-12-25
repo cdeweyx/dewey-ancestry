@@ -26,7 +26,7 @@ export function project(p: Pose, W: number, H: number, x: number, z: number, y =
 export const yearAt = (shape: ShapeName, W: number, H: number, year: number) => project(POSE[shape], W, H, 0, (2010 - year) * 0.1165, 0.03).y
 
 /** One line, from the person below to the parent above. `near` is somebody close enough to have a face. */
-export interface Line { row: number; w: number; story: boolean; near: boolean; at: Float32Array }
+export interface Line { row: number; w: number; /** How wide the map draws the same line. The one that runs starts out thinner here, so it can thicken. */ full: number; story: boolean; near: boolean; at: Float32Array }
 /** `run` is the one line that thickens: its points, how far along each one is, and how wide it ends up there. */
 export interface Scene { lines: Line[]; spots: { x: number; y: number }[]; scale: number; run: { rows: number[]; at: number[]; far: number[]; w: number[] } }
 const N = 24
@@ -103,7 +103,8 @@ export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scen
         const v = project(pose, W, H, x, z); at[j * 2] = v.x; at[j * 2 + 1] = v.y; k += v.k / (N + 1)
       }
     }
-    lines.push({ row: i, near, story: !!(p[6] & STORY), w: Math.max(0.9, (0.75 + 0.27 * Math.sqrt(p[5])) * Math.min(1.35, Math.max(0.6, k)) * (trail.includes(i) ? 0.55 : 1)) * scale, at })
+    const wide = (0.75 + 0.27 * Math.sqrt(p[5])) * Math.min(1.35, Math.max(0.6, k)), w = (part: number) => Math.max(0.9, wide * part) * scale
+    lines.push({ row: i, near, story: !!(p[6] & STORY), w: w(trail.includes(i) ? 0.55 : 1), full: w(1), at })
   })
   lines.sort((a, b) => a.w - b.w)
   const run: Scene['run'] = { rows: trail, at: [], far: [], w: [] }
@@ -120,7 +121,12 @@ export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scen
 export interface Look { line: string; edge: string }
 const trace = (g: CanvasRenderingContext2D, a: ArrayLike<number>) => { g.beginPath(); g.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) g.lineTo(a[i], a[i + 1]) }
 
-/** The whole family, drawn once. With `far`, only the lines behind the closest family. */
+const solids = (g: CanvasRenderingContext2D, s: Scene, lines: Line[], look: Look, w: 'w' | 'full') => {
+  g.lineCap = 'round'; g.lineJoin = 'round'
+  g.strokeStyle = look.edge; for (const l of lines) { g.lineWidth = l[w] + 2.4 * s.scale; trace(g, l.at); g.stroke() }
+  g.strokeStyle = look.line; for (const l of lines) { g.lineWidth = l[w]; trace(g, l.at); g.stroke() }
+}
+/** The whole family, drawn once. With `far`, only the lines behind the closest family, as wide as the map draws them. */
 export function draw(g: CanvasRenderingContext2D, s: Scene, look: Look, far = false) {
   const lines = far ? s.lines.filter((l) => !l.near) : s.lines
   g.lineCap = 'round'; g.lineJoin = 'round'
@@ -128,10 +134,10 @@ export function draw(g: CanvasRenderingContext2D, s: Scene, look: Look, far = fa
   g.strokeStyle = look.line
   for (const l of lines) if (l.story) { const w = Math.max(0.75 * s.scale, l.w * 0.7); g.lineWidth = w; g.setLineDash([Math.max(3.4 * s.scale, w * 2.6), Math.max(2.4 * s.scale, w * 1.7)]); trace(g, l.at); g.stroke() }
   g.setLineDash([])
-  const solid = lines.filter((l) => !l.story)
-  g.strokeStyle = look.edge; for (const l of solid) { g.lineWidth = l.w + 2.4 * s.scale; trace(g, l.at); g.stroke() }
-  g.strokeStyle = look.line; for (const l of solid) { g.lineWidth = l.w; trace(g, l.at); g.stroke() }
+  solids(g, s, lines.filter((l) => !l.story), look, far ? 'full' : 'w')
 }
+/** Under the thick line, the same line as wide as the map has it. The map has no thick line, so this is what's left when it goes. */
+export const match = (g: CanvasRenderingContext2D, s: Scene, look: Look) => solids(g, s, s.lines.filter((l) => !l.near && s.run.rows.includes(l.row)), look, 'full')
 
 /** The line that thickens, between two points of its way, 0 to 1. Each frame only adds the piece that's new, so nothing is ever redrawn. */
 export function run(g: CanvasRenderingContext2D, s: Scene, from: number, to: number, look: Look) {

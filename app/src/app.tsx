@@ -17,7 +17,9 @@ import { PersonBody, PersonHead } from './ui/person.tsx'
 import { Sheet } from './ui/sheet.tsx'
 import { Show } from './ui/show.tsx'
 import { Viewer } from './ui/viewer.tsx'
-import { HAND, Opening } from './opening/opening.tsx'
+import type { Hand } from './opening/opening.tsx'
+import { HAND, Opening, TAKE } from './opening/opening.tsx'
+import type { Eye } from './opening/hand.ts'
 import { POSE } from './opening/scene.ts'
 import { YearBar } from './ui/yearbar.tsx'
 
@@ -35,10 +37,9 @@ export function App({ f }: { f: Family }) {
   // the opening has stopped moving, or somebody presses Start here.
   const [cover, setCover] = useState<'up' | 'wanted' | 'fading' | 'gone'>(route.at === 'above' ? 'up' : 'gone')
   const [quiet, setQuiet] = useState(route.at !== 'above')
-  // Everybody sees the whole family from above first. Nothing moves until the opening has settled, and nothing flies in unless
-  // they press Start here: a hand on the picture gets the map right where it is.
-  const [settledOnce, setSettledOnce] = useState(false)
-  const flyIn = useRef(true)
+  // Everybody sees the whole family from above first, and nothing flies in unless they press Start here. A hand on the picture
+  // gets the map at once, right where the hand has it, and the view stays up there until they come closer themselves.
+  const flyIn = useRef(true), above = useRef(false), hand = useRef<Hand | null>(null)
   const [state, setState] = useState<FlightState>('loading')
   const [, setPart] = useState(0)
   const [slow, setSlow] = useState(false)
@@ -88,7 +89,8 @@ export function App({ f }: { f: Family }) {
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the flight keeps the opening's own framing, so the two views line up when one takes over.
-    if (!live.current.started) return flight.current?.setInset({ top: 0, right: 0, left: 0, bottom: innerHeight * 2 * POSE[innerWidth < innerHeight ? 'tall' : 'wide'].up })
+    if (live.current.route.at !== 'above') above.current = false
+    if (!live.current.started || above.current) return flight.current?.setInset({ top: 0, right: 0, left: 0, bottom: innerHeight * 2 * POSE[innerWidth < innerHeight ? 'tall' : 'wide'].up })
     const i = insets.current
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
@@ -118,7 +120,7 @@ export function App({ f }: { f: Family }) {
       if (gone) return fl.destroy()
       flight.current = fl
       // Waking up behind the ground, the flight passes through other years on its way back. The plate keeps the person's.
-      fl.on('view', (v) => { const keep = yearOf.current; if (keep && live.current.route.at !== 'above' && Date.now() < keep.until) v = { ...v, year: keep.year }; views.set(v.atHome ? { ...v, year: 2026 } : v) })
+      fl.on('view', (v) => { const keep = yearOf.current; if (keep && live.current.route.at !== 'above' && Date.now() < keep.until) v = { ...v, year: keep.year }; views.set(v.atHome ? { ...v, year: 2026 } : v); if (above.current && !v.all) { above.current = false; tellInset() } })
       fl.on('press', ({ id }) => { if (live.current.showAt !== null) return; if (id) go({ at: 'person', id }); else if (live.current.route.at === 'person') go({ at: 'above' }) })
       fl.on('leave', () => { if (live.current.showAt === null && live.current.route.at === 'person' && !history.state?.over) go({ at: 'above' }) })
       fl.on('lost', () => { fl.destroy(); flight.current = null; setState('bad') })
@@ -142,9 +144,9 @@ export function App({ f }: { f: Family }) {
   useEffect(() => { if (!land0) return; const t = setTimeout(() => setCalm(false), 1200); return () => clearTimeout(t) }, [land0])
   useEffect(() => { flight.current?.setReduced(s.still || calm) }, [s.still, state, calm])
   useEffect(() => {
-    const tell = () => { flight.current?.setActive(!document.hidden && !list && !landed && (started || cover === 'gone' || !land0), { unload: landed && small }) }
+    const tell = () => { flight.current?.setActive(!document.hidden && !list && !landed && (started || cover !== 'up' || !land0 || calm), { unload: landed && small }) }
     tell(); document.addEventListener('visibilitychange', tell); return () => document.removeEventListener('visibilitychange', tell)
-  }, [list, landed, state, started, land0])
+  }, [list, landed, state, started, land0, cover, calm])
 
   const land = person && f.site.parts.landing ? f.site.landings[person.id] : undefined
   const ground = route.at === 'home' && land ? person!.id : null
@@ -199,29 +201,34 @@ export function App({ f }: { f: Family }) {
   useEffect(() => { document.title = person ? `${callThem(person)}, ${f.site.title}` : list ? `Everyone, ${f.site.title}` : f.site.title }, [person?.id, list])
 
   const open = (id: string) => go({ at: 'person', id })
-  const home = () => { if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
+  const home = () => { if (above.current) { above.current = false; tellInset() } if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
   const picture = (l: Picture[], i: number) => setOver({ is: 'picture', list: l, i })
   useEffect(() => {
     if (route.at !== 'above') { setQuiet(true); if (cover === 'up') setCover('gone'); return }
     if (cover !== 'wanted') return
     setQuiet(true)
-    if (state !== 'ok' || !land0 || !flight.current || !settledOnce) return
-    const x = flight.current, at = POSE[innerWidth < innerHeight ? 'tall' : 'wide']
+    if (state !== 'ok' || !land0 || !flight.current) return
+    const x = flight.current
     let here = true
-    // The flight wakes at the opening's own view, so what's under the fade is the same place.
-    Promise.race([Promise.resolve(x.setActive(true)), new Promise((ok) => setTimeout(ok, 1500))]).then(() => {
+    // The map wakes at the opening's own view, or wherever a hand has taken it, so what's under the fade is the same place.
+    const take = () => {
       if (!here) return
+      const at = hand.current?.eye() ?? POSE[innerWidth < innerHeight ? 'tall' : 'wide'], pass = hand.current?.pass(canvas.current!)
       x.setView({ x: at.x, z: at.z, d: at.d, sel: null })
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (here) setCover('fading') }))
-    })
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!here) return; if (!flyIn.current) { x.pan(0, 0); pass?.() } setCover('fading') }))
+    }
+    const awake = Promise.resolve(x.setActive(true))
+    if (flyIn.current) Promise.race([awake, new Promise((ok) => setTimeout(ok, 1500))]).then(take)
+    else take() // a hand is waiting, so it doesn't wait for a run of smooth frames
     return () => { here = false }
-  }, [cover, state, land0, route.at, settledOnce])
+  }, [cover, state, land0, route.at])
   useEffect(() => {
     if (cover !== 'fading') return
+    above.current = !flyIn.current
     setStarted(true)
     if (!history.state?.over) canvas.current?.focus({ preventScroll: true })
     if (flyIn.current && live.current.route.at === 'above') flight.current?.home(s.still ? { instant: true } : {})
-    const t = setTimeout(() => setCover('gone'), s.still ? 0 : HAND)
+    const t = setTimeout(() => setCover('gone'), s.still ? 0 : flyIn.current ? HAND : TAKE)
     return () => clearTimeout(t)
   }, [cover])
 
@@ -304,7 +311,7 @@ export function App({ f }: { f: Family }) {
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} onSettled={() => { setSettledOnce(true); setQuiet(true) }} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} />}
+      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} onSettled={() => setQuiet(true)} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}

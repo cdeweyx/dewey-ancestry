@@ -1,11 +1,12 @@
 /* The opening: the name over the real map. The water is one flat color, so the ground picture can end anywhere and the page carries on. */
-.opening.d-paper { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: none; --text-2: #33413e; }
+.opening.d-paper { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: none; --text-2: #33413e; touch-action: none; }
 .op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.op-ground { background: var(--water); }
+.op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
+.held .op-ground img { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); }
 .op-ties path { fill: none; stroke: var(--mark); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; }
-.op-year { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgb(22 33 31 / .22); }
-.op-year span { position: absolute; right: clamp(1rem, 2.4vw, 2.4rem); bottom: .25rem; font: 500 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
+.op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(22 33 31 / .22); }
+.op-year span { position: absolute; right: calc(60vw + clamp(1rem, 2.4vw, 2.4rem)); bottom: .25rem; font: 500 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
 .op-seat { position: absolute; width: 0; height: 0; }
 .op-seat img { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fafbfa, 2px 5px 12px rgb(6 14 18 / .34); }
 /* Names stand under their faces, or on the outside at the end of a row. No line goes there. */
@@ -18,8 +19,14 @@
 .opening.leaving { pointer-events: none; }
 .leaving .op-title { opacity: 0; transition: opacity .16s ease; }
 .leaving .op-ground, .leaving .op-lines { opacity: 0; transition: opacity .42s ease; }
+/* The map has no thick line, so it goes first and leaves the same line as the map draws it. */
+.opening .op-run { transition: opacity .28s ease; } .opening.thin .op-run { opacity: 0; transition: opacity .28s ease; }
 .leaving .op-seat { will-change: transform; } .leaving .op-seat span, .leaving .op-seat.g3 { opacity: 0; transition: opacity .2s ease; }
 .leaving .op-people, .leaving .op-ties { opacity: 0; transition: opacity .24s ease .64s; }
+/* A hand on the picture: the words step aside, and the map is under the finger as soon as it's there. */
+.held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }
+.held .op-title { opacity: 0; pointer-events: none; transition: opacity .16s ease; }
+.leaving.by-hand > * { opacity: 0; transition: opacity .2s ease; } .leaving.by-hand .op-lines, .leaving.by-hand .op-seat span, .leaving.by-hand .op-seat.g3 { transition: opacity .2s ease; }
 .op-title { position: absolute; left: 64%; bottom: clamp(1.4rem, 4.4vh, 3rem); width: min(29vw, 56vh); }
 .op-title h1 { color: var(--text); margin: 0; } .op-title .d-wordmark { width: 100%; }
 .op-title p { margin: .8rem 0 0; }
@@ -29,7 +36,7 @@
 .opening[data-shape='tall'] .d-wordmark { width: min(100%, 22rem); }
 .opening[data-shape='tall'] .op-ways { gap: .3rem var(--s-5); margin-top: 1.1rem; } .opening[data-shape='tall'] .d-btn { width: 100%; }
 .opening[data-shape='tall'] .d-text { min-height: 44px; }
-.opening[data-shape='tall'] .op-year span { right: auto; left: .3rem; font-size: .75rem; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
+.opening[data-shape='tall'] .op-year span { right: auto; left: calc(60vw + .3rem); font-size: .75rem; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
 .opening[data-shape='tall'] .op-seat img { box-shadow: 0 0 0 2px #fafbfa, 1px 3px 7px rgb(6 14 18 / .34); }
 .opening[data-shape='tall'] .op-seat span { font-size: .75rem; letter-spacing: -.01em; } .opening[data-shape='tall'] .op-seat small { font-size: .7rem; }
 .opening[data-shape='tall'] .op-seat:not(.gap, .g3) span { top: calc(var(--r) + .2rem); }
