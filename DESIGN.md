@@ -144,7 +144,7 @@ Never draw a print wider than half its own pixels. A small photo stays small: on
 
 ## A person's page
 
-On a computer it's a panel 500px wide, 32px from the right, starting 88px down so search is never covered. It's only as tall as what it holds. It stops 16px above the bar, and longer than that it scrolls inside. Once the name has scrolled off, it stays at the top at 27px, and the page fades out under it. No headings: space does that job.
+On a computer it's a panel 500px wide, 32px from the right, starting 88px down so search is never covered. It's only as tall as what it holds. It stops 16px above the bar, and longer than that it scrolls inside. Its last words fade into its own color and are gone 12px above its edge, and by that edge the view's words behind it are gone too, so nothing half faded shows under a page. Once the name has scrolled off, it stays at the top at 27px, and the page fades out under it. No headings: space does that job.
 
 1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×.
 2. The story. Its truth label follows the last word, underlined, and pressing it says how we know.
