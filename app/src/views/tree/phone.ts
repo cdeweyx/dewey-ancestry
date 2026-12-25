@@ -34,7 +34,7 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
     const s = n.slot!; if (!ups(s).length) return 0
     const levels = Math.min(4, deep(s)), high = p.twig * (0.55 + levels * 0.15), foot = n.y - n.r - (n.kind === 'face' ? look.off : 3), list: { s: Slot; lv: number; x: number }[] = []
     const lay = (q: Slot, lv: number, lo: number, hi: number) => { const k = ups(q); if (lv > levels) return; k.forEach((c, i) => { const a = lo + ((hi - lo) * i) / k.length, b = lo + ((hi - lo) * (i + 1)) / k.length, x = (a + b) / 2; list.push({ s: c, lv, x }); lay(c, lv + 1, a, b) }) }
-    const half = Math.min(p.twigWide, 16 + countUp(s) * 3) / 2; lay(s, 1, n.x - half, n.x + half)
+    const half = Math.min(p.twigWide / 2, 8 + countUp(s) * 1.5, n.x - 12, room.width - n.x - 12); lay(s, 1, n.x - half, n.x + half)
     for (const l of list) { const t = l.lv / levels; nodes.push({ key: l.s.key, id: l.s.person.id, kind: 'twig', x: l.x, y: foot - high * t ** 0.8, r: 0, slot: l.s, branch: l.s.branch, label: null, from: 1, out: l.s.child!.key }); links.push({ key: `${l.s.child!.key}^${l.s.key}`, is: 'twig', kid: l.s.child!.key, parent: l.s.key, many: 1 + countUp(l.s), back: 0, root: s.key }) }
     over.push({ root: s.key, id: s.person.id, many: countUp(s), x0: n.x - Math.max(24, half + 6), x1: n.x + Math.max(24, half + 6), y0: foot - Math.max(44, high + 6), y1: foot })
     return high

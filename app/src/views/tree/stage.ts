@@ -150,6 +150,8 @@ export class Stage {
     if (grew) this.scroller()?.scrollBy({ top: grew, behavior: 'instant' })
     this.aim(cut || first)
     this.people(first && !this.quick)
+    // with less motion nobody travels, so the next drawing fades in where the last one was
+    if (this.still && before && before !== scene) this.host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' })
     this.wake()
   }
 
@@ -404,7 +406,7 @@ export class Stage {
     }, { ...on, passive: false })
     h.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<HTMLElement>('.tree-p, .tree-over, .tree-quiet'), s = this.scene; if (!s) return
-      if (moved || (this.opts.slide && !el)) { moved = false; e.preventDefault(); return }
+      if ((moved && e.detail) || (this.opts.slide && !el)) { moved = false; e.preventDefault(); return }
       const o = el?.dataset.root && s.over.find((x) => x.root === el.dataset.root); if (o) return this.hooks.over(o)
       const n = el?.dataset.key && this.bodies.get(el.dataset.key)?.node; if (n) return this.hooks.press(n)
       const piece = s.mode === 'fan' ? this.pieceUnder(spot(e)) : null; if (piece) this.hooks.press(piece); else this.hooks.empty()

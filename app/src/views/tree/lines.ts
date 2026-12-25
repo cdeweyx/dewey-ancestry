@@ -37,6 +37,13 @@ export function strokes(l: Link, at: At): Stroke[] {
   const ps = l.parents.map(at).filter((x) => !!x), kids = l.kids.map(at).filter((x) => !!x)
   if (!ps.length || !kids.length) return []
   const x = dropX(ps), two = ps.length === 2, y0 = two ? (ps[0].y + ps[1].y) / 2 : ps[0].y + ps[0].foot + 3, bar = barOf(l, kids), out: Stroke[] = []
+  // Where only one parent's line is followed, it leaves the couple in one piece and turns with a corner. The other parent's comes up to where it's straight, and the other children's start under it.
+  const main = two && l.thin?.length === 1 && l.line ? ps.find((p) => !l.thin!.includes(p.key)) : undefined, pts = main && route(l, main.key, l.line!, at)
+  if (main && pts) {
+    const o = ps.find((p) => p !== main)!; out.push({ pts: [edge(o, x), [x + (main.x > x ? 1 : -1) * look.corner, o.y]], round: true, parent: o.key })
+    for (const k of kids) if (k.key !== l.line) out.push({ pts: [[x, y0 + look.corner], [x, bar], [k.x, bar], [k.x, k.y - k.up]], round: true, kid: k.key })
+    return [...out, { pts, round: true, parent: main.key, kid: l.line! }]
+  }
   if (two) for (const p of ps) out.push({ pts: [edge(p, x), [x, p.y]], round: true, parent: p.key })
   for (const k of kids) out.push({ pts: Math.abs(k.x - x) < 0.7 ? [[x, y0], [k.x, k.y - k.up]] : [[x, y0], [x, bar], [k.x, bar], [k.x, k.y - k.up]], round: true, kid: k.key })
   return out
