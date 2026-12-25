@@ -29,12 +29,12 @@
 /* A hyphenated word, or the last word and its label. With very large text on a narrow screen they can break. */
 @media (min-width: 22em) { .v-summary .su-whole { white-space: nowrap; } }
 .v-summary .su-ink { display: flex; flex-wrap: wrap; gap: var(--dw-1) var(--dw-5); overflow-wrap: anywhere; }
-.v-summary .su-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-2); line-height: 1.45; text-wrap: balance; }
+.v-summary .su-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-2); line-height: 1.45; text-wrap: pretty; }
 .v-summary .su-reads { color: var(--dw-ink); }
 /* What the page says has a row of its own, over what the page is. */
 .v-summary .su-reads + span:not(.su-reads) { flex-basis: 100%; }
 /* The label sits on the last line. What's pressed is 44px tall without moving the lines apart. */
-.v-summary .su-sure { position: relative; margin-left: var(--dw-2); padding: 0; border: 0; background: none; font: 400 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
+.v-summary .su-sure { position: relative; margin-left: var(--dw-2); padding: 0; border: 0; background: none; font: 550 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink); white-space: nowrap; }
 .v-summary button.su-sure { cursor: pointer; }
 .v-summary button.su-sure::after { content: ''; position: absolute; inset: -16px -8px; }
 .v-summary .su-how { max-width: 34em; line-height: 1.45; }
@@ -65,6 +65,7 @@
 
 /* ---- how a chapter's people lead to the family now, close under its last words */
 .v-summary .su-down { padding-top: 34px; }
+.v-summary .su-least { font-weight: 550; color: var(--dw-ink); }
 .v-summary .su-down ol { list-style: none; margin: 0; padding: 0; line-height: 1; text-wrap: balance; }
 .v-summary .su-down li { display: inline-flex; align-items: center; vertical-align: top; }
 /* The rows sit close, so it reads as one line that wraps. What's pressed is still 44px tall. */
@@ -107,7 +108,10 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .v-summary .su-page[data-small='true'] { --tall: 72vh; --side: max(20px, env(safe-area-inset-left)); }
   .v-summary [data-small='true'] :is(.su-screen, .su-cover):is(.is-wide, .is-side) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); column-gap: var(--dw-5); align-items: center; }
-  .v-summary [data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; }
+  /* The cover is small enough to show every face over the bar, and a year shares its line with its title. */
+  .v-summary .su-page[data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; grid-template-columns: min(52%, 324px) minmax(0, 1fr); }
+  .v-summary [data-small='true'] h2 { display: flex; align-items: baseline; gap: var(--dw-4); }
+  .v-summary [data-small='true'] h2 .su-year { font-size: 72px; }
   .v-summary [data-small='true'] .su-cover:has(.su-shot)::before { display: none; }
   .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) .su-under, .v-summary [data-small='true'] .su-cover-words { padding: 0; }
   .v-summary [data-small='true'] .su-of-cover { padding-inline: 0; }

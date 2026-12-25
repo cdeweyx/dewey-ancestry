@@ -32,17 +32,20 @@ export const fits = (c: Cut, tall = 400) => fitOf(c.w, c.h, c.max < c.w ? c.max 
 const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
+/** A small old photo has too few pixels to fill a phone, so they all share one width. */
+const SMALL = { under: 600, width: 240 }
+
 /** One picture, at its own shape and never past its own size. It's fetched about a screen ahead, and its place is held in its own color. */
 export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; /** edge to edge, with no white edge of its own */ bare?: boolean; onOpen: (() => void) | null }) {
-  const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 400), box = useRef<HTMLDivElement>(null)
+  const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 400), old = small && !first && pic.kind === 'Photo' && c.max < SMALL.under, box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
   const print = bare ? 'su-frame' : 'su-frame dw-print', inside = (
     <span class="su-place">{bad ? <span class="su-lost">The picture didn’t load</span>
-      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" aria-hidden="true" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
+      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : old ? `${SMALL.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" aria-hidden="true" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
   )
   return (
-    <div class="su-shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
+    <div class="su-shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${old ? Math.min(SMALL.width, c.max) : fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
       {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print} {...(bad ? {} : { role: 'img', 'aria-label': tidy(pic.alt) })}>{inside}</div>}
     </div>
   )
@@ -96,7 +99,7 @@ export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[
           </li>
         ))}
       </ol>
-      {sure && sure !== 'On record' && <p class="dw-small dw-quiet">{tidy(sure)}</p>}
+      {sure && sure !== 'On record' && <p class="su-least dw-small">{tidy(sure)}</p>}
     </div>
   )
 }
