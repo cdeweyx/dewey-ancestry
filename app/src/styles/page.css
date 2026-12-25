@@ -1,6 +1,6 @@
 /* ---- the first moment: a still of the Overview, under the map until the map has drawn itself. first.js lays it where the map will be,
    so its corner is the corner of the screen. A sliver it doesn't reach shows the same picture behind it. */
-.first { position: fixed; inset: 0; overflow: hidden; background: var(--water) center / 100% 100% no-repeat; /* the same still, for the few px at an edge that a tilt leaves bare */ touch-action: none; -webkit-user-select: none; user-select: none; }
+.first { position: fixed; inset: 0; overflow: hidden; background: var(--water) top / 100% 100% no-repeat; /* the same still, for the few px at an edge that a tilt leaves bare */ touch-action: none; -webkit-user-select: none; user-select: none; }
 .first img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transform-origin: 0 0; pointer-events: none; }
 /* A press goes through to the still until the map is here. */
 .sky:not(.drawn) { pointer-events: none; }

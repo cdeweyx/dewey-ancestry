@@ -12,6 +12,17 @@ import { KINDS } from './kinds.mjs'
 
 const HIDE = '.hud, .name, .views, .row, .pair, .find, .skip, .mist, .made-up, .sky::before { visibility: hidden !important }'
 
+/** The page goes on `below` px under the window, as it does behind Safari's bar on an iPhone (styles/under.css), and the map draws that ground too. */
+const longer = (below) => `:root { --sink: ${below}px !important } html { height: auto !important; overflow: visible !important } body { position: relative !important; height: calc(100vh + ${below}px) !important; overflow: visible !important } #root { height: auto !important } :root :is(.sky, .first) { position: absolute !important; inset: 0 !important }`
+/** What's on screen, and under it the ground below the window, in one picture. */
+async function wholeOf(p, { sizes: [[w, h]], dpr, below = 0 }) {
+  const top = await p.screenshot(); if (!below) return top
+  await p.evaluate((y) => scrollTo(0, y), below); await p.waitForTimeout(200); const at = await p.evaluate(() => scrollY), low = await p.screenshot(); await p.evaluate(() => scrollTo(0, 0))
+  if (at !== below) throw new Error(`The page is ${at}px longer than the window, and the still needs ${below}`)
+  const px = (n) => Math.round(n * dpr), strip = await sharp(low).extract({ left: 0, top: px(h - below), width: px(w), height: px(below) }).toBuffer()
+  return sharp({ create: { width: px(w), height: px(h + below), channels: 3, background: '#000' } }).composite([{ input: top, left: 0, top: 0 }, { input: strip, left: 0, top: px(h) }]).png().toBuffer()
+}
+
 /** `only`: some kinds by name, for a quick look. */
 export async function take(url, out, only = [], launch = () => chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })) {
   mkdirSync(out, { recursive: true })
@@ -20,6 +31,7 @@ export async function take(url, out, only = [], launch = () => chromium.launch({
   try {
     for (const k of KINDS.filter((x) => !only.length || only.includes(x.name))) {
       const c = await b.newContext({ viewport: { width: k.sizes[0][0], height: k.sizes[0][1] }, deviceScaleFactor: k.dpr, hasTouch: k.who !== 'computer' || k.name === 'tablet' }), p = await c.newPage()
+      if (k.below) await p.addInitScript((css) => { const s = new CSSStyleSheet(); s.replaceSync(css); document.adoptedStyleSheets = [s] }, longer(k.below))
       await p.goto(url); await p.waitForSelector('.sky.drawn[data-state=ok]', { state: 'attached', timeout: 60000 })
       // Motion stays on, and the picture is of the first landing itself: the map fits the names a little differently with motion off, or
       // after somebody has been around, and this is what a visitor's own map does.
@@ -33,12 +45,12 @@ export async function take(url, out, only = [], launch = () => chromium.launch({
       const people = await p.evaluate(() => window.__flight.people.filter((q) => q.on && q.rc && !q.gap).flatMap((q) => { const W = innerWidth, H = innerHeight, box = (l, t, r, b) => [q.id, l / W, t / H, r / W, b / H].map((x) => (typeof x === 'number' ? +x.toFixed(4) : x)); return [...(q.fc ? [box(q.sx - q.r0, q.sy - 2 * q.r0, q.sx + q.r0, q.sy)] : []), box(...q.rc)] }))
       // The map paints the glass under the page's controls itself, so they're out of the page for the picture, and only for that.
       await p.addStyleTag({ content: HIDE }); await p.evaluate(() => { for (const e of document.querySelectorAll('[data-g]')) { e.dataset.was = e.dataset.g; e.removeAttribute('data-g') } }); await p.waitForTimeout(400)
-      const shot = await p.screenshot(), file = `${k.name}.webp`, made = await sharp(shot).removeAlpha().webp({ quality: k.q, effort: 6, smartSubsample: true }).toFile(path.join(out, file))
+      const shot = await wholeOf(p, k), file = `${k.name}.webp`, made = await sharp(shot).removeAlpha().webp({ quality: k.q, effort: 6, smartSubsample: true }).toFile(path.join(out, file))
       await p.evaluate(() => { for (const e of document.querySelectorAll('[data-was]')) { e.dataset.g = e.dataset.was; e.removeAttribute('data-was') } })
       const at = []
       for (const [w, h] of k.sizes) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300); const g = await settle(false); at.push([w, h, ...(await p.evaluate(([g, s]) => { const { by, back, even } = window.still.sums; return even(by(g, back(s))) }, [g, ground])).map((x) => +x.toFixed(6))]) }
       const ids = [...new Set(people.map((x) => x[0]))], faces = Object.fromEntries(ids.flatMap((id) => { const f = known.get(id)?.pictures.find((x) => x.face)?.face[0]; return f ? [[id, path.basename(f.src)]] : [] })), names = Object.fromEntries(ids.flatMap((id) => (known.has(id) ? [[id, known.get(id).name.short]] : [])))
-      all.push({ file, who: k.who, media: k.media, ground: ground.map((x) => +x.toPrecision(9)), at, people: people.filter((x) => known.has(x[0])), faces, names })
+      all.push({ file, who: k.who, media: k.media, ...(k.below ? { tall: +((k.sizes[0][1] + k.below) / k.sizes[0][1]).toFixed(6) } : {}), ground: ground.map((x) => +x.toPrecision(9)), at, people: people.filter((x) => known.has(x[0])), faces, names })
       console.log(`${k.name}: ${made.width}x${made.height}, ${Math.round(made.size / 1024)} KB, ${ids.length} people, ${at.length} sizes`); await c.close()
     }
     writeFileSync(path.join(out, 'stills.json'), JSON.stringify(all))

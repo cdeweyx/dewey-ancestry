@@ -78,7 +78,8 @@
   let still = null, now = SAME, held = false
   const lost = new Set() // the ones that didn't come, or can't be drawn
   const mine = () => all.find((x) => matchMedia(x.media).matches && !lost.has(x))
-  const lay = (m) => { now = m; const W = innerWidth, H = innerHeight, [a, b, c, d, e, f, g, h, i] = m; img.style.transform = `matrix3d(${[a, d * H / W, 0, g / W, b * W / H, e, 0, h / H, 0, 0, 1, 0, c * W, f * H, 0, i].join()})` }
+  /** `tall` is for a phone's still, which has more ground below the window: 1 is the window's own height. The page shows it behind Safari's bar, and nowhere else. */
+  const lay = (m) => { now = m; const W = innerWidth, H = innerHeight, high = `${H * (still.tall ?? 1)}px`; img.style.height = high; box.style.backgroundSize = `100% ${high}`; const [a, b, c, d, e, f, g, h, i] = m; img.style.transform = `matrix3d(${[a, d * H / W, 0, g / W, b * W / H, e, 0, h / H, 0, 0, 1, 0, c * W, f * H, 0, i].join()})` }
   const place = () => {
     if (held || !box || box.hidden) return
     const s = mine()
