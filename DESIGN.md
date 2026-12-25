@@ -112,13 +112,14 @@ A flat photo in a thin gilt edge, with light painted over it. Never bend, stretc
 | A person's page | 112, or 92 on a phone |
 | In the tree | 60 to 90 |
 | In a list, at the right end of the row | 34 to 40 |
+| In Everyone, to the left of the name | 40 |
 
 - **Edge:** gilt, 1.3% of the width, at least 1.25px.
 - **Light:** one soft curve high on the left, a slightly darker rim, and a glow inside the bottom edge.
 - **Shadow:** below and to the right, in the picture's own dark color.
 - **Under 50px** it keeps only the edge and the shadow.
 - **Every face in a set is the same size,** even when its photo is small and soft. A smaller circle would say that person matters less. The half-its-pixels rule is for prints, not faces.
-- **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials, and no room kept for one: the name starts at the left edge.
+- **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials, and no room kept for one: the name starts at the left edge. Everyone is the one exception, since its faces stand in the space between the columns.
 - **When we aren't sure it's them,** the label names them: "Probably Walter", never "Probably" alone under a face or a photo, since everybody asks "probably what?". After a sentence, the four labels stay exactly as they are. A face too small for words never carries that doubt on its own, so its page does.
 
 ## Prints
@@ -155,6 +156,13 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 ## Everyone
 
 The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them. Whoever married in comes right after the person they married. `app/src/data/generations.ts` does the sorting.
+
+On a computer:
+
+- **A name has its line under it,** never beside it, so every row is the same shape: 57px from one to the next.
+- **Whoever has a picture gets a 40px round face,** 12px to the left of the name and centered on its two lines. Every name in a column starts at the same place, face or not, so the space with no face in it reads as the space between columns.
+- **The columns:** the generation is 250 wide. The faces start 8px after it, and the names 52px after that. There are up to three columns, 8px apart, none narrower than 289px with its face.
+- **When a page or search opens, the list makes room.** It ends 24px before the panel and goes to as many columns as fit: two at 1440, one at 1280. The generations and the first column stay where they are across the screen. The name that was pressed stays at the same height, still underlined, so nobody loses their place. Closing it puts the list back.
 
 ## On a phone
 
@@ -229,13 +237,13 @@ Both are one long page on the same two columns, so going between them feels like
 
 ## A picture open
 
-It opens over the page you were on, which blurs by 7px under ink at 80%, so no stray words show through. Over the live map it's ink at 90% with no blur (`dw-over`).
+It opens over the page you were on, which blurs by 7px under ink at 90%, so nothing shows through. Over the live map it's the same ink with no blur (`dw-over`).
 
 - **One frame for everything,** so nothing jumps as somebody steps through. The picture is on the left, in an 844 by 716 space that starts 32px in and 88px down, with its top level with the words. The words are where a person's page would be: 500px wide, 88px down, 32px from the right.
 - **A photo** is as large as that space and its own pixels allow.
 - **A record** fills the width of that space with the part of its real page around the family's lines, and the gold band (34% here) on those lines. A thin strip on its own is hard to read and leaves the screen empty.
 - **The words,** in order: the title at 27px, the year and place, the sentence, the people in it, then Whole Page (for a record) and How We Know, both underlined.
-- **The arrows** are 44px glass circles, side by side at the bottom middle of the screen, where the bar was. They stay there whatever's open, so somebody can keep pressing one.
+- **The arrows** are 44px glass circles, side by side at the bottom middle of the screen, where the bar was. They stay there whatever's open, so somebody can keep pressing one. With a person's page over the picture, pressing one closes that page and goes to the next picture.
 - **The ×** is 44px to press and sits at the top right of what it closes. Over a picture or a phone's sheet it has its own glass circle. On a computer's panel and in open search it's bare, since that's already glass.
 
 ## Places
