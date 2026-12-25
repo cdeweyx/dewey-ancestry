@@ -33,5 +33,5 @@ try {
   await p.evaluate(() => { document.documentElement.style.fontSize = ''; location.hash = '#/artifacts' }); await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(500)
   const gone = await p.evaluate(() => { let n = 0; const strip = (l) => { for (let i = l.cssRules.length - 1; i >= 0; i--) { const r = l.cssRules[i]; if (/359(\.\d+)?px/.test(r.conditionText ?? '')) { l.deleteRule(i); n++ } else if (r.cssRules?.length && r.deleteRule) strip(r) } }; for (const s of document.styleSheets) try { strip(s) } catch { /* a sheet from elsewhere */ } return n })
   await p.waitForTimeout(300); ok(gone > 0 && (await p.evaluate(look)).includes('the name and the choice touch'), `and without the rule for narrow phones this check stops it (${gone} taken out)`)
-} finally { await b.close(); await new Promise((done) => (server.close ? server.close(done) : done())) }
+} catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(bad.length ? `\n${bad.length} wrong` : '\nAll clear'); process.exit(bad.length ? 1 : 0)
