@@ -100,7 +100,7 @@
 .v-summary .su-join { display: block; flex: none; width: 58px; height: calc(var(--row) * 2); overflow: visible; }
 .v-summary .su-join path { fill: none; stroke: var(--dw-red); stroke-width: var(--red); vector-effect: non-scaling-stroke; }
 .v-summary .su-join.su-downward { display: none; }
-.v-summary .su-kids { display: flex; flex: 0 1 auto; gap: 28px; }
+.v-summary .su-kids { display: flex; flex: 0 1 auto; gap: 28px; white-space: nowrap; }
 .v-summary .su-kids::before { content: ''; flex: 0 1 64px; min-width: 10px; height: var(--red); margin: calc(var(--row) - var(--red) / 2) -20px 0 0; background: var(--dw-red); }
 .v-summary .su-kids li::after { display: none; }
 .v-summary .su-kids li { min-height: calc(var(--row) * 2); }
