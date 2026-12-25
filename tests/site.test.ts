@@ -81,6 +81,13 @@ test('a small print cut from a held-back picture stays home with it', async () =
   assert.deepEqual(Object.keys(site.records), ['p2'])
   assert.ok(!all(out).some((f) => path.basename(f) === '2.jpg'))
 })
+test('a view’s own files come along, and go up only with their mark', async () => {
+  const views = path.join(box, 'views'); mkdirSync(path.join(views, 'tree'), { recursive: true }); writeFileSync(path.join(views, 'tree/lines.json'), '[1]')
+  const { out, site } = await make({ parts: { views } })
+  assert.match(site.views.tree, /^parts\/view_tree-[0-9a-f]{10}\/$/); assert.equal(readFileSync(path.join(out, site.views.tree, 'lines.json'), 'utf8'), '[1]')
+  assert.deepEqual((await make({ parts: { views }, hosted: true })).site.views, {})
+  writeFileSync(path.join(views, 'tree/hosted-ok'), ''); assert.ok((await make({ parts: { views }, hosted: true })).site.views.tree)
+})
 test('a picture’s license is named, linked, and kept to', () => {
   assert.deepEqual(licenseOf('CC BY-NC-ND 4.0: free with credit, no changes'), { license: { name: 'CC BY-NC-ND 4.0', url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/deed.en' }, whole: true })
   assert.equal(licenseOf('CC BY-SA 3.0').whole, undefined)

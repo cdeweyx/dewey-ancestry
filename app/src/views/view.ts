@@ -1,0 +1,31 @@
+import type { FunctionComponent, Ref } from 'preact'
+import type { Family } from '../data/family.ts'
+import type { Picture } from '../data/types.ts'
+
+/** What every view is given. It needs nothing else from the app: see docs/views.md. */
+export interface ViewProps {
+  f: Family
+  /** What comes after the view's name in the address: #/timeline/1880 is ['1880']. Check it, since anybody can type one. */
+  path: string[]
+  /** Changes that part of the address. A place somebody would go Back to is a new step. A small change, like a filter, replaces the step it's on. */
+  setPath(path: string[], how?: 'step' | 'replace'): void
+  /** Whose page is open over the view now, so it can mark them */
+  person: string | null
+  /** The last person whose page was open anywhere, for a view that starts at somebody */
+  last: string | null
+  /** Opens somebody's page over the view. It closes back to the view as it was. */
+  openPerson(id: string): void
+  /** Opens a picture full screen, with the others in the list one press away */
+  openPicture(list: Picture[], i: number): void
+  /** Goes to the map, at somebody's place on it */
+  showOnMap(id: string): void
+  /** A phone */
+  small: boolean
+  /** Less motion was asked for */
+  still: boolean
+  /** The folder of files made for this view alone, ending in a slash, or null when there is none */
+  base: string | null
+  /** Goes on the view's own h1, which gets the focus when the view opens */
+  heading: Ref<HTMLHeadingElement>
+}
+export type View = FunctionComponent<ViewProps>
