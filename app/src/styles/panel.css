@@ -238,6 +238,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (max-width: 760px), (max-height: 480px) and (min-width: 561px) { @container (min-width: 17rem) { .who-face { width: auto; min-width: var(--panel-face); justify-items: end; } .who-face .dw-small { white-space: nowrap; } } }
 /* With letters twice the size on a phone, the face goes under the name, so a long name and the years have the whole width. */
 @media (max-width: 760px) { @container (max-width: 15rem) {
-  .who h2 { font-size: 44px; } .who.has-face h2 { padding-right: 44px; } .who .years > span:not(.gap) { white-space: normal; }
+  .who h2 { font-size: 44px; } .who.has-face h2 { padding-right: 44px; } .who .years > span:first-child { white-space: normal; }
+  .dates > li { grid-template-columns: minmax(0, 1fr); }
   .who.has-face { flex-direction: column; gap: 12px; } .who-face { width: auto; margin-top: 0; justify-items: start; }
 } }
