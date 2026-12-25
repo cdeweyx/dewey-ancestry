@@ -62,7 +62,7 @@ try {
     await p.locator('.name').focus(); await p.keyboard.press('-'); await W(p, 1500); const d2 = await d(); await p.keyboard.press('+'); await W(p, 1500); ok(d2 > d1 * 1.2 && await d() < d2 * .85, 'and so do plus and minus, wherever the focus is')
   }
   if (small) {
-    const pad = await p.evaluate(() => window.__flight.inset?.()); if (pad) ok(pad.top === 0 && pad.right === 0 && pad.left === 0 && pad.bottom >= 98, `on a phone the map keeps room for the row and nothing else (${JSON.stringify(pad)})`)
+    await go(p, '#/', 1200); const pad = await p.evaluate(() => window.__flight.inset?.()); if (pad) ok(pad.top === 0 && pad.right === 0 && pad.left === 0 && [98, 174].includes(pad.bottom), `on a phone the map keeps room for the row and nothing else (${JSON.stringify(pad)})`)
     await go(p, `#/tree?person=${who.id}`, 900); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
     ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('.view'), '::after'), s = getComputedStyle(document.querySelector('.view .sheet')); return a.opacity === '1' && a.zIndex > s.zIndex && a.backgroundColor === s.backgroundColor }), 'the open page ends before the row, in its own color')
     const top = await p.evaluate(() => { const r = document.querySelector('.row').getBoundingClientRect(); return !!document.elementFromPoint(r.left + 60, r.top + 20)?.closest('.row') }); ok(top, 'the row is on top of the open page'); await go(p, '#/person/' + who.id, 2000)
