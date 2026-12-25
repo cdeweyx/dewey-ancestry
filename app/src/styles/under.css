@@ -19,6 +19,8 @@
     :root :is(.sky, .first, .view, .hud) { position: absolute; isolation: isolate; }
     :root .hud { bottom: auto; height: var(--tall); }
     :root .view-in { margin-bottom: var(--sink); }
+    /* Pictures on the wall go on under our bar, so they go on behind Safari's too. */
+    :root .view[data-view='artifacts'] .view-in { margin-bottom: 0; padding-bottom: calc(var(--row, 0px) + var(--sink)); scroll-padding-bottom: calc(var(--row, 0px) + var(--sink)); }
     /* Everything on the map is laid out for the window, so nobody on it moves. */
     :root .sky { bottom: auto; height: var(--tall); }
     /* The still is laid for the window. Under it, its own mirror image carries the ground on until the map is here. */

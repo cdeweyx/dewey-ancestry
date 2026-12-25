@@ -110,6 +110,8 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
   [data-dim] :is(.view, .hud)::before { opacity: 1; }
   :is(.name, .pair).is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto 0; top: 50%; height: calc(var(--w) * 47 / 196); translate: 0 -50%; border-radius: 2px; }
   .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }
+  /* A picture on the wall goes on under the bar to the screen's edge. Faded out there, a trace of it showed below the bar. */
+  .view[data-view='artifacts'] { --foot-gone: calc(-72px - var(--sink)); }
 }
 /* Upright, an open page comes up from the bottom, and its words are gone by the row too. It covers itself, in its own color (`--sheet-end`), whatever its height is just then. */
 @media (max-width: 760px) and (orientation: portrait) {
