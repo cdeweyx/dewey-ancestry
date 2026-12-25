@@ -8,7 +8,7 @@ The map is the first view, called Overview, and it's where everybody lands. Five
 - **Loading:** a view's code and styles are fetched the first time somebody opens it. If they can't be fetched, or the view stops with a mistake, that view says so and the rest keeps working.
 - **The map:** it's put away while a view covers it. It comes back exactly where it was.
 - **The switcher:** one link per view. Switching back returns to where you were in that view, scrolled to the same spot.
-- **A person's page, a picture, Find someone:** they open over any view and close back to it. The page itself is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
+- **A person's page, a picture, Find someone:** they open over any view and close back to it. `inset` says how many pixels an open page takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when no page is open. The page itself is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
 
 ## Your view
 
