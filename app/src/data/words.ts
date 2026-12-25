@@ -103,6 +103,14 @@ export const heading = (t: string) => t.replace(/(^|[ -])\p{Ll}/gu, (x) => x.toU
 /** The heading over one generation: "Conor’s Grandparents", "Conor’s 8th Great-Grandparents". */
 export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)} ${heading(relationWord(back, 'parent'))}s`
 
+/** The line under a name in a list: who they are to Conor, then their years. When it names somebody else the years go first, or they'd read as that
+ *  person's: "Sister, born 1999", and "Born 1973, married to Amos Merrow". */
+export function underName(f: Family, p: Person): { text: string; when: boolean }[] {
+  const who = kinWord(f, p), when = dates(p)
+  if (!who || !when) return [{ text: who, when: false }, { text: when, when: true }].filter((x) => x.text)
+  return /.\p{Lu}/u.test(who) ? [{ text: when, when: true }, { text: lower(who), when: false }] : [{ text: who, when: false }, { text: lower(when), when: true }]
+}
+
 /** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
 export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kinWord(f, p) : '')
 

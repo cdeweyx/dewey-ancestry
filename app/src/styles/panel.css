@@ -16,7 +16,7 @@
 /* A finger needs 44px, and a phone's sheet comes up from the bottom. sheet.tsx has the same words for when. */
 @media (pointer: coarse), (max-width: 760px) { :root { --panel-row: 44px; } }
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
-  :root { --panel-pad: 20px; --panel-face: 92px; --find-near: 84px; --panel-gap: 28px; }
+  :root { --panel-pad: 20px; --panel-face: 92px; --find-near: 84px; --panel-gap: 28px; --panel-years: 3.3rem; }
 }
 
 /* ---- the glass */
@@ -41,7 +41,7 @@
 .who.has-face { padding: 0; min-height: var(--panel-face); }
 .who > div { min-width: 0; } .who h2 { font-weight: 400; letter-spacing: 0; overflow-wrap: break-word; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; } .who .years { text-wrap: wrap; } .who .years > span:not(.gap) { white-space: nowrap; }
 .who-face { flex: none; width: var(--panel-face); text-align: center; display: grid; justify-items: center; gap: var(--dw-1); margin-top: 20px; border-radius: 50%; }
-.who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); }
+.who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); } .face-of { display: block; }
 
 .who.is-chapter { margin-top: -10px; } .is-chapter .act { gap: 8px; margin-bottom: calc(var(--dw-1) + 8px); } .is-chapter .icon { width: 1.15rem; height: 1.15rem; stroke-width: 1.8; }
 
@@ -56,7 +56,7 @@
 .told > p { max-width: none; } .told .dw-caption, .dates .dw-caption, .named .dw-caption { line-height: 1.3; }
 .how-is { position: relative; display: inline-flex; gap: .5em; font-family: var(--dw-sans); line-height: 1.4; vertical-align: baseline; white-space: nowrap; color: var(--dw-ink-3); }
 .told > .how-is, .acts-of > .how-is { font-size: var(--dw-t-fact); min-height: var(--panel-row); align-items: center; }
-button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; }
+button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; } button.how-is.is-sure .dw-link { font-weight: 400; color: var(--dw-ink-3); }
 button.how-is::before, .more-of::before { content: ''; position: absolute; inset: -13px -6px; }
 .more-of { position: relative; font-family: var(--dw-sans); color: var(--dw-ink); }
 .how-says { display: grid; gap: var(--dw-2); padding-top: var(--dw-2); line-height: 1.45; animation: fade var(--dw-press); }
@@ -91,7 +91,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* The row that's about them. The print has a white edge of its own, so the band is placed on the paper inside it. */
 .print-row { position: relative; display: block; } .print-row > .dw-mark { position: absolute; left: 0; right: 0; top: calc(var(--top) * 100%); height: calc(var(--high) * 100%); }
 .print-says { display: grid; gap: 2px; padding-top: var(--dw-2); }
-.ink .print-says { display: flex; flex-wrap: wrap; gap: 0 .6rem; } .ink .print-says > span { font: 400 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
+.ink .print-says { display: block; font: 400 var(--dw-t-small)/1.4 var(--dw-sans); text-wrap: pretty; } .ink .print-says > span { font: inherit; color: var(--dw-ink-2); }
 /* Up to three side by side, all as tall as each other, filling the width. A small one stops at half its own pixels. */
 .prints { display: flex; align-items: flex-start; gap: var(--dw-3); }
 .prints .print-of { min-height: 44px; }
@@ -101,7 +101,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .pictures > .act { margin-top: var(--dw-1); }
 
 /* ---- a chapter: its title on somebody's page, and the whole of it when it's opened */
-.chapters-of { display: grid; justify-items: start; margin-block: -6px; } .chapters-of .act { text-align: left; } .chapters-of .act > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding-block: 5px; } .chapters-of .dw-small { white-space: nowrap; }
+.chapters-of { display: grid; justify-items: start; margin-block: -6px; } .chapters-of .act { text-align: left; } .chapters-of .act > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding-block: 5px; }
 .chapter { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dw-4); } .chapter .dw-caption { line-height: 1.5; text-wrap: pretty; }
 .chapter figure { margin: var(--dw-1) 0 var(--dw-2); } .chapter figcaption { padding-top: var(--dw-2); max-width: 27rem; }
 .chapter-open h3 { font-weight: 400; margin: 0 0 var(--dw-1); } .chapter-open ul { display: grid; gap: var(--dw-1); }
@@ -175,6 +175,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .every-in ul { --face: 40px; max-width: calc(58.24rem + 28px); columns: 17rem 3; column-gap: 14px; /* a line never runs closer than 12px to the next column's face */ } .every-in li { break-inside: avoid; }
 .every-in li button { position: relative; display: grid; align-content: start; width: calc(100% + 2px); min-height: 3.353rem; /* 57 */ padding: 5px 0 5px calc(var(--face) + 12px); }
 .every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
+.one-name { display: inline-block; max-width: 100%; }
 .every-in .dw-round { --d: var(--face); position: absolute; left: 0; top: calc((3.353rem - var(--face)) / 2); }
 /* Without the room for both, the generation goes over its names, and a face stands at the end of its row. */
 @container everyone (max-width: 32.1rem) {
@@ -213,7 +214,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
   [data-dim] :is(.view, .hud) > .sheet { --panel-end: #000; } [data-dim] :is(.view, .hud) > .sheet-dim { background: none; }
   .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
-  .sheet-x { top: 14px; right: 16px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+  .sheet-name { right: 76px; } .sheet-x { top: 14px; right: 16px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
   .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 36px; /* 12 under the × */ }
   .sheet.is-past .sheet-scroll { --to: calc(62px + var(--name-high, 30px)); }
   .sheet-scroll > :not(.who) ~ :is(.family, .pictures, .life, .line-of) { margin-top: -5px; }
