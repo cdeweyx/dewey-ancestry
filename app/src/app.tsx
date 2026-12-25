@@ -303,7 +303,7 @@ export function App({ f }: { f: Family }) {
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
       <div data-state={state} class={`sky${drawn || !f.site.opening ? ' drawn' : ''}${covered ? ' covered' : ''}${!started && !away ? ' behind' : ''}`} inert={covered || undefined}>
         {(!started || !bare) && !away && f.site.opening && <picture><source media="(max-aspect-ratio: 1/1)" srcset={f.site.opening.tall} /><img class="first-view" alt="" src={f.site.opening.wide} fetchpriority="high" /></picture>}
-        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. There’s also a list of everyone.`} />
+        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
       <p class="sr" role="status">{say}</p>
@@ -314,8 +314,8 @@ export function App({ f }: { f: Family }) {
 
       {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
-        {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
-        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
+        {state === 'loading' && <div class="center-say pane"><p role="status">Opening the map…</p>{slow && <button class="btn" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button>}</div>}
+        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>
           {steps.length > 0 && !small && <nav class="dock" aria-label="Main"><button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button></nav>}
@@ -324,9 +324,9 @@ export function App({ f }: { f: Family }) {
           {state === 'ok' && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
-          ? <Page f={f} p={page} chapter={route.at === 'person' ? route.chapter : undefined} leaving={!onPage} small={small} swap={!!down} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onChapter={(c) => read(c)} onInset={(i) => { insets.current = i; tellInset() }} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
-          : <div class="center-say pane" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={home}>See everyone</button></div>)}
-        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See everyone</button></div>}
+          ? <Page f={f} p={page} chapter={route.at === 'person' ? route.chapter : undefined} leaving={!onPage} small={small} swap={!!down} closeText="Close" onClose={() => go({ at: 'above' })} onChapter={(c) => read(c)} onInset={(i) => { insets.current = i; tellInset() }} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
+          : <div class="center-say pane" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button></div>)}
+        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s nowhere to land here.</p><button class="btn main" onClick={home}>Back</button></div>}
       </main>}
 
       {list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
@@ -391,7 +391,7 @@ function Opening({ f, leaving, state, part, slow, onStart, onFind, onList, onRet
   )
 }
 
-const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The maps stopped working. Everyone is still in the list.</p><div class="acts"><button class="btn main" onClick={onList}>Read the list</button><button class="btn" onClick={onRetry}>Try the maps again</button></div></div>
+const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The map stopped.</p><div class="acts"><button class="btn main" onClick={onRetry}>Try Again</button><button class="btn" onClick={onList}>Everyone</button></div></div>
 
 const tipsSeen = new Set<string>()
 function Hint({ n, small, person, onSkip }: { n: number; small: boolean; person: boolean; onSkip(): void }) {

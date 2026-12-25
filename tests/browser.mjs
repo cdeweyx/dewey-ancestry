@@ -95,6 +95,11 @@ try {
   const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/everyone/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers everyone’s names') // Safari skips links unless its own setting is on
   await start(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
   ok(await k.evaluate(() => document.activeElement?.tagName === 'H2'), 'the page that opens has the focus'); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
+  // A page taller than the panel keeps its name at the top. At the end, nothing with words in it is under the fade.
+  const tall = P.find((x) => x.story && x.pictures.length > 1 && x.lines.length > 3) ?? P[1]; await k.setViewportSize({ width: 1280, height: 620 }); await k.evaluate((id) => { location.hash = `#/person/${id}` }, tall.id); await k.waitForTimeout(1200)
+  const ends = await k.evaluate(async () => { const s = document.querySelector('.sheet-scroll'), box = s.closest('.sheet'), start = box.classList.contains('is-past'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 300)); const last = [...s.querySelectorAll('p, button, li')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0); return { tall: s.scrollHeight > s.clientHeight + 200, start, end: box.classList.contains('is-past'), clear: s.getBoundingClientRect().bottom - last, fade: parseFloat(getComputedStyle(s).paddingBottom) } })
+  ok(ends.tall && !ends.start && ends.end, 'a tall page keeps its name at the top once it has scrolled off'); ok(ends.clear >= ends.fade - 1, `the last line is clear of the fade (${Math.round(ends.clear)} of ${ends.fade})`)
+  await k.goto(`${url}#/everyone`); await k.waitForTimeout(1200); ok(await k.locator('.every a[href="/sign-out"]').count() === (site.hosted ? 1 : 0), 'Sign Out is on the hosted copy only')
   ok(!k.said.length, `no errors with less motion${k.said.length ? `: ${k.said[0]}` : ''}`); await k.context().close()
 
   // The biggest letters.
@@ -104,7 +109,7 @@ try {
 
   // A part that never arrives, and one that's slow.
   const f = await fresh(); await f.route(/parts\/(flight|landing)[^/]*\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
-  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
+  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/everyone/i.test(await f.locator('[role=alert]').innerText()), 'a map that doesn’t load says so and offers everyone') }
   await f.context().close()
 
   // A map that starts and never draws. It tries again by itself, then lets people into everything else, from the front and from somebody's own link.
@@ -117,7 +122,7 @@ try {
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
-    await n.locator('[role=alert] button', { hasText: /list/i }).first().click(); await n.waitForTimeout(700); ok(/list/.test(await hash(n)), `the list opens without the map, from ${from}`)
+    await n.locator('[role=alert] button', { hasText: /everyone/i }).first().click(); await n.waitForTimeout(700); ok(/everyone/.test(await hash(n)), `the list opens without the map, from ${from}`)
     await n.context().close()
   }
 

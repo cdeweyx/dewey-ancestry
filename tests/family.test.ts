@@ -149,6 +149,24 @@ test('the family around somebody is named once each, and never guessed', () => {
   const half = f.people.find((p) => (p.back ?? 0) > 1 && p.parents.filter((q) => q.id).length === 1)!
   assert.equal(around(f, half)[0].length, 1)
 })
+test('the child who leads to Conor is named once, by the red line when it’s right under the family', () => {
+  for (const p of f.people.filter((x) => f.line(x.id).length > 3)) {
+    const steps = f.line(p.id), next = steps[steps.length - 2].person, all = (line: boolean) => around(f, p, line).flat().flatMap((r) => ('more' in r ? r.rows : [r])).map((r) => r.person)
+    assert.ok(!around(f, p, true).flat().some((r) => 'role' in r && new RegExp(`^${next.name.short.split(' ')[0]}[’']s? (mother|father|parent)$`).test(r.role)) || next.name.short.split(' ')[0] === '', p.id)
+    assert.ok(all(false).includes(next)); assert.ok(!all(true).includes(next)); assert.equal(all(false).length, all(true).length + 1)
+  }
+})
+test('somebody who’s there because of a child stands right after that child, and no row is a riddle', () => {
+  for (const p of f.people) {
+    const down = around(f, p).at(-1) ?? [], rows = down.flatMap((r) => ('more' in r ? [] : [r]))
+    for (const r of rows) {
+      const m = /^(.+?)[’']s? (mother|father|parent)$/.exec(r.role); if (!m) continue
+      assert.notEqual(m[1], p.name.short.split(' ')[0], `${p.id}: ${r.role}`)
+      const mine = rows.map((x) => x.person.parents.some((q) => q.id === r.person.id)), at = rows.indexOf(r)
+      if (mine.includes(true)) assert.ok(at > mine.lastIndexOf(true) && rows.slice(mine.lastIndexOf(true) + 1, at).every((x) => /[’']s? (mother|father|parent)$|^Had a /.test(x.role)), `${p.id}: ${r.role}`)
+    }
+  }
+})
 test('a big family folds by kind, and an unmarried couple is said by their child', () => {
   const person = (id: string, more = {}) => ({ ...f.beside[0], id, name: { full: `${id} Reed`, short: `${id} Reed`, first: id, last: 'Reed', known: true }, back: null, relation: '', spouses: [], children: [], parents: [], lines: [], story: null, ...more }) as Person
   const by = (n: number) => Array.from({ length: n }, (_, i) => person(`K${i}`, { parents: [{ role: 'father', id: 'Dad' }, { role: 'mother', id: 'Mum' }] }))
@@ -156,7 +174,7 @@ test('a big family folds by kind, and an unmarried couple is said by their child
   const small = fam(2), few = around(small, small.get('Dad')!)
   assert.deepEqual(few[0].map((r) => ('more' in r ? r.more : `${r.name}, ${r.role}`)), ['K0 Reed, Child', 'K1 Reed, Child', 'Mum Reed, K0’s mother'])
   const big = fam(9, 'K4'), many = around(big, big.get('Dad')!)[0]
-  assert.deepEqual(many.map((r) => ('more' in r ? r.more : r.name)), ['K4 Reed', '8 More Children', 'Mum Reed'])
+  assert.deepEqual(many.map((r) => ('more' in r ? r.more : r.name)), ['K4 Reed', 'Mum Reed', '8 More Children'])
   assert.deepEqual(around(big, big.get('K0')!)[0].map((r) => ('more' in r ? r.more : r.name)), ['Dad Reed', 'Mum Reed', '8 Brothers and Sisters'])
 })
 test('a name two people share is said in full, and one nobody knows is what we do know', () => {

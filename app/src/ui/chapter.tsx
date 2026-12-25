@@ -4,6 +4,7 @@ import type { Family, Kin } from '../data/family.ts'
 import type { Chapter, Person, Picture as Pic } from '../data/types.ts'
 import { kin, nameFor } from '../data/words.ts'
 import { tidy } from './bits.tsx'
+import { Icon } from './icons.tsx'
 import { Print, Rows, truth } from './person.tsx'
 
 /** The way in, on somebody's page: each chapter they're in, by its title. */
@@ -12,7 +13,7 @@ export function ChapterLinks({ f, p, onChapter }: { f: Family; p: Person; onChap
   if (!all.length) return null
   return <div class="chapters-of">{all.map((c) => <button key={c.slug} class="act" onClick={() => onChapter(c.slug)}><span><span class="dw-story dw-link">{tidy(c.title)}</span> <span class="dw-small">{c.years}</span></span></button>)}</div>
 }
-export const ChapterHead = ({ c, heading }: { c: Chapter; heading: preact.Ref<HTMLHeadingElement> }) => <header class="who"><div><h2 ref={heading} tabIndex={-1} class="dw-person">{tidy(c.title)}</h2>{c.years && <p class="dw-fact">{c.years}</p>}</div></header>
+export const ChapterHead = ({ c, from, heading, onBack }: { c: Chapter; /** Whose page it was opened from */ from: string; heading: preact.Ref<HTMLHeadingElement>; onBack(): void }) => <header class="who is-chapter"><div><button class="act dw-fact" aria-label={`Back to ${from}`} onClick={onBack}><Icon name="back" /><span class="dw-link">{from}</span></button><h2 ref={heading} tabIndex={-1} class="dw-person">{tidy(c.title)}</h2>{c.years && <p class="dw-fact">{c.years}</p>}</div></header>
 
 /** Every claim behind some words: what it says, how sure we are, and where that was read. */
 const Claims = ({ how }: { how: Chapter['paragraphs'][number]['how'] }) => <div class="how-says dw-small"><ul>{how.map((x, i) => <li key={i}><b>{tidy(x.says)}</b><span>{[tidy(x.label), tidy(x.source)].filter(Boolean).map((s) => s.replace(/\.$/, '')).join('. ')}.{x.url && <> <a class="dw-link" href={x.url} target="_blank" rel="noreferrer">See It Online</a></>}</span></li>)}</ul></div>

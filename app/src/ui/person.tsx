@@ -21,13 +21,15 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
         {kin && <p class="dw-fact">{kin}</p>}
         {when && <p class="dw-fact">{when}</p>}
       </div>
-      {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${face.label && face.label !== 'On record' ? `. ${tidy(face.label)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{truth(face.label)}</span>}</button>}
+      {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{probably(face.label, p)}</span>}</button>}
     </header>
   )
 }
 
 /** What the tree says and nobody has checked is a family story. There are four labels, and "On record" goes without saying until somebody asks. */
 export const truth = (l: Label | string | null | undefined) => (l === 'In the family tree' ? 'Family story' : l && l !== 'On record' ? tidy(l) : '')
+/** Under a face or a picture on somebody's own page, "Probably" says who: "Probably Walter". */
+const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
 /** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. */
 const firstHand = (source?: string) => /family knows this first-?hand/i.test(source ?? '')
 const meaning = (l: Label | null) => (l && l in MEANS ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
@@ -63,7 +65,7 @@ function Ink({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
 
 /** A photo or a page in its real shape. A record with a line worth reading shows that line, and the whole page is one press away. */
 export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Person; onPress(): void; says?: boolean; /** The page itself, when it's wide enough to read at this size */ whole?: boolean }) {
-  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : x.line?.wide, shape = cut ? 2 : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : truth(x.label)
+  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : x.line?.wide, shape = cut ? 2 : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : probably(x.label, p)
   const title = picName(x), year = x.year && !title.includes(String(x.year)) ? `${x.about ? 'About ' : ''}${x.year}` : ''
   return (
     <button class="print-of" data-pic={x.id} onClick={onPress} style={{ '--shape': shape, '--px': cut ? cut[cut.length - 1].w : x.width, ...(x.max && !cut ? { '--most': `${x.max}px` } : {}) }}>
@@ -72,6 +74,8 @@ export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Perso
     </button>
   )
 }
+/** Whether there are pictures besides the one at the top. */
+const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
 /** Three of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
 function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(p)
@@ -91,6 +95,8 @@ function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }
 export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }: Omit<Props, 'heading'>) {
   const life = lifeInOrder(p), short = shortLife(p), landing = f.site.landings[p.id], some = life.dated.length + life.undated.length + (p.sections?.length ?? 0) > 0
   const alike = !!short && short.every((m) => m.label === short[0].label && m.source === short[0].source)
+  // The red line stands right under the family unless a story, pictures or years come between them.
+  const next = lineShows(f, p) && (!p.story || !some && !hasMore(p))
   // With no story the dates are the story, so they come before the family.
   const dates = !short && some && <Dates p={p} onPicture={onPicture} />
   return (
@@ -100,11 +106,11 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
       {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} />)}</div>)}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
-      <FamilyOf f={f} p={p} onOpen={onOpen} />
-      {!p.story && <Line f={f} p={p} onOpen={onOpen} />}
+      <FamilyOf f={f} p={p} onOpen={onOpen} line={next} />
+      {next && <Line f={f} p={p} onOpen={onOpen} />}
       <Pictures p={p} onPicture={onPicture} />
       {p.story && dates}
-      {p.story && <Line f={f} p={p} onOpen={onOpen} />}
+      {!next && <Line f={f} p={p} onOpen={onOpen} />}
       {!some && !p.story && !p.living && <p class="dw-fact">We haven’t found anything else yet.</p>}
       {(onLand && landing || onSee) && <div class="acts-of">
         {onLand && landing && <button class="act dw-fact" onClick={onLand}><span class="dw-link">Go Down to {landing.place}</span></button>}
@@ -117,8 +123,8 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
 /** Why a parent is missing, when there's more to say than that nobody knows. */
 const whyNot = (p: Person) => [...new Set(p.parents.filter((q) => !q.id && q.why && q.why.length >= 32).map((q) => tidy(q.why!)))]
 /** The people around them, each one press away: the family they were born into, then the family they had. */
-export function FamilyOf({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
-  const groups = around(f, p), whys = whyNot(p), { on, press } = useHow('', whys.length > 0 && f.line(p.id).length < 4)
+export function FamilyOf({ f, p, onOpen, line = false }: { f: Family; p: Person; onOpen(id: string): void; /** The red line comes right after */ line?: boolean }) {
+  const groups = around(f, p, line), whys = whyNot(p), { on, press } = useHow('', whys.length > 0 && f.line(p.id).length < 4)
   if (!groups.length) return null
   return (
     <section class="family"><h3 class="sr">Family</h3>
@@ -134,12 +140,14 @@ export function Rows({ rows, onOpen }: { rows: Kin[]; onOpen(id: string): void }
 }
 const Row = ({ person, name, role, onOpen }: Near & { onOpen(id: string): void }) => <button class="row-of" onClick={() => onOpen(person.id)}><span class="is-who"><span class="dw-name">{tidy(name)}</span> {role && <span class="dw-small">{role}</span>}</span><Round p={person} /></button>
 
+/** Close family is close enough to need no line. */
+const lineShows = (f: Family, p: Person) => f.line(p.id).length > 3
 /** The red line, from their child down to Conor. A long one folds in the middle, and it's broken where a step is only a family story. Close family is already in the rows above. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
   const steps = f.line(p.id), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   const told = (from: Person, to: Person) => truth(to.parents.find((q) => q.id === from.id)?.label) === 'Family story'
   const { on, press } = useHow(told(p, down[0] ?? p) || down.some((x, i) => i > 0 && told(down[i - 1], x)) ? 'Family story' : '', true)
-  if (down.length < 3) return null
+  if (!lineShows(f, p)) return null
   const fold = !all && down.length > 7, at = down.map((_, i) => i), show = fold ? [...at.slice(0, 3), null, ...at.slice(-3)] : at
   /** Whether any step between two rows is only a story. The fold stands for everybody in it. */
   const broken = (from: number, to: number) => at.slice(from + 1, to + 1).some((i) => told(down[i - 1], down[i]))
@@ -185,7 +193,7 @@ function Dates({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   )
 }
 
-const Why = ({ why, missing }: { why: string; missing: string }) => { const { on, press } = useHow('', !!(why || missing)); return press && <div class="told">{press}{on && <div class="how-says dw-small">{why && <p>{tidy(why)}</p>}{missing && <p>Still open. {tidy(missing)}</p>}</div>}</div> }
+const Why = ({ why, missing }: { why: string; missing: string }) => { const { on, press } = useHow('', !!(why || missing)); return press && <div class="told">{press}{on && <div class="how-says dw-small">{why && <p>{tidy(why)}</p>}{missing && <p>We don’t know yet. {tidy(missing)}</p>}</div>}</div> }
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
