@@ -30,6 +30,8 @@
 /* ---- one picture open */
 /* Over the frame's fades. Under somebody's page on a phone it goes back below them, so it dims with the rest. */
 .v-artifacts .open { position: fixed; z-index: 2; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+/* The frame hides the name, but Chrome still draws the cloth on it. */
+html:has(.v-artifacts [data-cover]) .name { opacity: 0; }
 .v-artifacts .shown, .v-artifacts .words { position: relative; }
 .v-artifacts .words { overflow-wrap: anywhere; }
 .v-artifacts .stage { position: relative; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -89,6 +91,8 @@
 .v-artifacts .leaf .sheet-scroll { display: flex; flex-direction: column; gap: 0; height: 100%; box-sizing: border-box; padding: 32px 0 calc(4rem + var(--row, 0px) + 64px); overflow: hidden auto; border-radius: inherit; }
 /* The words are gone by the row's top edge, in the sheet's own color. */
 .v-artifacts .leaf::after { content: ''; position: absolute; z-index: 1; inset: 0 0 4rem; pointer-events: none; background: var(--sheet-end, var(--dw-glass-read)); mask-image: var(--under-bar); }
+/* And they're gone by the time they reach the little bar at its top. */
+.v-artifacts .leaf::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 32px; border-radius: inherit; pointer-events: none; background: linear-gradient(var(--sheet-end, var(--dw-glass-read)) 16px, transparent); }
 .v-artifacts .grab { position: absolute; z-index: 1; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
 .v-artifacts .leaf .words { flex: none; margin: 0 20px; }
 .v-artifacts .leaf header.words { padding-right: 62px; min-height: 44px; margin-bottom: 14px; }
@@ -123,7 +127,8 @@
   .v-artifacts .leaf .shown { order: -1; display: grid; align-content: center; min-height: var(--ink); margin-bottom: 18px; }
   .v-artifacts .is-small .stage { width: 100%; height: var(--ink); margin: 0; }
   .v-artifacts .rail, .v-artifacts .grab { display: none; }
-  .v-artifacts .leaf::after { mask-image: none; top: auto; height: var(--row, 0px); }
+  .v-artifacts .leaf::before { display: none; }
+  .v-artifacts .leaf::after { mask-image: none; inset: auto 0 0; height: var(--row, 0px); }
   .v-artifacts .is-small .x { position: fixed; top: 18px; right: calc(20px + env(safe-area-inset-right)); }
   .v-artifacts .leaf .words { margin-inline: calc(20px + env(safe-area-inset-left)); }
 }

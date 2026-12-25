@@ -67,7 +67,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   const fitOf = (s: number, cap: number) => { const { w, h } = room(); return Math.min(w, h * s, cap) }
   const fit = part ? part.wide / part.at[2] : fitOf(shape, sheet ? sheet.width / dense : small ? x.cap : (x.pic.max ?? x.pic.width))
   const most = sheet ? Math.max(fit, Math.min(sheet.width, sheet.sizes[sheet.sizes.length - 1].w)) : Math.max(fit, x.pic.max ?? x.pic.width)
-  const cur = useRef([0, 0, 1, 0, 0, 1, 1]), move = useRef<Moving[]>([])
+  const cur = useRef([0, 0, 1, 0, 0, 1, 1]), move = useRef<Moving[]>([]), going = useRef(false)
   /** The window on something that sits here: all of it, as far as the frame goes. On a phone nothing cuts it off. */
   const through = ([l, t, w]: number[]): number[] => {
     if (small) return [l, t, w, l, t, w, w / shape]
@@ -91,7 +91,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   const now = () => move.current[0]?.now().x ?? cur.current
   const halt = () => { const [a, b] = move.current; if (a) { move.current = []; b.stop(); put(a.stop().x) } return cur.current }
   const run = (to: number[], k = OPEN, speed: number[] = [], end?: () => void) => {
-    const a = halt(); put(to); setNear(to[2] > fit * 1.05)
+    const a = halt(); put(to); setNear(to[2] > fit * 1.05); going.current = !!end
     if (still) { end?.(); return }
     move.current = [settle(held.current!, a, to, speed, inside, () => { move.current = []; end?.() }, k), settle(win.current!, a, to, speed, around, undefined, k)]
   }
@@ -129,6 +129,8 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
     const was = last.current; last.current = { x, sheet, whole }
     same.current = !!was && was.x === x && !!sheet && was.sheet === sheet && was.whole !== whole
     if (same.current) run(home()); else if (!move.current.length) { put(home()); setNear(false) }
+    // It sets off before the frame has been measured, so it's told again where it's going. On its way back to the wall it's left alone.
+    else if (!going.current) run(home())
   }, [x, sheet, whole, size.w, size.h, fit])
   useEffect(() => () => { move.current.forEach((m) => m.stop()) }, [])
 

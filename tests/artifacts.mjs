@@ -23,9 +23,11 @@ const lend = async (p) => {
     await r.fulfill({ response: res, json: j })
   })
   await p.route(/\/img\/lent-/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) }))
-  await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-2': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.75, 0.115], lines: [[0.15, 0.44, 0.5, 0.03]] } } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
+  await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-20': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.7, 0.346], lines: [[0.15, 0.44, 0.5, 0.03]] }, 'lent-5': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.8, 0.085], lines: [[0.15, 0.44, 0.5, 0.03]] } } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
 }
-const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
+const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
+// It ends up large and on the screen, and not a speck where it set off from.
+const big = (p) => p.evaluate(() => { const e = document.querySelector('.stage > .win, .open .ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
 // The middle of the frame, since a page can reach past it on every side.
 const onIt = async (p) => { const r = await p.locator('.stage > .win').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2) }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
@@ -46,13 +48,13 @@ try {
   ok(!(await p.evaluate(() => document.querySelector('.view-in').scrollWidth > innerWidth + 1)), 'nothing runs off the side')
   const first = p.locator('.hung button').first(), id = await first.getAttribute('data-id'), depth = () => p.evaluate(() => document.querySelector('.view-in').scrollTop), was = await depth()
   await first.click(); await p.waitForSelector('.open'); await W(p, 700)
-  ok((await hash(p)).endsWith(`/${encodeURIComponent(id)}`) && await p.evaluate(() => document.activeElement?.tagName) === 'H2', 'a picture opens, with its title in focus and its own address')
+  ok((await hash(p)).endsWith(`/${encodeURIComponent(id)}`) && await p.evaluate(() => document.activeElement?.tagName) === 'H2', 'a picture opens, with its title in focus and its own address'); ok(await big(p), 'and it’s as big as its frame')
   const tight = await p.evaluate(() => [...document.querySelectorAll('.open button, .open a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 24) }).length); ok(!tight, `everything to press in it is big enough (${tight})`)
   await p.keyboard.press('Escape'); ok(await shut(p) && !(await hash(p)).includes(encodeURIComponent(id)), 'Escape puts it back'); ok(await depth() === was, 'and the wall hasn’t moved'); ok(await first.evaluate((e) => e === document.activeElement), 'and what opened it has the focus')
   await p.goForward(); await p.waitForSelector('.open'); await W(p, 500); await p.goBack(); ok(await shut(p), 'Forward opens it and Back closes it')
   await first.click(); await W(p, 500); const steps = await p.evaluate(() => history.length)
   for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowRight'); await W(p, 60) } await W(p, 500)
-  ok(await hash(p) !== `#/artifacts/${id}` && await p.evaluate(() => history.length) === steps, 'the arrow keys go on, without filling Back'); ok(await p.locator('.open .held').count() <= 1, 'and only one is there')
+  ok(await hash(p) !== `#/artifacts/${id}` && await p.evaluate(() => history.length) === steps, 'the arrow keys go on, without filling Back'); ok(await p.locator('.open .held').count() <= 1, 'and only one is there'); ok(await big(p), 'as big as the first')
   // The keyboard, wherever a press has left the focus.
   const inside = () => p.evaluate(() => !!document.activeElement?.closest('.open') && document.activeElement !== document.body); ok(await inside(), 'after the arrows the focus is still in it')
   const here = await hash(p)
@@ -71,7 +73,9 @@ try {
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.open h2'); await W(l, 300); await l.locator('.open .x').click(); ok(await shut(l) && await l.locator('.hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
   if (!urlIn) {
-    await l.goto(`${on}/records/lent-2`); const way = (t) => l.locator('.ways button', { hasText: t }), frame = () => l.locator('.stage > .win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
+    const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
+    await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.open h2'); if (await m.locator('.ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
+    await l.goto(`${on}/records/lent-20`); const way = (t) => l.locator('.ways button', { hasText: t }), frame = () => l.locator('.stage > .win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
     ok(await l.locator('.open .band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
     ok(all.height !== part.height && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); ok(Math.abs((await frame()).height - part.height) < 1, 'and Just This Part goes back')
   }

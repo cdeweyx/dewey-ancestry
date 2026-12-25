@@ -77,7 +77,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       return
     }
     const w = way.current; way.current = null
-    if (from.current) { const b = from.current; from.current = null; if (!still && !slides) stage.current?.comeFrom(b); return }
+    if (from.current) { const b = from.current; from.current = null; if (small) scroller().scrollTop = 0; /* what was pressed is far under the page */ if (!still && !slides) stage.current?.comeFrom(b); return }
     scroller().scrollTop = 0
     if (!w || still) root.current!.querySelector('.shown')?.animate({ opacity: [0, 1] }, STILL)
     else if (slides) ink.current!.animate({ opacity: [0, 1], transform: [`translateX(${w.dir * 28}px)`, 'none'] }, { duration: CALM, easing: ARRIVE })
