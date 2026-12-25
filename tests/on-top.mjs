@@ -13,7 +13,7 @@ const pages = { title: 'Two Pages', paragraphs: ['The first.', 'The second.'], p
 const WORDS = { places: { 'new-england': { text: 'Drawn for this test.', label: null, chapter: pages } }, moves: [], crossings: { text: 'Drawn for this test.', label: null, chapter: { ...pages, pictures: [] } } }
 const SHIP = { id: 'lent-ship', ship: 'Lent Ship', year: 1851, label: 'On record', people: ['p1', 'p2'], from: { name: 'Bremen', at: [8.8, 53.1] }, to: { name: 'Baltimore', at: [-76.6, 39.3] }, landed: true }
 
-/** What's asked of each: where it starts, what's pressed to open more there, what's then on top, and the somebody to press. `back`: what's there once their page closes, when that isn't what they were pressed in. */
+/** What's asked of each: where it starts, what's pressed to open more there, what's then on top, and the somebody to press. `back`: what's there once their page closes, when that isn't what they were pressed in. `phone`: a computer puts that button away there. */
 const near = '.find-near button', find = { press: ['.find-open'], on: '.find.is-open', who: near }, inPicture = '.ar-room .ar-people button'
 const CASES = [
   { name: 'a place', at: '#/places/new-england', on: '.pl-sheet', who: '.pl-sheet .pl-person' },
@@ -24,7 +24,7 @@ const CASES = [
   { name: 'a moment', at: '#/timeline/m2', on: { small: '.tl-sheet', wide: '.tl-stories' }, who: '.tl-who button' },
   { name: 'Find Someone over a moment', at: '#/timeline/m2', ...find, back: { small: '.tl-sheet', wide: '.tl-stories' } },
   { name: 'a picture on the wall', at: '#/artifacts/lent-0', on: '.ar-open', who: '.ar-people button' },
-  { name: 'Find Someone over a picture on the wall', at: '#/artifacts/lent-0', ...find, back: '.ar-open' },
+  { name: 'Find Someone over a picture on the wall', at: '#/artifacts/lent-0', ...find, back: '.ar-open', phone: true },
   { name: 'Find Someone over the wall', at: '#/artifacts', ...find, back: '.v-artifacts' },
   { name: 'a name in the Summary', at: '#/summary', on: '.v-summary', who: '.v-summary a[href*="person="]' },
   { name: 'a picture in the Summary', at: '#/summary', press: ['.su-chapter button[data-pic]'], on: '.ar-open', who: inPicture, back: '.v-summary' },
@@ -36,7 +36,7 @@ const CASES = [
   { name: 'Find Someone over the map', at: '#/', ...find, back: 'canvas' },
   // From somebody's own page the next one takes its place, and closing that shows the view.
   ...[['the Tree', '#/tree?person=p2', '.v-tree'], ['a place', '#/places/new-england?person=p2', '.pl-sheet'], ['a moment', '#/timeline/m2?person=p2', { small: '.tl-sheet', wide: '.tl-stories' }], ['a picture on the wall', '#/artifacts/lent-0?person=p2', '.ar-open'], ['the Summary', '#/summary?person=p2', '.v-summary']]
-    .flatMap(([name, at, back]) => [{ name: `their family’s names, over ${name}`, at, on: '.sheet', who: '.sheet .row-of:is(button)', back, next: true }, { name: `their picture, over ${name}`, at, press: ['.sheet .print-of'], on: '.ar-open', who: inPicture, back, next: true }]),
+    .flatMap(([name, at, back]) => [{ name: `their family’s names, over ${name}`, at, on: '.sheet', who: '.sheet .row-of:is(button)', back, next: true }, { name: `their picture, over ${name}`, at, press: ['.sheet .pictures > button', '.sheet [data-pic="merrow-directory"]'], on: '.ar-open', who: `${inPicture} >> nth=-1`, back, next: true }]),
 ]
 
 /** How many of nine spots across the part of it that's on the screen are really it. */
@@ -60,7 +60,7 @@ async function one(c, width, height, small) {
     const under = c.at.replace(/\?person=.*/, ''), first = c.next ? null : await spots(p, back); if (first !== null && !(first > 2)) return ok(false, `${at}: it's there to begin with (${first} of 9)`)
     for (const [way, close] of [['×', () => p.locator('.sheet:not(.leaving) .sheet-x').click()], ['Escape', () => p.keyboard.press('Escape')]]) {
       if (c.next && way === 'Escape') { await p.evaluate((h) => { location.hash = h }, c.at); await p.waitForTimeout(1300) }
-      for (const s of c.press ?? []) { const e = p.locator(s).first(); if (s.endsWith('.pl-more') && !await e.count()) continue; await e.click(); await p.waitForTimeout(900) }
+      for (const s of c.press ?? []) { const e = p.locator(s).first(); if (/more$|> button$/.test(s) && !await e.count()) continue; await e.click(); await p.waitForTimeout(900) }
       if (!(await spots(p, on) > 2)) return ok(false, `${at}: what to press is there (${await spots(p, on)} of 9)`)
       const who = p.locator(c.who).first(); await who.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); const was = c.press ? null : await spots(p, back), from = await address(p)
       await who.click(); await p.waitForTimeout(1200)
@@ -73,6 +73,6 @@ async function one(c, width, height, small) {
     if (errors.length) ok(false, `${at}: no errors (${[...new Set(errors)].join(' | ')})`)
   } catch (e) { ok(false, `${at}: stopped, ${e.message.split('\n')[0]}`) } finally { await x.close() }
 }
-const all = [[1440, 900, false], [390, 844, true]].flatMap((s) => CASES.filter((c) => c.name.includes(some)).map((c) => [c, ...s]))
+const all = [[1440, 900, false], [390, 844, true]].flatMap((s) => CASES.filter((c) => c.name.includes(some) && (s[2] || !c.phone)).map((c) => [c, ...s]))
 await Promise.all([0, 1, 2, 3].map(async () => { while (all.length) await one(...all.shift()) })) // four at a time, in one browser
 await b.close(); await server?.close?.(); console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)
