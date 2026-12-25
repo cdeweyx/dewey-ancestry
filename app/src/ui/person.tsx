@@ -4,7 +4,7 @@ import { type Family, type Kin, type Near, around, doubtOf, breaks, heardDoubt, 
 import { fewDates, lifeInOrder, type Moment, opening, shortLife, whereNot } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
-import { apart, firstName, fromTo, keptAt, kindWord, kinLine, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
+import { apart, firstName, fromTo, keptAt, kindWord, kinLine, longest, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
 import { familyKnows, picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
@@ -23,7 +23,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
   return (
     <header class={`who${face ? ' has-face' : ''}`}>
       <div>
-        <h2 ref={heading} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2>
+        <h2 ref={heading} tabIndex={-1} class="dw-person" style={{ '--longest': longest(nameFor(f, p)) }}>{tidy(nameFor(f, p))}</h2>
         {kin && <p class="dw-fact">{kin}</p>}
         <Years p={p} />
       </div>
@@ -110,7 +110,7 @@ function Pictures({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props[
   return (
     <section class="pictures">
       <h3 class="sr">Pictures</h3>
-      <ul class={`prints${wide ? ' is-all' : ''}`} style={{ '--row': `${rowHigh(show)}px` }} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': wideOf(x), '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2 }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
+      <ul class={`prints${wide ? ' is-all' : ''}`} style={{ '--row': `${rowHigh(show)}px` }} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': wideOf(x), '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2, ...(x.max && (x.whole || !x.line) ? { '--most': `${x.max}px` } : {}) }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
       {!wide && (show.length > 2 || on.size < show.length) && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
     </section>
   )

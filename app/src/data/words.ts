@@ -154,6 +154,8 @@ export function pagesSaid(c: { year: number; pages: { title: string }[] }): stri
 }
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
  *  what we do know: "Wife of Amos Merrow". */
+/** About how wide the longest word is in our serif, in ems and never too narrow, so a heading can be set small enough that no word breaks (`.who h2`). */
+export const longest = (s: string) => +Math.max(1, ...s.split(/[\s-]+/).map((w) => [...w].reduce((n, c) => n + (/[mwæœ—]/.test(c) ? 0.86 : /[MWÆŒ]/.test(c) ? 1 : /[iljtfrI.,'’‘“”()]/.test(c) ? 0.4 : c !== c.toLowerCase() ? 0.78 : 0.54), 0))).toFixed(2)
 export function nameFor(f: Family, p: Person): string {
   if (p.id === 'you') return conor(p)
   if (p.name.known) return f.shared.has(p.name.short) ? p.name.full : p.name.short

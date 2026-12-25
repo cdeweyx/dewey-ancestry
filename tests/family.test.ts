@@ -5,7 +5,7 @@ import { around, breaks, buildFamily, childOf, closeness, firstName, lifespan, m
 import { generations } from '../app/src/data/generations.ts'
 import { doubtIn, picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife, whereNot } from '../app/src/data/life.ts'
-import { apart, callThem, closestSay, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, madeUpSay, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, closestSay, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, longest, madeUpSay, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import { recordWeds } from '../app/src/data/wed.ts'
 import type { Label, Person, Site } from '../app/src/data/types.ts'
@@ -510,4 +510,9 @@ test('only the made-up family is called made up, never the real one', () => {
   for (const madeUp of [false, undefined, null, 'no', 0]) assert.equal(madeUpSay({ title: 'The Deweys', madeUp } as never), '')
   const src = new URL('../app/', import.meta.url), says = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.(tsx?|js|html)$/.test(x) && x !== 'design.html' && /made-up family\./.test(readFileSync(new URL(x, src), 'utf8')))
   assert.deepEqual(says, ['src/data/words.ts'], 'and the words are in one place'); assert.ok(readFileSync(new URL('src/app.tsx', src), 'utf8').includes('f.site.madeUp && <p class="made-up'))
+})
+
+test('a heading knows how wide its longest word is, so no word has to break', () => {
+  assert.equal(longest('Celia Merrow'), longest('Merrow')); assert.ok(longest('Celia Merrowsdatter') > longest('Celia Merrow'))
+  assert.equal(longest(''), 1); assert.equal(longest('Merrow-Celia'), longest('Merrow')); assert.ok(longest('Wm') > longest('Il'))
 })
