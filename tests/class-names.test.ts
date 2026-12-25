@@ -7,7 +7,7 @@ import test from 'node:test'
 
 const APP = path.join(import.meta.dirname, '../app/src'), VIEWS = process.env.VIEWS ?? path.join(APP, 'views')
 /** Pieces every view may use, with the reason. Names that start with dw- are the shared ones and never count. */
-const SHARED: Record<string, string> = { sr: 'words only a screen reader says', icon: 'the shared drawings', dw: 'turns the shared look on' }
+const SHARED: Record<string, string> = { sr: 'words only a screen reader says', icon: 'the shared drawings', dw: 'turns the shared look on', 'pl-sheet': 'a place’s page, which the choices at the top make way for on a phone held sideways' }
 
 /** The class names a style sheet has rules for. */
 export const inStyles = (css: string) => new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)|"[^"]*"|'[^']*'/g, '').replace(/\{[^{}]*\}/g, '{}').matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]))
