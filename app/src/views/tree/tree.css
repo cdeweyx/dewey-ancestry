@@ -14,7 +14,7 @@
 /* Off the top until the page moves, or too near the controls: still there for a keyboard and a screen reader, and nothing to press by mistake. */
 .v-tree .tree-layer .is-waiting { pointer-events: none; }
 /* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
-.v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), color-mix(in srgb, black 97%, transparent) calc(var(--row, 0px) + 58px), color-mix(in srgb, black 86%, transparent) calc(var(--row, 0px) + 66px), color-mix(in srgb, black 60%, transparent) calc(var(--row, 0px) + 74px), color-mix(in srgb, black 22%, transparent) calc(var(--row, 0px) + 82px), transparent calc(var(--row, 0px) + 92px)); }
+.v-tree .tree-foot { position: fixed; inset: 0 0 calc(-1 * var(--sink)); z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + var(--sink) + 50px), color-mix(in srgb, black 97%, transparent) calc(var(--row, 0px) + var(--sink) + 58px), color-mix(in srgb, black 86%, transparent) calc(var(--row, 0px) + var(--sink) + 66px), color-mix(in srgb, black 60%, transparent) calc(var(--row, 0px) + var(--sink) + 74px), color-mix(in srgb, black 22%, transparent) calc(var(--row, 0px) + var(--sink) + 82px), transparent calc(var(--row, 0px) + var(--sink) + 92px)); }
 .v-tree .tree-foot.is-on { opacity: 1; }
 .v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }

@@ -1,5 +1,5 @@
 .boot .btn:focus-visible { outline-color: var(--dw-ink); }
-.boot { position: fixed; inset: 0; background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5); text-align: center; text-wrap: balance; font: 400 var(--dw-t-part)/1.2 var(--dw-serif); color: var(--dw-ink); } .boot .btn { font: 620 var(--t)/1.15 Hanken, system-ui, sans-serif; }
+.boot { position: fixed; inset: 0 0 calc(-1 * var(--sink)); background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5) var(--s-5) calc(var(--s-5) + var(--sink)); text-align: center; text-wrap: balance; font: 400 var(--dw-t-part)/1.2 var(--dw-serif); color: var(--dw-ink); } .boot .btn { font: 620 var(--t)/1.15 Hanken, system-ui, sans-serif; }
 
 /* ---- the flight */
 .sky { position: fixed; inset: 0; }
