@@ -100,15 +100,15 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
   return (
     <div class={`ground is-${step} ${state === 'ok' && !out ? 'on' : ''}${gone ? ' gone' : ''}`} inert={gone || undefined}>
       <div class="ground-host" ref={host} />
-      {!gone && state === 'loading' && <p class="going pane" role="status">{slow ? `Still getting the maps of ${place}…` : `Going down to ${place}…`}</p>}
-      {!gone && state === 'bad' && <div class="center-say pane" role="alert"><p>The ground at {place} didn’t load.</p><div class="acts"><button class="btn main" onClick={() => setTry(tryNo + 1)}>Try again</button><button class="btn" onClick={onLeave}>Go back</button></div></div>}
+      {!gone && state === 'loading' && <p class="going pane" role="status">{slow ? `Still opening ${place}…` : `Going down to ${place}…`}</p>}
+      {!gone && state === 'bad' && <div class="center-say pane" role="alert"><p>{place} didn’t open.</p><div class="acts"><button class="btn main" onClick={() => setTry(tryNo + 1)}>Try Again</button><button class="btn" onClick={onLeave}>Back</button></div></div>}
       {!gone && state !== 'bad' && !showing && <>
-        <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />{step === 'land' ? 'Back up' : step === 'page' ? 'Back to the land' : 'The whole page'}</button>
+        <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />Back</button>
         {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={nameFor(f, p)} back={inked.current} ink={() => now.current === 'ink'}>
           <div class="sheet-scroll">
             <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p>{(p.born || p.died) && <p class="dw-fact">{lifespan(p)}</p>}</div></header>
-            {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'See the Page with the Name' : 'Go to the Name'}</span></button></div>}
-            {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">The map on the ground</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
+            {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'See the Record' : 'Find the Name'}</span></button></div>}
+            {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">Map</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
             {words && <div class="tolds">{lines.map((l, i) => <Told key={`${step} ${i}`} class="dw-caption" text={l.text} label={l.label.replace('’', "'") as Label} source={l.source} />)}</div>}
             {step === 'page' && words?.credit && <p class="dw-small">{words.credit}</p>}
           </div>

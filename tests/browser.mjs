@@ -104,7 +104,7 @@ try {
 
   // A part that never arrives, and one that's slow.
   const f = await fresh(); await f.route(/parts\/(flight|landing)[^/]*\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
-  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
+  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/everyone/i.test(await f.locator('[role=alert]').innerText()), 'a map that doesn’t load says so and offers everyone') }
   await f.context().close()
 
   // A map that starts and never draws. It tries again by itself, then lets people into everything else, from the front and from somebody's own link.
@@ -117,7 +117,7 @@ try {
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
-    await n.locator('[role=alert] button', { hasText: /list/i }).first().click(); await n.waitForTimeout(700); ok(/list/.test(await hash(n)), `the list opens without the map, from ${from}`)
+    await n.locator('[role=alert] button', { hasText: /everyone/i }).first().click(); await n.waitForTimeout(700); ok(/everyone/.test(await hash(n)), `the list opens without the map, from ${from}`)
     await n.context().close()
   }
 

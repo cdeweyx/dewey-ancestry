@@ -20,8 +20,8 @@ export function Page({ f, p, chapter, small, leaving = false, swap, closeText, o
   const c = chapterAt(f, kept.current), id = c ? `${p.id} ${c.slug}` : p.id
   const heading = useFocusHere<HTMLHeadingElement>(id, !leaving)
   return (
-    <Sheet id={id} leaving={leaving} small={small} swap={swap} label={c ? c.title : nameFor(f, p)} closeText={c ? `Close and go back to ${nameFor(f, p)}` : closeText} onClose={c ? () => onChapter(null) : onClose} onInset={onInset}
-      head={c ? <ChapterHead c={c} heading={heading} /> : <PersonHead f={f} p={p} heading={heading} onPicture={onPicture} />}>
+    <Sheet id={id} leaving={leaving} small={small} swap={swap} label={c ? c.title : nameFor(f, p)} closeText={c ? `Back to ${nameFor(f, p)}` : closeText} onClose={c ? () => onChapter(null) : onClose} onInset={onInset}
+      head={c ? <ChapterHead c={c} from={nameFor(f, p)} heading={heading} onBack={() => onChapter(null)} /> : <PersonHead f={f} p={p} heading={heading} onPicture={onPicture} />}>
       {c ? <ChapterBody f={f} c={c} p={p} onOpen={onOpen} onPicture={onPicture} /> : <PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} onLand={onLand} onSee={onSee} onChapter={onChapter} />}
     </Sheet>
   )
