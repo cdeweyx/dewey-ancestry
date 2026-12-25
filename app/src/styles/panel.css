@@ -172,7 +172,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .hud:has(~ .find.is-open:not(.is-phone)) :is(.years-bar, .over-years) { opacity: 0; pointer-events: none; }
 /* ---- everyone's name on one page */
 .every { z-index: 5; /* under the bar and Find Someone */ color-scheme: light; }
-.every-in { padding: var(--dw-page-top) 32px 140px; container: everyone / inline-size; }
+.every-in { scroll-padding-block: var(--head-clear) calc(var(--edge-of-bar) + 72px); /* Tab never leaves a name under the bar */ padding: var(--dw-page-top) 32px 140px; container: everyone / inline-size; }
 .every-in h1 { font-weight: 400; letter-spacing: 0; margin: 0 0 var(--dw-5); }
 /* Each generation at the left, and its names in up to three columns. A name has its line under it, and a face stands left of the two, in the space between the columns. */
 .every-in section { display: grid; grid-template-columns: 14.7rem minmax(0, 1fr); column-gap: 8px; margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: .5px; }

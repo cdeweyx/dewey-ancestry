@@ -60,12 +60,12 @@
 
 /* What's on the map keeps clear of them. An open page does it itself, in panel.css. */
 /* The map's years are the same strip as every view's. The lens slides with the map, so it says the year it's at, which is often between two of the others. */
-.over-years { animation: fade .2s .08s backwards; } .over-years:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -4px; }
+.over-years { animation: fade .2s .08s backwards; } .over-years:has(:focus-visible) { outline: 2px solid var(--dw-ink); outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 255 255 / .85), var(--dw-glass-edge), var(--dw-glass-fall); }
 .over-years .years-track { display: grid; height: auto; } .over-years .years-track > .dw-years-one { transition: opacity .2s; } .over-years .years-track > .under { opacity: 0; }
 .over-years .dw-years-lens { inset-inline: 0; } .over-years .dw-years-one { pointer-events: none; }
 
 /* A picture that's slow to come, or didn't. */
-.picture-wait { position: fixed; z-index: 13; inset: 0; }
+.picture-wait { position: fixed; z-index: 13; inset: 0; } .picture-wait :is(p, .btn:not(.main)) { color: #fcfdfb; } .picture-wait .btn:focus-visible { outline-color: #fcfdfb; } .picture-wait .acts { display: flex; }
 /* Something that covers the page has it to itself. A phone keeps its row. */
 html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; opacity: 0; transition: none; } /* hidden alone, Chrome still drew the cloth's shadow */
 /* Held sideways there's no room for it, so what covers the page has all of the screen. Somebody's page over that brings the row back. */

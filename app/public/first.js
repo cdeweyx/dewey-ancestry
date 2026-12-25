@@ -141,7 +141,7 @@
   const tell = () => {
     if (here() || told) return
     told = true; document.getElementById('root').innerHTML = '<div class="boot" role="alert"><p>The site didn’t open.</p><button class="btn main">Try Again</button></div>'
-    document.querySelector('.boot button').onclick = () => location.reload()
+    document.querySelector('.boot button').onclick = () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(() => location.reload(), () => {}) // with no connection it stays here, not on the browser's own error
   }
   const ask = async () => {
     if (here() || told) return

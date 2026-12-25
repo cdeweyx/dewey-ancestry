@@ -323,4 +323,6 @@ A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier
 - Anything you press is at least 44px tall, even when it looks smaller.
 - Focus is a 2px ink ring with a white one outside it, so it shows on the map too.
 - With the keyboard on the map itself, the same ring stands alone in the middle of the screen, 28px across. It's never a frame round the window.
+- Nothing is behind the bar: down at a town its buttons and notes end 16px above it, and Tab in a list never leaves a name under it.
+- Try Again never loads the page while there's no connection. The message stays, with the keyboard still on Try Again. Over a darkened page its words are white.
 - Hover never carries anything you can't get another way.

@@ -7,7 +7,7 @@ import { came, go, href, shutChapter, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
 import { Page } from '../ui/page.tsx'
 import { useEnds } from './ends.ts'
-import { renew } from '../news.ts'
+import { onceMore, renew } from '../news.ts'
 import { loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
 import type { Offer, View } from './view.ts'
@@ -44,17 +44,18 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
   const [page, setInset] = useState({ right: 0, bottom: 0 }), inset = useMemo(() => ({ right: Math.max(page.right, room.right), bottom: Math.max(page.bottom, room.bottom) }), [page, room])
   const takes = useCallback((i: Partial<Inset>) => setInset((was) => { const right = i.right ?? 0, bottom = i.bottom ?? 0; return was.right === right && was.bottom === bottom ? was : { right, bottom } }), [])
 
+  const [tryNo, setTry] = useState(0), again = useRef<HTMLButtonElement>(null); useEffect(() => { if (bad && tryNo) again.current?.focus() }, [bad]) // whoever just pressed it is still on it
   useEffect(() => {
     let gone = false
-    setBad(false); setSlow(false)
+    setBad(false); setSlow(tryNo > 0)
     const t = setTimeout(() => setSlow(true), 400) // a quick one never says that it's opening
-    loadView(id).then((v) => { if (!gone) setGot({ id, view: v }) }, async (e) => {
+    ;(tryNo ? onceMore(() => loadView(id)) : loadView(id)).then((v) => { if (!gone) setGot({ id, view: v }) }, async (e) => {
       console.warn('The view did not open:', e)
       if (await renew()) return
       if (!gone) setBad(true)
     }).finally(() => clearTimeout(t))
     return () => { gone = true; clearTimeout(t) }
-  }, [id])
+  }, [id, tryNo])
 
   // Coming back to a view, by Back or by the switcher, finds it scrolled to where it was. A press inside it leaves the scrolling to the view.
   const at = useRef({ id: '' as string, here: '' })
@@ -107,7 +108,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
-        {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try Again</button></div>}
+        {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" ref={again} onClick={() => setTry(tryNo + 1)}>Try Again</button></div>}
       </div>
       <PersonOver f={f} id={route.person} from={route.path.at(-1)} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter(route, under))} onClose={close} onInset={takes} />
     </main>
