@@ -19,7 +19,8 @@ function change(name, j, whole) {
   const ids = Object.keys(ODD).map((k) => `odd-${k}`)
   if (name === 'moments.json') j.moments = j.moments.map((m, i) => ({ ...m, picture: ids[i % 3], look: undefined, phone: undefined, mark: undefined, small: undefined, cuts: undefined, show: undefined, whole }))
   if (name === 'atlas.json') j.areas = j.areas.map((a, i) => ({ ...a, pictures: [{ id: ids[i % 3], at: [50, 50], trim: 0.1, round: [0.5, 0.5, 0.8] }] }))
-  if (name === 'story.json') { let n = 0; for (const c of j.chapters) for (const s of c.screens) if (s.pic) { const k = Object.keys(ODD)[n++ % 3], cut = { w: ODD[k][1], h: ODD[k][2], max: ODD[k][1], sizes: [{ w: ODD[k][1], src: `img/odd-${k}.webp` }] }; s.pic = { ...s.pic, id: `odd-${k}`, wide: cut, phone: cut } } }
+  // A picture with a rule has no round face and gives no lines, so the packer stops when a step asks for either. Only the photo at the end can be one.
+  if (name === 'story.json') { const end = j.steps.find((s) => s.photo); j.steps = [...j.steps.filter((s) => s !== end && !(whole && (s.faces || s.lines))), ...ids.map((id, i) => { const [, w, h] = Object.values(ODD)[i]; return { ...end, photo: { ...end.photo, id, w, h, sizes: [{ w, src: `img/${id}.webp` }] } } })] }
   return j
 }
 /** Every picture on the page that shows less than all of itself, or sits in a circle. What can be scrolled to counts as shown, but not a window onto a strip. */

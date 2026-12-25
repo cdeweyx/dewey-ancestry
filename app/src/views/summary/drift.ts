@@ -33,7 +33,7 @@ export interface Drift { go(i: number): void; by(n: number): void; jump(i: numbe
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], air = [...page.querySelectorAll<HTMLElement>('.su-flyer')]
   const touch = matchMedia('(pointer: coarse)').matches
-  let tops: number[] = [], places: Place[][] = [], fits = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], held = false, from = 0, wide = 0, high = 0
+  let tops: number[] = [], places: Place[][] = [], fits = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], held = false, over = false, from = 0, wide = 0, high = 0
 
   const measure = () => {
     const was = tops, y = box.scrollTop, i = where(y), part = was.length ? (y - was[i]) / Math.max(1, (was[i + 1] ?? was[i] + high) - was[i]) : 0
@@ -106,8 +106,10 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   box.addEventListener('scroll', onScroll, { passive: true }); box.addEventListener('wheel', onWheel, { passive: false })
   box.addEventListener('touchstart', down, { passive: true }); addEventListener('touchend', up); addEventListener('touchcancel', up); page.addEventListener('focusin', onFocus)
   measure(); box.scrollTop = tops[first]; draw()
+  // A name is another width once its own letters have come.
+  document.fonts?.ready.then(() => { if (!over) measure() })
   return { go, by, jump, stop() {
-    halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
+    over = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
     box.removeEventListener('touchstart', down); removeEventListener('touchend', up); removeEventListener('touchcancel', up); page.removeEventListener('focusin', onFocus)
   } }
 }

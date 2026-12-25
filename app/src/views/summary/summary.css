@@ -1,6 +1,6 @@
 /* The Summary: one step to a screen. The sizes come from the room there is (cqw and cqh), and every reading size is also in rem, so larger text is larger.
    A phone's look is first. From 700px wide it's a computer's. How the names move is in drift.ts. */
-.v-summary { container: su / size; box-sizing: border-box; --other: #4f5c76; --edge: max(24px, env(safe-area-inset-left)); }
+.v-summary { container: su / size; box-sizing: border-box; --other: var(--dw-ink-3); --edge: max(24px, env(safe-area-inset-left)); }
 .v-summary.v-summary { padding: 0 var(--su-aside, 0px) 0 0; scroll-padding: 0; }
 .v-summary .su-page { position: relative; min-height: 100%; overflow-x: clip; }
 .v-summary :is(h1, .su-keys):focus { outline: none; box-shadow: none; }
