@@ -1,57 +1,67 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, lifespan, mainSpot, sayPlace } from '../data/family.ts'
+import { kinWord, lifespan, nameFor } from '../data/family.ts'
 import { buildIndex, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
-import { Face, faceOf, trapTab } from './bits.tsx'
+import { tidy, trapTab } from './bits.tsx'
 import { Icon } from './icons.tsx'
+import { Years } from './years.tsx'
 
 export function useFinder(f: Family) {
   const index = useMemo(() => buildIndex(f), [f])
   return (q: string, limit?: number) => search(index, q, limit)
 }
 
+interface Row { person: Person; kin: string; /** The person above is related the same way, so a wide panel doesn't say it again. */ same: boolean; name: string; /** What matched, when it isn't on the row already: a place or a married name. */ note: string }
+const NEAR = ['', 'Parents', 'Grandparents', 'Great-grandparents']
+
 /** Find a person by name, place, year or how they're related. */
-export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: string): void; onClose(): void; onList(): void }) {
+export function Finder({ f, onOpen, onClose, onList, leaving = false }: { f: Family; /** Fading out. The app takes it away a moment later. */ leaving?: boolean; onOpen(id: string): void; onClose(): void; onList(): void }) {
   const find = useFinder(f)
   const [q, setQ] = useState('')
-  const [on, setOn] = useState(0)
+  const [on, setOn] = useState(-1)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const typed = q.trim()
   useEffect(() => { input.current?.focus() }, [])
-  const hits = find(q)
-  const near = useMemo(() => {
-    const close = f.shown.filter((p) => p.back !== null && p.back <= 2)
-    const seen = f.shown.filter((p) => (p.back ?? 0) > 2 && (faceOf(p) || f.site.landings[p.id]))
-    return [...close, ...seen].slice(0, 9)
-  }, [f])
-  const rows: { person: Person; why: string; also: string }[] = q.trim() ? hits : near.map((person) => ({ person, why: '', also: '' }))
-  const at = Math.min(on, Math.max(0, rows.length - 1))
-  useEffect(() => { list.current?.children[at]?.scrollIntoView({ block: 'nearest' }) }, [at])
+  // Before anybody types: the last three generations, each named once.
+  const close = useMemo(() => [1, 2, 3].flatMap((n) => f.people.filter((p) => p.back === n && f.shown.includes(p)).map((person, i): Row => ({ person, name: nameFor(f, person), kin: i ? '' : NEAR[n], same: false, note: '' }))), [f])
+  const rows: Row[] = useMemo(() => {
+    if (!typed) return close
+    let last = ''
+    return find(typed, 500).map(({ person, why, also, whole }) => {
+      const kin = person.id === 'you' || !person.name.known ? '' : kinWord(f, person), same = kin === last
+      last = kin
+      return { person, name: whole ? person.name.full : nameFor(f, person), kin, same, note: also || why }
+    })
+  }, [typed, close])
+  // The first match is ready for Enter as soon as there's something typed. Before that, nobody is picked.
+  const at = Math.min(on, rows.length - 1)
+  useEffect(() => { if (at >= 0) list.current?.children[at]?.scrollIntoView({ block: 'nearest' }); else list.current?.scrollTo(0, 0) }, [at, typed])
   const key = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (rows.length) setOn((at + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length) }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { e.preventDefault(); setOn(e.key === 'ArrowDown' ? (at + 1) % rows.length : at <= 0 ? rows.length - 1 : at - 1) }
     else if (e.key === 'Enter' && rows[at]) { e.preventDefault(); onOpen(rows[at].person.id) }
     else if (e.key === 'Escape') { e.stopPropagation(); onClose() }
   }
   return (
-    <div class="finder-wrap" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div class="finder pane" role="dialog" aria-modal="true" aria-label="Find someone" onKeyDown={trapTab}>
-        <div class="finder-top">
-          <Icon name="find" />
-          <input ref={input} type="search" value={q} placeholder="A name, a place or a year" aria-label="Find someone by name, place or year" role="combobox" list={undefined} aria-expanded="true" aria-controls="found" aria-activedescendant={rows[at] ? `hit-${rows[at].person.id}` : undefined} autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { setQ(e.currentTarget.value); setOn(0) }} onKeyDown={key} />
-          <button class="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
+    <div class={`find-back${leaving ? ' leaving' : ''}`} inert={leaving || undefined} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div class="find d-paper d-panel" role="dialog" aria-modal="true" aria-label="Find someone" onKeyDown={trapTab}>
+        <div class="find-top">
+          <input ref={input} class="d-field" type="search" value={q} placeholder="Name, place or year" aria-label="Find someone by name, place or year" role="combobox" list={undefined} aria-expanded={rows.length > 0} aria-controls="found" aria-autocomplete="list" aria-activedescendant={rows[at] ? `hit-${rows[at].person.id}` : undefined} autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { const v = e.currentTarget.value; setQ(v); setOn(v.trim() ? 0 : -1) }} onKeyDown={key} />
+          <button class="find-close" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
-        <p class="finder-say" role="status">{q.trim() ? (rows.length ? `${rows.length === 40 ? 'The first 40' : rows.length} ${rows.length === 1 ? 'person' : 'people'}` : '') : 'Closest to you'}</p>
-        {rows.length > 0 && <ul class="hits" id="found" role="listbox" aria-label="People" ref={list}>
-          {rows.map(({ person: p, why, also }, i) => (
-            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} onClick={() => onOpen(p.id)} onPointerMove={() => i !== at && setOn(i)}>
-              <Face p={p} />
-              <span class="hit-main"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also && <i>, {also}</i>}</b><small>{f.relation(p)}</small><small class="hit-low">{[lifespan(p), why || sayPlace(mainSpot(p))].filter(Boolean).join(' · ')}</small></span>
-              <span class="hit-side"><span>{lifespan(p)}</span><small>{why || sayPlace(mainSpot(p)) || ''}</small></span>
+        <p class="sr" role="status">{typed ? (rows.length ? `${rows.length} ${rows.length === 1 ? 'person' : 'people'}` : '') : ''}</p>
+        {rows.length > 0 && <ul class={`found${typed ? '' : ' near'}`} id="found" role="listbox" aria-label="People" ref={list}>
+          {rows.map(({ person: p, name, kin, same, note }, i) => (
+            <li key={p.id} id={`hit-${p.id}`} class={`d-row${kin ? ' first' : ''}`} role="option" aria-selected={i === at} aria-label={[name, p.name.known && p.id !== 'you' ? kinWord(f, p) : '', p.living && !p.born ? '' : lifespan(p), note].filter(Boolean).join(', ')} onClick={() => onOpen(p.id)}>
+              <span class={`found-kin${same ? ' same' : ''}`}>{tidy(kin)}</span>
+              <span class={`d-name${p.name.known || p.id === 'you' ? '' : ' no-name'}`}>{tidy(name)}</span>
+              <Years p={p} />
+              {note && <span class="found-note">{tidy(note)}</span>}
             </li>
           ))}
         </ul>}
-        {q.trim() && !rows.length && <div class="nobody"><p>Nobody here matches “{q.trim()}”.</p><p>Old records spell names many ways. Try the first few letters, or a place.</p><button class="btn" onClick={onList}>See everyone in a list</button></div>}
+        {typed && !rows.length && <div class="nobody-here"><p class="d-read">Nobody matches “{typed}”.</p><button class="d-text" onClick={onList}><span>See everyone</span></button></div>}
       </div>
     </div>
   )
