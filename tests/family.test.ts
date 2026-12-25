@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
 import { lifeInOrder, shortLife } from '../app/src/data/life.ts'
-import { buildIndex, fold, matched, near, search } from '../app/src/data/search.ts'
+import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -141,4 +141,26 @@ test('a fact or two reads as a sentence, and no year gets lost', () => {
   assert.equal(shortLife(p([said(1750, 'Bought the mill.')], { born: null, died: null })), null)
   assert.equal(shortLife(p(two, { story: two[0] })), null)
   assert.equal(shortLife(p([said(null, 'We don’t know when or where.')], { born: null, died: null }))?.length, 1)
+})
+
+test('somebody living is only ever found by the name they were born with', () => {
+  const she = f.shown.find((p) => p.name.known && otherNames(f, p).length)!
+  assert.deepEqual(otherNames(f, { ...she, living: true }), [])
+  assert.deepEqual(otherNames(f, { ...she, birthNameOnly: true }), [])
+})
+
+test('two people with one name are told apart by whose child they are', () => {
+  const p = f.people.find((x) => x.name.known && x.parents.filter((q) => q.id && f.get(q.id)?.name.known).length === 2)!
+  const [a, b] = p.parents.map((q) => f.get(q.id!)!)
+  assert.match(childOf(f, p), /^(Son|Daughter|Child) of /)
+  assert.ok(childOf(f, p).includes(a.name.first) && childOf(f, p).endsWith(b.name.short))
+  assert.equal(childOf(f, { ...p, parents: [] }), '')
+})
+
+test('a name nobody has offers the closest one, and nonsense offers nothing', () => {
+  const index = buildIndex(f), p = f.people.find((x) => x.name.last.length > 6)!
+  const typo = `${p.name.last.slice(0, 2)}zz${p.name.last.slice(4)}`
+  assert.ok(off(fold(nearest(index, typo) ?? ''), fold(typo)) <= 3)
+  assert.equal(nearest(index, 'xqzvwkj'), null)
+  assert.equal(off('quimby', 'quinby'), 1)
 })

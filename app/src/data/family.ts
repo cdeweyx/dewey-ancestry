@@ -154,7 +154,8 @@ export function manOrWoman(f: Pick<Family, 'site'>, p: Person): 'man' | 'woman' 
 export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Person): { last: string; say: string }[] {
   const { mothers, fathers } = parentsIn(f.site)
   const she = mothers.has(p.id) || /mother|aunt|sister/i.test(p.relation) || p.spouses.some((id) => fathers.has(id))
-  if (!she || !p.name.known) return []
+  // Somebody living shows and matches by the name they were born with, and nothing else.
+  if (!she || !p.name.known || p.living || p.birthNameOnly) return []
   const out = new Map<string, string>()
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
@@ -162,6 +163,14 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
   }
   for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
   return [...out].map(([last, say]) => ({ last, say }))
+}
+/** Whose child somebody is, to tell apart two people with one name: "Son of Thomas and Ada Merrow". */
+export function childOf(f: Family, p: Person): string {
+  const known = p.parents.map((q) => (q.id ? f.get(q.id) : undefined)).filter((q): q is Person => !!q?.name.known)
+  if (!known.length) return ''
+  const who = known.length > 1 && known[0].name.last && known[0].name.last === known[1].name.last ? `${known[0].name.first} and ${known[1].name.short}` : known.map((q) => q.name.short).join(' and ')
+  const is = manOrWoman(f, p)
+  return `${is === 'man' ? 'Son' : is === 'woman' ? 'Daughter' : 'Child'} of ${who}`
 }
 /** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
 export const saysMarried = (a: Person, b: Person) => (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) || [...a.lines, ...(a.story ? [a.story] : [])].some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n)))

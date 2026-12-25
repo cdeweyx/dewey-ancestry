@@ -36,6 +36,26 @@ export function near(a: string, b: string): boolean {
     (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
 }
 
+/** Longer names get two wrong letters. */
+const close = (q: string, w: string) => near(q, w) || (q.length > 7 && w.length > 7 && off(q, w) < 3)
+/** How many letters apart two words are. */
+export function off(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next }
+  return row[b.length]
+}
+/** Nobody matched. The name in the family that's nearest to what was typed, when one is near enough to be what they meant. */
+export function nearest(index: Index, query: string): string | null {
+  const typed = words(query).filter((q) => q.length > 3)
+  let best: { off: number; near: number; say: string } | null = null
+  for (const q of typed) for (const e of index) for (const say of e.person.name.known ? e.person.name.full.split(/[^\p{L}'’]+/u) : []) {
+    const w = fold(say); if (w.length < 4) continue
+    const d = off(q, w)
+    if (d <= (q.length > 6 ? 3 : 2) && (!best || d < best.off || (d === best.off && e.near < best.near))) best = { off: d, near: e.near, say }
+  }
+  return best && best.say
+}
+
 /** What people call each other at home. These only ever mean a relation, never part of a name. */
 const HOME: Record<string, string> = { mom: 'mother', mum: 'mother', mommy: 'mother', mama: 'mother', mother: 'mother', dad: 'father', daddy: 'father', papa: 'father', father: 'father', grandma: 'grandmother', grandmom: 'grandmother', granny: 'grandmother', gran: 'grandmother', nana: 'grandmother', grandmother: 'grandmother', grandpa: 'grandfather', granddad: 'grandfather', grandad: 'grandfather', gramps: 'grandfather', grandfather: 'grandfather' }
 
@@ -48,7 +68,7 @@ function word(q: string, e: Entry): [number, string] {
   if (other) return [6.5, `also ${other.say}`]
   if (q.length > 3 && e.relation.includes(q)) return [6, 'relation']
   if (/^\d{3,4}$/.test(q) && e.years.includes(q)) return [6, 'year']
-  if (q.length > 3 && e.name.some((w) => near(q, w) || near(q, w.slice(0, q.length)))) return [4, 'name']
+  if (q.length > 3 && e.name.some((w) => close(q, w) || near(q, w.slice(0, q.length)))) return [4, 'name']
   if (e.place.some((w) => w.startsWith(q)) && q.length > 2) return [3, 'place']
   if (e.relation.some((w) => w.startsWith(q)) && q.length > 3) return [2, 'relation']
   return [0, '']
