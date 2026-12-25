@@ -335,8 +335,9 @@ export class Stage {
     const { a0, a1, r1 } = n.wedge, a = (a0 + a1) / 2, c = this.cam, z = c.z.x, cx = s!.cx * z + c.x.x, cy = s!.cy * z + c.y.x, x = cx - Math.cos(a) * r1 * z, y = cy - Math.sin(a) * r1 * z, key = `${n.key} ${x.toFixed(0)} ${y.toFixed(0)}`; if (key === this.hung) return; this.hung = key
     const w = el.offsetWidth, h = el.offsetHeight, x1 = this.host.clientWidth - this.opts.inset.right - 32 - w, y1 = this.host.clientHeight - 110 - h, fit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
     let to = [fit(x < cx ? x - 20 - w : x + 20, 32, x1), fit(y - h, 88, y1)]
-    if (!this.zoomed) { const free = skyOver(s!), clear = (l: number, t: number) => { for (let i = 0; i <= 6; i++) for (const v of [t - 14, t + h / 2, t + h + 14]) { const dx = l - 14 + ((w + 28) * i) / 6 - cx, dy = v - cy; if (Math.hypot(dx, dy) < free(Math.atan2(-dy, -dx)) * z) return false } return true }
-      let least = 160; /* any farther and it's not beside them */ for (let t = 88; t <= y1; t += 12) for (let l = 32; l <= x1; l += 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t)) { least = far; to = [l, t] } } }
+    if (!this.zoomed) { const free = skyOver(s!), clear = (l: number, t: number, by: number) => { for (let i = 0; i <= 6; i++) for (const v of [t - by, t + h / 2, t + h + by]) { const dx = l - by + ((w + 2 * by) * i) / 6 - cx, dy = v - cy; if (Math.hypot(dx, dy) < free(Math.atan2(-dy, -dx)) * z) return false } return true }
+      // any farther than this and it's not beside them. In a tight corner it may come closer to the family, never to them
+      for (const by of [14, 4]) { let least = 160; for (let t = 88; t <= y1; t += 12) for (let l = x1; l >= 32; l -= 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t, by)) { least = far; to = [l, t] } } if (least < 160) break } }
     el.style.transform = `translate(${Math.round(to[0])}px,${Math.round(to[1])}px)`
   }
   private sliding = false

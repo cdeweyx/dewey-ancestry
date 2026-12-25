@@ -5,11 +5,9 @@
 .v-tree:has(.is-wheel) { padding-bottom: 0; }
 .v-tree .tree-host { position: relative; height: 100%; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .v-tree .tree-host.is-tall { touch-action: pan-y; }
-/* A phone's rows go into the haze under the name and the choice, so no half a row shows between them. */
-.v-tree .tree-host.is-tall::before { content: ''; position: fixed; inset: 0 0 auto; z-index: 1; height: calc(76px + env(safe-area-inset-top)); background: linear-gradient(var(--dw-wall-light) 62%, transparent); pointer-events: none; }
-/* Away from Conor they go into it at the foot too, so the way back never lies over a face. */
-.v-tree .tree-host.is-tall::after { content: ''; position: fixed; inset: auto 0 0; z-index: 1; height: calc(var(--row, 0px) + 84px); background: linear-gradient(transparent, var(--dw-wall) 24px); opacity: 0; transition: opacity 200ms ease-out; pointer-events: none; }
-.v-tree .tree-host.is-away::after { opacity: 1; }
+/* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
+.v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), transparent calc(var(--row, 0px) + 92px)); }
+.v-tree .tree-foot.is-on { opacity: 1; }
 .v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
 
@@ -47,9 +45,9 @@
 .v-tree .tree-rests { position: absolute; inset: 0 0 auto; height: 0; pointer-events: none; }
 .v-tree .tree-rests i { position: absolute; width: 1px; height: 1px; scroll-snap-align: start; scroll-margin-top: calc(72px + env(safe-area-inset-top)); }
 .v-tree .tree-rests .is-foot { scroll-snap-align: end; }
-.v-tree .tree-back { position: fixed; left: 50%; bottom: calc(var(--row, 0px) + 12px); z-index: 2; translate: -50% 12px; opacity: 0; white-space: nowrap; transition: opacity 200ms ease-out, translate var(--dw-close) var(--dw-ease), scale var(--dw-press) ease-out; }
+.v-tree .tree-back { position: fixed; left: 50%; bottom: var(--row, 12px); z-index: 2; translate: -50% 12px; opacity: 0; white-space: nowrap; transition: opacity 200ms ease-out, translate var(--dw-close) var(--dw-ease), scale var(--dw-press) ease-out; }
 .v-tree .tree-back.is-on { translate: -50% 0; opacity: 1; }
-.v-tree .tree-card { position: fixed; left: 16px; right: 16px; bottom: calc(var(--row, 0px) + 12px); z-index: 2; width: auto; color: var(--dw-ink); animation: tree-rise 260ms var(--dw-ease) both; }
+.v-tree .tree-card { position: fixed; left: 16px; right: 16px; bottom: var(--row, 12px); z-index: 2; width: auto; color: var(--dw-ink); animation: tree-rise 260ms var(--dw-ease) both; }
 .v-tree .tree-card.is-beside { left: auto; width: var(--beside); }
 .v-tree .tree-card-words { display: grid; gap: 3px; }
 .v-tree .tree-card-words b { font: 400 25px/1.05 var(--dw-serif); }

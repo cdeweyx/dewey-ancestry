@@ -2,7 +2,7 @@
 // Nothing here knows about a screen, so any drawing of the family can start from it.
 import type { Family } from '../../data/family.ts'
 import { byBirth } from '../../data/family.ts'
-import { generation, kin as kinTo, middleName, nameFor, relationOf, whose } from '../../data/words.ts'
+import { generation, kinWord, middleName, nameFor } from '../../data/words.ts'
 import type { Person } from '../../data/types.ts'
 
 /** One place on the line. Somebody you come from twice has a place for each, and `again` marks the later ones. */
@@ -154,5 +154,5 @@ export function buildKin(f: Family): Kin {
   say('Also in the family', all)
 
   const byKey = new Map(slots.map((s) => [s.key, s]))
-  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : kinTo(f, p).startsWith(whose(f)) ? relationOf(f, p) : kinTo(f, p)), backTo, reading }
+  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : kinWord(f, p)), backTo, reading }
 }

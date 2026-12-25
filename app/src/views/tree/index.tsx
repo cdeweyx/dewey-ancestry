@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { picturesOf } from '../../data/chapters.ts'
 import { lifespan } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
+import { yearsOf } from '../../data/words.ts'
 import type { ViewProps } from '../view.ts'
 import { fanLayout } from './fan.ts'
 import { buildKin } from './kin.ts'
@@ -35,7 +37,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
 
   const scene = useMemo<Scene | null>(() => {
     if (!size) return null
-    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72, bottom: 122, side: fan ? 14 : 8 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
+    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72, bottom: 112, side: fan ? 14 : 8 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
     // a phone on its side has the card beside the wheel, not under it
     if (fan) return fanLayout(kin, small && size.w > size.h ? { width: size.w - BESIDE, height: size.h - size.row, top: 8, bottom: 8, side: 8 } : room, small)
     if (small) return phoneLayout(kin, { width: size.w, top: 84, bottom: 20 }, focus)
@@ -69,7 +71,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
     empty() {},
     point(n) { setCard(n?.slot ? n.slot.person : null) },
-    face(p) { const face = p.pictures.find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null },
+    face(p) { const face = picturesOf(p).find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null },
   }
 
   // ---- the drawing
@@ -108,19 +110,20 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   }, [ready])
   useEffect(() => { const b = box(); if (start && ready && b) requestAnimationFrame(() => glide(floor(b))) }, [start])
 
-  const conor = kin.you.person, face = hooks.current.face(conor), cardFace = card && hooks.current.face(card), sure = card?.proof?.level === 'family story' ? 'Family story' : null
+  const conor = kin.you.person, face = hooks.current.face(conor), cardFace = card && hooks.current.face(card), said = card && yearsOf(card), born = card && said ? (said.years.startsWith('Probably') ? said.years : years(card)) : '', sure = card?.proof?.level === 'family story' ? 'Family story' : said?.label || null
   return (
     <>
       <h1 ref={heading} tabIndex={-1} class="tree-title">{fan ? 'Fan' : 'Tree'}</h1>
-      <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${phone && away ? ' is-away' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
+      <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
       {phone && <div class="tree-rests" aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
+      {phone && <div class={`dw-wall tree-foot${away ? ' is-on' : ''}`} aria-hidden="true" />}
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
-      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), years(card)].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
+      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), born].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
         {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
-        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><small>{[years(card), sure].filter(Boolean).join(', ')}</small></span>
+        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><small>{[born, sure].filter(Boolean).join(', ')}</small></span>
       </button>}
     </>
   )

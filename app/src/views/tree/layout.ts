@@ -1,5 +1,6 @@
 // Where everybody stands in the tree. It opens on Conor, with rows of names up to the great-grandparents and bare branches over them.
 // Moved up, it's the same tree with somebody else at the bottom: rows of their parents, bare branches over the last row, and the way down to Conor under them.
+import { picturesOf } from '../../data/chapters.ts'
 import type { Person } from '../../data/types.ts'
 import { byBirth } from '../../data/family.ts'
 import { countUp, deep, grow, heights, ups, type Branch } from './forest.ts'
@@ -22,7 +23,7 @@ interface Cell { node: Node; half: number; /** how far their branches reach to e
 interface Home { parents: Cell[]; kids: Cell[]; row: number }
 interface Try { rows: number; q: number; /** say who they are under the name */ said: boolean; /** names beside a picture's middle go on one line */ single: boolean; /** how many brothers and sisters to a side before the rest fold */ few?: number; /** the bare branches give up some height first */ low?: boolean; last?: boolean }
 
-const faceFile = (p: Person) => p.pictures.find((x) => x.face)
+const faceFile = (p: Person) => picturesOf(p).find((x) => x.face)
 /** Whether all we have for this step up is a family story. */
 export const isStory = (s: Slot) => s.child?.person.parents.find((q) => q.id === s.person.id)?.label === 'Family story'
 export const hasFace = (p: Person) => !!faceFile(p)
