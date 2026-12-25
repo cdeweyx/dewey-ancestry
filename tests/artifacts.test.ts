@@ -91,14 +91,21 @@ test('a census page from 1950 or later is never shown whole', () => {
   assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
 })
 
+test('a strip never shares a row of writing with one from another age', () => {
+  const strip = (year: number): Shape => ({ shape: 5, strip: true, cap: 900, year }), photo = (year: number): Shape => ({ shape: 1.4, strip: false, cap: 2000, year })
+  const all = [strip(2009), ...[2008, 2006, 2005, 2003].map(photo), ...[1920, 1920, 1918, 1910, 1910, 1906, 1900].map(strip)].sort((a, b) => b.year! - a.year!)
+  for (const room of [700, 1000, 1211, 1500]) for (const r of layWall(all, room)) {
+    const years = r.cells.map((c) => all[c.i].year!)
+    assert.ok(Math.max(...years) - Math.min(...years) <= 25, `${room}: ${years.join(', ')}`)
+  }
+})
+
 // The real list, when somebody points at it: DEWEY_SITE=<data folder>/site/next/data/site.json. It prints counts and nothing else.
 const real = process.env.DEWEY_SITE
-test('the real wall, at every width', { skip: !real || !existsSync(real) }, () => {
-  for (const dense of [1, 2]) {
+for (const dense of [1, 2]) test(`the real wall, at every width, on a ${dense}x screen`, { skip: !real || !existsSync(real) }, () => {
   const all = gather(buildFamily(JSON.parse(readFileSync(real!, 'utf8')) as Site), dense), marked = all.filter((x) => x.strip && x.pic.max && x.cap / x.shape < THIN).length
   let walls = 0, short = 0
   for (const sort of ['all', 'photos', 'records'] as const) for (let w = 280; w <= 2600; w += 17) { walls++; short += check(only(all, sort), w, marked) }
   for (let w = 280; w < 640; w += 9) for (const d of halves(only(all, 'photos'))) check(d.pieces, w, marked)
   console.log(`${all.length} pictures, ${all.filter((x) => x.strip).length} strips, ${marked} kept thinner by the finds list. ${short} rows stop short in ${walls} walls`)
-  }
 })

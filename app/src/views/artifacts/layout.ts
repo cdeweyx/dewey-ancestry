@@ -24,7 +24,7 @@ function fill(all: Shape[], from: number, to: number, room: number, s: Sizes, le
 const uneven = (c: Cell[], h: number) => c.reduce((n, x) => n + (1 - Math.min(1, x.h / h)) ** 2, 0)
 
 /** A notice from 1922 has no business beside a gravestone from 2011, even when it fills the row. */
-const apart = (all: Shape[], from: number, to: number) => { let a = Infinity, b = -Infinity; for (let i = from; i < to; i++) { const y = all[i].year; if (typeof y === 'number') { a = Math.min(a, y); b = Math.max(b, y) } } return Math.max(0, b - a - 20) / 30 }
+const apart = (all: Shape[], from: number, to: number) => { let a = Infinity, b = -Infinity; for (let i = from; i < to; i++) { const y = all[i].year; if (typeof y === 'number') { a = Math.min(a, y); b = Math.max(b, y) } } return (Math.max(0, b - a - 20) / 30) ** 2 }
 
 /** Breaks a list into rows the way a good typesetter breaks a paragraph: by looking at all of them, not one row at a time. */
 function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { cost: number; rows: Row[] } {
@@ -81,14 +81,23 @@ function run(all: Shape[], pick: number[], room: number, s: Sizes, kind: 'pics' 
 /** Where a row belongs in time: the middle of its years. Those without one come last. */
 const when = (all: Shape[], r: Row) => { const y = r.cells.map((c) => all[c.i].year).filter((x): x is number => typeof x === 'number'); return y.length ? y.reduce((a, b) => a + b, 0) / y.length : -Infinity }
 
+/** Wide pictures in stretches of time, with more than a generation of nothing between one stretch and the next. */
+function spells(all: Shape[], wide: number[]): number[][] {
+  const out: number[][] = []
+  for (const i of wide) { const last = out.at(-1), y = last && all[last.at(-1)!].year; if (last && (y ?? null) === null === ((all[i].year ?? null) === null) && Math.abs((y ?? 0) - (all[i].year ?? 0)) <= 25) last.push(i); else out.push([i]) }
+  return out
+}
+
 /** The whole wall, newest first: rows of pictures and rows of writing, each in its place in time. */
 export function layWall(all: Shape[], room: number, s = sizesFor(room)): Row[] {
   const slide = room < PHONE_ROOM
-  // One or two wide pictures can't fill a row of writing, so they hang with the rest.
-  const wide = all.filter((x) => x.strip), few = !slide && wide.length < 4 && wide.length < all.length / 4 && wide.every((x) => x.shape < 5)
-  const pick = (strip: boolean) => all.map((_, i) => i).filter((i) => (all[i].strip && !few) === strip)
-  const ink: Row[] = slide ? pick(true).map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, SLIDE)], full: true })) : run(all, pick(true), room, s, 'ink')
-  return [...run(all, pick(false), room, s, 'pics'), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r, y }) => ({ ...r, year: y === -Infinity ? null : y }))
+  // A row of writing keeps to its own time. Wide pictures too few to fill one there hang with the rest, and so do one or two in a small collection.
+  const wide = all.map((_, i) => i).filter((i) => all[i].strip), few = wide.length < 4 && wide.length < all.length / 4 && wide.every((i) => all[i].shape < 5)
+  const fills = (g: number[]) => g.reduce((n, i) => n + Math.min(all[i].shape * s.ink.most, all[i].cap) + 2 * EDGE + s.gap, -s.gap) >= room
+  const lines = slide ? [] : few ? [] : spells(all, wide).filter(fills), inLines = new Set(slide ? wide : lines.flat())
+  const pick = all.map((_, i) => i).filter((i) => !inLines.has(i))
+  const ink: Row[] = slide ? wide.map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, SLIDE)], full: true })) : lines.flatMap((g) => run(all, g, room, s, 'ink'))
+  return [...run(all, pick, room, s, 'pics'), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r, y }) => ({ ...r, year: y === -Infinity ? null : y }))
 }
 /** A window as wide as the row onto a strip that's tall enough to read. `w` is the whole strip's width, and `room` the window's. */
 function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); return { i, w, h: w / x.shape, room: Math.min(room, w + 2 * EDGE) } }
