@@ -7,7 +7,8 @@ import { came, go, href, shutChapter, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
 import { Page } from '../ui/page.tsx'
 import { useEnds } from './ends.ts'
-import { isOld, loadView } from './load.ts'
+import { renew } from '../news.ts'
+import { loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
 import type { Offer, View } from './view.ts'
 import '../styles/views.css'
@@ -49,7 +50,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
     const t = setTimeout(() => setSlow(true), 400) // a quick one never says that it's opening
     loadView(id).then((v) => { if (!gone) setGot({ id, view: v }) }, async (e) => {
       console.warn('The view did not open:', e)
-      if (await isOld()) return location.reload()
+      if (await renew()) return
       if (!gone) setBad(true)
     }).finally(() => clearTimeout(t))
     return () => { gone = true; clearTimeout(t) }
@@ -99,7 +100,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
   const base = f.site.views?.[id], Now = view
   return (
     <main class="view dw dw-wall" id="main" data-view={id} inert={inert || undefined}>
-      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
+      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} inert={(small && !!route.person && !!f.get(route.person)) || undefined} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step', who) => (who === null ? leave(path, how === 'replace') : go({ ...route, path }, how === 'replace'))} person={route.person} last={last}
             openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet} offer={onOffer}

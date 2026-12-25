@@ -45,13 +45,13 @@ try {
     await p.click('.op-start'); await W(p, 3000); ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
-  const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()
+  const came = () => new Set(p.got.flatMap((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.exec(u)?.[1] ?? [])), code = () => came().size, first = code() // a view can come in two files, and a picture opened before this shares one of the Artifacts'
   await go(p, `#/person/${who.id}`, 6000); let before = await cam()
   for (const v of views) {
     await to(p, v); await p.waitForSelector(`.view[data-view=${v}] h1`, { timeout: 8000 }); await W(p, 200)
     ok(await hash(p) === `#/${v}` && await focus(p) === 'H1' && (await lit(p)).toLowerCase() === (small ? WORD[v].join(' ') : v).toLowerCase(), `${v} opens from the switcher, with its title in focus`)
   }
-  ok(code() - first === views.length, `each view’s code came when it was opened (${code() - first})`)
+  ok(first <= 1 && code() === views.length, `each view’s code came when it was opened (${first} before, ${code()} after)`)
   if (small) { await go(p, `#/person/${who.id}`, 2500); before = await cam(); await to(p, 'summary'); await W(p, 400) } // choosing Places closed their page
   await to(p, 'map'); await W(p, 1800); const after = await cam()
   ok(await hash(p) === `#/person/${who.id}` && JSON.stringify(before) === JSON.stringify(after), `the map comes back where it was (${before} then ${after})`)
