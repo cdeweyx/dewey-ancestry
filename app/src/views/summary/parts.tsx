@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
-import { firstName, fromTo, nameFor } from '../../data/words.ts'
+import { firstName, fromTo, middleName, nameFor } from '../../data/words.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { fitOf } from '../../ui/fit.ts'
 import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
@@ -48,8 +48,8 @@ export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; s
   )
 }
 
-/** A short word with a hyphen in it stays on one line, so "great-grandmother" never breaks in the middle. */
-const kept = (t: string) => t.split(/(\S*[\p{L}\d]-[\p{L}\d]\S*)/u).map((x, i) => i % 2 && x.length <= 20 ? <span class="su-whole">{x}</span> : x)
+/** A short word with a hyphen in it stays on one line. "Great-grandmother" is long enough to leave a hole, so it may break at its hyphen. */
+const kept = (t: string) => t.split(/(\S*[\p{L}\d]-[\p{L}\d]\S*)/u).map((x, i) => i % 2 && x.length <= 20 && !/^great-/i.test(x) ? <span class="su-whole">{x}</span> : x)
 
 /** The words, with the names in them as links to those people. How sure we are follows the last word, and pressing it says how we know. */
 export function Words({ f, text, at, onPerson, big, label, source }: { f: Family; text: string; at: string; onPerson: ((id: string) => void) | null; big?: boolean; label?: Label; source?: string }) {
@@ -81,7 +81,10 @@ export function Note({ ink, caption, kind }: { ink?: string[]; caption?: string;
 /** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line. */
 export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[]; screens: Screen[]; at: string; onPerson(id: string): void }) {
   if (line.length < 2) return null
-  const sure = surenessOf(line, screens), first = (p: Person) => firstName(p) || nameFor(f, p), says = fromTo(f, line[0].person)
+  const sure = surenessOf(line, screens), from = line[0].person
+  // Two people with one first name and different last names get both, so nobody takes one for the other.
+  const twice = (p: Person) => !!firstName(p) && line.some(({ person: q }) => q !== p && firstName(q) === firstName(p) && q.name.last !== p.name.last)
+  const called = (p: Person) => (twice(p) ? '' : firstName(p)) || nameFor(f, p), says = twice(from) ? `From ${called(from)} to ${middleName(f)}` : fromTo(f, from)
   return (
     <div class="su-down">
       <p class="dw-small" aria-hidden="true">{says}</p>
@@ -89,7 +92,7 @@ export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[
         {line.map(({ person: p }) => (
           <li key={p.id}>
             <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={nameFor(f, p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
-              {first(p)}</a>
+              {called(p)}</a>
           </li>
         ))}
       </ol>

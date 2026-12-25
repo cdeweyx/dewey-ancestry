@@ -56,4 +56,5 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
   )
 }
 
-const Big = ({ pic }: { pic: StoryPicture }) => <div class="su-big-shot" style={{ '--own': pic.own.join(' ') }}><img alt={tidy(pic.alt)} src={biggest(pic.wide)} srcset={srcset(pic.wide)} sizes="90vw" width={pic.wide.w} height={pic.wide.h} style={{ '--most': `${pic.wide.max}px`, '--ratio': pic.wide.w / pic.wide.h }} draggable={false} /></div>
+/** The mark is drawn at the picture's own size, so it stays on its line however the picture is fitted. */
+const Big = ({ pic }: { pic: StoryPicture }) => <div class="su-big-shot" style={{ '--most': `${pic.wide.max}px`, '--ratio': pic.wide.w / pic.wide.h }}><img alt={tidy(pic.alt)} src={biggest(pic.wide)} srcset={srcset(pic.wide)} sizes="90vw" width={pic.wide.w} height={pic.wide.h} draggable={false} />{pic.wide.mark && <svg class="su-big-mark" aria-hidden="true" viewBox={`0 0 ${pic.wide.w} ${pic.wide.h}`}><rect x={pic.wide.mark[0] * pic.wide.w} y={pic.wide.mark[1] * pic.wide.h} width={pic.wide.mark[2] * pic.wide.w} height={pic.wide.mark[3] * pic.wide.h} /></svg>}</div>
