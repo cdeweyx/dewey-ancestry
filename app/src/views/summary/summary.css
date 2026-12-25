@@ -37,7 +37,8 @@
 .v-summary .su-room { position: relative; }
 .v-summary [data-fits='true'][data-still='false'] .su-room:has(.is-plain) { height: 100cqh; }
 .v-summary [data-fits='true'][data-still='false'] .su-hold:has(.is-plain) { position: absolute; inset: -100cqh 0; pointer-events: none; }
-.v-summary [data-fits='true'][data-still='false'] .is-plain { position: sticky; top: 0; pointer-events: auto; }
+.v-summary [data-fits='true'][data-still='false'] .is-plain { position: sticky; top: 0; }
+.v-summary [data-fits='true'][data-still='false'] .is-plain:not([data-away]) { pointer-events: auto; }
 .v-summary .su-step[data-away] { opacity: 0; pointer-events: none; }
 
 /* ---- a step */
