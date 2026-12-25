@@ -140,6 +140,9 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* A list longer than the panel fades out at its foot. */
 .find:not(.is-phone) .find-results { padding-bottom: 0; } .find:not(.is-phone) .find-results::after { content: ''; display: block; position: sticky; bottom: 0; height: 28px; margin-top: -10px; background: linear-gradient(transparent, #fcfdfb); pointer-events: none; }
 .find-results > .act { padding-inline: var(--dw-4); } .find-none { margin: 0; padding: var(--dw-2) var(--dw-4); overflow-wrap: anywhere; }
+/* A long list only draws the rows on the screen. */
+.found li { content-visibility: auto; contain-intrinsic-size: auto 60px; }
+.find-close { margin: 0; padding: var(--dw-2) var(--dw-4) var(--dw-1); font-weight: 400; color: var(--dw-ink-2); }
 .found li { display: flex; justify-content: space-between; align-items: center; gap: var(--dw-3); min-height: 60px; padding: 8px var(--dw-4); border-radius: 16px; cursor: pointer; }
 .found .when { white-space: nowrap; } .found li > span:first-child { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .found .dw-round { flex: none; --d: var(--find-face); }
 .found [aria-selected='true'] { background: rgb(21 34 56 / .06); }
@@ -158,7 +161,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find.is-phone.is-here input { font-size: max(16px, var(--dw-t-fact)); }
 .find.is-phone .find-results { position: static; width: auto; max-height: none; min-height: 0; flex: 1; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 18px) var(--dw-2) 0; border-radius: 0; background: none; box-shadow: none; }
 .find.is-phone .find-results:has(.found) { padding-bottom: 28px; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
-.find.is-phone .found li { min-height: 64px; padding-inline: 12px; } .find.is-phone .found [aria-selected='true'] { background: none; } .find.is-phone .find-none { padding-inline: 12px; }
+.find.is-phone .found li { min-height: 64px; padding-inline: 12px; } .find.is-phone .found [aria-selected='true'] { background: none; } .find.is-phone :is(.find-none, .find-close) { padding-inline: 12px; }
 .find.is-phone .find-results > .act { flex: none; align-self: flex-start; padding-inline: 12px; } .find.is-phone .find-results > .find-all { align-self: center; margin-top: auto; }
 .find.is-phone.is-short { --find-near: 56px; }
 /* Close family stands right over the field, three to a row, with the last row nearest the thumb. */

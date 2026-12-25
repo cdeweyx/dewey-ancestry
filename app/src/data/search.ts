@@ -3,9 +3,10 @@ import { closeness, mainSpot, otherNames, sayPlace } from './family.ts'
 import { relationOf } from './words.ts'
 import type { Person } from './types.ts'
 
-const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l' }
-export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßł]/g, (c) => FOLD[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '')
-const words = (s: string) => fold(s).split(/[^a-z0-9×]+/).filter(Boolean)
+const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l', đ: 'd', œ: 'oe', ς: 'σ' }
+export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßłđœς]/g, (c) => FOLD[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '')
+/** Letters of any alphabet, with the marks some of them carry */
+const words = (s: string) => fold(s).split(/[^\p{L}\p{M}\p{N}×]+/u).filter(Boolean)
 
 /** `also` is the married name that matched, in words. */
 export interface Hit { person: Person; score: number; why: string; also: string; /** It matched a name the short form leaves out, so show the whole name. */ whole: boolean }

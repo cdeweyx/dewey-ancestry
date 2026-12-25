@@ -44,3 +44,29 @@ export function callsThemWed(text: string, a: Named, b: Named, known: (w: string
   }
   return false
 }
+
+/** Whether a line has `n` in it by name. A last name alone could be anybody's in the family, so it takes their first name, and "Mary Finch" isn't Mary Quill. Old
+ *  records spell a name many ways, so only its consonants have to agree. */
+const bones = (w: string) => w.toLowerCase().replace(/[aeiouy]/g, '')
+function names(text: string, n: Named): boolean {
+  const own = words(n), sounds = new Set([...own].map(bones))
+  if (!n.first) return false
+  for (const m of text.matchAll(/\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*)*/gu)) {
+    const run = m[0].split(/\s+/).map(bare), i = run.indexOf(n.first), next = run[i + 1]
+    if (i >= 0 && (!next || sounds.has(bones(next)) || next.length === 1 || MONTH.test(next))) return true
+  }
+  return false
+}
+/** Whether a line on a's page says "married" about a and b. It has to name b, and the word can't be about somebody else: "His sister Mary married Tom" isn't his wife, Mary. */
+export function saysTheyWed(text: string, a: Named, b: Named, known: (w: string) => boolean): boolean {
+  if (!names(text, b)) return false
+  const both = new Set([...words(a), ...words(b)])
+  for (const m of text.matchAll(/\bmarried\b/gi)) {
+    const before = text.slice(0, m.index).split(/[.!?;]["”’]?\s+(?=\p{Lu})/u).pop()!, kin = before.search(KIN)
+    if (kin >= 0 && !/\b(he|she|they)\b|\bas\s+$/i.test(before.slice(kin))) continue
+    const who = /(\p{Lu}[\p{L}'’-]*)(?:\s+\p{Lu}[\p{L}.'’-]*)*,?\s+(?:who\s+)?$/u.exec(before)?.[1]
+    if (who && known(who) && !both.has(who)) continue
+    return true
+  }
+  return false
+}

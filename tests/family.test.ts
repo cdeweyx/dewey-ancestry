@@ -268,6 +268,19 @@ test('a name nobody has offers the closest one, and nonsense offers nothing', ()
   assert.equal(off('quimby', 'quinby'), 1)
 })
 
+test('a name in any alphabet is found, and Norwegian letters match both ways', () => {
+  const who = (id: string, full: string, place = '') => ({ ...f.beside[0], id, name: { full, short: full, first: full.split(' ')[0], last: full.split(' ')[1] ?? '', known: true }, relation: 'Cousin', living: false, spouses: [], children: [], parents: [], lines: [], pictures: [], places: place ? [{ kind: 'home', name: place, year: null, until: null }] : [] }) as unknown as Person
+  const g = buildFamily({ ...site, relatives: [...site.relatives, who('el', 'Γιώργος Μέρρος'), who('ru', 'Анна Меррова'), who('he', 'רות מרו'), who('ja', '花子 メロウ'), who('hi', 'मीरा मेरो'), who('no', 'Øystein Quillstad', 'Jødal'), who('plain', 'Oystein Quillstad', 'Jodal'), who('pl', 'Đorđe Łukaszwick')] }), index = buildIndex(g)
+  const found = (q: string) => search(index, q, Infinity).map((h) => h.person.id)
+  for (const [q, id] of [['Γιώργος', 'el'], ['γιωργοσ', 'el'], ['Μερρ', 'el'], ['анна', 'ru'], ['меррова', 'ru'], ['רות', 'he'], ['花子', 'ja'], ['मीरा', 'hi'], ['dorde', 'pl'], ['lukaszwick', 'pl']]) assert.deepEqual(found(q), [id], q)
+  for (const q of ['Oystein Quillstad', 'Øystein Quillstad', 'Jodal', 'Jødal']) assert.deepEqual(found(q).sort(), ['no', 'plain'], q)
+})
+
+test('everybody who matches comes back, however many there are', () => {
+  const many = Array.from({ length: 1200 }, (_, i) => ({ ...f.beside[0], id: `m${i}`, name: { full: `Ann Quillstad ${i}`, short: `Ann Quillstad ${i}`, first: 'Ann', last: 'Quillstad', known: true }, spouses: [], children: [], parents: [], lines: [], places: [], pictures: [] })) as unknown as Person[]
+  assert.equal(search(buildIndex(buildFamily({ ...site, relatives: [...site.relatives, ...many] })), 'Quillstad', Infinity).length, 1200)
+})
+
 test('a picture meant for one story stays off their own page', () => {
   const p = { pictures: [{ id: 'a' }, { id: 'b', wall: false }, { id: 'c' }] } as unknown as Person
   assert.deepEqual(picturesOf(p).map((x) => x.id), ['a', 'c'])
@@ -326,6 +339,20 @@ test('"his wife" and "her husband" with the name make a couple married, only whe
   ]) assert.ok(!wed(no), no)
   // "Her" can't be him, and "his" can't be her.
   assert.ok(!hers('She worked for him and his wife, Benjamin.')); assert.ok(!wed('Her husband, Mary, is a slip of the pen.'))
+})
+test('two people who had children are husband and wife only when a line says so about the two of them', () => {
+  const who = (id: string, first: string, last: string, more = {}) => ({ ...f.beside[0], id, name: { full: `${first} ${last}`, short: `${first} ${last}`, first, last, known: true }, relation: 'Grandparent', story: null, spouses: [], children: [], parents: [], lines: [], places: [], pictures: [], ...more }) as unknown as Person
+  const kid = who('kid', 'Tom', 'Quill', { parents: [{ role: 'father', id: 'him' }, { role: 'mother', id: 'her' }] })
+  const pair = (his: string, last = 'Quill', relation = 'Grandparent', hers = '') => { const line = (text: string) => (text ? [{ text, label: 'On record', year: 1850 }] : [])
+    const him = who('him', 'Amos', 'Quill', { relation, spouses: ['her'], children: ['kid'], lines: line(his) }), her = who('her', 'Mary', last, { spouses: ['him'], children: ['kid'], lines: line(hers) })
+    const g = buildFamily({ ...site, relatives: [...site.relatives, him, her, kid, who('x1', 'Ruth', 'Quill'), who('x2', 'Robert', 'Finch')] })
+    const roles = [['him', 'her'], ['her', 'him']].map(([a, b]) => around(g, g.get(a)!).flat().find((r) => 'person' in r && r.person.id === b) as any).map((r) => /^(Husband|Wife|Spouse)$/.test(r?.role))
+    assert.equal(roles[0], roles[1]); assert.equal(saysMarried(g, g.get('him')!, g.get('her')!) || saysMarried(g, g.get('her')!, g.get('him')!), roles[0]); return roles[0] }
+  // They share a last name, and the line names only one of them, or somebody else who has it.
+  for (const no of ['Amos Quill married in 1850.', 'Married Ruth Quill on May 8.', 'His sister Mary married Robert Finch.', 'Robert Finch married Mary Quill’s cousin.', 'Married Mary Finch on May 8.', '']) assert.ok(!pair(no), no)
+  assert.ok(!pair('Married Ruth Hale on May 8.', 'Hale'), 'her sister isn’t her'); assert.ok(!pair('', 'Quill', 'Married to Ruth Quill'), 'nor is another wife')
+  for (const yes of ['Married Mary Quill on May 8.', 'Married Mary on May 8.', 'He married Mary Quell in Salem.', 'Married twice. Mary came first.', 'After his father died, he married Mary.']) assert.ok(pair(yes), yes)
+  assert.ok(pair('', 'Hale', 'Married to Mary Hale')); assert.ok(pair('', 'Hale', 'Grandparent', 'Named in her mother’s will as married to Amos Quill.'))
 })
 test('the links to a census’s pages say each year once', () => {
   const said = (year: number, ...titles: string[]) => pagesSaid({ year, pages: titles.map((title) => ({ title })) })
