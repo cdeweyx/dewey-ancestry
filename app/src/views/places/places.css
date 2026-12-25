@@ -114,6 +114,8 @@
 /* ---- one place: the same page in a phone's sheet and in the glass beside the map */
 .v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: var(--panel-side); width: var(--panel); max-height: calc(100dvh - var(--dw-page-top) - var(--panel-foot)); border-radius: 28px; }
+/* Somebody's page opens over it, so it waits underneath, and goes once theirs is in. */
+.v-places .pl.has-person > .pl-sheet:not(.dw-sheet) { z-index: 2; visibility: hidden; transition: visibility 0s 300ms; }
 .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
 .v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { padding-bottom: 60px; mask: linear-gradient(black calc(100% - 72px), transparent calc(100% - 12px)); }
 .v-places .pl .pl-close { position: absolute; z-index: 2; top: 12px; right: 12px; }

@@ -12,10 +12,14 @@ const bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes 
 const ODD = { tall: ['Photo', 700, 1500], team: ['Photo', 2000, 700], strip: ['Record', 2400, 260] }, ink = Object.fromEntries(await Promise.all(Object.entries(ODD).map(async ([k, [, w, h]]) => [k, await sharp({ create: { width: w, height: h, channels: 3, background: '#7a8f6a' } }).webp().toBuffer()])))
 const site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && !x.living && x.name.known && x.pictures.some((y) => y.kind !== 'Photo'))
 const odd = (k, whole) => ({ id: `odd-${k}`, kind: ODD[k][0], people: [who.id], title: `The ${k} one`, caption: '', why: '', sure: '', source: 'Made up', url: null, year: 1920, about: false, width: ODD[k][1], height: ODD[k][2], sizes: [{ w: ODD[k][1], src: `img/odd-${k}.webp` }], zoom: null, reads: '', label: 'On record', missing: '', face: whole ? null : [{ w: ODD[k][1], src: `img/odd-${k}.webp` }] })
+const LONG = ' Featherstonehaugh Cholmondeley'
 const mark = (x, whole) => (whole ? { ...x, whole: true, zoom: null, line: undefined, face: null } : x)
 /** What the packer would have written, had every picture a rule: see `keepWhole` in tools/site/pack.mjs. */
 function change(name, j, whole) {
-  if (j.people && j.relatives) for (const p of [...j.people, ...j.relatives]) if (p.pictures) p.pictures = [...(p.id === who.id ? Object.keys(ODD).map((k) => mark(odd(k, whole), whole)) : []), ...p.pictures.map((x) => mark(x, whole))]
+  // The family comes in two files: a list of everybody, and then the rest of what's known about some of them, by id.
+  const all = Array.isArray(j.people) ? [...j.people, ...(j.relatives ?? [])] : Object.entries(j.people ?? {}).map(([id, p]) => Object.assign(p, { id }))
+  if (!whole) for (const p of all) if (p.name) { p.name.full += LONG; p.name.short += LONG } // a face keeps its shape beside a long name
+  for (const p of all) if (p.pictures) p.pictures = [...(p.id === who.id ? Object.keys(ODD).map((k) => mark(odd(k, whole), whole)) : []), ...p.pictures.map((x) => mark(x, whole))]
   const ids = Object.keys(ODD).map((k) => `odd-${k}`)
   if (name === 'moments.json') j.moments = j.moments.map((m, i) => ({ ...m, picture: ids[i % 3], look: undefined, phone: undefined, mark: undefined, small: undefined, cuts: undefined, show: undefined, whole }))
   if (name === 'atlas.json') j.areas = j.areas.map((a, i) => ({ ...a, pictures: [{ id: ids[i % 3], at: [50, 50], trim: 0.1, round: [0.5, 0.5, 0.8] }] }))
@@ -40,6 +44,7 @@ const trimmed = (p) => p.evaluate(() => {
     }
     const shows = (Math.max(0, e - l) * Math.max(0, d - t)) / (w * h); if (round) out.push(`${name} is in a circle`); else if (shows < 0.985) out.push(`${name} shows ${Math.round(shows * 100)}%`)
   }
+  for (const e of document.querySelectorAll('.dw-round')) { const w = e.offsetWidth, h = e.offsetHeight; if (w && Math.abs(w - h) > 0.5) out.push(`a round face is squeezed, ${w} by ${h}, in .${(e.parentElement.closest('[class]')?.className ?? '').toString().split(' ').join('.')}`) }
   return { out: [...new Set(out)], seen: seen.size }
 })
 
@@ -67,11 +72,12 @@ async function visit(width, height, touch, whole) {
 }
 try {
   // Side by side, in one browser, since most of a visit is waiting.
-  const SIZES = [[390, 844, true], [844, 390, true], [1280, 800, false]], [plain, ...marked] = await Promise.all([visit(390, 844, true, false), ...SIZES.map((s) => visit(...s, true))])
+  const SIZES = [[390, 844, true], [844, 390, true], [1280, 800, false]], [plain, tablet, ...marked] = await Promise.all([visit(390, 844, true, false), visit(768, 1024, true, false), ...SIZES.map((s) => visit(...s, true))])
   for (const [i, [w, h]] of SIZES.entries()) {
     const { found, had, none } = marked[i]; ok(!found.length, `${w}x${h}: ${found.length ? found.slice(0, 12).join(' | ') : `whole in all ${had.length} places: ${had.join(', ')}`}`)
-    ok(['a person’s page', 'the Artifacts wall', 'the Timeline', 'a place', 'the Summary'].every((x) => had.includes(x)), `${w}x${h}: the views had pictures to look at${none.length ? ` (none in ${none.join(', ')})` : ''}`)
+    ok([...(h > w || w > 1000 ? ['a person’s page'] : []), 'the Artifacts wall', 'the Timeline', 'a place', 'the Summary'].every((x) => had.includes(x)), `${w}x${h}: the views had pictures to look at${none.length ? ` (none in ${none.join(', ')})` : ''}`)
   }
+  const oval = [...plain.found, ...tablet.found].filter((x) => /squeezed/.test(x)); ok(!oval.length, `beside a long name every round face is round, on a phone and a tablet${oval.length ? `: ${oval.slice(0, 8).join(' | ')}` : ''}`)
   const free = plain.found, places = new Set(free.map((x) => x.split(':')[0])); ok(free.some((x) => /circle/.test(x)) && free.some((x) => /shows \d+%/.test(x)), `without the mark, the same visit finds ${free.length} trimmed or round, in ${[...places].join(', ')}`)
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)

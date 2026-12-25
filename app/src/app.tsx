@@ -24,7 +24,7 @@ import { Frame } from './views/frame.tsx'
 import { labelOf, spotAt } from './views/names.ts'
 import { Name, takeStrip, useStrip } from './views/name.tsx'
 import { leftAt, Nav, switching } from './views/switcher.tsx'
-import { renew } from './news.ts'
+import { renew, tryAgain } from './news.ts'
 import type { Offer } from './views/view.ts'
 
 type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number; /** The one that was pressed, and its button */ from: number; button: HTMLElement | null }
@@ -167,6 +167,7 @@ export function App({ f: family }: { f: Family }) {
     const url = f.site.parts.flight
     const start = async () => {
       let create: CreateFlight = createPlainFlight
+      if (live.current.route.at === 'above') await still.shown()
       if (url && !new URLSearchParams(location.search).has('plain')) create = (await import(/* @vite-ignore */ new URL(url + (tryNo ? `?try=${tryNo}` : ''), document.baseURI).href)).createFlight // a browser remembers a script that failed
       const fl = await create({
         canvas: canvas.current!, labels: labels.current!, family: f.site, base: url ? new URL(url.replace(/[^/]*$/, ''), document.baseURI).href : '',
@@ -301,11 +302,11 @@ export function App({ f: family }: { f: Family }) {
   const openFrom = (id: string) => { if (id === pageOn(route) || (route.at === 'list' && route.id === id)) return setOver(null); leaveOver(() => (route.at === 'list' ? go({ at: 'list', id }) : open(id))) }
   // What opens a picture is fetched once everything else has been quiet for a while, or when the first one is pressed.
   useEffect(() => {
-    if (!full || (!away && state === 'loading')) return
+    if (!full || (!away && !bare && state !== 'bad')) return // on the map, not before it's live, or a slow line shares itself with them
     const ask = () => { askForPictures(f).catch(() => {}) }, idle = 'requestIdleCallback' in window
     let n = 0; const t = window.setTimeout(() => { if (idle) n = requestIdleCallback(ask); else ask() }, 3000)
     return () => { clearTimeout(t); if (n) cancelIdleCallback(n) }
-  }, [full, away, state])
+  }, [full, away, state, bare])
   // ---- learning to fly: each hint goes away once you've done it
   const from = useRef<number | null>(null)
   const [settled, setSettled] = useState(false) // the first moments fly by themselves, and don't count as learning
@@ -360,7 +361,7 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => { if (onPage || !off.current) return; const t = setTimeout(() => { off.current = null; redraw((n) => n + 1) }, 300); return () => clearTimeout(t) }, [onPage])
   const page = onPage ?? off.current
   const picked = over?.is === 'picture' ? over : over ? null : left.current, covered = away, shut = !!over && (small || over.is === 'picture')
-  const waiting = full ? null : <Wait bad={noRest} onRetry={askRest} />
+  const waiting = full ? null : <Wait bad={noRest} onRetry={() => tryAgain(askRest)} />
   const say = useMemo(() => (person && !list ? `${nameFor(f, person)}. ${f.relation(person)}` : ''), [person, list])
 
   return (

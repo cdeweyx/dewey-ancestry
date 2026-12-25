@@ -34,6 +34,7 @@ try {
   }
   // The years down the right on a computer: one shape on every view, with the lens the same distance from the glass all round and room on each side of the word in it.
   // The made-up family has too few dated pictures for a wall with years, and no drawn land, so those two are lent some.
+  const strips = []
   for (const [w, h, text] of [[1440, 900, 100], [1280, 720, 100], [1280, 720, 200]]) for (const [view, bar] of [['timeline', '.tl-years'], ['artifacts', '.ar-years'], ['places', '.pl-ages']]) {
     const p = await fresh(w, h, false, text), at = `${w} by ${h}, ${text}% text, ${view}`; if (view === 'artifacts') await lend(p); if (view === 'places') await lendLand(p); await p.goto(`${url}#/${view}`)
     if (!await p.waitForSelector(bar).then(() => true, () => false)) { ok(false, `${at}: no years down the right`); await p.context().close(); continue }
@@ -48,10 +49,12 @@ try {
       }, { bar, i }))
       await see(p, `years-${w}-${text}-${view}-${i ? 'last' : 'first'}`)
     }
-    ok(said.every((x) => x.gaps.every((g) => Math.abs(g - 5) < .6) && x.beside >= 11.5 && x.corners === 5 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(x.on) && (text !== 100 || x.wide === 84)), `${at}: ${said.map((x) => `${x.word}, ${x.wide} wide, ${x.gaps.join(' ')} to the glass, ${x.beside.toFixed(1)} beside the word`).join('; ')}`)
+    strips.push([`${w} by ${h}, ${text}%`, view, ...said.map((x) => x.wide)])
+    ok(said.every((x) => x.gaps.every((g) => Math.abs(g - 5) < .6) && x.beside >= 11.5 && x.corners === 5 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(x.on) && x.wide === said[0].wide), `${at}: ${said.map((x) => `${x.word}, ${x.wide} wide, ${x.gaps.join(' ')} to the glass, ${x.beside.toFixed(1)} beside the word`).join('; ')}`)
     const clear = await p.evaluate(({ bar, view }) => { const left = document.querySelector(bar).getBoundingClientRect().left, all = [...document.querySelectorAll({ timeline: '.tl-stories .dw-columns > :last-child', artifacts: '.ar-hung', places: '.pl-mark .pl-name' }[view])]; return { n: all.length, by: Math.round(left - Math.max(...all.map((x) => x.getBoundingClientRect()).filter((r) => r.width && (view !== 'places' || (r.bottom > 200 && r.top < innerHeight - 200))).map((r) => r.right))) } }, { bar, view })
     ok(clear.n > 0 && clear.by >= 8, `${at}: what's beside them ends ${clear.by} clear`); await p.context().close()
   }
+  for (const at of new Set(strips.map((x) => x[0]))) { const three = strips.filter((x) => x[0] === at); ok(three.length === 3 && new Set(three.flatMap((x) => x.slice(2))).size === 1, `${at} text: the years are as wide in all three views (${three.map((x) => x.slice(1).join(' ')).join(', ')})`) }
   // Every bar, on every view but the map, whose bars are the same ones: the words sit .1em under its middle, which is where this type looks centered, at any text size.
   for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [1280, 720, false]]) for (const text of [100, 200]) {
     const p = await fresh(w, h, touch, text), at = `${w} by ${h}, ${text}% text`, all = {}; await p.goto(`${url}#/summary`)

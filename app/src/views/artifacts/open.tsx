@@ -187,7 +187,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
 /** A phone held sideways, where the ink has the whole screen and nothing of the frame's may lie on it. */
 function useFlat() {
   const m = useMemo(() => matchMedia('(max-height: 480px) and (orientation: landscape) and (pointer: coarse)'), []), [flat, set] = useState(m.matches)
-  useEffect(() => { const f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  useEffect(() => { const f = () => set(m.matches); f() /* it can turn before this listens */; m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   return flat
 }
 /** On a phone it's a sheet, the same as a person's: it comes up from the bottom, and a pull down from its top closes it. */

@@ -16,14 +16,14 @@ import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
 import { changed, stampOf } from '../tools/still/stamp.mjs'
 // @ts-expect-error plain scripts
-import { facesOnly } from '../tools/still/retake.mjs'
+import { otherFaces } from '../tools/still/retake.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
-import { isNewer } from '../app/src/news.ts'
+import { isNewer, renew, tryAgain } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
@@ -403,9 +403,27 @@ test('each file needs its own yes to go online: a held face, a page with a hold 
   const src = await sharp(at('extra.jpg')).png().toBuffer(), sneaked = path.join(extra.out, 'img', `${createHash('sha256').update(src).digest('hex').slice(0, 16)}-500.webp`); writeFileSync(sneaked, 'x')
   assert.ok(verify(extra.out, { everyone: [...family.people, ...(family.relatives ?? [])], macOnly: [src] }).some((x: string) => /marked this Mac only is in the hosted build/.test(x)))
 })
-test('the stills are taken with the faces that may go online, and no other picture', () => {
-  const up = { file: 'a.jpg', full: 'big.jpg', more: [{ file: 'b.jpg' }], together: 'c.jpg', where: 'hosted too' }, { family, finds } = facesOnly({ people: [{ id: 'you', photo: up, pages: [{}] }, { id: 'p2', photo: { ...up, where: 'this Mac only' } }, { id: 'p3', photo: { ...up, hosting: 'ask first' } }] }, { sections: [{}], items: [{ id: 'one', face: 'f.jpg', where: 'hosted too' }, { id: 'two', where: 'hosted too' }, { id: 'three', face: 'f.jpg' }] })
-  assert.deepEqual(JSON.parse(JSON.stringify(family.people)), [{ id: 'you', photo: { file: 'a.jpg', where: 'hosted too' } }, { id: 'p2' }, { id: 'p3' }]); assert.deepEqual([finds.sections.length, finds.items.map((x: any) => x.id)], [0, ['one']])
+test('every face in the stills is the one the site itself shows', async () => {
+  // Each of these changes whose picture comes first on the site: a found photo that's the family file's own again, a couple's photo in place of
+  // two cut-outs, a found face that stays on this Mac, and a picture with a rule against cutting it.
+  const photo = (file: string, extra = {}) => ({ file, kind: 'Photo', label: 'On record', where: 'hosted too', ...extra }), folder = path.join(box, 'whose')
+  mkdirSync(folder, { recursive: true }); for (const [n, g] of [['a', '#111'], ['b', '#777'], ['c', '#ccc']]) await sharp({ create: { width: 400, height: 400, channels: 3, background: g } }).composite([{ input: Buffer.from(`<svg width="400" height="400"><circle cx="${n === 'a' ? 90 : 300}" cy="${n === 'c' ? 90 : 300}" r="80" fill="#e93"/></svg>`) }]).png().toFile(path.join(folder, `${n}.png`))
+  for (const n of ['a', 'b', 'c']) writeFileSync(path.join(finds, `ready/${n}.png`), readFileSync(path.join(folder, `${n}.png`)))
+  const base = sample(), [a, b, c, d] = base.people.map((p: any) => p.id), up = { where: 'hosted too' }
+  const family = { ...base, people: base.people.map((p: any) => ({ ...p, pages: undefined, photo: p.id === a ? photo('a.png') : p.id === b ? photo('b.png') : p.id === c ? photo('c.png') : undefined })), relatives: [] }
+  const found = (id: string, file: string, people: string[], extra = {}) => ({ ...item(id, { ...up, people }), file: `ready/${file}`, face: undefined, ...extra })
+  const items = [found('again', 'a.png', [a]), found('later', 'one.jpg', [a], { face: 'ready/one.jpg' }), found('pair', 'two.jpg', [b, c]), found('home', 'three.jpg', [d], { face: 'ready/three.jpg', where: 'this Mac only' }), found('ruled', 'one.jpg', [d], { face: 'ready/one.jpg' }), found('last', 'two.jpg', [d], { face: 'ready/two.jpg' })]
+  const chosen = { finds: { items }, dirs: { photos: folder, finds }, off: [], uncut: ['ruled'], portraits: [], crops: {} }
+  const faces = (site: any) => Object.fromEntries(site.people.map((p: any) => { const x = p.pictures.find((y: any) => y.face); return [p.id, x ? [x.id, x.face.map((s: any) => s.src)] : null] }))
+  const small = await make({ ...chosen, family, mapOnly: true }), whole = await make({ ...chosen, family, hosted: true })
+  assert.deepEqual(faces(small.site), faces(whole.site)); assert.deepEqual([a, b, c, d].map((id) => faces(small.site)[id]?.[0]), ['later', 'pair', `pair-${c}`, 'last'])
+  assert.equal(new Set(small.site.people.flatMap((p: any) => p.pictures.map((x: any) => x.id))).size, 4, 'and no other picture')
+  assert.deepEqual(await otherFaces(small.out, family.people, chosen), [d], 'this Mac shows another face for them, so it stops')
+  const both = { ...chosen, finds: { items: items.filter((x) => x.id !== 'home') } }; assert.deepEqual(await otherFaces(small.out, family.people, both), [])
+  assert.deepEqual(await otherFaces(small.out, family.people, { ...both, finds: { items: both.finds.items.filter((x) => x.id !== 'later') } }), [a], 'an older face stops it before a browser opens')
+  // The made-up family that's in the repo, everybody in it.
+  const read = JSON.parse(readFileSync(path.join(samples, 'finds.json'), 'utf8')), merrow = { finds: read, dirs: { photos: path.join(samples, 'pictures'), finds: samples } }
+  assert.deepEqual(faces((await make({ ...merrow, mapOnly: true })).site), faces((await make({ ...merrow, hosted: true })).site))
 })
 test('a phone on its side is weighed with a phone’s map and its own still', () => {
   const at = mkdtempSync(path.join(box, 'side-')), big = (n: string, kb: number) => writeFileSync(path.join(at, n), Buffer.alloc(kb * 1024))
@@ -419,6 +437,18 @@ test('a new release is noticed by its code or its family file', () => {
   const page = '<script type="module" src="./assets/a1.js"></script><link href="data/first-11.json" data-family>'
   assert.equal(isNewer(['./assets/a1.js', 'data/first-11.json'], page), false); assert.equal(isNewer(['./assets/a1.js', 'data/first-10.json'], page), true); assert.equal(isNewer(['./assets/a0.js', 'data/first-11.json'], page), true)
   assert.equal(isNewer(['./assets/a1.js'], ''), false, 'no answer isn’t news'); assert.equal(isNewer([], page), false)
+})
+test('looking for a newer release never leaves a page waiting', async () => {
+  const g = globalThis as any, kept = ['document', 'location', 'sessionStorage', 'fetch'].map((k) => [k, Object.getOwnPropertyDescriptor(g, k)] as const), put = (k: string, value: unknown) => Object.defineProperty(g, k, { value, configurable: true, writable: true })
+  let loads = 0, asks = 0, signal: AbortSignal | undefined
+  try {
+    put('document', { querySelector: (q: string) => ({ getAttribute: () => (/script/.test(q) ? './assets/a0.js' : 'data/first-10.json') }) }); put('location', { pathname: '/', reload: () => { loads++ } })
+    put('fetch', async (_: string, o: RequestInit) => { signal = o.signal ?? undefined; return { ok: true, text: async () => { throw new TypeError('the connection dropped') } } })
+    assert.equal(await renew(), false, 'an answer that breaks off halfway is no news'); assert.ok(signal, 'and there is one time limit on asking and reading')
+    put('fetch', async () => { throw new TypeError('offline') }); assert.equal(await renew(), false); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 0], 'with no news, Try Again asks again')
+    put('fetch', async () => ({ ok: true, text: async () => '<script src="./assets/a1.js"></script>' })); put('sessionStorage', { getItem: () => { throw new Error('blocked') } })
+    assert.equal(await renew(), false, 'it can’t note that it did, so it doesn’t go around by itself'); assert.equal(loads, 0); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 1], 'and Try Again loads the page')
+  } finally { for (const [k, d] of kept) if (d) Object.defineProperty(g, k, d); else delete g[k] }
 })
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
   const go = (rights: string | undefined, hosted = true) => make({ finds: { items: [item('one', { where: 'hosted too', rights })] }, hosted })

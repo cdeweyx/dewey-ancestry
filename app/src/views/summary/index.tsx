@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Picture } from '../../data/types.ts'
-import { renew } from '../../news.ts'
+import { renew, tryAgain } from '../../news.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import type { ViewProps } from '../view.ts'
@@ -83,7 +83,7 @@ export default function Summary(props: ViewProps) {
 
   if (!story) return (
     <div class="su-page dw" ref={page} data-small={small}><section class="su-step" data-empty>{title}
-      {bad && <div class="su-said" role="alert"><p class="su-small">The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try Again</button></div>}
+      {bad && <div class="su-said" role="alert"><p class="su-small">The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); tryAgain(() => setTry(tryNo + 1)) }}>Try Again</button></div>}
       {!base && <p class="su-small">The story isn’t here yet.</p>}
     </section></div>
   )

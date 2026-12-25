@@ -3,9 +3,8 @@
 (() => {
   const box = document.querySelector('.first'), to = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]
   const all = JSON.parse(document.querySelector('script[data-stills]')?.textContent || '[]')
-  // The map's files, asked for all at once, but only where the map is: a link straight to the Tree doesn't need them.
+  // The map's files are asked for all at once when the still is in, since they'd share a slow line with it. A link straight to the Tree doesn't need them.
   const map = document.querySelector('template[data-map]'), onMap = !to || to === 'person' || to === 'home'
-  if (map && onMap) document.head.append(map.content)
 
   // Three by three sums, row after row. A still is flat ground, so where the map sees it from is one of these.
   const by = (a, b) => [0, 3, 6].flatMap((r) => [0, 1, 2].map((c) => a[r] * b[c] + a[r + 1] * b[c + 3] + a[r + 2] * b[c + 6]))
@@ -39,6 +38,8 @@
     sums: { seen, by, back, even },
     /** Whether there's one to show on this screen. */
     has: () => !!box && all.some((x) => matchMedia(x.media).matches),
+    /** Settles when the still is there to see, or right away with none. Never later than 8 seconds, so a lost picture can't hold up the map. */
+    shown: Promise.resolve(),
     show() { if (!box || !box.hidden) return; held = false; box.hidden = false; place() },
     hide() { if (box) box.hidden = true },
     /** Lines the still up with the live map under it, to the pixel. A screen it was measured at needs nothing. Any other glides the last bit, or steps with motion off. Gives how far off it was. */
@@ -58,7 +59,8 @@
     return (still.people ?? []).filter(([, l, t, r, b]) => u > l - dx && u < r + dx && v > t - dy && v < b + dy).sort((p, q) => { const far = ([, l, t, r, b]) => Math.hypot((l + r) / 2 - u, (t + b) / 2 - v); return far(p) - far(q) })[0]?.[0] ?? null
   }
   if (to === 'list' || to === 'home') document.querySelector('#root > .name')?.remove() // the only two places without the name in the corner
-  if (!box) return
+  const askForMap = () => { if (map && onMap) document.head.append(map.content) }
+  if (!box) return askForMap()
   if (!onMap) box.hidden = true
   let from = null
   box.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY] })
@@ -66,6 +68,8 @@
   box.addEventListener('click', (e) => { const id = from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8 ? null : under(e); if (id) location.hash = `#/person/${encodeURIComponent(id)}` }) // a drag isn't a press
   addEventListener('resize', () => { held = false; place() })
   place()
+  if (still) window.still.shown = new Promise((done) => { setTimeout(done, 8000); img.decode().then(done, done) })
+  window.still.shown.then(askForMap)
 })();
 // If the app never comes, there's something to press. It asks whether its file can still be had, so a slow line that's still loading is left alone.
 (() => {
