@@ -53,8 +53,8 @@ export interface PartRule extends Omit<AreaRule, 'country' | 'wide'> {
   around?: boolean
 }
 /** A crossing with a named ship. `landed` is false when the record says only where they were bound. */
-/** `line` is the way it's drawn on the paper, over water. `t` is how far along its name goes, and `dy` how far off the line. `narrow` is for a smaller window. */
-export interface Way { way: [number, number][]; t: number; dy: number }
+/** `line` is the way it's drawn on the paper, over water: `node tools/places/water.mjs` checks that. `t` is how far along its name goes, by length, and `dy` how far off the line. `drop` is how much lower it sits in the smallest windows. `fade` is where it starts to fade and where it's gone. `narrow` is for a smaller window. */
+export interface Way { way: [number, number][]; t: number; dy: number; drop?: number; fade?: [[number, number], [number, number]] }
 export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[] }
 /** A ship somebody was on where the record isn't about the crossing. It gets the record's own sentence, and never a line on the map. */
 export interface Ship { id: string; ship: string; year: number; label: Label; people: string[] }

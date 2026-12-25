@@ -96,7 +96,24 @@ export type Bend = [number, number][]
 export function bends(p: [number, number][]): Bend[] {
   return p.slice(0, -1).map((b, i) => { const a = p[Math.max(0, i - 1)], d = p[i + 1], e = p[Math.min(p.length - 1, i + 2)]; return [b, [b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6], [d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6], d] })
 }
+/** How far along the whole line each small step is, so a line made of long and short pieces is still measured evenly. */
+const lengths = new WeakMap<Bend[], { at: [number, number][]; far: number[] }>()
+const STEPS = 16
+export function lengthOf(all: Bend[]): number { return measure(all).far.at(-1)! }
+function measure(all: Bend[]) {
+  let m = lengths.get(all)
+  if (!m) {
+    const at: [number, number][] = [all[0][0]], far = [0]
+    for (const g of all) for (let k = 1; k <= STEPS; k++) {
+      const u = k / STEPS, f = (i: 0 | 1) => (1 - u) ** 3 * g[0][i] + 3 * u * (1 - u) ** 2 * g[1][i] + 3 * u * u * (1 - u) * g[2][i] + u ** 3 * g[3][i], p: [number, number] = [f(0), f(1)], q = at.at(-1)!
+      far.push(far.at(-1)! + Math.hypot(p[0] - q[0], p[1] - q[1])); at.push(p)
+    }
+    lengths.set(all, m = { at, far })
+  }
+  return m
+}
+/** The spot this much of the way along a line, by its length. */
 export function along(all: Bend[], t: number): [number, number] {
-  const q = Math.min(all.length - 1, Math.floor(t * all.length)), u = t * all.length - q, g = all[q], f = (i: 0 | 1) => (1 - u) ** 3 * g[0][i] + 3 * u * (1 - u) ** 2 * g[1][i] + 3 * u * u * (1 - u) * g[2][i] + u ** 3 * g[3][i]
-  return [f(0), f(1)]
+  const { at, far } = measure(all), want = clamp(t, 0, 1) * far.at(-1)!, i = Math.max(1, far.findIndex((d) => d >= want)), u = far[i] > far[i - 1] ? (want - far[i - 1]) / (far[i] - far[i - 1]) : 0
+  return [at[i - 1][0] + (at[i][0] - at[i - 1][0]) * u, at[i - 1][1] + (at[i][1] - at[i - 1][1]) * u]
 }
