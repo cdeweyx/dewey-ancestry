@@ -126,7 +126,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
         {w > 0 && <ol class="tl-close-family" aria-label={risen ? `${name} and close family, oldest first` : `A few people alive at the same time as ${name}, oldest first`}>
           {rows.map(({ r, ...x }, i) => <RowOf key={r.life.p.id} r={r} {...x} w={w} away={cut ? cut.free + cut.by - cut.from : Infinity} top={scene.top + scene.pitch * i} h={scene.pitch} open={person === r.life.p.id} onPress={() => pick(r.life.p.id)} />)}
         </ol>}
-        {risen && scene.more > 0 && <button class="tl-link tl-rest" style={{ top: `${scene.top + scene.pitch * scene.close.length}px` }} onClick={() => openPerson(id)}><span>{scene.more} more in the family</span></button>}
+        {risen && scene.more > 0 && <button class={`tl-link tl-rest${right ? ' tl-cut' : ''}`} tabIndex={right ? -1 : undefined} style={{ top: `${scene.top + scene.pitch * scene.close.length}px` }} onClick={() => openPerson(id)}><span>{scene.more} more in the family</span></button>}
       </div></div>
     </div>
   )
