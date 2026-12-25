@@ -29,7 +29,7 @@ export function traces(text, prints) {
 }
 
 /** `known` is everybody an earlier build showed, as id to fingerprints, so somebody who's been taken out can't leave a trace behind. */
-export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [], openingOk = true, known = {} }) {
+export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [], known = {} }) {
   const wrong = []
   const all = files(dir)
   const site = JSON.parse(readFileSync(path.join(dir, 'data/site.json'), 'utf8'))
@@ -51,7 +51,7 @@ export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [
 
   // Pictures nothing points to
   const used = new Set([...site.people, ...site.relatives].flatMap((p) => [...p.pictures, ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])])].flatMap((x) => [...x.sizes, ...(x.face ?? []), ...(x.line?.square ?? []), ...(x.line?.wide ?? []), ...(x.line?.strip ?? [])].map((s) => path.basename(s.src))))
-    .concat(Object.values(site.opening ?? {}).map((s) => path.basename(s))))
+    .concat(Object.values(site.tree?.ground ?? {}).map((s) => path.basename(s))))
   for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
 
   if (site.hosted) for (const src of macOnly) {
@@ -66,7 +66,6 @@ export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [
   const parts = existsSync(path.join(dir, 'parts')) ? readdirSync(path.join(dir, 'parts')) : []
   if (site.hosted) {
     for (const n of parts) if (!existsSync(path.join(dir, 'parts', n, 'hosted-ok'))) wrong.push(`${n.replace(/-[a-f0-9]+$/, '')} isn't marked for hosting`)
-    if (site.opening && !openingOk) wrong.push('The opening still has a picture in it that stays on this Mac')
     // The small prints are cut from the finds, so a held-back find can get in as its own print.
     const sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), held = new Set(heldPrints.map(sum))
     for (const f of all) if (/parts\/records/.test(f) && held.has(sum(f))) wrong.push(`A print of a picture that stays on this Mac is in the hosted build: ${path.basename(f)}`)

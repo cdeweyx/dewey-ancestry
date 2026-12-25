@@ -15,7 +15,7 @@ try {
   const bad = []; page.on('pageerror', (e) => bad.push(e.message)); page.on('console', (m) => m.type() === 'error' && bad.push(m.text()))
   let bytes = 0; page.on('requestfinished', async (r) => { bytes += (await r.sizes().catch(() => null))?.responseBodySize ?? 0 })
   const t0 = Date.now(); await page.goto(url)
-  await page.waitForFunction(() => { const b = document.querySelector('.opening .btn.main'); return b && !b.disabled }, null, { timeout: 60000 })
+  await page.waitForFunction(() => { const b = document.querySelector('.op-start'); return b && !b.disabled }, null, { timeout: 60000 })
   console.log(`${engine} ${size}, load ${load}\nready to fly in ${Date.now() - t0} ms, ${Math.round(bytes / 1024)} KB, ${memory()} MB`)
   await page.evaluate(() => { window.__t = []; let was = performance.now(); const f = (n) => { window.__t.push(n - was); was = n; requestAnimationFrame(f) }; requestAnimationFrame(f) })
   const run = async (name, go, ms) => {
@@ -24,7 +24,7 @@ try {
     const at = (p) => a[Math.min(a.length - 1, Math.floor(a.length * p))].toFixed(1)
     console.log(`${name.padEnd(22)} middle ${at(0.5)} ms, 95% under ${at(0.95)}, worst ${a.at(-1).toFixed(0)}, over 34 ms: ${a.filter((x) => x > 34).length} of ${a.length}`)
   }
-  await run('start', () => page.click('.opening .btn.main'), 2500)
+  await run('start', () => page.click('.op-start'), 2500)
   for (const id of ids.split(',')) await run(`fly to ${id}`, () => page.evaluate((x) => { location.hash = `#/person/${x}` }, id), 4000)
   await run('whole family', () => page.evaluate(() => { location.hash = '#/' }), 1500)
   if (!t) await run('scroll back in time', async () => { await page.mouse.move(w / 2, h / 2); for (let i = 0; i < 60; i++) { await page.mouse.wheel(0, 60); await page.waitForTimeout(40) } }, 800)

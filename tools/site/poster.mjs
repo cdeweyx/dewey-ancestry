@@ -9,7 +9,7 @@ const url = process.argv[2] ?? 'http://localhost:4322/'
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 for (const [name, width, height, scale] of [['wide', 1600, 1000, 1], ['tall', 390, 844, 2]]) {
   const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce' })).newPage()
-  await p.goto(url); await p.waitForSelector('.opening .btn.main:not([disabled])', { timeout: 40000 })
+  await p.goto(url); await p.click('.op-start', { timeout: 40000 }); await p.waitForSelector('.opening', { state: 'detached', timeout: 40000 })
   await p.addStyleTag({ content: '.opening, .first-view { visibility: hidden !important } .sky .flight { animation: none !important; filter: none !important; scale: 1 !important }' }); await p.waitForTimeout(2500)
   await sharp(await p.screenshot({ type: 'png' })).webp({ quality: 74 }).toFile(path.join(DATA, 'site-content', `opening-${name}.webp`))
 }
