@@ -89,6 +89,8 @@ export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, 
   const stops = useMemo(() => { const out = new Map<string, number>(); for (const r of parts.flatMap((p) => p.rows)) { const c = centuryOf(r.year ?? null); if (c && !out.has(c)) out.set(c, r.year!) } return [...out.keys()] }, [parts])
   return (
     <>
+      {/* Before the wall, so the keyboard comes to it without going past every picture. */}
+      {years && !phone && stops.length > 1 && <Years wall={el} stops={stops} inert={inert} />}
       <div class="wall" ref={el} inert={inert || undefined}>
         <Watch.Provider value={watch}>
           {parts.map((p) => (
@@ -101,7 +103,6 @@ export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, 
         {room > 0 && !pieces.length && <p class="dw-story">Nothing here yet.</p>}
       </div>
       {children}
-      {years && !phone && stops.length > 1 && <Years wall={el} stops={stops} inert={inert} />}
     </>
   )
 }
@@ -117,6 +118,6 @@ function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; 
     const on = () => { frame ||= requestAnimationFrame(look) }
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])
-  const go = (s: string) => { const box = wall.current!.closest<HTMLElement>('.view-in')!, r = first(s); if (r) box.scrollTop += r.getBoundingClientRect().top - box.getBoundingClientRect().top - TOP; setNow(s) }
-  return <nav class="years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={() => go(s)}>{s}</button>)}</nav>
+  const go = (s: string, byKey: boolean) => { const box = wall.current!.closest<HTMLElement>('.view-in')!, r = first(s); if (r) box.scrollTop += r.getBoundingClientRect().top - box.getBoundingClientRect().top - TOP; setNow(s); if (byKey) r?.querySelector('button')?.focus({ preventScroll: true }) }
+  return <nav class="years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={(e) => go(s, !e.detail)}>{s}</button>)}</nav>
 }

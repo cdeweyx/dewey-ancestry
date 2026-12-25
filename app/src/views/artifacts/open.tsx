@@ -4,7 +4,7 @@ import type { Family } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { cap, kinWord, nameFor, whose } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
-import { altFor, MEANS, Round, tidy, trapTab } from '../../ui/bits.tsx'
+import { altFor, MEANS, Round, tidy } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
 import { EDGE } from './look.ts'
@@ -92,9 +92,9 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     let gone = false; const done = () => { if (!gone) { gone = true; onGone() } }
     const inside = root.current!.contains(document.activeElement) || document.activeElement === document.body
     const t = setTimeout(done, 900), frame = requestAnimationFrame(() => { // after the frame has scrolled the wall back
-      const to = still || whole ? null : small ? windowOnWall(true) : onWall(root.current!, x, true)
+      const there = onWall(root.current!, x, true), to = still || whole ? null : small ? windowOnWall() : there
       const button = root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.wall [data-id="${CSS.escape(x.id)}"]`)
-      if (inside) button?.focus({ preventScroll: true })
+      if (inside) (button ?? root.current!.closest('.v-artifacts')?.querySelector('h1'))?.focus({ preventScroll: true })
       const ms = still ? STILL : 200
       root.current!.querySelectorAll('.fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
       if (!to && small) { setTimeout(done, still ? STILL : 300); return } // the sheet takes it down
@@ -106,12 +106,31 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   useEffect(() => () => flight.current.forEach((m) => m.stop()), [])
 
   useEffect(() => { if (!under) title.current?.focus({ preventScroll: true }) }, [])
+  // What had the focus may have gone with the last picture's words. Without this, Tab would start from nowhere.
+  useLayoutEffect(() => { if (!under && !leaving && !root.current!.contains(document.activeElement)) title.current?.focus({ preventScroll: true }); root.current!.querySelector('.is-read')?.scrollTo(0, 0) }, [x])
+  // Under somebody's page it's out of reach, a moment later, so that page can first see what opened it.
+  const [covered, setCovered] = useState(false)
+  useLayoutEffect(() => { if (!under) { setCovered(false); return } const t = setTimeout(() => setCovered(true), 100); return () => clearTimeout(t) }, [under])
+  const stepped = useRef(0)
   useEffect(() => {
     if (under || leaving) return
     const k = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || root.current?.closest('[inert]')) return
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || root.current?.closest('[inert]')) return
+      // Tab goes around inside it, wherever a press has left the focus.
+      if (e.key === 'Tab') {
+        const box = root.current!, all = [...box.querySelectorAll<HTMLElement>('a[href],button,[tabindex="0"]')].filter((y) => y.getClientRects().length), on = document.activeElement, at = all.indexOf(on as HTMLElement)
+        if (e.shiftKey ? at <= 0 : at === all.length - 1 || on === box || !box.contains(on)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0]?.focus() }
+        return
+      }
+      if (e.altKey) return
       if (e.key === 'Escape') { e.preventDefault(); if (whole) turn(false); else if (!stage.current?.out()) onClose() }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (e.target === ink.current) return; const d = e.key === 'ArrowRight' ? 1 : -1; e.preventDefault(); if (!stage.current?.pan(d, 0)) go(d) }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        if (e.target === ink.current) return
+        // Close up they move along the picture, and from its edge a new press goes on. Held down, they go no faster than a browser lets the address change.
+        const d = e.key === 'ArrowRight' ? 1 : -1, moved = stage.current?.pan(d, 0) ?? null; e.preventDefault()
+        if (moved || e.repeat && (moved === false || e.timeStamp - stepped.current < 120)) return
+        stepped.current = e.timeStamp; go(d)
+      }
       else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && stage.current?.pan(0, e.key === 'ArrowDown' ? 1 : -1)) e.preventDefault()
       else if (e.key === '+' || e.key === '=') stage.current?.closer(1.6)
       else if (e.key === '-') stage.current?.closer(1 / 1.6)
@@ -125,22 +144,22 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const show = <div class="shown">{slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={page} gold={gold} ledger={isLedger(x)} whole={whole} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}</div>
   const turns = (
     <nav class="turns fades" aria-label="Pictures">
-      <button class="dw-glass dw-tap" aria-label="Previous" disabled={!prev} onClick={() => go(-1)}><Icon name="back" /></button>
-      <button class="dw-glass dw-tap" aria-label="Next" disabled={!next} onClick={() => go(1)}><Icon name="next" /></button>
+      <button class="dw-glass dw-tap" aria-label="Previous" aria-disabled={!prev || undefined} onClick={() => go(-1)}><Icon name="back" /></button>
+      <button class="dw-glass dw-tap" aria-label="Next" aria-disabled={!next || undefined} onClick={() => go(1)}><Icon name="next" /></button>
     </nav>
   )
   const close = <button class="x dw-glass dw-tap fades" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
   const about = { f, x, page: !!page, whole, small, place: small ? '' : placeOf(made, x), onWhole: () => turn(!whole), onLook: slides || page ? null : look, openPerson }
   return (
-    <div ref={root} class={`open ${small ? 'is-small' : 'is-wide'}`} role="dialog" aria-label={tidy(x.title)} data-cover onKeyDown={trapTab} inert={leaving || undefined}>
+    <div ref={root} class={`open ${small ? 'is-small' : 'is-wide'}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover inert={leaving || (under && covered) || undefined}>
       <div class="dim fades" ref={dim} onClick={onClose} />
       {small ? (
         <Leaf leaving={leaving} onClose={onClose} close={close}>
           <header class="words"><Title x={x} title={title} /></header>
           {show}
-          <section class="words" key={x.id} aria-label="About it"><About {...about} />{turns}</section>
+          <section class="words" aria-label="About it"><About key={x.id} {...about} />{turns}</section>
         </Leaf>
-      ) : <>{show}<section class="words dw-glass is-read fades" key={x.id} aria-label="About it"><Title x={x} title={title} place={about.place} /><About {...about} /></section>{turns}{close}</>}
+      ) : <>{show}<section class="words dw-glass is-read fades" aria-label="About it"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
       {small && <span class={`flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
       <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under].filter(Boolean).join(', '))}</p>
     </div>
@@ -194,7 +213,7 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
       {!small && who}
       {(looks.length > 0 || page || knows) && <div class="ways">
         {looks.map((y) => <button key={y.id} onClick={() => onLook!(y.zoom!)}><span class="dw-link">{looks.length > 1 ? tidy(y.title) : 'Look Closer'}</span></button>)}
-        {page && <button onClick={onWhole} aria-pressed={whole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
+        {page && <button onClick={onWhole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
         {knows && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
       {why && <div class="proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? '')}</p>}{proof.map((y) => (

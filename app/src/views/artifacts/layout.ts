@@ -123,12 +123,14 @@ function opening(all: Shape[], room: number, s: Sizes): Row | null {
     const next = all.map((_, i) => i).filter((i) => !all[i].strip).slice(0, 6), beside = [two, ...next.map((i) => all[i])]
     let row: Row | null = null, least = Infinity
     for (let n = 2; n <= beside.length; n++) {
-      let r = fill(beside, 0, n, room, s, s.pic.least, s.pic.most); if (!r) break
+      let r = fill(beside, 0, n, room, s, s.pic.least * 0.9, s.pic.most); if (!r || r.cells[0].under!.h < STACK.least) break
       if (!r.full || r.h > s.pic.want && holes(r.cells, true)) r = { full: false, h: s.pic.want, cells: beside.slice(0, n).map((x, i) => cellAt(x, i, s.pic.want, s.words)) }
       const empty = r.full ? 0 : 1 - total(r.cells, s.gap) / room, cost = (r.full ? 0 : 1 + 25 * empty) + Math.log(r.h / s.pic.want) ** 2 * 4 + 3 * uneven(r.cells, r.h) + holes(r.cells, true) + apart(beside, 0, n)
-      if (cost < least) { least = cost; row = { kind: 'pics', full: r.full, year: two.year ?? null, cells: r.cells.map((c, k) => (k ? { ...c, i: next[k - 1] } : { ...c, i: from[0], under: { ...c.under!, i: from[1] } })) } }
+      // A first row that leaves the next ones half empty isn't a good one, so it's judged with what would come under it.
+      const taken = new Set([from[0], from[1], ...next.slice(0, n - 1)]), under = cost < least ? lay(all.filter((_, i) => !taken.has(i)).slice(0, AT_ONCE), room, s).slice(0, 2).reduce((n, r) => n + (r.full ? 0 : 10 * (1 - total(r.cells, s.gap) / room)), 0) : 0
+      if (cost + under < least) { least = cost + under; row = { kind: 'pics', full: r.full, year: two.year ?? null, cells: r.cells.map((c, k) => (k ? { ...c, i: next[k - 1] } : { ...c, i: from[0], under: { ...c.under!, i: from[1] } })) } }
     }
-    if (row && least < 6) return row
+    if (row && least < 20) return row
   }
   let best: Row | null = null, least = Infinity
   for (let n = 1; n <= from.length; n++) {

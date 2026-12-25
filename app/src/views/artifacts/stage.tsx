@@ -21,8 +21,8 @@ export interface StageHandle {
   closer(by: number): void
   /** Back to the whole picture. False when it's there already. */
   out(): boolean
-  /** Moves along a picture that's close up. False when there's nothing to move along. */
-  pan(x: number, y: number): boolean
+  /** Moves along a picture that's close up. False when it's at that edge already, and null when all of it shows. */
+  pan(x: number, y: number): boolean | null
 }
 /** All of it, this far to the side. */
 const aside = ([l, t, w, L, ...rest]: number[], d: number) => [l + d, t, w, L + d, ...rest]
@@ -120,7 +120,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
     look: ([px, py, pw, ph]) => { const { w: W, h: H } = room(), w = clamp(Math.min((W * 0.9) / pw, ((H * 0.8) / ph) * shape), fit, most); run(hold([EDGE + W / 2 - (px + pw / 2) * w, EDGE + H / 2 - (py + ph / 2) * (w / shape), w])) },
     closer: (by) => zoomTo(now()[2] * by),
     out: () => { if (cur.current[2] <= fit * 1.05) return false; run(home()); return true },
-    pan: (dx, dy) => { const [l, t, w] = cur.current; if (w <= fit * 1.05) return false; run(hold([l - dx * 120, t - dy * 120, w])); return true },
+    pan: (dx, dy) => { const [l, t, w] = cur.current; if (w <= fit * 1.05) return null; const to = hold([l - dx * 120, t - dy * 120, w]); if (Math.hypot(to[0] - l, to[1] - t) < 1) return false; run(to); return true },
   }
 
   // A new picture, a new window, or a page: everything starts again from how it fits. From a part of a page to all of it, it goes on from where it is.

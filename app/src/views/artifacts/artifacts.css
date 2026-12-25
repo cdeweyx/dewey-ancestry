@@ -5,7 +5,8 @@
 .v-artifacts .wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: 96px 140px; }
 .v-artifacts .line { display: flex; align-items: flex-start; margin-bottom: 34px; }
 .v-artifacts .hung { flex: none; min-width: 0; }
-.v-artifacts .hung button { display: block; width: 100%; padding: 0; border: 0; background: none; }
+/* Tab never leaves a picture under the controls. */
+.v-artifacts .hung button { scroll-margin-block: 96px 110px; display: block; width: 100%; padding: 0; border: 0; background: none; }
 .v-artifacts .stack { flex: none; }
 .v-artifacts .stack-top { display: flex; align-items: flex-end; box-sizing: border-box; padding-bottom: 16px; }
 .v-artifacts .shelf { display: flex; align-items: flex-end; margin-bottom: 9px; }
@@ -27,9 +28,10 @@
 .v-artifacts .years button[aria-current] { background: var(--dw-lens-pale); }
 
 /* ---- one picture open */
-.v-artifacts .open { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
+.v-artifacts .open { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
 .v-artifacts .dim { position: fixed; inset: 0; background: color-mix(in srgb, var(--dw-ink) 80%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
 .v-artifacts .shown, .v-artifacts .words { position: relative; }
+.v-artifacts .words { overflow-wrap: anywhere; }
 .v-artifacts .stage { position: relative; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .v-artifacts .stage[data-near] { touch-action: none; }
 .v-artifacts .stage[data-can] .held { cursor: zoom-in; }
@@ -45,7 +47,7 @@
 .v-artifacts .was, .v-artifacts .sides { position: absolute; inset: 0; pointer-events: none; }
 .v-artifacts .sides img { position: absolute; }
 .v-artifacts .turns { position: fixed; bottom: 31px; left: 50%; display: flex; gap: 12px; margin-left: -50px; }
-.v-artifacts .turns button:disabled { opacity: .4; pointer-events: none; }
+.v-artifacts .turns [aria-disabled] { opacity: .4; cursor: default; }
 .v-artifacts .open .dw-tap { border: 0; justify-items: center; }
 .v-artifacts .open .dw-tap .icon { width: 22px; height: 22px; }
 .v-artifacts .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

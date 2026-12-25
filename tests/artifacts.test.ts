@@ -168,6 +168,10 @@ test('two strips close in time share a column, so nothing near the top of the wa
   }
   assert.ok(stacked > 5); assert.ok(layWall([strip(2009, 5, 600), face(2009), strip(1990, 5, 600), face(1990)], 1000).every((r) => r.cells.every((c) => !c.under)), 'never from two different times')
 })
+test('a very big wall is laid out while nobody notices, with long rows of the same year in it', () => {
+  const all = Array.from({ length: 1200 }, (_, n): Shape => ({ shape: n % 5 === 0 ? 6 : 1.4, strip: n % 5 === 0, cap: 900, year: 2000 - Math.floor(n / 60) * 10 })), t = performance.now(), wall = layWall(all, 1211)
+  assert.ok(performance.now() - t < 1500); assert.equal(wall.flatMap((r) => r.cells.flatMap((c) => (c.under ? [c, c.under] : [c]))).length, 1200)
+})
 test('no `font:` in this view’s styles, since it puts back the old numbers where a 1 looks like an I', () => {
   assert.doesNotMatch(readFileSync(new URL('../app/src/views/artifacts/artifacts.css', import.meta.url), 'utf8'), /font:(?! inherit)/)
 })
