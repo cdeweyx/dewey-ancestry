@@ -13,36 +13,57 @@ const site = await (await fetch(new URL('data/site.json', url))).json(), who = s
 const fresh = async () => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: touch ? 2 : 1 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
 const hash = (p) => p.evaluate(() => location.hash), W = (p, n) => p.waitForTimeout(n), views = ['tree', 'artifacts', 'timeline', 'places', 'summary']
 const go = async (p, h, n = 900) => { await p.evaluate((x) => { location.hash = x }, h); await W(p, n) }
+const small = width <= 760 || (height <= 480 && !!touch)
+// Where a phone's row and its choice at the top lead, or a computer's six names.
+const WORD = { tree: ['Tree', 'Tree'], artifacts: ['Artifacts', 'Photos'], timeline: ['Story', 'Timeline'], places: ['Map', 'Places'], summary: ['Story', 'Summary'], map: ['Map', 'Family'] }
+const names = (p) => p.locator(small ? '.row nav a' : '.views a'), press = (l, x) => l.filter({ hasText: new RegExp(`^${x}$`, 'i') }).click()
+const to = async (p, v) => { if (!small) return press(names(p), v === 'map' ? 'Overview' : v); const [word, choice] = WORD[v], lit = await p.locator('.row [aria-current=page]').innerText(); if (lit !== word) { await press(names(p), word); await W(p, 500) } if (await p.locator('.pair [aria-current=page]').innerText() !== choice) await press(p.locator('.pair a'), choice) }
+const lit = async (p) => (small ? [await p.locator('.row [aria-current=page]').innerText(), await p.locator('.pair [aria-current=page]').innerText()] : [await p.locator('.views [aria-current=page]').innerText()]).join(' ')
 const focus = (p) => p.evaluate(() => document.activeElement?.tagName)
 
 try {
   // Off: nobody can tell the views are there.
   const off = await fresh(); await off.goto(`${url}#/tree`); await W(off, 1500)
-  if (!(await off.locator('.views').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
+  if (!(await off.locator('.views, .row').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
 
   const p = await fresh(); await p.goto(on); await p.waitForSelector('.opening .btn.main:not([disabled])', { timeout: 60000 }); await p.click('.opening .btn.main'); await W(p, 3000)
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const code = () => p.got.filter((u) => /assets\/(tree|artifacts|timeline|places|summary)-[^/]*\.js/.test(u)).length, first = code()
   await go(p, `#/person/${who.id}`, 6000); const before = await cam()
   for (const v of views) {
-    await p.locator('.views a', { hasText: new RegExp(`^${v}$`, 'i') }).click(); await p.waitForSelector(`.view[data-view=${v}] h1`, { timeout: 8000 }); await W(p, 200)
-    ok(await hash(p) === `#/${v}` && await focus(p) === 'H1' && await p.locator('.views [aria-current=page]').innerText().then((x) => x.toLowerCase() === v), `${v} opens from the switcher, with its title in focus`)
+    await to(p, v); await p.waitForSelector(`.view[data-view=${v}] h1`, { timeout: 8000 }); await W(p, 200)
+    ok(await hash(p) === `#/${v}` && await focus(p) === 'H1' && (await lit(p)).toLowerCase() === (small ? WORD[v].join(' ') : v).toLowerCase(), `${v} opens from the switcher, with its title in focus`)
   }
   ok(code() - first === views.length, `each view’s code came when it was opened (${code() - first})`)
-  await p.locator('.views a').first().click(); await W(p, 1800); const after = await cam()
+  await to(p, 'map'); await W(p, 1800); const after = await cam()
   ok(await hash(p) === `#/person/${who.id}` && JSON.stringify(before) === JSON.stringify(after), `the map comes back where it was (${before} then ${after})`)
-  for (const v of [...views].reverse()) { await p.goBack(); await W(p, 250); if (await hash(p) !== `#/${v}`) ok(false, `Back to ${v}: ${await hash(p)}`) }
-  await p.goForward(); await W(p, 400); ok(await hash(p) === '#/artifacts', 'Back and forward walk through the views')
+  // A phone passes through a word's other choice on the way to some of them, so there the steps are compared with where they led.
+  const now = await hash(p); await p.goBack(); await W(p, 400); ok(/^#\/(summary|places)$/.test(await hash(p)), 'Back returns to the view before'); await p.goForward(); await W(p, 700); ok(await hash(p) === now, 'and forward to the map')
+  if (!small) { for (const v of [...views].reverse()) { await p.goBack(); await W(p, 250); if (await hash(p) !== `#/${v}`) ok(false, `Back to ${v}: ${await hash(p)}`) } }
+
+  // The lit word goes back to the start of its view, and closes whatever is over it.
+  await go(p, `#/tree/fan/x?person=${who.id}`); await press(names(p), 'Tree'); await W(p, 800); ok(await hash(p) === '#/tree/fan' && !(await p.locator('.view .sheet').count()), `the lit word closes the page and goes back to the start (${await hash(p)})`)
+  ok(await p.locator('.pair [aria-current=page]').innerText() === 'Fan', 'and stays in its half')
+  await go(p, '#/artifacts'); await to(p, 'tree'); await W(p, 600); ok(await hash(p) === (small ? '#/tree' : '#/tree/fan'), 'coming back to a word finds the half it was left in, and the other is one press away')
+  // Nothing to press is under 44, no text is under 15, and it all fits.
+  const tight = await p.evaluate(() => [...document.querySelectorAll('.views a, .pair a, .row a, .row-find, .views-find')].flatMap((e) => { const r = e.getBoundingClientRect(), z = parseFloat(getComputedStyle(e).fontSize); return r.width >= 44 && r.height >= 44 && (z >= 15 || !e.innerText) && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight ? [] : [`${e.innerText || 'find'} ${Math.round(r.width)}x${Math.round(r.height)} at ${z}px`] })); ok(!tight.length, `everything in it is big enough and on the screen ${tight}`)
+  if (small) {
+    await go(p, `#/person/${who.id}`, 2500); const over = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), r = document.querySelector('.row').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(r.top)] }); ok(over[0] <= over[1] + 1, `an open page ends at the row (${over})`)
+    await p.click('.row-find'); await p.waitForSelector('.find'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
+  }
 
   // A person's page over a view.
   await go(p, '#/tree'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
-  const press = p.locator('.view-in button').nth(4); await press.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 600)
+  const button = p.locator('.view-in button').nth(4); await button.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 600)
   ok(/^#\/tree\?person=/.test(await hash(p)) && await focus(p) === 'H2', 'a page opens over the view, with the name in focus'); const steps = await p.evaluate(() => history.length)
   await p.keyboard.press('Escape'); await W(p, 700)
   ok(await hash(p) === '#/tree' && !(await p.locator('.view .sheet').count()), 'Escape closes it back to the view'); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'and the view hasn’t moved')
-  ok(await press.evaluate((x) => x === document.activeElement), 'and the button that opened it has the focus again'); ok(await p.evaluate(() => history.length) === steps, 'without adding a step')
+  ok(await button.evaluate((x) => x === document.activeElement), 'and the button that opened it has the focus again'); ok(await p.evaluate(() => history.length) === steps, 'without adding a step')
   await go(p, '#/places'); await go(p, '#/tree', 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
   if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/tree?person=${who.id}`, 'Find someone opens their page over the view') }
+  // The room the page takes reaches the view, as the numbers a view would slide by.
+  const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(s.offsetWidth + 24) : 0 })
+  if (!touch) { await go(p, `#/tree?person=${who.id}`, 1200); const w = await room(), has = await p.evaluate(() => document.querySelector('.view-in').dataset.inset); ok(w > 24 && has === `${w} 0`, `the view knows the room a page takes (${has})`); await go(p, '#/tree', 900); ok(await p.evaluate(() => document.querySelector('.view-in').dataset.inset) === '0 0', 'and that it’s given back') }
   ok(!p.said.length, `no errors${p.said.length ? `: ${[...new Set(p.said)].join(' | ')}` : ''}`); await p.context().close()
 
   // A shared link, with nothing before it.
@@ -53,6 +74,6 @@ try {
 
   // One view's files never come.
   const n = await fresh(); await n.goto(`${on}#/tree`); await n.waitForSelector('.view h1'); await n.route(/assets\/places-[^/]*\.js/, (r) => r.abort()); await go(n, '#/places', 1500)
-  ok(/didn.t open/i.test(await n.locator('.view [role=alert]').innerText()), 'a view that doesn’t load says so'); await n.locator('.views a', { hasText: 'Tree' }).click(); await W(n, 500); ok(await n.locator('.view h1').count(), 'and the others still open'); await n.context().close()
+  ok(/didn.t open/i.test(await n.locator('.view [role=alert]').innerText()), 'a view that doesn’t load says so'); await to(n, 'tree'); await W(n, 500); ok(await n.locator('.view h1').count(), 'and the others still open'); await n.context().close()
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)

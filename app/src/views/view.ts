@@ -9,6 +9,8 @@ export interface ViewProps {
   path: string[]
   /** Changes that part of the address. A place somebody would go Back to is a new step. A small change, like a filter, replaces the step it's on. */
   setPath(path: string[], how?: 'step' | 'replace'): void
+  /** Goes up by one when somebody presses the lit word: go back to how the view opens. The frame has already cleared the path and scrolled to the top. */
+  start: number
   /** Whose page is open over the view now, so it can mark them */
   person: string | null
   /** The last person whose page was open anywhere, for a view that starts at somebody */
@@ -19,6 +21,8 @@ export interface ViewProps {
   openPicture(list: Picture[], i: number): void
   /** Goes to the map, at somebody's place on it */
   showOnMap(id: string): void
+  /** The room an open page takes at the right and at the bottom, in pixels, so a view can slide out from under it. Zero when none is open. */
+  inset: { right: number; bottom: number }
   /** A phone */
   small: boolean
   /** Less motion was asked for */
