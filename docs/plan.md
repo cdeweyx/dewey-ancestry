@@ -114,6 +114,8 @@ The scripts in `tools/stock` run on this Mac, and the results stay out of git.
 
 Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`, outside git. The clicks are in [the export notes](research/02-ancestry-export.md).
 
+**One picture is missing from the read-only copy of the tree on purpose.** We deleted it on December 24, 2026, because it showed a private number. The original stays in Conor's own folder. Don't copy it back or put it on the site.
+
 **Looking up a map gives away a place.** A search for a town's map tells that library's site the town's name. You've said yes to that (decision 4). We only ever send the town or county and the years, never a person's name. We save the maps, so a relative's visit never contacts a map site.
 
 ## What to chase first

@@ -9,18 +9,21 @@ import '../styles/opening.css'
 const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start here', find: 'Find someone', all: 'Everyone' }
 const LOOK = { line: '#a82e1c', edge: 'rgb(250 251 250 / .86)', shade: 'rgb(22 33 31 / .2)' }
 // The tree grows, holds long enough to be read, then everyone goes to where they lived.
-const GROW = 520, HOLD = 1500, GO = 1700, END = HOLD + GO
+const GROW = 520, HOLD = 1500, GO = 1700
+// Where the picture comes to rest: everyone over the places they lived, or still in the tree. Not settled yet, so both work.
+const REST = new URLSearchParams(location.search).get('rest') === 'tree' ? 'tree' : 'map'
+const END = REST === 'map' ? HOLD + GO : GROW
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 const YEARS = [1900, 1800, 1700, 1600]
 
-export interface OpeningProps { f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; onStart(): void; onFind(): void; onList(): void }
+export interface OpeningProps { f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; onStart(): void; onFind(): void; onList(): void; onSettled(): void }
 
-export function Opening({ f, state, still, waiting, leaving, onStart, onFind, onList }: OpeningProps) {
+export function Opening({ f, state, still, waiting, leaving, onStart, onFind, onList, onSettled }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
   const canvas = useRef<HTMLCanvasElement>(null), people = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null)
   const shape = box.W / box.H < 1 ? 'tall' : 'wide'
-  const rows = f.site.opening?.[shape] as Row[] | undefined
-  const plate = f.site.opening?.ground?.[shape]
+  const rows = f.site.tree?.[shape] as Row[] | undefined
+  const plate = f.site.tree?.ground?.[shape]
   const scene = useMemo(() => (rows ? build(rows, shape, box.W, box.H) : null), [rows, shape, box.W, box.H])
   const clock = useRef(0), settled = useRef(false)
   useEffect(() => { const on = () => setBox({ W: innerWidth, H: innerHeight }); addEventListener('resize', on); return () => removeEventListener('resize', on) }, [])
@@ -32,19 +35,20 @@ export function Opening({ f, state, still, waiting, leaving, onStart, onFind, on
     c.width = Math.round(box.W * dpr); c.height = Math.round(box.H * dpr)
     const seats = [...people.current!.children] as HTMLElement[]
     const frame = (t: number) => {
-      const m = ease(Math.min(1, Math.max(0, (t - HOLD) / GO))), out = Math.min(1, t / GROW)
+      const m = REST === 'map' ? ease(Math.min(1, Math.max(0, (t - HOLD) / GO))) : 0, out = Math.min(1, t / GROW)
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.W, box.H); draw(g, scene, m, 1 - (1 - out) ** 2, LOOK)
       for (const e of seats) { const i = Number(e.dataset.i), p = spot(scene, i, m); e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; e.style.opacity = String(Math.min(1, Math.max(0, out * 6 - Number(e.dataset.g)))) }
       ground.current!.style.setProperty('--m', m.toFixed(3))
+      people.current!.style.setProperty('--n', Math.max(0, 1 - 5 * Math.min(m, 1 - m)).toFixed(3)) // names step out while people move, so they never pile up
     }
-    if (still || settled.current) { frame(END); settled.current = true; return }
+    if (still || settled.current) { frame(END); if (!settled.current) { settled.current = true; onSettled() } return }
     let raf = 0, last = 0
     const step = (now: number) => {
       // A busy moment slows the picture down. It never makes it jump.
       clock.current += last ? Math.min(34, now - last) : 0; last = now
       frame(Math.min(END, clock.current))
       if (clock.current < END) raf = requestAnimationFrame(step)
-      else settled.current = true
+      else { settled.current = true; onSettled() }
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
@@ -59,7 +63,8 @@ export function Opening({ f, state, still, waiting, leaving, onStart, onFind, on
     const src = face?.[Math.min(1, face.length - 1)].src
     const right = i > 0 && r[5] > rows![r[1]][5]
     const name = gap ? (right ? 'Grandmother' : 'Grandfather') : r[2] > 2 ? '' : (r[2] === 0 ? p?.ownName?.split(' ')[0] : null) ?? (p?.name.known ? p.name.first || p.name.short : p?.relation ?? '')
-    return [{ i, g: r[2], src, name, gap, right }]
+    const said = shape === 'wide' && !gap && r[2] > 0 && r[2] < 3 ? p?.relation ?? '' : ''
+    return [{ i, g: r[2], src, name, said, gap, right }]
   })
   const pose = POSE[shape]
   return (
@@ -70,7 +75,7 @@ export function Opening({ f, state, still, waiting, leaving, onStart, onFind, on
       </div>
       <canvas ref={canvas} class="op-lines" aria-hidden="true" />
       <div ref={people} class="op-people" aria-hidden="true">
-        {seats.map((s) => <div key={s.i} data-i={s.i} data-g={s.g} class={`op-seat g${Math.min(s.g, 3)}${s.right ? ' right' : ''}${s.src ? '' : ' plain'}${s.gap ? ' gap' : ''}`}>{s.src && <img src={s.src} alt="" />}{s.name && <span class="d-name">{s.name}</span>}</div>)}
+        {seats.map((s) => <div key={s.i} data-i={s.i} data-g={s.g} class={`op-seat g${Math.min(s.g, 3)}${s.right ? ' right' : ''}${s.src ? '' : ' plain'}${s.gap ? ' gap' : ''}`}>{s.src && <img src={s.src} alt="" />}{s.name && <span class="d-name">{s.name}{s.said && <small>{s.said}</small>}</span>}</div>)}
       </div>
       <div class="op-title">
         <h1><Wordmark title={f.site.title} /></h1>

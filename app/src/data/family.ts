@@ -132,11 +132,22 @@ export function sayPlace(s: Spot | null | undefined): string | null {
   return did ? `${did} ${s.close === 'near' ? 'near' : 'in'} ${s.name}` : s.name
 }
 
+const parentSets = new WeakMap<Site, { mothers: Set<string>; fathers: Set<string> }>()
+/** Everyone some page names as a mother, and as a father. Worked out once. */
+function parentsIn(site: Site) {
+  let r = parentSets.get(site)
+  if (!r) {
+    r = { mothers: new Set(), fathers: new Set() }
+    for (const k of [...site.people, ...(site.relatives ?? [])]) for (const q of k.parents) if (q.id && q.role !== 'parent') (q.role === 'mother' ? r.mothers : r.fathers).add(q.id)
+    parentSets.set(site, r)
+  }
+  return r
+}
 /** Names somebody had by marriage, or that a child of theirs has, each with the words that say how. Only for women, since here it's
  *  the wife's name that changes. We say "married" only when the file does. */
 export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Person): { last: string; say: string }[] {
-  const all = [...f.site.people, ...(f.site.relatives ?? [])]
-  const she = all.some((k) => k.parents.some((q) => q.id === p.id && q.role === 'mother')) || /mother|aunt|sister/i.test(p.relation) || p.spouses.some((id) => all.some((k) => k.parents.some((q) => q.id === id && q.role === 'father')))
+  const { mothers, fathers } = parentsIn(f.site)
+  const she = mothers.has(p.id) || /mother|aunt|sister/i.test(p.relation) || p.spouses.some((id) => fathers.has(id))
   if (!she || !p.name.known) return []
   const out = new Map<string, string>()
   for (const id of p.spouses) {

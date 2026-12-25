@@ -30,7 +30,10 @@ export async function serveFile(root, req, res, { keep = false } = {}) {
   if (!stat.isFile()) return send(res, 404, 'Not here')
   const tag = `"${stat.size.toString(36)}-${Math.round(stat.mtimeMs).toString(36)}"`
   // On a phone nothing is stored. On this Mac the browser may keep a copy, but asks each time if it's still right.
-  const cache = keep ? 'private, no-cache' : 'no-store'
+  // A file whose address changes with its contents never needs asking about again. The flight's maps go by that rule on a phone too,
+  // since they hold nothing about the family, and loading them again on every return fills up its memory.
+  const fixed = /^\/(img\/[0-9a-f]{16}-|assets\/|parts\/\w+-[0-9a-f]{10}\/)/.test(name), maps = /^\/parts\/flight-[0-9a-f]{10}\//.test(name)
+  const cache = keep && fixed ? 'private, max-age=31536000, immutable' : keep ? 'private, no-cache' : maps ? 'private, max-age=86400, immutable' : 'no-store'
   if (keep && req.headers['if-none-match'] === tag) { res.writeHead(304, { ...HEADERS, 'Cache-Control': cache, ETag: tag }); return res.end() }
   res.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'Content-Length': stat.size, 'Cache-Control': cache, ...(keep ? { ETag: tag } : {}) })
   if (req.method === 'HEAD') return res.end()

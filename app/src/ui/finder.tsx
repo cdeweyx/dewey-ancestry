@@ -3,7 +3,7 @@ import type { Family } from '../data/family.ts'
 import { callThem, lifespan, mainSpot, sayPlace } from '../data/family.ts'
 import { buildIndex, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
-import { Face, faceOf, trapTab } from './bits.tsx'
+import { FaceSlot, faceOf, tidy, trapTab } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
 export function useFinder(f: Family) {
@@ -12,7 +12,7 @@ export function useFinder(f: Family) {
 }
 
 /** Find a person by name, place, year or how they're related. */
-export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: string): void; onClose(): void; onList(): void }) {
+export function Finder({ f, onOpen, onClose, onList, leaving }: { f: Family; /** Fading out. The app takes it away a moment later. */ leaving: boolean; onOpen(id: string): void; onClose(): void; onList(): void }) {
   const find = useFinder(f)
   const [q, setQ] = useState('')
   const [on, setOn] = useState(0)
@@ -34,7 +34,7 @@ export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: s
     else if (e.key === 'Escape') { e.stopPropagation(); onClose() }
   }
   return (
-    <div class="finder-wrap" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <div class={`finder-wrap${leaving ? ' leaving' : ''}`} inert={leaving || undefined} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div class="finder pane" role="dialog" aria-modal="true" aria-label="Find someone" onKeyDown={trapTab}>
         <div class="finder-top">
           <Icon name="find" />
@@ -45,13 +45,13 @@ export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: s
         {rows.length > 0 && <ul class="hits" id="found" role="listbox" aria-label="People" ref={list}>
           {rows.map(({ person: p, why, also }, i) => (
             <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} onClick={() => onOpen(p.id)} onPointerMove={() => i !== at && setOn(i)}>
-              <Face p={p} />
-              <span class="hit-main"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also && <i>, {also}</i>}</b><small>{f.relation(p)}</small><small class="hit-low">{[lifespan(p), why || sayPlace(mainSpot(p))].filter(Boolean).join(' · ')}</small></span>
+              <FaceSlot p={p} />
+              <span class="hit-main"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also && <i>, {also}</i>}</b><small>{tidy(f.relation(p))}</small><small class="hit-low">{lifespan(p)}</small><small class="hit-low">{why || sayPlace(mainSpot(p))}</small></span>
               <span class="hit-side"><span>{lifespan(p)}</span><small>{why || sayPlace(mainSpot(p)) || ''}</small></span>
             </li>
           ))}
         </ul>}
-        {q.trim() && !rows.length && <div class="nobody"><p>Nobody here matches “{q.trim()}”.</p><p>Old records spell names many ways. Try the first few letters, or a place.</p><button class="btn" onClick={onList}>See everyone in a list</button></div>}
+        {q.trim() && !rows.length && <div class="nobody"><p><b>Nobody here matches “{q.trim()}”</b></p><p>Old records spell names many ways. Try the first few letters, or a place.</p><button class="btn" onClick={onList}>See everyone in a list</button></div>}
       </div>
     </div>
   )

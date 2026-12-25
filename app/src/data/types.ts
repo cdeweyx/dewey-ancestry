@@ -57,6 +57,8 @@ export interface Picture {
   sizes: { w: number; src: string }[]
   /** Part of the picture worth going to, 0 to 1: x, y, width, height */
   zoom: [number, number, number, number] | null
+  /** in the showing: the one piece of it on screen */
+  only?: [number, number, number, number]
   reads: string
   /** A square crop of the face, for a round frame */
   face: { w: number; src: string }[] | null
@@ -65,6 +67,8 @@ export interface Picture {
   missing: string
   /** The widest a small scan should ever be shown, in pixels */
   max?: number | null
+  /** For a record with a part worth reading: that line, cut small, square and twice as wide as it is tall */
+  line?: { square: { w: number; src: string }[]; wide: { w: number; src: string }[] } | null
   /** Opens and moves without any animation */
   calm?: boolean
 }
@@ -76,7 +80,7 @@ export interface ShowStep {
   title: string
   text: string
   label?: Label
-  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string; /** go to this part instead of the picture's own */ zoom?: [number, number, number, number] }
+  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string; /** go to this part instead of the picture's own */ zoom?: [number, number, number, number]; /** only this piece of it, from the start. The whole page is on the person's own page */ only?: [number, number, number, number] }
 }
 export interface RecordPrint { src: string; w: number; h: number; title: string; label: Label; year: number | null }
 export interface Site {
@@ -91,8 +95,10 @@ export interface Site {
   landings: Record<string, Landing>
   /** A small print of the page that names somebody, for people with no photo */
   records?: Record<string, RecordPrint>
+  /** The first view as a still, for the moment before the maps are ready */
+  opening?: { wide: string; tall: string } | null
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
   /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
-  opening?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
+  tree?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
 }

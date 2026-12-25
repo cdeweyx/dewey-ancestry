@@ -1,0 +1,40 @@
+/* ---- the opening: the real first view, sharp, with only the words shaded */
+.sky.behind .flight { filter: none; scale: 1; }
+.first-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sky.behind .flight, .first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
+@keyframes drift { from { transform: scale(1.001) } to { transform: scale(1.045) } }
+.sky .flight { opacity: 0; transition: opacity .26s ease; } .sky.drawn .flight { opacity: 1; }
+.opening { transition: opacity .2s cubic-bezier(.4, 0, 1, 1); } .opening.leaving { opacity: 0; z-index: 8; pointer-events: none; }
+.opening { background: none; align-content: end; padding-bottom: max(5.5vh, 2rem); }
+.opening::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 74%; background: linear-gradient(rgb(14 28 35 / 0), rgb(14 28 35 / .5) 34%, rgb(14 28 35 / .84) 68%, rgb(14 28 35 / .92)); pointer-events: none; }
+.opening p { text-shadow: 0 1px 12px rgb(14 28 35 / .5); }
+.load { transition: opacity .2s; } .load.done { opacity: 0; }
+
+/* ---- pictures on a page */
+.pics li.lone { grid-column: 1 / -1; } .pics li.lone img { aspect-ratio: auto; max-height: 20rem; width: auto; max-width: 100%; object-fit: contain; background: none; }
+.pics img.line { object-position: 50% 50%; } .pics li.lone img.line { width: 100%; max-height: none; aspect-ratio: 2; object-fit: cover; }
+
+/* ---- how you're related: the row goes to the person, the arrow opens how we know */
+.chain .step { padding-right: 3.2rem; width: 100%; } .chain .step-proof summary { position: absolute; right: -.4rem; top: -.55rem; width: 3rem; height: 3rem; min-height: 0; display: grid; place-items: center; border-radius: 50%; list-style: none; text-decoration: none; color: var(--cream-2); }
+.chain .step-proof summary::-webkit-details-marker { display: none; } .chain .step-proof summary .icon { width: 1.15rem; height: 1.15rem; rotate: 90deg; transition: rotate .2s; } .chain .step-proof[open] summary .icon { rotate: -90deg; }
+.page .chain .step-proof summary { color: var(--ink-2); }
+
+/* ---- the family right under the name: one line for who they are, and no hole at the end */
+.near .kin small:first-child { white-space: nowrap; } .kin.even > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.hint.again { animation: none; }
+.near + .spot { margin-top: -.6rem; }
+
+/* Until the land is on screen the still is all there is: nothing to drag, and no names sliding over it. */
+.sky:not(.drawn) .flight { pointer-events: none; } .sky:not(.drawn) .flight-labels { opacity: 0; } .sky.drawn .flight-labels { transition: opacity .3s .1s; }
+/* Long words scroll under a soft edge, never cut through the middle of a line. */
+@media (max-width: 760px) { .viewer-words { padding-bottom: 1rem; mask: linear-gradient(#000 calc(100% - 1.1rem), transparent); } }
+/* The family's name in the corner is the way back to everyone. The whole box is the target. */
+.plate h1 button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: .6rem 0; margin-block: -.6rem; text-align: left; cursor: pointer; pointer-events: auto; outline: none; }
+.plate h1 button::after { content: ''; position: absolute; inset: 0; border-radius: 24px; transition: background .15s; } .plate h1 button:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) { .plate h1 button:hover::after { background: rgb(251 245 233 / .08); } } .plate h1 button:active::after { background: rgb(251 245 233 / .14); }
+/* A label on somebody's page says what it means when you press it. */
+.told { display: block; } .told button { background: none; border: 0; padding: .45rem .5rem .45rem 0; margin-block: -.3rem; color: inherit; font: inherit; cursor: pointer; border-radius: .5rem; position: relative; }
+.told button::before { content: ''; position: absolute; inset: -.35rem -.3rem; } .told .truth { margin-top: 0 !important; } @media (hover: hover) and (pointer: fine) { .told button:hover .truth { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; } }
+.told-says { display: block; font-size: var(--t-s); line-height: 1.4; color: var(--cream-2); } .page .told-says { color: var(--ink-2); } .told-says:not(:empty) { margin-bottom: .4rem; }
+.kin-none { justify-content: center !important; }
+.phone-page { position: fixed; inset: 0; margin: auto; width: min(32rem, calc(100vw - 1.5rem)); height: fit-content; max-height: calc(100dvh - 1.5rem); overflow: auto; padding: var(--s-6); }

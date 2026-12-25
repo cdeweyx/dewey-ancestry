@@ -11,7 +11,18 @@
   --thread-ink: #a82e1c;
   --line: rgb(251 245 233 / .2);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --r: 1.75rem;
+  --quick: 140ms;
+  --r: 30px;
+  /* One type scale. Words: small, side, body, lead, story. Headings: four steps, and the two page titles grow with the window. The smallest is 15px. */
+  --t-xs: .88rem; --t-s: .95rem; --t: 1rem; --t-m: 1.12rem; --t-l: 1.32rem;
+  --d-xs: 1.45rem; --d-s: 1.8rem; --d-m: 2.35rem; --d-l: clamp(2.35rem, 7vw, 3.4rem); --d-xl: clamp(2.6rem, 8vw, 4rem);
+  /* One spacing scale. */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2.25rem; --s-7: 3rem;
+  /* What sits on a panel, then the same thing under a mouse, then pressed. */
+  --wash: rgb(251 245 233 / .1); --wash-2: rgb(251 245 233 / .15); --wash-3: rgb(251 245 233 / .2);
+  /* The light comes from the upper left, as it does on the maps, so every shadow falls down and to the right. */
+  --face-edge: 0 0 0 2px rgb(251 245 233 / .85); --face-fall: 2px 4px 10px -3px rgb(6 14 18 / .6); --sheet-of-paper: 0 0 0 1px rgb(6 14 18 / .3), 2px 4px 12px -3px rgb(6 14 18 / .6);
+  --focus: #ffd58a;
   --edge: max(1.25rem, env(safe-area-inset-left));
   --top: max(1.25rem, env(safe-area-inset-top));
   --foot: max(1.25rem, env(safe-area-inset-bottom));
@@ -28,32 +39,36 @@ body { background: #8fb0be; color: var(--cream); font: 450 1rem/1.45 Hanken, sys
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 ul, ol { list-style: none; padding: 0; }
-h1, h2 { font-family: Bodoni, Didot, serif; font-weight: 500; letter-spacing: -.012em; line-height: 1.04; text-wrap: balance; }
+h1, h2 { font-family: Bodoni, Didot, serif; font-weight: 500; letter-spacing: -.012em; line-height: 1.06; text-wrap: balance; }
+p, li, dd, small, figcaption { text-wrap: pretty; }
 h1:focus, h2:focus { outline: none; }
-h3 { font-size: 1rem; font-weight: 650; }
-:focus-visible { outline: 3px solid #ffd58a; outline-offset: 3px; border-radius: .5rem; }
+h3 { font-size: var(--t-m); line-height: 1.25; text-wrap: balance; font-weight: 650; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: .5rem; }
 ::selection { background: #f2c879; color: #1b1f1e; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: fixed; z-index: 60; left: 1rem; top: -6rem; background: var(--cream); color: var(--ink); padding: .8rem 1.2rem; border-radius: 1rem; font-weight: 650; }
 .skip:focus { top: 1rem; }
 .icon { width: 1.4em; height: 1.4em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
+/* One even line around the edge. A second, shifted line can't follow the corners. The corners are in px because the flight paints its glass with the px in data-g, and a bright sliver shows wherever the two differ. */
 /* glass: real glass is painted under it by the flight. This tint is what keeps the words readable with or without it. */
-.pane { background: rgb(var(--slate) / .74); border-radius: var(--r); box-shadow: 0 1px 0 rgb(255 255 255 / .22) inset, 0 0 0 1px rgb(255 255 255 / .13) inset, 0 14px 40px -14px rgb(8 18 24 / .55); }
-@supports (backdrop-filter: blur(1px)) { @media (min-width: 761px) { .pane { backdrop-filter: blur(16px) saturate(1.25); } } }
+.pane { background: rgb(var(--slate) / .74); border-radius: var(--r); box-shadow: 0 0 0 1px rgb(255 255 255 / .15) inset, 4px 14px 40px -14px rgb(8 18 24 / .55); }
+@supports (backdrop-filter: blur(1px)) { @media (min-width: 761px) { .pane { backdrop-filter: none; } } }
 @media (prefers-reduced-transparency: reduce) { .pane { background: rgb(var(--slate)); backdrop-filter: none; } }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3rem; padding: .5rem 1.15rem; border-radius: 1.5rem; font-weight: 620; line-height: 1.15; background: rgb(251 245 233 / .14); box-shadow: 0 0 0 1px rgb(251 245 233 / .16) inset; transition: background-color .18s, scale .16s var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3rem; padding: .5rem 1.15rem; border-radius: 1.5rem; font-weight: 620; line-height: 1.15; background: rgb(251 245 233 / .14); box-shadow: 0 0 0 1px rgb(251 245 233 / .16) inset; transition: background-color var(--quick), color var(--quick), scale var(--quick) var(--ease); }
 .btn.main { background: var(--cream); color: var(--ink); box-shadow: none; }
-.btn.small { min-height: 2.6rem; padding: .3rem 1rem; }
+.btn.small { min-height: 2.75rem; padding: .3rem 1rem; }
 .btn.dark { background: #1b1f1e12; box-shadow: 0 0 0 1px #1b1f1e2e inset; color: var(--ink); }
 .btn:active, .icon-btn:active { scale: .97; }
+.btn:active { background: rgb(251 245 233 / .3); } .btn.main:active { background: #efe6d3; } .btn.dark:active { background: #1b1f1e2e; } .icon-btn:active { background: var(--wash-3); }
 .btn:disabled, .icon-btn:disabled { opacity: .45; cursor: default; scale: none; }
-.icon-btn { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; flex: none; transition: background-color .18s, scale .16s var(--ease); }
+.btn.main:disabled { opacity: 1; background: rgb(251 245 233 / .6); color: var(--ink); }
+.icon-btn { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; flex: none; transition: background-color var(--quick), scale var(--quick) var(--ease); }
 @media (hover: hover) and (pointer: fine) {
-  .btn:not(:disabled):hover { background: rgb(251 245 233 / .26); }
-  .btn.main:not(:disabled):hover { background: #fff; }
-  .btn.dark:not(:disabled):hover { background: #1b1f1e22; }
-  .icon-btn:not(:disabled):hover { background: rgb(251 245 233 / .16); }
+  .btn:not(:disabled, :active):hover { background: rgb(251 245 233 / .24); }
+  .btn.main:not(:disabled, :active):hover { background: #fff; }
+  .btn.dark:not(:disabled, :active):hover { background: #1b1f1e22; }
+  .icon-btn:not(:disabled, :active):hover { background: var(--wash-2); }
 }
 html[data-still='true'] *, html[data-still='true'] *::before, html[data-still='true'] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

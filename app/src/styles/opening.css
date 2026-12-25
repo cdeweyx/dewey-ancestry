@@ -6,11 +6,14 @@
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; opacity: calc(.22 + .78 * var(--m)); }
 .op-year { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgb(22 33 31 / .22); opacity: var(--m); }
 .op-year span { position: absolute; right: clamp(1rem, 2.4vw, 2.4rem); bottom: .2rem; font: 500 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
-.op-seat { --r: 43px; position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.op-seat { --r: 46px; position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
 .op-seat img { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fafbfa, 2px 5px 12px rgb(6 14 18 / .34); }
 .op-seat.g0 { --r: 54px; } .op-seat.g1 { --r: 48px; } .op-seat.g3 { --r: 27px; }
 /* The name sits outside the couple, so it never covers the line down to their child. */
 .op-seat span { position: absolute; top: 0; right: calc(var(--r) + .6rem); translate: 0 -50%; white-space: nowrap; font-weight: 600; text-shadow: 0 0 3px #fafbfa, 0 0 3px #fafbfa, 0 0 8px #fafbfa, 0 0 14px #fafbfa; }
+.op-seat span { opacity: var(--n, 1); } .op-seat.g0 span { opacity: 1; }
+.op-seat small { display: block; font: 500 var(--f-small)/1.25 var(--plain); color: var(--text-2); }
+.op-seat:not(.right) span { text-align: right; }
 .op-seat.right span { right: auto; left: calc(var(--r) + .6rem); }
 .op-seat.plain { --r: 0px; } .op-seat.plain span { right: auto; left: 0; translate: -50% -50%; } .op-seat.gap span { font-weight: 450; color: var(--text-2); }
 .op-title { position: absolute; left: 62.5%; bottom: clamp(1.5rem, 5vh, 3.4rem); width: min(31vw, 62vh); }
