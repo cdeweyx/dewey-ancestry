@@ -46,7 +46,7 @@ const shorter = (f: Family, people: string[], title: string) => (/["“]/.test(t
 const fileOf = (x: Picture) => x.sizes[x.sizes.length - 1]?.src ?? x.id
 /** The widest a print may be. What the finds list says always wins. After that nothing goes past its own pixels, two to a dot on a sharp
  *  screen. Writing is easier to read a little soft than tiny, so a strip may use one to a dot until it's as tall as a row of writing
- *  likes to be, and a very thin one may go a little past that. */
+ *  likes to be, and a very thin one may go a little past that. Any other small one may go a little soft too, so it isn't tiny beside the rest. */
 const widest = (x: Picture, dense: number) => { const shape = x.width / x.height; return Math.min(x.max ?? Infinity, shape >= STRIP ? Math.max(x.width / dense, Math.min(x.width, READS * shape), THIN * shape) : Math.max(x.width / dense, Math.min(x.width, STANDS * shape, (x.width / dense) * SOFT))) }
 /** A gravestone reads like a record, so it hangs with them. */
 export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`)
