@@ -107,7 +107,7 @@ test('a hosted build leaves out everything marked this Mac only', async () => {
 test('the stills of the Overview go up only when their folder is marked, and only with the faces and names of this build', async () => {
   const still = path.join(box, 'still'); mkdirSync(still); await sharp({ create: { width: 60, height: 40, channels: 3, background: '#a33' } }).webp().toFile(path.join(still, 'phone.webp'))
   const say = (o = {}) => writeFileSync(path.join(still, 'stills.json'), JSON.stringify([{ file: 'phone.webp', who: 'phone', media: '(max-width: 760px)', ground: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: [[390, 844, 1, 0, 0, 0, 1, 0, 0, 0, 1]], people: [['p2', 0, 0, 1, 1]], faces: {}, names: { p2: sample().people.find((p: any) => p.id === 'p2').name.short }, ...o }]))
-  say(); await assert.rejects(make({ parts: { still }, hosted: true, whole: true }), /stills of the Overview are missing, or aren't marked/)
+  say(); await assert.rejects(make({ whole: true, family: { ...sample(), madeUp: true } }), /made-up family, and a real build never/); await assert.rejects(make({ parts: { still }, hosted: true, whole: true }), /stills of the Overview are missing, or aren't marked/)
   assert.deepEqual((await make({ parts: { still }, hosted: true })).site.stills, [], 'nothing goes up without the mark')
   writeFileSync(path.join(still, 'hosted-ok'), '')
   const { site, out } = await make({ parts: { still }, hosted: true }), html = readFileSync(path.join(out, 'index.html'), 'utf8'), [src] = site.stills, said = JSON.parse(/<script type="application\/json" data-stills>(.+?)<\/script>/.exec(html)![1])

@@ -11,7 +11,7 @@ import { loadLanding } from './landing.ts'
 import { came, go, href, parse, shutChapter, useRoute, type Route } from './route.ts'
 import { useSettings, useSmall, useTall } from './settings.ts'
 import { faceOf, lastPressed } from './ui/bits.tsx'
-import { kinInside, kinLine, kinWord } from './data/words.ts'
+import { closestSay, kinInside, kinLine, kinWord, madeUpSay } from './data/words.ts'
 import { Everyone } from './ui/everyone.tsx'
 import { Find } from './ui/find.tsx'
 import { Ground } from './ui/ground.tsx'
@@ -390,9 +390,10 @@ export function App({ f: family }: { f: Family }) {
     <>
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
       <div data-state={state} class={`sky${drawn || !still.has() ? ' drawn' : ''}${covered ? ' covered' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
-        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
+        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-describedby="map-says" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
+      <p id="map-says" hidden>{closestSay(f)}</p>
       <p class="sr" role="status">{say}</p>
 
       {switching && !showing && !list && route.at !== 'home' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
@@ -400,6 +401,7 @@ export function App({ f: family }: { f: Family }) {
 
       {!away && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {route.at === 'above' && !showing && switching && <h1 class="sr">{f.site.title}</h1>}
+        {route.at === 'above' && !showing && !dim && f.site.madeUp && <p class="made-up dw dw-small">{madeUpSay(f.site)}</p>}
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
         {state === 'loading' && !asked && (slow || !still.has()) && <div class="center-say pane"><p role="status">Opening the map…</p>{slow && <button class="btn" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button>}</div>}
         {(state === 'bad' || asked) && <Broken busy={state !== 'bad'} onRetry={askAgain} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
@@ -423,6 +425,7 @@ export function App({ f: family }: { f: Family }) {
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { go({ at: 'person', id }) }} onPicture={picture} />}
+      {switching && <><div class="mist is-top" aria-hidden="true" /><div class="mist is-foot" aria-hidden="true" /></>}
       {finds && <Find f={f} offers={offers} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onOffer={(o) => leaveOver(o.go)} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} from={picked.from} button={picked.button} onTurn={turned} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
     </>

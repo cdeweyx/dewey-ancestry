@@ -1,4 +1,4 @@
-import { type Family, firstName, manOrWoman, namedIn, saysMarried } from './family.ts'
+import { type Family, firstName, manOrWoman, namedIn, saysMarried, siblings } from './family.ts'
 import type { Label, Person, When } from './types.ts'
 
 /**
@@ -48,6 +48,15 @@ export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); 
 /** A first and last name, like everybody else's. The middle one is only for searching. */
 const conor = (p: Person) => { const w = (p.ownName ?? p.name.short).split(/\s+/); return w.length > 2 ? `${w[0]} ${w.at(-1)}` : w.join(' ') }
 export { firstName }
+/** For whoever hears the map instead of seeing it: who stands closest, in the order they stand, and where the lines go. */
+export const closestSay = (f: Pick<Family, 'get' | 'children'>) => {
+  const me = f.get('you'); if (!me) return ''
+  const up = (p: Person) => p.parents.flatMap((q) => f.get(q.id) ?? []), parents = up(me)
+  const names = [me, ...siblings(f, me), ...parents, ...parents.flatMap(up)].map(firstName).filter(Boolean)
+  return names.length < 2 ? '' : `Closest are ${new Intl.ListFormat('en').format(names)}. Lines lead from them back through the years to everyone before them.`
+}
+/** Said on the sample, and never on the real family's site. */
+export const madeUpSay = (s: { madeUp: boolean; title: string }) => (s.madeUp === true ? `${s.title} are a made-up family.` : '')
 /** "Conor’s". */
 export const whose = (f: Pick<Family, 'get'>) => own(middleName(f))
 

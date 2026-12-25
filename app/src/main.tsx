@@ -15,7 +15,7 @@ import './styles/system.css'
 import './styles/panel.css'
 
 const root = document.getElementById('root')!
-const FIRST = '<p class="first-say sr" role="status">Opening the family…</p>'
+const FIRST = '<p class="first-say sr" role="status">Opening the family…</p><div class="mist is-top" aria-hidden="true"></div><div class="mist is-foot" aria-hidden="true"></div>'
 
 watchTheDoor()
 openViews(shown)

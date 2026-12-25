@@ -11,17 +11,23 @@
 @property --foot-up { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --head-fade { syntax: '<number>'; inherits: false; initial-value: 0; }
 .view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; --head-over: calc(var(--head-clear) - var(--head-gone)); transition: --foot-fade .2s, --foot-up .2s, --head-fade .2s;
-  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) calc(var(--edge-of-bar) + var(--foot-up)), transparent calc(var(--edge-of-bar) + var(--foot-up) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) var(--head-gone), rgb(0 0 0 / calc(.97 * var(--head-fade))) calc(var(--head-gone) + .2 * var(--head-over)), rgb(0 0 0 / calc(.86 * var(--head-fade))) calc(var(--head-gone) + .4 * var(--head-over)), rgb(0 0 0 / calc(.6 * var(--head-fade))) calc(var(--head-gone) + .6 * var(--head-over)), rgb(0 0 0 / calc(.22 * var(--head-fade))) calc(var(--head-gone) + .8 * var(--head-over)), transparent var(--head-clear)); }
+  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) calc(var(--foot-gone, var(--edge-of-bar)) + var(--foot-up)), transparent calc(var(--foot-gone, var(--edge-of-bar)) + var(--foot-up) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) var(--head-gone), rgb(0 0 0 / calc(.97 * var(--head-fade))) calc(var(--head-gone) + .2 * var(--head-over)), rgb(0 0 0 / calc(.86 * var(--head-fade))) calc(var(--head-gone) + .4 * var(--head-over)), rgb(0 0 0 / calc(.6 * var(--head-fade))) calc(var(--head-gone) + .6 * var(--head-over)), rgb(0 0 0 / calc(.22 * var(--head-fade))) calc(var(--head-gone) + .8 * var(--head-over)), transparent var(--head-clear)); }
 .view:has(.view-in[data-end])::after { --foot-fade: 0; }
 /* Beside an open page they're gone by the page's own bottom edge, so half a name never shows right under its last line. */
 .view:has(> .sheet:not(.leaving))::after { --foot-up: max(0px, var(--panel-foot) - var(--edge-of-bar)); }
 .view:has(.view-in[data-moved])::after { --head-fade: 1; }
+/* Pictures go on under the bar, where the glass shows them, and are gone at the page's own edge. */
+.view[data-view='artifacts'] { --foot-gone: 0px; }
 
 .name, nav.views, nav.pair, .row { position: fixed; z-index: 7; }
 .dw-bar > a { min-width: 44px; box-sizing: border-box; }
 /* A word is a little lower than its glass, and can be pressed over all of it. */
 .dw-bar > a::before { content: ''; position: absolute; inset: -5px 0; }
 .dw-bar[data-unlit] > .dw-lens { opacity: 0; } .dw-bar:not([data-set]) > .dw-lens { transition: none; }
+
+/* On the made-up family only: it says so under the name. */
+.made-up { position: fixed; left: 32px; top: 84px; margin: 0; }
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) { .made-up { left: max(16px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); } }
 
 /* A computer. They hold still whatever opens, and an open page stops 16px above the bar. */
 .views { left: 50%; bottom: 26px; translate: -50% 0; }
@@ -48,10 +54,10 @@
 
 /* What's on the map keeps clear of them. An open page does it itself, in panel.css. */
 .framed .hud > .dock { top: 26px; right: calc(var(--find-rest) + 50px); }
-.framed .years-bar.upright { left: auto; right: 32px; top: 50%; bottom: auto; translate: 0 -50%; font: 400 var(--dw-t-fact)/1 var(--dw-serif); width: max(62px, 4ch + 1rem + 8px); /* four digits, at any text size */ height: calc(42px * (var(--steps) - 1) + 68px); padding: 34px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
+.framed .years-bar.upright { left: auto; right: 32px; top: 50%; bottom: auto; translate: 0 -50%; font: 400 var(--dw-t-fact)/1 var(--dw-serif); width: max(62px, 4ch + 1rem + 8px); /* four digits, at any text size, with at least the usual room beside them */ height: calc(42px * (var(--steps) - 1) + 68px); padding: 34px 0; border-radius: 31px; color: var(--dw-ink); }
 .framed .years-bar .years-track { width: 100%; }
 .framed .years-bar .tick { left: 50%; margin-top: 2px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); }
-.framed .years-bar .bead { left: 50%; min-width: 0; width: calc(100% - 8px); height: 38px; border-radius: 19px; background: var(--dw-lens-pale); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: 0 1px 4px rgb(20 35 55 / .16); padding-top: 4px; box-sizing: border-box; }
+.framed .years-bar .bead { left: 50%; min-width: 0; width: calc(100% - 8px); height: 38px; border-radius: 19px; background: var(--dw-lens-soft); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: none; padding-top: 4px; box-sizing: border-box; }
 .framed .years-bar .is-word { font-size: calc(16rem / 17); }
 
 /* A picture that's slow to come, or didn't. */
@@ -60,6 +66,20 @@
 html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; opacity: 0; transition: none; } /* hidden alone, Chrome still drew the cloth's shadow */
 /* Held sideways there's no room for it, so what covers the page has all of the screen. Somebody's page over that brings the row back. */
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { html:has([data-cover]:not(.is-under)) .row { visibility: hidden; } }
+
+/* The page's own top and bottom edge. Safari and Chrome color the bars above and below a page with one flat color, so every view fades into that color there and has no edge.
+   They're two real elements with the color as their background, because that's what Safari reads. The mask is only the fade. */
+.mist { display: none; }
+@media (max-width: 760px), (pointer: coarse) {
+  :is(.framed, html:has(.first-say)) .mist { display: block; position: fixed; z-index: 5; left: 0; right: 0; pointer-events: none; background-color: var(--dw-mist); }
+  .mist.is-top { --clock: env(safe-area-inset-top); top: 0; height: calc(var(--clock) + min(96px, 18vh)); mask-image: linear-gradient(#000 4px, rgb(0 0 0 / .88) calc(12px + var(--clock)), rgb(0 0 0 / .56) calc(var(--clock) + 24px), rgb(0 0 0 / .2) calc(var(--clock) + 48px), transparent); }
+  .mist.is-foot { bottom: 0; height: calc(var(--edge-of-bar) + 20px); mask-image: linear-gradient(to top, #000 4px, rgb(0 0 0 / .8) 14%, rgb(0 0 0 / .4) 40%, rgb(0 0 0 / .12) 72%, transparent); }
+  /* Behind a sheet the page is dim, so the mist is only as deep as the seam needs. */
+  html:is([data-dim], :has(.dw-dim:not(.leaving, .is-leaving, .tl-gone))) .mist.is-top { height: calc(var(--clock) + 36px); mask-image: linear-gradient(#000 4px, rgb(0 0 0 / .8) calc(10px + var(--clock)), rgb(0 0 0 / .3) calc(var(--clock) + 18px), transparent); }
+  /* A picture on the dark ink has the screen to itself, and Safari takes its color from that. */
+  html:has([data-cover] > .dw-over) .mist { visibility: hidden; }
+}
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) { .framed .mist { z-index: 6; } }
 
 /* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
@@ -87,14 +107,12 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
 }
 /* Upright, an open page comes up from the bottom, and its words are gone by the row too. It covers itself, in its own color (`--sheet-end`), whatever its height is just then. */
 @media (max-width: 760px) and (orientation: portrait) {
-  /* The map fades under the clock, so its dark numbers can be read. */
-  .framed .sky::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(rgb(239 243 246 / .9), rgb(239 243 246 / 0) calc(120px + env(safe-area-inset-top))); }
   /* A page pulled all the way up reaches past them. */
   .name, nav.pair { transition: opacity .2s; } html:has(.sheet.full) :is(.name, nav.pair) { opacity: 0; }
   .hud::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mask-image: var(--under-bar); opacity: 0; transition: opacity .2s; }
   /* And what has moved up behind the name and the choices is covered in the wall's own color, dimmed. */
   [data-dim] .view:has(.view-in[data-moved])::before { --head-over: calc(var(--head-clear) - var(--head-gone)); background: linear-gradient(rgb(166 173 182) calc(var(--head-gone) + 2px), rgb(166 173 182 / .97) calc(var(--head-gone) + 2px + .2 * var(--head-over)), rgb(166 173 182 / .86) calc(var(--head-gone) + 2px + .4 * var(--head-over)), rgb(166 173 182 / .6) calc(var(--head-gone) + 2px + .6 * var(--head-over)), rgb(166 173 182 / .22) calc(var(--head-gone) + 2px + .8 * var(--head-over)), rgb(166 173 182 / 0) calc(var(--head-clear) + 2px)), rgb(21 34 56 / .34); }
-  [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --foot-up: 0px; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
+  [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-gone: var(--edge-of-bar); --foot-fade: 1; --foot-up: 0px; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
 }
 /* On its side a view's sheet can stand beside the view (`is-beside`): it goes up past the two choices, which wait until it's closed, and the name isn't dimmed. */
 @media (max-height: 480px) and (min-width: 561px) { html:has(.dw-sheet.is-beside:not(.is-leaving)) nav.pair { visibility: hidden; } html:has(.dw-sheet.is-beside) .name.is-dim::after { content: none; } }

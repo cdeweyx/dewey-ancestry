@@ -6,7 +6,9 @@
   --dw-wall: #e9eef2; --dw-wall-light: #f6f9fb; --dw-wall-mid: #eff3f6; --dw-wall-edge: #e2e8ed;
   --dw-ink: #152238; --dw-ink-2: #3d4963; --dw-ink-3: #4a556d;
   --dw-line: #93a0b1; --dw-red: #a82e1c;
-  --dw-lens: #1b322d; --dw-lens-pale: #d6dfe7;
+  /* The page's own edge, top and bottom. A phone's browser colors its bars with it too, so it's also the body's background and index.html's theme-color. */
+  --dw-mist: #e9eef2;
+  --dw-deep: #1b322d; --dw-lens-pale: #d6dfe7;
   --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12; --dw-mark: rgb(242 193 78 / .26);
   /* A step that's only Family story, down the page and across it. In an svg it's stroke-dasharray="5 5". */
   --dw-told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px);
@@ -29,10 +31,16 @@
   /* Where a view's first words start, clear of the name and the choices. A phone adds the clock's space. */
   --dw-page-top: 88px;
 
-  --dw-glass: rgb(252 253 251 / .8);
+  /* Clear enough to see a picture through, and pale enough that ink on it is over 6 to 1 on black. The blur is in .dw-glass. */
+  --dw-glass: linear-gradient(rgb(253 254 255 / .7), rgb(250 252 254 / .64));
   --dw-glass-read: rgb(252 253 251); /* solid: at .985, dark words behind it still show */
-  --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
-  --dw-glass-fall: 1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165);
+  /* A hair of ink all round, white where the light lands from high left, and shade along the far edge. */
+  --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .15), inset 1px 1.75px .75px rgb(255 255 255 / .95), inset -1.25px -2.5px 3px rgb(52 72 102 / .24);
+  --dw-glass-fall: 1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18);
+  /* The chosen word stands on a darker piece of the same glass, in the ink's own color. A picker's is only a tint. */
+  --dw-lens: linear-gradient(rgb(44 58 84 / .86), rgb(25 40 66 / .82));
+  --dw-lens-edge: inset 0 0 0 .75px rgb(255 255 255 / .2), inset .75px 1.5px .75px rgb(255 255 255 / .5), inset -1px -2px 3px rgb(255 255 255 / .13), 0 1px 3px rgb(8 18 33 / .3);
+  --dw-lens-soft: rgb(40 72 112 / .17);
 
   --dw-ease: cubic-bezier(.22, 1, .36, 1);
   --dw-press: 150ms; --dw-lens-move: 360ms; --dw-open: 460ms; --dw-close: 260ms;
@@ -53,23 +61,26 @@
 .dw-small { font-size: var(--dw-t-small); color: var(--dw-ink-2); }
 .dw-quiet { color: var(--dw-ink-3); }
 
-/* Glass. Over the live map the map draws it, from data-g, and the fill here goes clear (.dw-drawn on <html>). */
-.dw-glass { border: 0; border-radius: 999px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
-.dw-glass.is-read { background: var(--dw-glass-read); }
-.dw-drawn .dw-glass[data-g] { background: none; box-shadow: none; }
-@media (prefers-reduced-transparency: reduce) { .dw-glass, .dw-glass.is-read { background: #fbfcfb; } }
+/* Glass: what's behind it, softly blurred. The same everywhere, the map too, so a bar that stays put while the view changes doesn't change with it. What's read from is solid. */
+.dw-glass { border: 0; border-radius: 999px; background: var(--dw-glass); -webkit-backdrop-filter: blur(9px) saturate(1.4); backdrop-filter: blur(9px) saturate(1.4); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+.dw-glass.is-read { background: var(--dw-glass-read); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --dw-glass: rgb(252 253 251 / .9); } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --dw-glass: #fff; --dw-glass-read: #fff; --dw-lens: #152238; }
+  .dw-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 @media (forced-colors: active) { .dw-glass { border: 1px solid; } }
 
 /* Goudy sits high in its own box, so words on glass start .2em down: that puts the middle of their capitals within 1px of the middle of the glass. */
 /* The six views, along the bottom. Set --x and --w on the bar to the chosen word's left edge and width. */
 .dw-bar { position: relative; display: inline-flex; height: 54px; padding: 5px; }
 .dw-bar > a, .dw-bar > button { position: relative; display: grid; place-items: center; padding: .2em 20px 0; border: 0; border-radius: 999px; background: none; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color var(--dw-press); }
-.dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: linear-gradient(#2f4742, var(--dw-lens) 85%); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16), inset 0 1.25px .5px rgb(255 255 255 / .3), 0 1px 3px rgb(10 30 25 / .4); }
+.dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: var(--dw-lens); box-shadow: var(--dw-lens-edge); }
 .dw-bar > [aria-current], .dw-bar > [aria-pressed='true'] { color: #fff; }
 /* A view's own choices, along the top: the same bar, smaller, with a pale lens. */
-.dw-bar.is-choice { height: 46px; background: var(--dw-glass-read); }
+.dw-bar.is-choice { height: 46px; }
 .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: .2em 18px 0; font-size: 1.118rem; color: var(--dw-ink); }
-.dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: 1px 1px 4px rgb(20 35 55 / .12); }
+.dw-bar.is-choice > .dw-lens { background: var(--dw-lens-soft); box-shadow: inset 0 0 0 .75px rgb(21 34 56 / .07), inset .5px 1px .5px rgb(255 255 255 / .6); }
 
 .dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
 /* The drawn glass is 19px across, or 21 in the round one, and the space round it in its own box doesn't count. */

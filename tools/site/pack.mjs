@@ -362,6 +362,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   wrong.push(...notesIn(site, 'site.json', saidYes))
   for (const [id, at] of Object.entries(views)) for (const f of readdirSync(path.join(tmp, at)).filter((n) => n.endsWith('.json'))) wrong.push(...notesIn(read(path.join(tmp, at, f)), `${id}/${f}`, saidYes))
   for (const id of lostMark(site, finds)) wrong.push(`A picture for one story only lost its mark: ${id}`)
+  if (whole && family.madeUp) wrong.push('This is the made-up family, and a real build never says so or shows it')
   if (whole && !stills.length) wrong.push(`The stills of the Overview are missing, or aren't marked for hosting: stills.json in parts/still`)
   if (stale.size) wrong.push(`The stills of the Overview show an older picture or name of ${[...stale].join(', ')}: take them again with tools/still/take.mjs`)
   for (const id of needs) if (!views[id]) wrong.push(`${id} is switched on and its files are missing${own && existsSync(path.join(own, id)) ? ": they aren't marked for hosting" : ''}`)
