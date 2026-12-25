@@ -27,8 +27,10 @@ export const look = {
   step: [46, 33] as const, stepFace: [19, 14] as const, stepName: 20, long: 4, fold: 7,
   // ---- the bare branches. On the opening tree they take this much of the screen, so both sides of the family read as one tree
   homeWide: 0.6,
-  twigGap: [4, 14] as const, twigUp: 8, /** and the least that may be, when somebody under it has to go higher */ twigLeast: 4, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3, /** a join this wide rises at least this much of its width, so it never looks like bent pipe */ joinWide: 60, joinRise: 0.2, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.62,
+  twigGap: [4, 14] as const, twigUp: 8, /** and the least that may be, when somebody under it has to go higher */ twigLeast: 4, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3, /** a join this wide rises at least this much of its width, so it never looks like bent pipe */ joinWide: 60, joinRise: 0.2, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.8,
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
+  /** a picture nearer the top fade than this waits, and the first so many px of a scroll bring it in */
+  waits: { clear: 24, over: 40 },
   phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 118, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
   /** a computer's: the middle, then each ring, Conor's picture and name, and by how far back somebody is, their picture and name */
@@ -42,12 +44,15 @@ export const look = {
   /** past this ring, the pieces are slivers, and one line takes over from the edge around them: on a computer, and on a phone */
   sliver: [7, 5] as const, gap: 1.5,
   /** while somebody's picked: how far everybody else's color goes back, and how strongly their name and picture stay */
-  faded: 0.42, fadedName: 0.66, fadedFace: 0.5,
+  faded: 0.42, fadedName: 0.7, fadedFace: 0.5,
 
   // ---- beside an open page: how far the people who matter stay from it, and how near the first name may come to the left of the screen
   clearOfPage: 24, fromLeft: 20,
   /** the card in the fan: how near and how far it may be from what it's about, how far beside a picture, and half the bar at the foot, which it may hang beside but not over */
   card: { off: [18, 60], beside: 20, bar: 360 } as const,
+
+  /** closer, nobody's shown in part: how far from the bar somebody has to stay, or they fade out whole */
+  offBar: 16,
 
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
   move: { go: [0.55, 1], slide: [0.5, 1], /** with a page as it opens and closes, and the push it starts with, so it's never behind it */ open: [0.48, 1], shut: [0.27, 1], push: [12, 21], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,

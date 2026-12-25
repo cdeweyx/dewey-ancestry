@@ -18,15 +18,23 @@ const AS = { '.js': 'script', '.woff2': 'font', '.webp': 'fetch', '.json': 'fetc
  */
 export function listFirst(html, { family, still, flight, sets }) {
   const link = (href, as, media = '', more = '') => `<link rel="${as === 'script' ? 'modulepreload' : 'preload'}" href="${href}"${as === 'script' ? '' : ` as="${as}"`}${as === 'image' || as === 'fetch' ? '' : ' crossorigin'}${media ? ` media="${media}"` : ''}${more}>`
-  const out = [link(family, 'fetch', '', ' data-family')]
+  const out = [link(family, 'fetch', '', ' data-family fetchpriority="high"')]
   if (still) out.push(link(still.tall, 'image', '(max-aspect-ratio: 1/1)', ' fetchpriority="high"'), link(still.wide, 'image', '(min-aspect-ratio: 1001/1000)', ' fetchpriority="high"'))
   if (flight && sets) {
     const both = sets.phone.filter((f) => sets.computer.includes(f))
-    for (const [who, media] of [['both', ''], ['phone', PHONE], ['computer', COMPUTER]]) for (const f of who === 'both' ? both : sets[who].filter((x) => !both.includes(x))) out.push(link(`${flight}/${f}`, AS[path.extname(f)] ?? 'fetch', media))
+    for (const [who, media] of [['both', ''], ['phone', PHONE], ['computer', COMPUTER]]) for (const f of who === 'both' ? both : sets[who].filter((x) => !both.includes(x))) out.push(link(`${flight}/${f}`, AS[path.extname(f)] ?? 'fetch', media, ' fetchpriority="low"')) // the picture and the names come before the map
   }
   const at = html.indexOf('<script type="module"')
   if (at < 0) throw new Error('The page has no script to put the list before')
   return html.slice(0, at) + out.join('\n') + '\n' + html.slice(at)
+}
+
+/** The name on its cloth, in the page itself, so it's there with the first color. It's drawn, not set in type, so no font can change it. Any other name waits for the app. */
+export function nameFirst(html, title) {
+  if (title !== 'The Deweys') return html
+  const cloth = readFileSync(new URL('../../app/src/art/the-deweys-case.svg', import.meta.url), 'utf8'), at = '<p class="first-say"'
+  if (!html.includes(at)) throw new Error('The page has no first moment to put the name in')
+  return html.replace(at, () => `<div class="op-title" aria-hidden="true"><h1><span class="dw-case">${cloth}</span></h1><p class="dw-story">Everyone we’ve found so far.</p><div class="op-ways"><button class="op-start dw-glass" tabindex="-1">Start Here</button></div></div>${at}`)
 }
 
 const squeezed = (f) => { const b = readFileSync(f); return /\.(html|js|css|json|svg|txt)$/.test(f) ? brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : b.length }

@@ -23,7 +23,7 @@ try {
   if (!slow) { await p.fill('#p', 'not the word'); await p.click('button'); await p.waitForFunction(() => document.querySelector('#note')?.textContent.length > 5); await shot(p, '0-wrong'); ok(true, 'a wrong password says so') }
   const load = async (go) => {
     bytes = reqs = 0; const t = Date.now(); await go()
-    await p.waitForSelector('.opening'); const words = Date.now() - t
+    await p.waitForSelector('.op-start'); const words = Date.now() - t
     await p.waitForFunction(() => [...document.images].some((i) => i.complete && i.naturalWidth > 200) || document.querySelector('.first-view')).catch(() => {}); const picture = Date.now() - t
     if (slow) await shot(p, '1-early')
     await p.waitForSelector('.sky[data-state=ok]', { state: 'attached' }); const ready = Date.now() - t; await p.waitForTimeout(400); return { words, picture, ready, MB: +(bytes / 1e6).toFixed(2), reqs }

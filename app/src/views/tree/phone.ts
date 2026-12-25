@@ -24,7 +24,7 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
   /** Close family goes by first names, since there's only one of each. Farther back everybody has a whole one. */
   const person = (who: Person, slot: Slot | null, x: number, y: number, r: number, close: boolean, out: string | null): Node => {
     const f = faceSize(who, r), name = close ? firstName(who) || kin.name(who) : kin.name(who), known = who.name.known || who === kin.you.person, font = known ? 'name' : 'plain', full = known ? (slot === kin.you || (close && who.back === null && y > -40) ? 23 : small) : look.relation + 1, most = W * 0.425
-    const lines = wide(name, full, font) <= most ? [name] : known ? twoLines(name) : twoHalves(name), size = Math.max(15, Math.min(full, (full * most) / Math.max(...lines.map((l) => wide(l, full, font))))), long = close || !(who.born || who.died) ? undefined : lifespan(who), cutAt = long && wide(long, look.relation, 'plain') > most ? long.indexOf(' to ') : -1, years = cutAt > 0 ? `${long!.slice(0, cutAt)}\n${long!.slice(cutAt + 1)}` : long, subs = years?.split('\n') ?? [], pic = picturesOf(who).find((q) => q.face), sure = !close && f && (pic?.label === 'Probably' ? `Probably ${firstName(who) || name}` : pic?.label === 'Family story' ? pic.label : undefined) || undefined
+    const lines = wide(name, full, font) <= most ? [name] : known ? twoLines(name) : twoHalves(name), size = Math.max(15, Math.min(full, (full * most) / Math.max(...lines.map((l) => wide(l, full, font))))), long = close || !(who.born || who.died) ? undefined : lifespan(who), cutAt = long && wide(long, look.relation, 'plain') > most ? long.indexOf(' to ') : -1, years = cutAt > 0 ? `${long!.slice(0, cutAt)}\n${long!.slice(cutAt + 1)}` : long, subs = years?.split('\n') ?? [], pic = picturesOf(who).find((q) => q.face), sure = !close && f && pic?.label === 'Probably' ? `Probably ${firstName(who) || name}` : undefined
     const label: Label = { lines, face: font, size, at: 'under', w: Math.max(...lines.map((l) => wide(l, size, font)), ...subs.map((t) => wide(t, look.relation, 'plain'))), h: lines.length * size * look.lead + subs.length * look.relationLead + (sure ? look.relationLead : 0), sub: years, note: sure }
     const n: Node = { key: slot?.key ?? who.id, id: who.id, kind: f ? 'face' : 'name', x, y, r: f || p.dot, slot, branch: slot?.branch ?? null, label, from: 1, out }
     nodes.push(n); return n
@@ -72,4 +72,11 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
   for (const n of nodes) n.y += lift
   for (const o of over) { o.y0 += lift; o.y1 += lift }
   return { mode: 'tree', focus: you.key, nodes, links, over, width: room.width, height, fits: true, zoom: 1, rests: rests.map((r) => r + lift), walk, you: me.y }
+}
+
+/** Everybody whose row would be cut by the fade at the top, before anybody scrolls: `top` is the highest a picture or a dot may start. They wait, with their branches. */
+export function cutRows(s: PhoneScene, top: number): Set<string> {
+  const row = (n: Node) => Math.round(n.y), named = s.nodes.filter((n) => n.label), cut = new Set(named.filter((n) => n.y - n.r < top).map(row)); cut.delete(Math.round(s.you))
+  const out = new Set(named.filter((n) => cut.has(row(n))).map((n) => n.key)); for (const l of s.links) if (l.is === 'twig' && out.has(l.root)) out.add(l.parent)
+  return out
 }
