@@ -43,8 +43,9 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
   const [here, setHere] = useState(open); if (open && !here) setHere(true)
   useEffect(() => { if (open || !here) return; const t = setTimeout(() => { setHere(false); setQ(''); setAll(false); setOn(0) }, isStill() ? STILL : SHUT); return () => clearTimeout(t) }, [open])
   useLayoutEffect(() => { if (open) input.current?.focus({ preventScroll: true }) }, [open]) // before the next key, so nothing typed straight after / is lost
-  const was = useRef(open)
-  useEffect(() => { if (was.current && !open && (box.current?.contains(document.activeElement) || document.activeElement === document.body)) button.current?.focus({ preventScroll: true }); was.current = open }, [open])
+  // Closing gives the focus back to the button, unless it closed to open somebody's page, which takes it.
+  const was = useRef(open), gone = useRef(false), pick = (id: string) => { gone.current = true; onPick(id) }
+  useEffect(() => { if (was.current && !open && !gone.current && (box.current?.contains(document.activeElement) || document.activeElement === document.body)) button.current?.focus({ preventScroll: true }); was.current = open; gone.current = false }, [open])
 
   const near = useMemo(() => closest(f, small), [f, small])
   const hits = useMemo(() => (typed ? search(index, typed, Infinity) : []), [index, typed])
@@ -72,7 +73,7 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
   const type = (v: string) => { setQ(v); setOn(0); setAll(false) }
   const key = (e: KeyboardEvent) => {
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { e.preventDefault(); setOn((at + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length) }
-    else if (e.key === 'Enter' && picked && !e.isComposing) { e.preventDefault(); onPick(picked.id) }
+    else if (e.key === 'Enter' && picked && !e.isComposing) { e.preventDefault(); pick(picked.id) }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
   }
   const everyone = <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
@@ -87,12 +88,12 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
       </div>
       {here && <div class="find-results">
         <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nobody found' : ''}</p>
-        {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span>{p.id !== 'you' && <span class="dw-small">{tidy(kinWord(f, p))}</span>}</button></li>)}</ul>}
+        {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => pick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span>{p.id !== 'you' && <span class="dw-small">{tidy(kinWord(f, p))}</span>}</button></li>)}</ul>}
         {typed && !hits.length && <p class="find-none dw-name">{/\d/.test(typed) ? `Nobody from ${typed}.` : `Nobody called ${typed}.`}</p>}
         {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
           const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
           return (
-            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, say.who, say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
+            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, say.who, say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => pick(p.id)}>
               <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{say.who}{say.who && say.when && ', '}<span class="when">{say.when}</span>{say.why && `${say.who || say.when ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
             </li>
           )
