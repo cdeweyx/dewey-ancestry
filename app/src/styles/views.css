@@ -56,6 +56,8 @@
 
 /* Something that covers the page has it to itself. A phone keeps its row. */
 html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; opacity: 0; transition: none; } /* hidden alone, Chrome still drew the cloth's shadow */
+/* Held sideways there's no room for it, so what covers the page has all of the screen. Somebody's page over that brings the row back. */
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { html:has([data-cover]):not(:has([data-cover].is-under)) .row { visibility: hidden; } }
 
 /* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {

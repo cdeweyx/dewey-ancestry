@@ -23,7 +23,7 @@ const lend = async (p) => {
     await r.fulfill({ response: res, json: j })
   })
   await p.route(/\/img\/lent-/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) }))
-  await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-20': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.7, 0.346], lines: [[0.15, 0.44, 0.5, 0.03]] }, 'lent-5': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.8, 0.085], lines: [[0.15, 0.44, 0.5, 0.03]] } } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
+  await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-20': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.7, 0.346], lines: [[0.15, 0.44, 0.5, 0.03]] }, 'lent-5': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.8, 0.085], lines: [[0.15, 0.44, 0.5, 0.03]] } }, first: { 'lent-20': [0, 0.3], 'lent-5': null } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
 }
 const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 // It ends up large and on the screen, and not a speck where it set off from.
@@ -44,6 +44,10 @@ try {
     return out
   })
   ok(wall.n > 0 && !wall.over && !wall.wide && !wall.small, `the wall holds together (${JSON.stringify(wall)})`)
+  if (!touch) { const edge = await p.evaluate(() => { const box = document.querySelector('.ar-wall').getBoundingClientRect(), rows = [...document.querySelectorAll('.ar-line')].slice(0, -1); let short = 0, low = 0, run = 0
+    for (const l of rows) { const all = [...l.children]; if (box.right - all.at(-1).getBoundingClientRect().right > 1.5) short++; const ends = all.map((c) => [...c.querySelectorAll('.dw-print')].at(-1).getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) low++
+      for (const c of all) { const h = [...c.querySelectorAll('.ar-hung button')]; for (let i = 1; i < h.length; i++) if (h[i].querySelector('.dw-print').getBoundingClientRect().top - h[i - 1].lastElementChild.getBoundingClientRect().bottom < 6) run++ } } return { short, low, run } })
+    ok(!edge.low && !edge.run && (urlIn ? edge.short < 3 : !edge.short), `every row reaches the edge with its feet on one line, and no words touch the picture under them (${JSON.stringify(edge)})`) }
   ok(await p.evaluate(() => document.activeElement?.tagName) === 'H1', 'its title has the focus')
   ok(!(await p.evaluate(() => document.querySelector('.view-in').scrollWidth > innerWidth + 1)), 'nothing runs off the side')
   const first = p.locator('.ar-hung button').first(), id = await first.getAttribute('data-id'), depth = () => p.evaluate(() => document.querySelector('.view-in').scrollTop), was = await depth()
@@ -67,11 +71,25 @@ try {
   const seen = new Set(); let left = 0; for (let i = 0; i < 40; i++) { await p.keyboard.press('Tab'); if (!await inside()) left++; seen.add(await p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent)) }
   ok(!left && seen.has('Close') && seen.has('Previous') && seen.has('Next'), `Tab goes around everything in it and never out (${left} out)`); await p.keyboard.press('Shift+Tab'); ok(await inside(), 'and backward')
   const who = p.locator('.ar-people button').first(); if (await who.count()) { await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.keyboard.press('Escape'); await W(p, 700); ok(await p.locator('.ar-open').count() === 1, 'somebody’s page opens over it and closes back to it'); ok(await inside(), 'with the focus back on who was pressed') }
+  if (!touch && await who.count()) {
+    const on = () => p.locator('.view .sheet h2').count(), pic = async () => (await hash(p)).split('?')[0], a = await pic(), n = await p.evaluate(() => history.length)
+    await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.locator('.view .sheet .sheet-x').first().click(); await W(p, 700); ok(!await on() && await pic() === a && await p.locator('.ar-open').count() === 1, 'its × closes only that page')
+    await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.locator('.ar-turns button').first().click(); await W(p, 900); ok(!await on() && await pic() !== a && await p.locator('.ar-open').count() === 1, 'an arrow closes that page and goes on to the next picture')
+    await p.keyboard.press('Escape'); ok(await shut(p) && !/lent|\?/.test((await hash(p)).slice(11)), `and one Escape after that closes the picture (${await hash(p)})`); await p.locator('.ar-hung button').first().click(); await p.waitForSelector('.ar-open'); await W(p, 700)
+  }
   await p.locator('.ar-open .ar-close').click({ clickCount: 2, delay: 20 }).catch(() => {}); ok(await shut(p) && /^#\/artifacts/.test(await hash(p)), `pressed twice, Close closes it once (${await hash(p)})`)
+  if (!touch) ok(await p.evaluate(() => { const of = (s) => { const c = getComputedStyle(document.querySelector(s)); return [c.fontFamily, c.fontWeight].join() }, all = [...document.querySelectorAll('.ar-choices button')]; return of('.ar-choices button') === of('.views a') && all.every((e) => parseFloat(getComputedStyle(e, '::before').height) >= 44) }), 'its choices are in the same type as the views’ names, and tall enough to press')
   if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.ar-choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.ar-choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.ar-open h2'); await W(l, 300); await l.locator('.ar-open .ar-close').click(); ok(await shut(l) && await l.locator('.ar-hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
+  // Left while it's still loading, for the Tree and back, and reloaded on the way. Nothing it had planned to do may run without its wall.
+  const q = await fresh()
+  for (const ms of [0, 8, 16, 33, 60, 120, 250, 500]) {
+    await q.goto(on); await q.reload({ waitUntil: 'commit' }); if (ms > 60) await q.waitForSelector('.view').catch(() => {}); await W(q, ms); await q.evaluate(() => { location.hash = '#/tree' }).catch(() => {}); await W(q, 250)
+    await q.evaluate(() => { location.hash = '#/artifacts' }); await q.waitForSelector('.ar-hung'); await W(q, ms); await q.evaluate(() => { location.hash = '#/tree' }); await W(q, 120); await q.reload(); await q.waitForSelector('.view[data-view="tree"]'); await W(q, 120)
+  }
+  ok(!q.said.length, `left for the Tree mid-load and reloaded, it has nothing to complain about ${[...new Set(q.said)].join(' | ')}`); await q.context().close()
   if (!urlIn) {
     const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ar-ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
     await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
@@ -86,6 +104,11 @@ try {
     const y = k.locator('.ar-years button').last(); if (await y.count()) { await y.focus(); await k.keyboard.press('Enter'); await W(k, 300); ok(await k.evaluate(() => !!document.activeElement?.closest('.ar-wall')), 'a year pressed by key goes to its first picture') }
     await k.locator('.ar-hung button').first().click(); await k.waitForSelector('.ar-open'); for (let i = 0; i < 12; i++) { await k.keyboard.press('ArrowRight'); await W(k, 150) } await k.keyboard.press('Escape'); await shut(k); await W(k, 200)
     ok(await k.evaluate(() => { const e = document.activeElement, r = e?.getBoundingClientRect(); return !!e?.closest('.ar-wall') && r.bottom > 0 && r.top < innerHeight }), 'closed far from where it opened, the wall shows the one you were on'); await k.context().close()
+  }
+  if (touch && !urlIn) {
+    const r = await fresh(); await r.goto(`${on}/records`); await r.waitForSelector('.ar-hung'); await W(r, 500); const ids = await r.evaluate(() => [...document.querySelectorAll('.ar-line')].slice(0, 2).map((l) => [...l.querySelectorAll('[data-id]')].map((e) => e.dataset.id).join())); ok(ids.join(' ') === 'lent-20 lent-5', `records open on the ones picked for it, one to a row (${ids.join(' ')})`)
+    await r.locator('[data-id="lent-20"]').click(); await r.waitForSelector('.ar-open h2'); await W(r, 700); ok(await big(r), 'one that showed only a part opens whole'); await r.locator('.ar-open .ar-close').click(); ok(await shut(r), 'and closes'); await r.context().close()
+    const s = await fresh({ viewport: { width: 844, height: 390 }, isMobile: engine === 'chromium' || undefined }); await s.goto(`${on}/${encodeURIComponent(id)}`); await s.waitForSelector('.ar-open h2'); await W(s, 800); if (await s.evaluate(() => matchMedia('(pointer: coarse)').matches)) { const e = await s.evaluate(() => ({ row: getComputedStyle(document.querySelector('.row')).visibility, stage: document.querySelector('.ar-stage')?.clientHeight })); ok(e.row === 'hidden' && e.stage === 366, `held sideways a photo has the whole screen (${JSON.stringify(e)})`) } await s.context().close()
   }
   if (touch) { // a finger, since a mouse never pulls the words
     const t = await fresh(); await t.goto(`${on}/${encodeURIComponent(id)}`); await t.waitForSelector('.ar-open h2'); await W(t, 900)
