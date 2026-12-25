@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks'
 import { type Family, closeness, lifespan } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
-import { generation, kinWord, nameFor } from '../data/words.ts'
+import { apart, generation, kinWord, nameFor } from '../data/words.ts'
 import { tidy, useFocusHere } from './bits.tsx'
 import { Page } from './page.tsx'
 
@@ -33,7 +33,7 @@ export function Everyone({ f, id, chapter, small, canFly, inert, onOpen, onClose
         <h1 class="dw-person" ref={top} tabIndex={-1}>Everyone</h1>
         {id && !p && <p class="dw-fact" role="alert">We can’t find that person.</p>}
         {groups.map((g) => <section key={g.say + g.people[0].id}><h2 class="dw-part">{g.say}</h2>
-          <ul>{g.people.map((x) => { const when = x.born || x.died ? lifespan(x) : ''; return <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{tidy([g.beside ? kinWord(f, x) : '', when].filter(Boolean).join('. '))}</span></button></li> })}</ul>
+          <ul>{g.people.map((x) => { const when = x.born || x.died ? lifespan(x) : ''; return <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{tidy([g.beside ? kinWord(f, x) : '', when || (g.beside ? '' : apart(f, x))].filter(Boolean).join('. '))}</span></button></li> })}</ul>
         </section>)}
         {f.site.hosted && <p class="every-out"><a class="act dw-small" href="/sign-out"><span class="dw-link">Sign Out</span></a></p>}
       </div>

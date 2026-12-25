@@ -1,9 +1,9 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, lifespan } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
-import { firstName, fromTo, kinLine, middleName, nameFor, own } from '../data/words.ts'
+import { apart, firstName, fromTo, kinLine, middleName, nameFor, own } from '../data/words.ts'
 import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
@@ -141,10 +141,10 @@ export function Rows({ rows, onOpen }: { rows: Kin[]; onOpen(id: string): void }
 const Row = ({ person, name, role, onOpen }: Near & { onOpen(id: string): void }) => <button class="row-of" onClick={() => onOpen(person.id)}><span class="is-who"><span class="dw-name">{tidy(name)}</span> {role && <span class="dw-small">{role}</span>}</span><Round p={person} /></button>
 
 /** Close family is close enough to need no line. */
-const lineShows = (f: Family, p: Person) => f.line(p.id).length > 3
-/** The red line, from their child down to Conor. A long one folds in the middle, and it's broken where a step is only a family story. Close family is already in the rows above. */
+const lineShows = (f: Family, p: Person) => toConor(f, p).length > 3
+/** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle, and it's broken where a step is only a family story. Close family is already in the rows above. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
-  const steps = f.line(p.id), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
+  const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   const told = (from: Person, to: Person) => truth(to.parents.find((q) => q.id === from.id)?.label) === 'Family story'
   const { on, press } = useHow(told(p, down[0] ?? p) || down.some((x, i) => i > 0 && told(down[i - 1], x)) ? 'Family story' : '', true)
   if (!lineShows(f, p)) return null
@@ -158,7 +158,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
       <ol>{show.map((n, i) => { if (n === null) return <li key="more" class={`is-more${ends[i]}`}><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
-        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={n ? '' : first?.role.split(',')[0] ?? ''} onOpen={onOpen} />}</li> })}</ol>
+        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={[n ? '' : first?.role.split(',')[0], apart(f, x)].filter(Boolean).join(', ')} onOpen={onOpen} />}</li> })}</ol>
       <div class="told">{press}{on && <div class="how-says dw-small">
         {p.proof?.weakest && <p>{tidy(p.proof.weakest)}</p>}{whyNot(p).map((w) => <p key={w}>{w}</p>)}
         <ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><span>{[link.label && tidy(link.label), link.why && tidy(link.why), link.record && `${tidy(link.record)}${link.held ? `. Held by: ${tidy(link.held)}` : ''}`].filter(Boolean).map((s) => String(s).replace(/\.$/, '')).join('. ')}.</span>{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul>
