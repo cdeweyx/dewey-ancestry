@@ -23,6 +23,9 @@ function fill(all: Shape[], from: number, to: number, room: number, s: Sizes, le
 /** Small scans stand lower than the rest of their row. A little is fine, and a lot looks like a missing tooth. */
 const uneven = (c: Cell[], h: number) => c.reduce((n, x) => n + (1 - Math.min(1, x.h / h)) ** 2, 0)
 
+/** A notice from 1922 has no business beside a gravestone from 2011, even when it fills the row. */
+const apart = (all: Shape[], from: number, to: number) => { let a = Infinity, b = -Infinity; for (let i = from; i < to; i++) { const y = all[i].year; if (typeof y === 'number') { a = Math.min(a, y); b = Math.max(b, y) } } return Math.max(0, b - a - 20) / 30 }
+
 /** Breaks a list into rows the way a good typesetter breaks a paragraph: by looking at all of them, not one row at a time. */
 function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { cost: number; rows: Row[] } {
   const n = all.length; if (!n) return { cost: 0, rows: [] }
@@ -37,7 +40,7 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { 
       if (!r) break
       if (!r.full) { const h = Math.min(want * 1.12, most); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, s.words)), h } }
       const off = Math.log(r.h / want), empty = r.full ? 0 : 1 - Math.min(1, total(r.cells, s.gap) / room)
-      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8
+      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8 + apart(all, i, j)
       if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = r.slide ? { kind: 'slide', cells: [slideCell(all[i], i, room, s.ink.least)], full: true } : { kind, cells: r.cells, full: r.full } }
     }
   }
@@ -55,7 +58,7 @@ function rows(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): Row[]
     better = false
     for (let i = 0; i < all.length - 1; i++) for (let j = i + 1; j < Math.min(all.length, i + 5); j++) {
       const next = [...order]; [next[i], next[j]] = [next[j], next[i]]
-      const list = next.map((k) => all[k]), now = breakUp(list, room, s, kind), cost = now.cost + astray(list) * 0.05
+      const list = next.map((k) => all[k]), now = breakUp(list, room, s, kind), cost = now.cost + astray(list) * 0.4
       if (cost < least - 0.01) { least = cost; got = now; order = next; better = true }
     }
   }
