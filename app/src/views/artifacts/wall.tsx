@@ -56,7 +56,7 @@ function Hung({ x, c, tall, slide, start, near, hidden, dim, onOpen }: { x: Piec
           </span>
         </span>
         <span class="dw-caption">{tidy(x.title)}</span>
-        {(x.when || x.label) && <span class="dw-small">{tidy([x.when, x.label].filter(Boolean).join(', '))}</span>}
+        {x.under && <span class="dw-small">{tidy(x.under)}</span>}
       </button>
     </div>
   )

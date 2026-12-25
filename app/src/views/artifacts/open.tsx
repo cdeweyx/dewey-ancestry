@@ -147,7 +147,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
         </Leaf>
       ) : <>{show}<section class="words dw-glass is-read fades" key={x.id} aria-label="About it"><Title x={x} title={title} /><About {...about} /></section>{turns}{close}</>}
       {small && <span class={`flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
-      <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.when].filter(Boolean).join(', '))}</p>
+      <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under].filter(Boolean).join(', '))}</p>
     </div>
   )
 }
@@ -167,7 +167,8 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
     put(); const o = new ResizeObserver(put); o.observe(e); return () => o.disconnect()
   }, [x, at])
   const drag = (e: PointerEvent) => { if (e.type === 'pointermove' && !(e.buttons & 1)) return; const r = rail.current!.getBoundingClientRect(), i = box.current!; if (e.type === 'pointerdown') rail.current!.setPointerCapture(e.pointerId); i.scrollLeft = ((e.clientX - r.left) / r.width) * i.scrollWidth - i.clientWidth / 2 }
-  const top = x.pic.max ? `min(var(--ink), ${x.pic.max / x.shape}px)` : `min(var(--ink), max(${Math.round(x.pic.height)}px, var(--least)))`
+  // Tall enough to read, and never so tall that less than a quarter of the line is in the window.
+  const some = `calc(var(--across) / ${x.shape})`, top = x.pic.max ? `min(var(--ink), ${x.pic.max / x.shape}px)` : `min(var(--ink), max(min(${Math.round(x.pic.height)}px, ${some}), var(--least)))`
   return (
     <>
       <div class="ink" ref={box} tabIndex={0} role="group" aria-label="The writing, to slide along" onScroll={show} style={{ height: top }}><span class="ink-in"><img src={sharpest(x.pic, 300 * x.shape)} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} onLoad={show} />{row && <Band row={row} shape={x.shape} />}</span></div>
@@ -176,12 +177,12 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
   )
 }
 
-const Title = ({ x, title }: { x: Piece; title: { current: HTMLHeadingElement | null } }) => <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{x.when && <p class="dw-fact">{x.when}</p>}</>
+const Title = ({ x, title }: { x: Piece; title: { current: HTMLHeadingElement | null } }) => <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{x.under && <p class="dw-fact">{tidy(x.under)}</p>}</>
 
 /** What it is, who's in it, how we know, and last the words on it. On a phone the people come first, right under the ink. */
 function About({ f, x, page, whole, small, onWhole, onLook, openPerson }: { f: Family; x: Piece; page: boolean; whole: boolean; small: boolean; onWhole(): void; onLook: ((z: NonNullable<Picture['zoom']>) => void) | null; openPerson(id: string): void }) {
   const [why, setWhy] = useState(false), p = x.pic, looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
-  const proof = x.says.filter((y) => y.why || y.source || y.missing), sure = p.label && p.label !== 'On record' ? p.label : null, reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
+  const proof = x.says.filter((y) => y.why || y.source || y.missing), reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
   const says = x.says.filter((y, n) => y.caption && tidy(y.caption).replace(/\.$/, '') !== tidy(x.title) && x.says.findIndex((z) => z.caption === y.caption) === n)
   const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kin(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
@@ -192,7 +193,7 @@ function About({ f, x, page, whole, small, onWhole, onLook, openPerson }: { f: F
       {(looks.length > 0 || page || proof.length > 0) && <div class="ways">
         {looks.map((y) => <button key={y.id} onClick={() => onLook!(y.zoom!)}><span class="dw-link">{looks.length > 1 ? tidy(y.title) : 'Look Closer'}</span></button>)}
         {page && <button onClick={onWhole} aria-pressed={whole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
-        {proof.length > 0 && <button aria-expanded={why} aria-label={sure ? `${tidy(sure)}. How we know` : undefined} onClick={() => setWhy(!why)}><span class="dw-link">{sure ? tidy(sure) : 'How We Know'}</span></button>}
+        {proof.length > 0 && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
       {why && <div class="proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? '')}</p>}{proof.map((y) => (
         <div key={y.id}>

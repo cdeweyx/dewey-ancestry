@@ -4,7 +4,7 @@ import { AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from 
 export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null }
 /** The picture itself is `w` by `h`. `room` is the width its print and its words take together. */
 export interface Cell { i: number; w: number; h: number; room: number }
-export interface Row { kind: 'pics' | 'ink' | 'slide'; cells: Cell[]; /** from edge to edge */ full: boolean; /** the middle of its years */ year?: number | null }
+export interface Row { kind: 'pics' | 'ink' | 'slide'; cells: Cell[]; /** from edge to edge */ full: boolean; /** its newest year */ year?: number | null }
 
 export const sizesFor = (room: number): Sizes => (room < PHONE_ROOM ? PHONE : WIDE)
 
@@ -48,18 +48,16 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { 
   for (let j = n; j > 0; j = cut[j]) out.unshift(made[j]!)
   return { cost: best[n], rows: out }
 }
-/** How far this order strays from newest first, in tens of years. */
-const astray = (all: Shape[]) => { let n = 0; for (let i = 1; i < all.length; i++) n += Math.max(0, (all[i].year ?? 0) - (all[i - 1].year ?? 0)) / 10; return n }
-
-/** Newest first, but two neighbors in time may trade places when the rows come out fuller for it. */
+/** Newest first. Only two from the same year may trade places, when the rows come out fuller for it. */
 function rows(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): Row[] {
   let order = all.map((_, i) => i), got = breakUp(all, room, s, kind), least = got.cost
   for (let pass = 0, better = true; better && pass < 4; pass++) {
     better = false
     for (let i = 0; i < all.length - 1; i++) for (let j = i + 1; j < Math.min(all.length, i + 5); j++) {
+      if ((all[order[i]].year ?? null) !== (all[order[j]].year ?? null)) continue
       const next = [...order]; [next[i], next[j]] = [next[j], next[i]]
-      const list = next.map((k) => all[k]), now = breakUp(list, room, s, kind), cost = now.cost + astray(list) * 0.4
-      if (cost < least - 0.01) { least = cost; got = now; order = next; better = true }
+      const list = next.map((k) => all[k]), now = breakUp(list, room, s, kind)
+      if (now.cost < least - 0.01) { least = now.cost; got = now; order = next; better = true }
     }
   }
   return got.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: order[c.i] })) }))
@@ -72,14 +70,15 @@ function run(all: Shape[], pick: number[], room: number, s: Sizes, kind: 'pics' 
     const end = pick.length - at <= AT_ONCE * 1.5 ? pick.length : at + AT_ONCE, batch = [...left, ...pick.slice(at, end)]
     left = []; at = end
     const got = rows(batch.map((i) => all[i]), room, s, kind).map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: batch[c.i] })) }))
-    if (at < pick.length) for (const r of got.splice(0)) if (r.full) got.push(r); else left.push(...r.cells.map((c) => c.i))
+    // Only from the end. A short row further up keeps its place, or it would come out under something older.
+    if (at < pick.length) while (got.length && !got[got.length - 1].full) left.unshift(...got.pop()!.cells.map((c) => c.i))
     out.push(...got)
     if (at >= pick.length) break
   }
   return out
 }
-/** Where a row belongs in time: the middle of its years. Those without one come last. */
-const when = (all: Shape[], r: Row) => { const y = r.cells.map((c) => all[c.i].year).filter((x): x is number => typeof x === 'number'); return y.length ? y.reduce((a, b) => a + b, 0) / y.length : -Infinity }
+/** Where a row belongs in time: its newest year. So the first print of each row is never newer than the one above it. Those without a year come last. */
+const when = (all: Shape[], r: Row) => Math.max(...r.cells.map((c) => all[c.i].year ?? -Infinity))
 
 /** Wide pictures in stretches of time, with more than a generation of nothing between one stretch and the next. */
 function spells(all: Shape[], wide: number[]): number[][] {

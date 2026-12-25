@@ -15,8 +15,10 @@ export interface Piece {
   says: Picture[]
   people: string[]
   title: string
-  /** "About 1890", or nothing when the title says it or nobody knows */
+  /** "About 1890", or nothing when nobody knows */
   when: string
+  /** The line under the title: "1916, Probably Walter" */
+  under: string
   year: number | null
   /** Its typed words */
   reads: string
@@ -37,6 +39,25 @@ const widest = (x: Picture, dense: number) => { const shape = x.width / x.height
 export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`)
 export const isRecord = (x: Picture) => x.kind === 'Record' || isStone(x)
 
+const list = (all: string[]) => (all.length < 3 ? all.join(' and ') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`)
+/** Where a title says a first name, or null. Old papers spell loosely, so Cynthia's title still names a Cyntha. */
+function saidAt(title: string, names: string[]): { at: number; own: boolean } | null {
+  for (const m of title.matchAll(/[\p{L}]+/gu)) if (names.some((n) => n && (n === m[0] || n.length > 5 && m[0].length > 5 && n.slice(0, 5) === m[0].slice(0, 5)))) return { at: m.index, own: /^['’]s?(?!\p{L})/u.test(title.slice(m.index + m[0].length)) }
+  return null
+}
+/** Who the line under a title has to name. "Probably" says who it's about, since alone it leaves people asking "probably what?". And a
+ *  title that names nobody, like "On a swing", gets the name of whoever is in it. */
+function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
+  if (label && label !== 'Probably') return label
+  if (label && /\bprobably\b/i.test(title)) return ''
+  const all = people.map((id) => { const p = f.get(id)!, name = nameFor(f, p), first = p.id === 'you' ? name.split(' ')[0] : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
+  const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
+  if (!label) return said.length || all.length > 2 ? '' : list([...new Set(all.map((x) => x.first))])
+  // "Somebody, from Walter's home" is a photo of somebody else. Walter's name under it would say it's Walter.
+  if (pic.kind === 'Photo' && !isStone(pic) && said.length && said.every((x) => x.said!.own)) return ''
+  return [label, list([...new Set((said.length ? said : all.slice(0, 4)).map((x) => x.first))])].filter(Boolean).join(' ')
+}
+
 /** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. */
 export function gather(f: Family, dense = 1): Piece[] {
   const files = new Map<string, Picture[]>()
@@ -54,12 +75,15 @@ export function gather(f: Family, dense = 1): Piece[] {
     const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
     const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
     const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-    const title = pic.title && pic.title !== 'The whole picture' ? pic.title : pic.kind === 'Photo' && people.length ? people.map((id) => nameFor(f, f.get(id)!)).join(' and ') : short || (one ? nameFor(f, one) : pic.kind)
+    const called = pic.title && pic.title !== 'The whole picture' ? pic.title : pic.kind === 'Photo' && people.length ? people.map((id) => nameFor(f, f.get(id)!)).join(' and ') : short || (one ? nameFor(f, one) : pic.kind)
     const year = says.find((x) => x.year !== null)?.year ?? null
+    // The year has its own line, always in the same spot, so the title gives up the one at its end.
+    const title = year === null ? called : called.replace(new RegExp(`(,| in) ${year}$`), '') || called
     const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
+    const when = year === null ? '' : `${pic.about ? 'About ' : ''}${year}`
     return {
       id: pic.id, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, cap: widest(pic, dense),
-      when: year === null || title.includes(String(year)) ? '' : `${pic.about ? 'About ' : ''}${year}`,
+      when, under: [when, whoUnder(f, people, title, pic, label)].filter(Boolean).join(', '),
     }
   }).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
 }

@@ -100,6 +100,29 @@ test('a strip never shares a row of writing with one from another age', () => {
   }
 })
 
+test('the line under a title says the year, and who, when the title leaves it out', () => {
+  const who = (id: string, first: string, pictures: Picture[] = []): Person => ({ ...person(id, pictures), name: { full: `${first} Merrow`, short: `${first} Merrow`, first, last: 'Merrow', known: true } })
+  const under = (title: string, more: Partial<Picture> & { people?: string[] } = {}) => { const x = gather(family([who('p1', 'Walter', [pic('x', 900, 700, { title, ...more })]), who('p2', 'Ada'), who('p3', 'Cyntha')]))[0]; return [x.title, x.under] }
+  assert.deepEqual(under('On a swing', { year: 2009 }), ['On a swing', '2009, Walter'])
+  assert.deepEqual(under('Laughing, 2003', { year: 2003, about: true }), ['Laughing', 'About 2003, Walter'])
+  assert.deepEqual(under('Walter in 2008', { year: 2008 }), ['Walter', '2008'])
+  assert.deepEqual(under('Walter at 14', { year: 1900, label: 'Probably' }), ['Walter at 14', '1900, Probably Walter'])
+  assert.deepEqual(under('Cynthia and Ada at home', { year: 1870, label: 'Probably', people: ['p1', 'p2', 'p3'] }), ['Cynthia and Ada at home', '1870, Probably Cyntha and Ada'])
+  assert.deepEqual(under('The carpenter', { year: 1916, label: 'Probably', people: ['p1', 'p2'] }), ['The carpenter', '1916, Probably Walter and Ada'])
+  assert.deepEqual(under('Walter, probably, driving a truck', { year: 1935, label: 'Probably' })[1], '1935', 'said once')
+  assert.deepEqual(under('Bess Tull, from Walter\'s home', { kind: 'Photo', year: 1927, label: 'Probably' })[1], '1927', 'a photo of somebody else never says it’s Walter')
+  assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900, Probably Walter')
+  assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911, From the time')
+})
+
+test('newest first: read left to right and then down, the years never go back up', () => {
+  const all = Array.from({ length: 70 }, (_, n) => 2011 - Math.floor(n * 0.7) - (n > 20 ? 30 : 0)).map((year, n): Shape => ({ shape: [0.6, 1.5, 1.4, 0.8, 1.9][n % 5], strip: false, cap: [300, 2000, 900][n % 3], year }))
+  for (const room of [350, 700, 1000, 1211, 1500, 2000]) {
+    const years = layWall(all, room).map((r) => r.cells.map((c) => all[c.i].year!))
+    for (const [n, y] of years.entries()) { assert.deepEqual(y, [...y].sort((a, b) => b - a), `${room}`); if (n) assert.ok(y[0] <= years[n - 1].at(-1)!, `${room}: ${years[n - 1]} over ${y}`) }
+  }
+})
+
 // The real list, when somebody points at it: DEWEY_SITE=<data folder>/site/next/data/site.json. It prints counts and nothing else.
 const real = process.env.DEWEY_SITE
 for (const dense of [1, 2]) test(`the real wall, at every width, on a ${dense}x screen`, { skip: !real || !existsSync(real) }, () => {
