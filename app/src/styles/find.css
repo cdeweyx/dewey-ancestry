@@ -1,0 +1,47 @@
+/* Find someone. How they're related hangs on the left and is said once, names share one edge, and years line up on the right. */
+.find-back { position: fixed; inset: 0; z-index: 30; background: var(--scrim); animation: find-in .16s backwards; transition: opacity .16s; }
+.find-back.leaving { opacity: 0; pointer-events: none; }
+@keyframes find-in { from { opacity: 0 } }
+.find { --pad: 1.75rem; --kin: 10.4rem; position: absolute; left: 50%; top: 9dvh; translate: -50% 0; width: min(41rem, calc(100vw - 2rem)); max-height: 82dvh; display: flex; flex-direction: column; overflow: hidden; }
+.find-top { position: relative; padding: var(--s-3) var(--pad) 0; }
+.find .d-field { height: 3.6rem; padding-right: 3rem; font-size: 1.3rem; }
+.find .d-field:focus { border-color: var(--rule); box-shadow: none; }
+.find .d-field::-webkit-search-cancel-button { display: none; }
+.find-top:has(.find-many:not(:empty)) .d-field { padding-right: 9rem; }
+.find-many { position: absolute; right: calc(var(--pad) + 2.6rem); top: calc(var(--s-3) + 1.1rem); pointer-events: none; }
+.find-close { position: absolute; right: calc(var(--pad) - .75rem); top: calc(var(--s-3) + .4rem); width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: var(--r-row); color: var(--text-2); }
+.find-close:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.find-close .icon { width: 1.25rem; height: 1.25rem; stroke-width: 1.6; }
+.found { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-right: 5px; padding: var(--s-4) calc(var(--pad) - 5px) 2.6rem var(--pad); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; mask: linear-gradient(#0000, #000 .9rem calc(100% - 2.6rem), #0000); }
+.found .d-row { grid-template-columns: var(--kin) 2rem minmax(0, 1fr) auto; column-gap: var(--s-3); scroll-margin-block: 2.8rem; }
+.found.near .d-row.first:not(:first-child) { margin-top: var(--s-4); }
+.found-kin, .found-note { color: var(--text-2); overflow-wrap: anywhere; } .found-note { grid-column: 3 / -1; }
+.nobody-known { cursor: default; } .nobody-known.d-row:hover, .nobody-known.d-row:active { background: none; }
+.found .d-name { overflow-wrap: anywhere; } .found mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--text-2); }
+.nobody-here { padding: var(--s-5) var(--pad) var(--s-5); display: grid; gap: var(--s-2); justify-items: start; } .nobody-here p { overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) { .find-close:hover { background: var(--tone); color: var(--text); } }
+.find-close:active { background: var(--tone-2); }
+
+@media (max-width: 640px) {
+  .find-back { background: #fafbfa; animation: none; }
+  .find { --pad: 1.25rem; inset: 0; translate: none; width: 100%; max-height: none; height: 100%; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top); }
+  .find-top { padding-top: var(--s-1); }
+  .find-close { top: calc(var(--s-1) + .4rem); } .find-many { top: calc(var(--s-1) + 1.1rem); }
+  .found { margin-right: 0; padding: var(--s-3) var(--pad) max(var(--s-6), env(safe-area-inset-bottom)); }
+  .found .d-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .found .print { display: none; } .found .d-name { grid-column: 1; } .found .d-years { grid-column: 2; }
+  .found-kin, .found-note { grid-column: 1 / -1; } .found-kin { grid-row: 2; } .found-kin:empty { display: none; }
+  .d-years:not(:has(.to)) .d-year { grid-column: 1 / -1; }
+  /* The opening list says who they are above the first of each. */
+  .found.near .found-kin { grid-row: 1; padding-bottom: .3rem; } .found.near .d-row.first { padding-top: 0; } .found.near .d-row.first:not(:first-child) { margin-top: var(--s-5); }
+  /* Faces take the left edge, and everybody moves over together. */
+  .found:has(img.print) .d-row { grid-template-columns: 2.1rem minmax(0, 1fr) auto; }
+  .found:has(img.print) .print { display: block; grid-area: 1 / 1; margin-block: -.3rem; } .found.near:has(img.print) .d-row.first .print { grid-row: 2; }
+  .found:has(img.print) .d-name { grid-column: 2; } .found:has(img.print) .d-years { grid-column: 3; } .found:has(img.print) :is(.found-kin, .found-note) { grid-column: 2 / -1; }
+}
+/* A phone on its side: every row counts. */
+@media (max-height: 500px) { .find { top: .5rem; max-height: calc(100dvh - 1rem); } .find-top { padding-top: 0; } .find .d-field { height: 3rem; } .find-close { top: .15rem; } .find-many { top: .85rem; } .found { padding-block: var(--s-3) var(--s-4); } }
+@media (pointer: coarse) { .found .d-row[aria-selected='true']:not(:active) { background: none; } }
+/* Letters twice the size on a narrow screen: the years go under the name. */
+.find { container: find / inline-size; }
+@container find (max-width: 16rem) { .found.found.found:has(li) .d-row { grid-template-columns: minmax(0, 1fr); } .found.found.found.found:has(li) .print { display: none; } .found.found.found:has(li) .d-row > * { grid-column: 1; } .found.found.found:has(li) .d-years { grid-row: 4; justify-content: start; } .found .found-note { grid-row: 5; } }

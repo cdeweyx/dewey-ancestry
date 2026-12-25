@@ -31,7 +31,7 @@ const looks = (p) => p.evaluate(() => {
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
     const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
     if (!name) out.push('a button with no name')
-    if (!e.closest('.sheet-scroll, .rows, .finder, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
+    if (!e.closest('.sheet-scroll, .rows, .find, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
     if (e.tagName === 'BUTTON' && r.height < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
   }
@@ -43,13 +43,13 @@ try {
   const p = await fresh()
   await p.goto(url); await ready(p); await tidy(p, 'the opening'); await start(p); await p.waitForTimeout(2500); await tidy(p, 'the first view')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.finder'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
-  ok(await p.locator('.finder [role=option], .finder li, .finder .hit').count(), 'finding someone by first name')
+  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
+  ok(await p.locator('.find [role=option]').count(), 'finding someone by first name')
   await p.keyboard.press('Enter'); await p.waitForTimeout(3500); ok(/person/.test(await hash(p)), 'Enter opens them'); await tidy(p, 'a person')
   await p.goBack(); await p.waitForTimeout(1500); ok(!/person/.test(await hash(p)), 'Back closes the person')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.finder'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.finder').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-  ok(!(await p.locator('.finder').count()), 'Escape closes the finder')
+  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.find').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  ok(!(await p.locator('.find').count()), 'Escape closes the finder')
 
   const by = (f) => P.find(f), odd = {
     'the longest name': [...P].sort((a, c) => c.name.full.length - a.name.full.length)[0],

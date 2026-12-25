@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildFamily, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
+import { buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
 import { lifeInOrder } from '../app/src/data/life.ts'
-import { buildIndex, fold, near, search } from '../app/src/data/search.ts'
+import { buildIndex, fold, matched, near, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -93,4 +93,24 @@ test('a home never reads as a birthplace', () => {
 })
 test('somebody off the map is shown with a relative who is on it', () => {
   for (const p of f.beside) assert.ok(f.people.includes(nearestOnMap(f, p)!), p.id)
+})
+
+test('close family comes first, whoever they are', () => {
+  const make = (relation: string, spouses: string[] = []) => ({ ...f.beside[0], id: `x-${relation}`, back: null, relation, spouses, parents: [] as Person['parents'] }) as Person
+  const order = ['Sister', 'Aunt, Sam’s sister', 'First cousin', 'Second cousin', '2nd great-aunt', 'A sister of Orrin Voss'].map((r) => closeness(f, make(r)))
+  assert.deepEqual([...order].sort((a, b) => a - b), order)
+  assert.ok(order[0] > 1 && order[0] < 2 && order[1] > 2 && order[1] < 3)
+  const p = f.people.find((x) => x.back === 2)!
+  const married = closeness(f, make(`Married to ${p.name.short}`, [p.id]))
+  assert.ok(married > 2 && married < 2.1)
+  // Who their parents were counts for more than the words.
+  const from = (id: string, relation: string) => closeness(f, { ...make(relation), parents: [{ role: 'father', id }] })
+  const great = f.people.find((x) => x.back === 5)!
+  assert.ok(from('living-1', 'Sister') < from(p.id, 'Aunt') && from(p.id, 'Aunt') < from(great.id, 'A sister of Orrin Voss'))
+})
+
+test('what you typed is marked, accents and all', () => {
+  assert.deepEqual(matched('Mary Ann Voss', 'ann'), ['Mary ', 'Ann', ' Voss'])
+  assert.deepEqual(matched('Ærlig Åse', 'as'), ['Ærlig ', 'Ås', 'e'])
+  assert.deepEqual(matched('Mary', 'zz'), ['Mary'])
 })
