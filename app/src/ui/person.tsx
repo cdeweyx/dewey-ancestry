@@ -1,9 +1,10 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
-import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears, yearsOf } from '../data/words.ts'
+import { inkOf, leadsLine } from '../data/ink.ts'
+import { apart, firstName, fromTo, kindWord, kinLine, middleName, nameFor, notThem, own, yearsOf } from '../data/words.ts'
 import { picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
@@ -13,11 +14,9 @@ interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list
 
 
 
-/** Their years at the top of a page, with how sure we are when that isn't on record. */
+/** Their years at the top of a page, the same as every view has them: "Probably 1797 to 1862". The lines under it say what they're sure of by themselves. */
 export function Years({ p }: { p: Person }) {
-  const first = p.story ? [p.story] : shortLife(p) ?? fewDates(lifeInOrder(p).dated), sure = truth(sureOfYears(p))
-  // The lines right under it may say so already.
-  const told = !!sure && first.some((l) => !firstHand(l.source) && truth(l.label) === sure), { years, label } = told ? { years: lifespan(p), label: '' } : yearsOf(p)
+  const { years, label } = yearsOf(p)
   return p.born || p.died ? <p class="dw-fact years"><span>{years}</span>{label && <><Gap /><span class="dw-small">{label}</span></>}</p> : null
 }
 
@@ -37,7 +36,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
 }
 
 /** What the tree says and nobody has checked is a family story. There are four labels, and "On record" goes without saying until somebody asks. */
-export const truth = (l: Label | string | null | undefined) => (l === 'In the family tree' ? 'Family story' : l && l !== 'On record' ? tidy(l) : '')
+export const truth = (l: Label | string | null | undefined) => (l === 'In the family tree' ? 'Family story' : l && l !== 'On record' ? tidy(kindWord(l)) : '')
 /** Under a face or a picture on somebody's own page, "Probably" says who: "Probably Walter". */
 const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
 /** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. Neither does any date of somebody the family knows (`near`). */
@@ -64,13 +63,11 @@ export function Told({ text, label, source = '', near, class: cls = 'dw-story' }
   )
 }
 
-/** The page that stands in for a photo: a census before anything else, since it has the household around them. */
-const inkOf = (p: Person) => { const all = faceOf(p) ? [] : picturesOf(p).filter((y) => y.line && !y.whole); return all.find((y) => /\bcensus\b/i.test(y.title)) ?? all[0] }
 /** Somebody's own line on a page, where a photo would be: their ink, as wide as the panel. */
-function Ink({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
-  const pics = picturesOf(p), x = inkOf(p), small = useSmall()
+function Ink({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props['onPicture'] }) {
+  const pics = picturesOf(p), x = faceOf(p) ? undefined : inkOf(f, p), small = useSmall()
   if (!x) return null
-  return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says strip={small} /></div>
+  return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says strip={small && leadsLine(p, x)} /></div>
 }
 
 /** How wide a picture is for its height, as a panel shows it. */
@@ -78,20 +75,21 @@ const wideOf = (x: Pic) => (x.whole || !x.line ? x.width / x.height : x.line.sha
 
 /** A photo or a page in its real shape. A record with a line worth reading shows that line, and the whole page is one press away. */
 export function Print({ pic: x, p, onPress, says, whole, strip }: { pic: Pic; p?: Person; onPress(): void; says?: boolean; /** The page itself, when it's wide enough to read at this size */ whole?: boolean; /** Only a few lines of a record, for a phone */ strip?: boolean }) {
-  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : (strip && x.line?.strip) || x.line?.wide, long = !!cut && cut === x.line?.strip, shape = long ? 3.9 : cut ? wideOf(x) : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : x.kind === 'Photo' ? probably(x.label, p) : truth(x.label)
+  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : (strip && x.line?.strip) || x.line?.wide, long = !!cut && cut === x.line?.strip, shape = long ? 3.9 : cut ? wideOf(x) : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? kindWord(x.kind) : x.kind === 'Photo' ? (notThem(x) ? '' : probably(x.label, p)) : truth(x.label)
   const ink = <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : x} width={says || whole ? '430px' : '320px'} alt={altFor(x, p)} />
   // The gold band is on their own row, so a page cut for somebody else has none here.
-  const row = cut && p && x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.rows ? x.line.rows[p.id] : x.line?.row) : undefined
+  const row = cut && p ? x.line?.rows ? x.line.rows[p.id] : x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.row) : undefined : undefined
   const title = picName(x), year = x.year && !title.includes(String(x.year)) ? `${x.about ? 'About ' : ''}${x.year}` : ''
+  const when = says ? (title === kindWord(x.kind) ? [title, year].filter(Boolean).join(', ') : year) : ''
   return (
     <button class="print-of" data-pic={x.id} onClick={onPress} style={{ '--shape': shape, '--px': cut ? cut[cut.length - 1].w * 2 /* a line can be as wide as its scan */ : x.width, ...(x.max && !cut ? { '--most': `${x.max}px` } : {}) }}>
       <span class="dw-print">{row ? <span class="print-row">{ink}<i class="dw-mark" style={{ '--top': row[0], '--high': row[1] }} /></span> : ink}</span>
-      {(says || label) && <span class="print-says">{says && title !== x.kind && <span class="dw-caption">{/* on their own page the name is already there */ p ? title.replace(/^\S+ in the (\d{4} census)$/, 'In the $1') : title}</span>}<span class="dw-small">{[says && (title === x.kind ? [x.kind, year].filter(Boolean).join(', ') : year), label].filter(Boolean).join('. ')}</span></span>}
+      {(says || label) && <span class="print-says">{says && title !== kindWord(x.kind) && <span class="dw-caption">{/* on their own page the name is already there */ p ? title.replace(/^\S+ in the (\d{4} census)$/, 'In the $1') : title}</span>}<span class="dw-small">{when}{when && label && <Gap />}{label}</span></span>}
     </button>
   )
 }
 /** Whether there are pictures besides the one at the top. */
-const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
+const hasMore = (f: Family, p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(f, p) ? 1 : 0)
 /** The ones that stand side by side across a panel: up to three photos, or two records, so a record's line can be read. */
 function abreast(show: Pic[]): Set<Pic> {
   const on = new Set<Pic>(); let wide = 0
@@ -99,8 +97,8 @@ function abreast(show: Pic[]): Set<Pic> {
   return on
 }
 /** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
-function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
-  const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(p)
+function Pictures({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props['onPicture'] }) {
+  const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(f, p)
   const last = (x: Pic) => (x.kind === 'Photo' ? 0 : (x.whole || !x.line) && x.width > x.height * 4 ? 2 : 1), show = pics.filter((x) => x !== lead).sort((a, b) => last(a) - last(b)) // a long thin strip of a page goes last
   if (!show.length) return null
   const wide = all || show.length === 1, on = abreast(show)
@@ -118,19 +116,19 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   const life = lifeInOrder(p), short = shortLife(p), landing = f.site.landings[p.id], some = life.dated.length + life.undated.length + (p.sections?.length ?? 0) > 0
   const alike = !!short && short.every((m) => m.label === short[0].label && m.source === short[0].source)
   // The red line stands right under the family unless a story, pictures or years come between them.
-  const next = lineShows(f, p) && (!p.story || !some && !hasMore(p))
+  const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
   // With no story the dates are the story, so they come before the family.
   const dates = !short && some && <Dates p={p} called={nameFor(f, p)} onPicture={onPicture} />
   return (
     <>
-      <Ink p={p} onPicture={onPicture} />
+      <Ink f={f} p={p} onPicture={onPicture} />
       {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} />}
       {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} near={p.near} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} near={p.near} />)}</div>)}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
       <FamilyOf f={f} p={p} onOpen={onOpen} line={next} />
       {next && <Line f={f} p={p} onOpen={onOpen} />}
-      <Pictures p={p} onPicture={onPicture} />
+      <Pictures f={f} p={p} onPicture={onPicture} />
       {p.story && dates}
       {!next && <Line f={f} p={p} onOpen={onOpen} />}
       {!some && !p.story && !p.living && <p class="dw-fact">We haven’t found anything else yet.</p>}
@@ -185,7 +183,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
         const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={(n ? apart(f, x) : first?.role) ?? ''} onOpen={onOpen} />}</li> })}</ol>
       <div class="told">{press}{on && <div class="how-says dw-small">
         {p.proof?.weakest && <p>{tidy(p.proof.weakest)}</p>}{whyNot(p).map((w) => <p key={w}>{w}</p>)}
-        <ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><span>{[link.label && tidy(link.label), link.why && tidy(link.why), link.record && `${tidy(link.record)}${link.held ? `. Held by: ${tidy(link.held)}` : ''}`].filter(Boolean).map((s) => String(s).replace(/\.$/, '')).join('. ')}.</span>{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul>
+        <ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><span>{[link.label && tidy(link.label), link.why && tidy(link.why), link.record && `${tidy(link.record)}${link.held ? `. Kept at: ${tidy(link.held)}` : ''}`].filter(Boolean).map((s) => String(s).replace(/\.$/, '')).join('. ')}.</span>{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul>
       </div>}</div>
     </section>
   )
@@ -217,7 +215,7 @@ function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of
   )
 }
 
-const Why = ({ why, missing }: { why: string; missing: string }) => { const { on, press } = useHow('', !!(why || missing)); return press && <div class="told">{press}{on && <div class="how-says dw-small">{why && <p>{tidy(why)}</p>}{missing && <p>We don’t know yet. {tidy(missing)}</p>}</div>}</div> }
+const Why = ({ why, missing }: { why: string; missing: string }) => { const { on, press } = useHow('', !!(why || missing)); return press && <div class="told">{press}{on && <div class="how-says dw-small">{why && <p>{tidy(why)}</p>}{missing && <p>{tidy(missing)}</p>}</div>}</div> }
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {

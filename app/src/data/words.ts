@@ -43,7 +43,8 @@ const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
-const conor = (p: Person) => p.ownName ?? p.name.short
+/** A first and last name, like everybody else's. The middle one is only for searching. */
+const conor = (p: Person) => { const w = (p.ownName ?? p.name.short).split(/\s+/); return w.length > 2 ? `${w[0]} ${w.at(-1)}` : w.join(' ') }
 export { firstName }
 /** "Conor’s". */
 export const whose = (f: Pick<Family, 'get'>) => own(middleName(f))
@@ -101,6 +102,12 @@ export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)}
 /** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
 export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kinWord(f, p) : '')
 
+/** A kind of picture, or what's said under one, in the words people see. The family's files call a picture of a town, a ship or a crop "From the time",
+ *  and nobody could tell what time, so it says what the picture isn't. Every view gets the words here. */
+export const kindWord = (kind: string) => (kind === 'From the time' ? 'Not from the family' : kind)
+/** And what they mean, for when somebody presses them. */
+export const NOT_OURS = 'A picture of the place or the period, not one the family kept.'
+
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
 export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
@@ -113,3 +120,5 @@ export function nameFor(f: Family, p: Person): string {
   const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
   return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : relationOf(f, p)
 }
+/** A photo kept with somebody that's of somebody else, where the caption says so first: "This isn't Walter". */
+export const notThem = (x: { caption?: string }) => /^This isn['’]t /.test(x.caption ?? '')

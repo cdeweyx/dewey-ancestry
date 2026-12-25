@@ -18,7 +18,7 @@ import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 // @ts-expect-error plain scripts
-import { packChapters, readChapters } from '../tools/site/chapters.mjs'
+import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
@@ -76,6 +76,8 @@ test('a first visit asks for everything at once, only what its screen needs, and
   const { out } = await make({ parts: { flight } }), on = (who: string) => weigh(out, who).files.map((f: any) => path.basename(f[0]))
   const html = readFileSync(path.join(out, 'index.html'), 'utf8')
   assert.ok(html.indexOf('data-family') < html.indexOf('<script type="module"') && html.includes(`media="${PHONE}"`))
+  // The map's files wait in a template, which loads nothing by itself, and only an address with the map in it takes them out.
+  assert.ok(!html.replace(/<template data-map>.*?<\/template>/s, '').includes('parts/flight')); assert.ok(html.indexOf('</template>') < html.indexOf('<script type="module"'))
   assert.ok(on('phone').includes('small.webp') && !on('phone').includes('big.webp') && on('computer').includes('big.webp') && !on('computer').includes('small.webp'))
   assert.deepEqual(tooHeavy(out), [])
   assert.match(tooHeavy(out, { phone: 3, computer: 6000 }).join(), /first visit on a phone is \d+ KB, over the 3 KB/)
@@ -496,3 +498,7 @@ test('a record that was already joined shows its own lines, each the full width,
   assert.deepEqual((await joinLines(page, { across: 1600, lines: [{ box: [0, 0, 800, 80], who: { p1: [0, 0.4], p2: [0.4, 0.6] } }] }, out)).rows, { p1: [0, 0.4], p2: [0.4, 0.6] }, 'two lines whose letters touch stay together')
 })
 
+test('a chapter’s title has to be in title case, unless it’s somebody’s own words', () => {
+  for (const t of ['The Crossings', 'The Cook at Oakdale', 'The Farms Around Øystad', 'How We Got Here', '1635 and After', 'I was born and raised here', '“I was born and raised here.”']) assert.ok(isTitled(t), t)
+  for (const t of ['The crossings', 'The farms around Øystad', 'the Cook', 'Born here']) assert.ok(!isTitled(t), t)
+})

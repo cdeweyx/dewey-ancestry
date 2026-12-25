@@ -25,7 +25,7 @@ const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; why: string } {
   const p = h.person
   const why = h.also ? cap(h.also) : h.why || (twin ? childOf(f, p) : '') || (!years(p) || !p.name.last ? childOf(f, p) || sayPlace(mainSpot(p)) || '' : '')
-  return { who: tidy(kinWord(f, p)), when: lower(years(p)), why: tidy(why) }
+  const who = tidy(kinWord(f, p)); return { who, when: who ? lower(years(p)) : years(p), why: tidy(why) }
 }
 
 /**
@@ -33,7 +33,7 @@ function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; w
  * it is behind it. On a phone it takes the screen, with the field on the keyboard and the best match at the top.
  */
 export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryone, onLit, onInset }: {
-  f: Family; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; onEveryone(): void
+  f: Family; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; /** Nothing on Everyone itself */ onEveryone: (() => void) | null
   /** Everybody who matches, so a view can keep them bright, or null when nobody is being looked for */ onLit(ids: ReadonlySet<string> | null): void
   /** The room it takes at the right, the same way an open page says so */ onInset(i: Partial<Inset>): void
 }) {
@@ -76,7 +76,7 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
     else if (e.key === 'Enter' && picked && !e.isComposing) { e.preventDefault(); onPick(picked.id) }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
   }
-  const everyone = <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
+  const everyone = onEveryone && <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
   return (
     <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find someone" inert={inert || undefined} ref={box}
       onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
@@ -87,9 +87,9 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
         <button class="find-x dw-tap" onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}><Icon name="close" /></button>
       </div>
       {here && <div class="find-results">
-        <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nobody found' : ''}</p>
+        <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nothing found' : ''}</p>
         {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span></button></li>)}</ul>}
-        {typed && !hits.length && <p class="find-none dw-name">{/\d/.test(typed) ? `Nobody from ${typed}.` : `Nobody called ${typed}.`}</p>}
+        {typed && !hits.length && <p class="find-none dw-name">Nothing found for “{typed}”.</p>}
         {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
           const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
           return (
