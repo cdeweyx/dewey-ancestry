@@ -68,6 +68,13 @@ try {
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.ar-open h2'); await W(l, 300); await l.locator('.ar-open .ar-close').click(); ok(await shut(l) && await l.locator('.ar-hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
+  // Left while it's still loading, for the Tree and back, and reloaded on the way. Nothing it had planned to do may run without its wall.
+  const q = await fresh()
+  for (const ms of [0, 8, 16, 33, 60, 120, 250, 500]) {
+    await q.goto(on); await q.reload({ waitUntil: 'commit' }); if (ms > 60) await q.waitForSelector('.view').catch(() => {}); await W(q, ms); await q.evaluate(() => { location.hash = '#/tree' }).catch(() => {}); await W(q, 250)
+    await q.evaluate(() => { location.hash = '#/artifacts' }); await q.waitForSelector('.ar-hung'); await W(q, ms); await q.evaluate(() => { location.hash = '#/tree' }); await W(q, 120); await q.reload(); await q.waitForSelector('.view[data-view="tree"]'); await W(q, 120)
+  }
+  ok(!q.said.length, `left for the Tree mid-load and reloaded, it has nothing to complain about ${[...new Set(q.said)].join(' | ')}`); await q.context().close()
   if (!urlIn) {
     const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ar-ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
     await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
