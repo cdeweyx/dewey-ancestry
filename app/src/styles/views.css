@@ -3,6 +3,7 @@
 .view { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .view-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 /* A long page goes under the bar. It's gone by the bar's top edge and clear 72px above that, and it's the wall itself that covers it. */
+:root { --row-high: 52px; } :root[data-two-rows] { --row-high: 104px; }
 :root { --edge-of-bar: 80px; --under-bar: linear-gradient(to top, #000 var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)); }
 /* The same at the top once it has moved, so no words show beside the name and the choices: gone by 80px down, or on a phone by the clock's space and 62px more. */
 :root { --head-gone: 80px; --head-clear: 116px; }
@@ -51,22 +52,24 @@
 .framed .years-bar .is-word { font-size: 16px; }
 
 /* Something that covers the page has it to itself. A phone keeps its row. */
-html:has([data-cover]) :is(.pair, .views, .find) { visibility: hidden; }
+html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
 
 /* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
-  :root { --edge-of-bar: calc(52px + max(16px, env(safe-area-inset-bottom))); --head-gone: calc(62px + env(safe-area-inset-top)); --head-clear: calc(98px + env(safe-area-inset-top)); }
-  html:has(.row:not([hidden])) { --row: calc(52px + max(16px, env(safe-area-inset-bottom)) + 12px); --foot: calc(var(--row) + 4px); }
+  :root { --edge-of-bar: calc(var(--row-high) + max(16px, env(safe-area-inset-bottom))); --head-gone: calc(62px + env(safe-area-inset-top)); --head-clear: calc(98px + env(safe-area-inset-top)); }
+  html:has(.row:not([hidden])) { --row: calc(var(--row-high) + max(16px, env(safe-area-inset-bottom)) + 12px); --foot: calc(var(--row) + 4px); }
   .name { --w: clamp(130px, calc(46.67vw - 38px), 144px); }
   .row { left: 50%; translate: -50% 0; bottom: max(16px, env(safe-area-inset-bottom)); width: min(calc(100vw - 32px), 430px); padding-right: 62px; /* Find Someone's round button, 10px along */ box-sizing: border-box; display: flex; }
   .row[hidden] { display: none; }
   .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; }
-  /* Somebody's larger type makes these words larger only while they all fit. */
-  .row { container-type: inline-size; } .row > .dw-bar > a { font-size: min(clamp(1.118rem, 5.2vw, 1.176rem), max(19px, 6.8cqi)); }
+  /* In large text the four words don't fit in one line, so they go in two rows of two. switcher.tsx says when. */
+  .row > .dw-bar.is-two { display: grid; grid-template: 47px 47px / 1fr 1fr; height: var(--row-high); padding: 5px; box-sizing: border-box; border-radius: 26px; }
+  .dw-bar.is-two > a { font-size: min(1.176rem, 7.4vw, 30px); } .dw-bar.is-two > a::before { inset: 0; }
+  .dw-bar.is-two > .dw-lens { inset-block: 0 auto; height: 47px; translate: var(--x) var(--y); }
   .name { left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); height: 44px; display: grid; align-items: center; --fold: 22px; z-index: 7; }
   .name .dw-case { --w: inherit; } .name.is-out { z-index: 8; } .name-map { top: 20%; height: 60%; }
   .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; }
-  .pair > a { font-size: min(1.059rem, max(17px, 4.9vw)) !important; }
+  nav.pair.is-choice > a { font-size: min(1.059rem, max(17px, 4.9vw)); } .pair.is-dim { box-shadow: var(--dw-glass-edge); }
   /* Somebody's page dims all that's behind it. */
   .view::before, .hud::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgb(21 34 56 / .34); opacity: 0; transition: opacity .26s; } .hud::before { z-index: auto; }
   [data-dim] :is(.view, .hud)::before { opacity: 1; }
