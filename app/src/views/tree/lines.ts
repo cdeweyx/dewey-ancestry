@@ -1,9 +1,9 @@
 // The lines themselves, as corners or points, from wherever everybody happens to be. The drawing uses it on people in motion, and the checks on people at rest.
-import { look } from './look.ts'
+import { look, wide } from './look.ts'
 import type { Link, Node } from './scene.ts'
 
 export type Pt = [number, number]
-/** The room somebody takes, as far as a line cares: up to where it stops over them, to each side, with their name, and down to under their name. */
+/** The room somebody takes, as far as a line cares: up to where it stops over them, to each side of the word it points at, to the side of the widest one, and down to under their name. */
 export interface Shape { up: number; side: number; reach: number; foot: number }
 export interface Spot extends Shape { key: string; x: number; y: number }
 /** `round` lines turn with a small corner. `kid` or `parent` is whose piece it is, when it's one person's. */
@@ -13,7 +13,7 @@ export function shape(n: Node): Shape {
   const l = n.label
   if (!l) return { up: n.r, side: n.r, reach: n.r, foot: n.r }
   if (l.at === 'right' || l.at === 'piece') return { up: n.r, side: n.r, reach: n.r, foot: n.r }
-  if (l.at === 'row') { const side = l.w / 2 + look.off; return { up: l.size * 0.5 + look.off - 2, side, reach: side, foot: l.h - l.size * look.lead * 0.5 } }
+  if (l.at === 'row') { const reach = l.w / 2 + look.off; return { up: l.size * 0.5 + look.off - 2, side: wide(l.lines[0], l.size, l.face) / 2 + look.off, reach, foot: l.h - l.size * look.lead * 0.5 } }
   const gap = n.kind === 'face' ? look.off : 0
   return { up: n.r + gap, side: n.r + gap, reach: Math.max(n.r + gap, l.w / 2), foot: n.r + look.underFace + l.h }
 }
@@ -37,6 +37,13 @@ export function strokes(l: Link, at: At): Stroke[] {
   const ps = l.parents.map(at).filter((x) => !!x), kids = l.kids.map(at).filter((x) => !!x)
   if (!ps.length || !kids.length) return []
   const x = dropX(ps), two = ps.length === 2, y0 = two ? (ps[0].y + ps[1].y) / 2 : ps[0].y + ps[0].foot + 3, bar = barOf(l, kids), out: Stroke[] = []
+  // Where only one parent's line is followed, it leaves the couple in one piece and turns with a corner. The other parent's comes up to where it's straight, and the other children's start under it.
+  const main = two && l.thin?.length === 1 && l.line ? ps.find((p) => !l.thin!.includes(p.key)) : undefined, pts = main && route(l, main.key, l.line!, at)
+  if (main && pts) {
+    const o = ps.find((p) => p !== main)!; out.push({ pts: [edge(o, x), [x + (main.x > x ? 1 : -1) * look.corner, o.y]], round: true, parent: o.key })
+    for (const k of kids) if (k.key !== l.line) out.push({ pts: [[x, y0 + look.corner], [x, bar], [k.x, bar], [k.x, k.y - k.up]], round: true, kid: k.key })
+    return [...out, { pts, round: true, parent: main.key, kid: l.line! }]
+  }
   if (two) for (const p of ps) out.push({ pts: [edge(p, x), [x, p.y]], round: true, parent: p.key })
   for (const k of kids) out.push({ pts: Math.abs(k.x - x) < 0.7 ? [[x, y0], [k.x, k.y - k.up]] : [[x, y0], [x, bar], [k.x, bar], [k.x, k.y - k.up]], round: true, kid: k.key })
   return out

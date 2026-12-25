@@ -15,7 +15,7 @@ export const deep = (s: Slot): number => Math.max(0, ...ups(s).map((p) => 1 + de
  * Heights go by the year somebody was born, so a line that goes back farther stands taller. Nobody is ever level with their own child.
  * `height` is what there is, and everything is squeezed to fit it.
  */
-export function heights(roots: Slot[], height: number): Map<Slot, number> {
+export function heights(roots: Slot[], height: number, floors: ReadonlyMap<Slot, number> = new Map()): Map<Slot, number> {
   const year = new Map<Slot, number>()
   const walk = (s: Slot, was: number) => {
     const b = s.person.born?.year, older = ups(s).flatMap((p) => p.person.born?.year ?? [])
@@ -25,16 +25,25 @@ export function heights(roots: Slot[], height: number): Map<Slot, number> {
   for (const r of roots) for (const p of ups(r)) walk(p, r.person.born?.year ?? 1880)
   if (!year.size) return new Map()
   const last = Math.max(...year.values()), first = Math.min(...year.values())
-  const most = Math.max(...roots.map(deep)), foot = Math.min(40, height * 0.24), least = Math.min(look.twigUp, (height - foot) / Math.max(1, most - 1))
+  const most = Math.max(...roots.map(deep)), foot = Math.min(40, height * 0.24); let least = Math.min(look.twigUp, (height - foot) / Math.max(1, most - 1))
   const place = (k: number) => {
     const y = new Map<Slot, number>()
-    const put = (s: Slot, under: number) => { const v = Math.max(under + least, foot + (last - year.get(s)!) * k); y.set(s, v); for (const p of ups(s)) put(p, v) }
-    for (const r of roots) for (const p of ups(r)) put(p, foot - least)
+    const put = (s: Slot, under: number) => { const v = Math.max(under + least, foot + (last - year.get(s)!) * k, under + (floors.get(s) ?? 0)); y.set(s, v); for (const p of ups(s)) put(p, v) }
+    for (const r of roots) for (const p of ups(r)) put(p, Math.min(foot - least, floors.has(p) ? 0 : Infinity))
     return { y, top: Math.max(...y.values()) }
   }
+  // Somebody who has to go higher takes it from the steps over them, a little from each
+  while (floors.size && least > look.twigLeast && place(0).top > height) least -= 0.25
   let lo = 0, hi = Math.min(1.1, height / Math.max(1, last - first))
   if (place(hi).top > height) for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (place(m).top > height) hi = m; else lo = m } else lo = hi
   return place(lo).y
+}
+
+/** How far over their child some parents have to be, because the way across to them is so wide. A couple goes up together. */
+export function steep(all: Branch[], y: Map<Slot, number>, floors: Map<Slot, number>): boolean {
+  let more = false
+  for (const b of all) { const x = new Map(b.leaves.map((l) => [l.slot, l.x])); for (const l of b.leaves) { const c = l.slot.child!, w = Math.abs(l.x - (x.get(c) ?? 0)), up = w * look.joinRise; if (w > look.joinWide && l.y - (y.get(c) ?? 0) < up - 0.5) { for (const p of ups(c)) floors.set(p, Math.max(floors.get(p) ?? 0, up)); more = true } } }
+  return more
 }
 
 /** The curve from somebody up to one parent, as points: straight up out of the child, and straight up into the parent. */
