@@ -17,7 +17,7 @@
 /* Closer, names and faces are gone before they reach the controls, the way a page's words are. */
 .v-tree .tree-glass { position: absolute; inset: 0; pointer-events: none; }
 .v-tree .tree-glass button { pointer-events: auto; }
-.v-tree .tree-glass.is-near { mask-image: linear-gradient(to bottom, color-mix(in srgb, transparent var(--near), black) var(--head-gone), black var(--head-clear), black calc(100% - var(--edge-of-bar) - 72px), color-mix(in srgb, transparent var(--near), black) calc(100% - var(--edge-of-bar))); }
+.v-tree .tree-glass.is-near { mask-image: linear-gradient(to bottom, color-mix(in srgb, transparent var(--near), black) var(--head-gone), color-mix(in srgb, transparent calc(0.97 * var(--near)), black) calc(var(--head-gone) + 0.2 * (var(--head-clear) - var(--head-gone))), color-mix(in srgb, transparent calc(0.86 * var(--near)), black) calc(var(--head-gone) + 0.4 * (var(--head-clear) - var(--head-gone))), color-mix(in srgb, transparent calc(0.6 * var(--near)), black) calc(var(--head-gone) + 0.6 * (var(--head-clear) - var(--head-gone))), color-mix(in srgb, transparent calc(0.22 * var(--near)), black) calc(var(--head-gone) + 0.8 * (var(--head-clear) - var(--head-gone))), black var(--head-clear), black calc(100% - var(--edge-of-bar) - 72px), color-mix(in srgb, transparent calc(0.22 * var(--near)), black) calc(100% - var(--edge-of-bar) - 57.6px), color-mix(in srgb, transparent calc(0.6 * var(--near)), black) calc(100% - var(--edge-of-bar) - 43.2px), color-mix(in srgb, transparent calc(0.86 * var(--near)), black) calc(100% - var(--edge-of-bar) - 28.8px), color-mix(in srgb, transparent calc(0.97 * var(--near)), black) calc(100% - var(--edge-of-bar) - 14.4px), color-mix(in srgb, transparent var(--near), black) calc(100% - var(--edge-of-bar))); }
 
 /* Everybody in the fan with no room for a name: nothing to see until a keyboard gets there. */
 .v-tree .tree-quiet { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: none; }
@@ -66,8 +66,6 @@
 .v-tree .tree-rests.is-sideways i { scroll-margin-top: 18px; }
 .v-tree .tree-rests .is-foot { scroll-snap-align: end; }
 .v-tree .tree-back { position: fixed; left: 50%; bottom: var(--row, 12px); z-index: 2; translate: -50% 12px; opacity: 0; white-space: nowrap; transition: opacity 200ms ease-out, translate var(--dw-close) var(--dw-ease), scale var(--dw-press) ease-out; }
-/* Goudy sits high in its line. */
-.v-tree .tree-back-words { padding-top: .3em; }
 .v-tree .tree-back.is-on { translate: -50% 0; opacity: 1; }
 .v-tree .tree-card { position: fixed; left: 16px; right: 16px; bottom: var(--row, 12px); z-index: 2; width: auto; padding-block: 13px; color: var(--dw-ink); animation: tree-rise 260ms var(--dw-ease) both; }
 .v-tree .tree-card.is-beside { left: auto; width: var(--beside); }

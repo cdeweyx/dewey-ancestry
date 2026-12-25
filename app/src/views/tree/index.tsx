@@ -33,7 +33,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
 
   useLayoutEffect(() => {
     const el = host.current!, box = el.closest<HTMLElement>('.view-in')!, read = () => setSize({ w: box.clientWidth, h: box.clientHeight, row: row.current!.offsetHeight, clock: row.current!.offsetWidth }), see = new ResizeObserver(read)
-    read(); see.observe(box); return () => see.disconnect()
+    read(); see.observe(box); see.observe(row.current!); return () => see.disconnect()
   }, [])
 
   /** Every drawing made for this size of screen. The big ones take a few pictures' worth of time, so whatever's one press away is worked out while nothing moves. */
@@ -142,7 +142,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       {phone && <div class={`tree-rests${sideways ? ' is-sideways' : ''}`} aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
       {phone && <div class={`dw-wall tree-foot${away && !person ? ' is-on' : ''}`} aria-hidden="true" />}
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away && !person ? ' is-on' : ''}`} inert={!away || !!person} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
-        {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}<span class="tree-back-words">Back to {kin.name(conor)}</span>
+        {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}<span>Back to {kin.name(conor)}</span>
       </button>}
       {fan && !small && card && card.id !== person && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><Lived p={card} /></div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}${person ? ' is-under' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
