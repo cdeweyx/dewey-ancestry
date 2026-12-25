@@ -26,7 +26,7 @@ const wide = (text: string, px: number, face: 'Goudy' | 'Hanken') => {
 }
 
 interface Mark { id: string; path: string[]; name: string[]; count: string; say: string; px: number; /** how many people */ n: number; x: number; y: number; d: number; kind: 'lead' | 'dot' | 'town' | 'around'; look: Look | null; round?: Land; under?: { w: number; h: number }; w: number; h: number; side: Side; /** how far its name sits off center */ lean?: number; /** too few people to show while every year is on */ waits?: boolean; dim: boolean }
-interface Ship { id: string; name: string; say: string; probably: boolean; landed: boolean; d: string; from: [number, number]; to: [number, number]; x: number; y: number; turn: number; dy: number; /** the same ship with its name further along */ at(more: number): Ship }
+interface Ship { id: string; name: string; say: string; probably: boolean; landed: boolean; d: string; from: [number, number]; to: [number, number]; x: number; y: number; turn: number; dy: number; /** the same ship with its name further along */ at(more: number, /** above the line instead */ over?: boolean): Ship; /** no room for its name */ unsaid?: boolean }
 interface Scene { id: string; cam: Cam; marks: Mark[]; ships: Ship[]; sea: { name: string[]; x: number; y: number } | null }
 interface Route { ships: Voyage[]; line: Way & { narrow?: Way } }
 /** Two ships on the same way in the same year share a line. */
@@ -71,7 +71,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       const towns = area.parts.filter((p) => p.lat != null && p.lon != null), many = towns.length > 20, marks: Mark[] = []
       const add = (id: string, path: string[], name: string, around: boolean, stays: Stay[], x: number, y: number) => {
         const n = stays.length, r = 4 + 1.3 * Math.sqrt(n), px = n > 6 ? 26 : many ? 20 : 22, say = `${around ? 'Around ' : ''}${around ? name.replace(/^The /, 'the ') : name}`
-        marks.push({ id, path, name: [say], count: '', n, say: markSay(f, name, around, stays, stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * (around ? r * 1.7 : r), kind: around ? 'around' : 'town', look: null, w: wide(say, px, 'Goudy') + 2, h: px, side: 'r', dim: dims(lit, stays) })
+        marks.push({ id, path, name: [say], count: '', n, say: markSay(f, name, around, stays, stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * (around ? r * 1.7 : r), kind: around ? 'around' : 'town', look: null, w: wide(say, px, 'Goudy') + 6, h: px + 4, side: 'r', dim: dims(lit, stays) })
       }
       for (const p of towns) add(`${area.id}/${p.id}`, [area.id, p.id], p.name, p.around, p.stays, ...toPlane(p.lat!, p.lon!))
       if (!towns.length) add(area.id, [area.id], area.name, true, area.stays, at[0], at[1])
@@ -94,9 +94,9 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     const ships = routes.flatMap((r, i): Ship[] => {
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
       const l = (small && r.line.narrow) || r.line, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
-      const named = (t: number): Ship => {
+      const named = (t: number, dy = l.dy): Ship => {
         const p = along(way, t), q = along(way, t + 0.03); let turn = (Math.atan2(p[1] - q[1], p[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
-        return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy: l.dy, at: (more) => named(l.t + more) }
+        return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
       }
       return [named(l.t)]
     })
@@ -105,14 +105,15 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   }
   /** Where every name goes, clear of the frame's own controls and of the words on the water. */
   function place(s: Scene, taken: Box | null): Scene {
-    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 82], [W / 2 - 350, H - 86, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 92, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
+    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 86, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 92, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
     const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 11] }) }, sea: Box[] = [...(s.sea ? [[s.sea.x - 60, s.sea.y - 18, s.sea.x + 60, s.sea.y + 26]] as Box[] : [])]
     const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean }))
-    // A ship's name slides along its line until it's clear of the places that lead.
-    const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = pics.flatMap((q) => linesOf(q, first.get(q.id)!))
+    // A ship's name slides along its line until it's clear of the places that lead. One that would end up under a control isn't said.
+    const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = [...blocked, ...pics.flatMap((q) => linesOf(q, first.get(q.id)!))]
     const meets = (q: Ship) => said(q).some((a) => firm.some((b) => cross(a, b)) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
-    s.ships = s.ships.map((q) => (meets(q) ? [0.06, -0.06, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)).find((x) => !meets(x)) ?? q : q))
-    const sides = lay(dots, W, H, blocked, [...s.ships.flatMap(said), ...sea])
+    const covered = (q: Ship) => said(q).some((a) => blocked.some((b) => cross(a, b)))
+    s.ships = s.ships.map((q) => (meets(q) ? [...[0.06, -0.06, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))].find((x) => !meets(x)) ?? { ...q, unsaid: covered(q) } : q))
+    const sides = lay(dots, W, H, blocked, [...s.ships.filter((q) => !q.unsaid).flatMap(said), ...sea])
     for (const m of s.marks) m.side = sides.get(m.id) ?? 'under'
     return s
   }
@@ -186,7 +187,7 @@ function Marks({ s, chosen, onPlace, go, look, still, leaving }: { s: Scene; cho
           <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
         </button>
       ))}
-      {s.ships.map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg)`, '--dy': `${r.dy}px` } as CSSProperties} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
+      {s.ships.filter((r) => !r.unsaid).map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg)`, '--dy': `${r.dy}px` } as CSSProperties} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
     </div>
   )
 }

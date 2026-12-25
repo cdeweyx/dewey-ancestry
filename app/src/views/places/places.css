@@ -119,6 +119,9 @@
 .v-places .pl-head { display: grid; justify-items: start; gap: 4px; padding-right: 48px; }
 .v-places .pl .pl-back { display: inline-grid; align-items: center; min-height: 44px; margin-block: -12px -4px; font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
 .v-places .pl-place > .pl-top { margin: 24px -36px 0; }
+/* Beside the map, a picture of the same land says nothing new. */
+.v-places .has-map .pl-top:not(:has(button)) { display: none; }
+.v-places .has-map .pl-top:not(:has(button)) + * { margin-top: 32px; }
 .v-places .pl .pl-top > button { display: block; width: 100%; }
 .v-places .pl-top .pl-shot { height: 224px; }
 .v-places .pl .pl-top > button:focus-visible { outline-offset: -4px; box-shadow: none; }

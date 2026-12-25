@@ -54,8 +54,9 @@ async function close(id, { at, km }) {
 /** One place's own picture, cut to a shape. */
 async function cut(kind, id, { at, km }, w, h, widths) {
   const { p, at: [x, y] } = spot(at), unit = (km * p.scale) / w, box = { x: x - (w / 2) * unit, y: y - (h / 2) * unit, w: w * unit, h: h * unit }, px = w / km
-  const art = await paint({ from, W: w, H: h, S: 1, pieces: [moved(p, box.x, box.y, 1 / unit)], quiet: 0, rank: 12, river: w / 300, relief: 1.4, soft: Math.max(1, Math.round(px * 0.35)), lift: p.id === 'america' ? (km < 100 ? 3 : km < 200 ? 2.2 : 1.6) : km < 70 ? 2.2 : 1 })
-  return keep(`${kind}-${id}`, art.modulate({ saturation: 1.3, brightness: 0.95 }).linear(1.1, -12), box, widths, 80)
+  const art = await paint({ from, W: w, H: h, S: 1, pieces: [moved(p, box.x, box.y, 1 / unit)], quiet: kind === 'round' ? 0 : undefined, rank: 12, river: w / 300, relief: 1.4, soft: Math.max(1, Math.round(px * 0.35)), lift: p.id === 'america' ? (km < 100 ? 3 : km < 200 ? 2.2 : 1.6) : km < 70 ? 2.2 : 1 })
+  // A small circle needs stronger color to read beside the photographs.
+  return keep(`${kind}-${id}`, kind === 'round' ? art.modulate({ saturation: 1.3, brightness: 0.95 }).linear(1.1, -12) : art, box, widths, 80)
 }
 const file = path.join(out, 'land.json'), was = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}, land = { map: was.map?.sizes ? was.map : null, close: was.close ?? {}, land: was.round ? was.land : {}, round: was.round ?? {} }
 const wanted = (kind, id) => !only || only.includes(kind) || only.includes(id)
