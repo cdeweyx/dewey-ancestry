@@ -16,7 +16,7 @@ const page = async (name: string, seed: number, width = 3000, height = 2000) => 
   const ink = Array.from({ length: 900 }, () => { const x = next() * width, y = Math.floor(next() * 40) * (height / 40) + 20; return `<path d="M${x} ${y}l${10 + next() * 60} ${next() * 30 - 15}" stroke="#222" stroke-width="${3 + next() * 5}"/>` }).join('')
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#ddd5c0"/>${ink}</svg>`)).jpeg({ quality: 92 }).toFile(file); return file
 }
-const [open, other, held, whole] = await Promise.all([page('open.jpg', 7), page('other.jpg', 11), page('held.jpg', 13), page('whole.jpg', 17)])
+const [open, other, held, whole] = [await page('open.jpg', 7), await page('other.jpg', 11), await page('held.jpg', 13), await page('whole.jpg', 17)]
 const look = [0.1, 0.2, 0.5, 0.2], phone = [[0.1, 0.2, 0.3, 0.1], [0.5, 0.5, 0.3, 0.1]], small = [0.2, 0.1, 0.4]
 const list = (moments: object[]) => ({ moments })
 const sources = new Map([['open', { file: open, whole: false }], ['other', { file: other, whole: false }], ['whole', { file: whole, whole: true }], ['trimmed', { file: other, whole: false, trim: true }]])
