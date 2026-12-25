@@ -296,7 +296,7 @@ export function App({ f }: { f: Family }) {
         {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See everyone</button></div>}
       </main>}
 
-      {list && <ListView f={f} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
+      {list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {top?.is === 'find' && <Finder leaving={leaving} f={f} onOpen={(id) => leaveOver(() => open(id))} onClose={() => setOver(null)} onList={() => leaveOver(() => go({ at: 'list', id: null }))} />}

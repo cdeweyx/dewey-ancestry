@@ -1,30 +1,32 @@
-/* One person, on the map and on a page of their own. Everything hangs from two edges: what it is or when it was on the left, and
-   the names and sentences on the right. */
+/* One person, over whichever view you're in. Everything hangs from two edges: what it is or when it was on the left, and the names
+   and sentences on the right. People are round and pictures are square. */
 .sheet.d-paper { --r: var(--r-panel); --hang: 5.4rem; background: var(--ground); box-shadow: 0 1px 2px rgb(6 14 18 / .2), 4px 14px 36px -12px rgb(6 14 18 / .5); }
-.reading { --hang: 8.5rem; background: var(--ground); }
 /* What hasn't moved over yet, like the buttons for the map under you, still asks for the old names. */
 .sheet.d-paper, .reading { --cream: var(--text); --cream-2: var(--text-2); --ink: var(--on-fill); --line: var(--rule); --wash: var(--tone); --wash-2: var(--tone); --wash-3: var(--tone-2); --focus: var(--ring); }
 .sheet.d-paper .sheet-scroll { gap: var(--s-6); scrollbar-color: var(--rule) transparent; container: person / inline-size; }
 .sheet.d-paper .grip i { background: var(--branch); }
-.reading .paper-nav { background: var(--ground); }
-.reading .page { max-width: 46rem; gap: var(--s-7); padding-top: var(--s-7); container: person / inline-size; }
+.sheet-x { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; font: 600 var(--f-small)/1 var(--plain); color: var(--text); text-align: right; border-radius: var(--r-row); } .sheet-x:active { color: var(--text-2); }
+.reading, .reading .paper-nav { background: var(--ground); }
+/* Over the list there's nothing above it to stay clear of. */
+.over-paper { z-index: 11; } @media (min-width: 761px) { .over-paper .sheet { top: var(--top); max-height: calc(100dvh - var(--top) - var(--foot)); } }
 
 /* ---- whose page it is */
-.who { display: flex; justify-content: space-between; gap: var(--s-4); align-items: flex-start; }
+.who { display: flex; gap: var(--s-4); align-items: center; }
 .who > div { min-width: 0; }
-.who .d-title { overflow-wrap: break-word; }
-.who .no-name { color: var(--text-3); }
-.reading .who .long { font-size: var(--f-head); }
-.sheet .who { justify-content: flex-start; align-items: center; } .sheet .who-face { order: -1; }
-.sheet .who .d-title { font-size: var(--f-head); line-height: 1.1; } .sheet .who :is(.mid, .long) { font-size: var(--f-sub); line-height: 1.15; }
-.who-is { font: 450 var(--f-name)/1.4 var(--plain); color: var(--text); margin-top: var(--s-2); }
-.who-when { font: 450 var(--f-name)/1.4 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text-2); }
-.reading .who-is { margin-top: var(--s-3); }
-.who-face { flex: none; }
-.who-face:focus-visible, .prints button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 0; }
-.d-paper .face.big { width: 4.75rem; height: 4.75rem; border-radius: 0; box-shadow: none; background: var(--tone); }
-.reading .who-face > img, .reading .face.big { display: block; width: min(11rem, 32vw); height: auto; } .reading .face.big { aspect-ratio: 1; }
+.who-name { font: 500 1.85rem/1.12 var(--name); letter-spacing: -.018em; color: var(--text); overflow-wrap: break-word; } .who-name.long { font-size: var(--f-sub); line-height: 1.2; letter-spacing: -.012em; }
+.who .no-name { color: var(--text-3); font-weight: 420; }
+.who-is { font: 450 var(--f-small)/1.45 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text-2); margin-top: var(--s-1); }
+.who-face { flex: none; order: -1; border-radius: 50%; }
+.who-face:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 50%; } .prints button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 0; }
+.d-paper .face { box-shadow: none; background: var(--tone); }
+.d-paper .face.big { width: 5.4rem; height: 5.4rem; }
 .face-says { display: block; font: 450 var(--f-small)/1.3 var(--plain); color: var(--text-2); margin-top: var(--s-2); }
+
+/* ---- on a phone, the line to you in one row */
+.line-faces { display: none; }
+.stop { display: grid; justify-items: center; gap: var(--s-1); width: 100%; font: 450 var(--f-small)/1.25 var(--name); color: var(--text); text-align: center; overflow-wrap: anywhere; }
+.stop-at { position: relative; z-index: 1; display: grid; place-items: center; height: 3.2rem; } .stop-at .face { width: 3.2rem; height: 3.2rem; border: 2.5px solid var(--mark); }
+.stop-at.none::before, .stop-at.more::before { content: ''; width: .7rem; height: .7rem; border-radius: 50%; background: var(--mark); } .stop-at.more::before { width: 1.5rem; background: radial-gradient(circle, var(--mark) 2px, transparent 2.5px) 50% / .5rem .5rem, var(--ground); border-radius: 0; }
 
 /* ---- the family: who they are to this person, said once, then a name and its years */
 .kin-of { display: grid; grid-template-columns: var(--hang) minmax(0, 1fr); column-gap: var(--s-4); align-items: baseline; }
@@ -34,13 +36,12 @@
 .sheet .kin-of .d-years:not(:has(.to)) .d-year { grid-column: 1 / -1; }
 
 /* ---- what happened, and how sure we are */
-.part-head { font: 540 var(--f-sub)/1.2 var(--head); font-optical-sizing: none; font-variation-settings: 'opsz' 6; letter-spacing: 0; margin-bottom: var(--s-4); }
-.reading .part-head { font-size: var(--f-head); line-height: 1.15; font-variation-settings: 'opsz' 11; margin-bottom: var(--s-5); }
+.part-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); margin-bottom: var(--s-3); } .part-top .d-text { min-height: 0; padding-block: .5rem; margin-block: -.5rem; font-size: var(--f-small); }
+.part-head { font: 540 var(--f-sub)/1.2 var(--head); font-optical-sizing: none; font-variation-settings: 'opsz' 6; letter-spacing: 0; margin: 0; }
 .life-of { display: grid; gap: var(--s-4); }
 .life-of > li { display: grid; grid-template-columns: var(--hang) minmax(0, 1fr); column-gap: var(--s-4); align-items: baseline; } .life-of > li > :only-child { grid-column: 1 / -1; }
 .life-of .when { text-align: left; white-space: normal; } .life-of .when::first-letter { text-transform: uppercase; }
 .said { font: 430 var(--f-name)/1.45 var(--name); letter-spacing: -.008em; color: var(--text); max-width: 34em; }
-.sheet .story .d-read { font-size: var(--f-name); }
 .sure { font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-3); margin-top: .15rem; max-width: 38em; } .story .sure { margin-top: var(--s-2); }
 .sure-is { position: relative; font: 550 var(--f-small)/1.45 var(--plain); color: var(--text-2); text-align: left; text-underline-offset: .22em; text-decoration-thickness: 1px; } .sure-is::before { content: ''; position: absolute; inset: -.75rem -.5rem; }
 .sure-is + .sure-from { margin-left: .6rem; }
@@ -50,8 +51,8 @@
 .acts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: center; }
 
 /* ---- pictures and pages, each as wide as it really is */
-.prints { --tall: 10rem; display: flex; flex-wrap: wrap; gap: var(--s-5) var(--s-4); } .reading .prints { --tall: 13rem; }
-.prints li { flex: var(--shape) 1 calc(var(--shape) * var(--tall)); min-width: min(7.5rem, 100%); max-width: calc(var(--shape) * var(--tall) * 1.3); } .prints .strip { flex-basis: 100%; max-width: 100%; }
+.prints { --tall: 7.5rem; display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-3); }
+.prints li { flex: var(--shape) 1 calc(var(--shape) * var(--tall)); min-width: min(6.5rem, 100%); max-width: calc(var(--shape) * var(--tall) * 1.3); } .prints .strip { flex-basis: 100%; max-width: 100%; }
 .prints button { display: block; width: 100%; }
 .prints :is(img, .no-pic) { display: block; width: 100%; height: auto; aspect-ratio: var(--shape); object-fit: cover; object-position: 50% 25%; outline: 1px solid var(--rule); outline-offset: -1px; background: var(--tone); }
 /* A license that allows no changes means no edge drawn on it and no shading. */
@@ -76,13 +77,18 @@
 .how { font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-2); } .how summary { width: max-content; padding-block: .6rem; list-style: none; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 38%, transparent); } .how summary::-webkit-details-marker { display: none; } .how summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } .how p { max-width: 38em; margin-bottom: var(--s-2); }
 
 @media (hover: hover) and (pointer: fine) {
-  .sure-is:hover, .how summary:hover { text-decoration: underline 1px; text-decoration-color: currentColor; } .prints button:hover img, .who-face:hover img { filter: brightness(.95); }
+  .sure-is:hover, .how summary:hover { text-decoration: underline 1px; text-decoration-color: currentColor; } .sheet-x:hover { text-decoration: underline 1px; text-underline-offset: .22em; } .prints button:hover img, .who-face:hover img { filter: brightness(.95); }
 }
 .prints button:active img, .who-face:active img { filter: brightness(.9); }
 
 @media (max-width: 760px) {
-  .reading { --hang: 5.4rem; } .reading .page { gap: var(--s-6); padding-top: var(--s-5); }
-  .prints, .reading .prints { --tall: 9.5rem; } .sheet.d-paper .acts .d-btn { width: 100%; }
+  .sheet.d-paper .acts .d-btn { width: 100%; }
+}
+/* On a phone held upright it has the whole screen. sheet.tsx moves it, and motion.css has the same numbers for the panel on the ground. */
+@media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
+  .sheet.fill, .sheet.fill.full { height: calc(100dvh + 4rem); transform: none; border-radius: 0; padding-top: env(safe-area-inset-top); }
+  .sheet.fill .sheet-head { padding: var(--s-5) 4.4rem var(--s-3) 1.25rem; } .sheet.fill .sheet-x { right: .75rem; top: .5rem; } .d-paper .face.big { width: 4.75rem; height: 4.75rem; }
+  .line-faces { display: flex; } .line-faces li { position: relative; flex: 1; min-width: 0; } .line-faces li + li::before { content: ''; position: absolute; right: 50%; width: 100%; top: calc(1.6rem - 1.25px); height: 2.5px; background: var(--mark); }
 }
 /* Letters twice the size on a narrow screen: one edge instead of two. */
 @container person (max-width: 17rem) {

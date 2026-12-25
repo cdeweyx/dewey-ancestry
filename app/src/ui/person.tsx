@@ -5,46 +5,47 @@ import { type Kind, around, callThem, cap, isSolid, lifespan, nameFor, nearestOn
 import { lifeInOrder, type Moment } from '../data/life.ts'
 import type { Label, ParentLink, Person, Picture as Pic, Section } from '../data/types.ts'
 import { Face, MEANS, Picture, Print, altFor, faceOf, picName, tidy } from './bits.tsx'
+import { isStill } from '../motion.ts'
 import { Years } from './years.tsx'
 
-interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void; onLand?: (() => void) | null; heading: preact.Ref<HTMLHeadingElement> }
+interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void; onLand?: (() => void) | null; /** From a view with no map in it */ onSee?: (() => void) | null; heading: preact.Ref<HTMLHeadingElement> }
 
-/** Whose page this is. On the map it's a small print beside the name. A page of its own has room for the whole photograph. */
-export function PersonHead({ f, p, heading, onPicture, page = false }: Pick<Props, 'f' | 'p' | 'heading' | 'onPicture'> & { page?: boolean }) {
-  const face = faceOf(p), H = page ? 'h1' : 'h2'
-  const shape = face ? face.width / face.height : 0, whole = page && shape > 0.6 && shape < 1.3
+/** Whose page this is. */
+export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' | 'heading' | 'onPicture'>) {
+  const face = faceOf(p), when = p.born || p.died ? lifespan(p) : '', kin = p.id === 'you' ? '' : p.name.known ? tidy(f.relation(p)) : ''
   const name = p.name.known || p.id === 'you' ? tidy(p.id === 'you' ? p.ownName ?? 'You' : p.name.full) : nameFor(f, p)
   return (
     <header class="who">
       <div>
-        <H ref={heading} tabIndex={-1} class={`d-title${name.length > 30 ? ' long' : name.length > 17 ? ' mid' : ''}${p.name.known || p.id === 'you' ? '' : ' no-name'}`}>{name}</H>
-        {p.id !== 'you' && p.name.known && <p class="who-is">{tidy(f.relation(p))}</p>}
-        {(p.born || p.died) && <p class="who-when">{lifespan(p)}</p>}
+        <h2 ref={heading} tabIndex={-1} class={`who-name${name.length > 24 ? ' long' : ''}${p.name.known || p.id === 'you' ? '' : ' no-name'}`}>{name}</h2>
+        {(kin || when) && <p class="who-is">{kin}{kin && when ? `, ${lower(when)}` : when}</p>}
       </div>
-      {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}>{whole ? <Picture pic={face} width="240px" alt="" /> : <Face p={p} big />}{face.label === 'Family story' && <span class="face-says">{tidy(face.label)}</span>}</button>}
+      {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}><Face p={p} big />{face.label === 'Family story' && <span class="face-says">{tidy(face.label)}</span>}</button>}
     </header>
   )
 }
 
-/** A part of the page. Under a name on the map it's one level further down than on a page of its own. */
-const Part = ({ say, deep, children }: { say: string; deep: boolean; children: ComponentChildren }) => { const H = deep ? 'h3' : 'h2'; return <section class="part"><H class="part-head">{say}</H>{children}</section> }
+const Part = ({ say, more, children, ...rest }: { say: string; /** Beside the heading, at the far end */ more?: ComponentChildren; id?: string; children: ComponentChildren }) => <section class="part" {...rest}><div class="part-top"><h3 class="part-head">{say}</h3>{more}</div>{children}</section>
 
 /** Prints laid side by side at one height, each as wide as it really is. A long strip gets a row to itself. */
-function Pictures({ p, deep, onPicture }: { p: Person; deep: boolean; onPicture(l: Pic[], i: number): void }) {
+function Pictures({ p, onPicture }: { p: Person; onPicture(l: Pic[], i: number): void }) {
+  const [all, setAll] = useState(false)
   const pics = p.pictures, face = faceOf(p)
   // The portrait above already opens the main photo, so it isn't shown twice.
-  const show = pics.filter((x) => pics.length < 2 || x !== face)
+  const every = pics.filter((x) => pics.length < 2 || x !== face)
+  // Photographs lead. The first few are enough to start with, but nobody has to press for just one more.
+  const lead = [...every].sort((a, b) => Number(a.kind !== 'Photo') - Number(b.kind !== 'Photo')), show = all || lead.length < 5 ? lead : lead.slice(0, 3)
   if (!show.length) return null
-  const has = (k: string) => show.some((x) => (x.kind === 'Record') === (k === 'Record'))
+  const has = (k: string) => every.some((x) => (x.kind === 'Record') === (k === 'Record'))
   return (
-    <Part deep={deep} say={!has('Record') ? 'Pictures' : has('other') ? 'Pictures and records' : 'Records'}>
+    <Part say={!has('Record') ? 'Pictures' : has('other') ? 'Pictures and records' : 'Records'} more={show.length < lead.length && <button class="d-text" onClick={() => setAll(true)}><span>All {lead.length}</span></button>}>
       <ul class="prints">{show.map((x) => {
         // A record with a line worth reading shows that line. The whole page is one press away. Some licenses allow no cut at all.
         const cut = x.whole ? undefined : x.line?.wide, real = x.width / x.height, shape = cut ? 2 : x.whole ? real : Math.min(5, Math.max(0.62, real))
         return (
           <li key={x.id} class={`${shape > 2.2 ? 'strip' : ''}${x.whole ? ' as-is' : ''}`} style={{ '--shape': shape, ...(x.max && !cut ? { maxWidth: `${x.max}px` } : {}) }}>
             <button data-pic={x.id} onClick={() => onPicture(pics, pics.indexOf(x))}>
-              <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: 500 } : x} width={shape > 2.2 ? '(max-width: 760px) 92vw, 780px' : '(max-width: 760px) 60vw, 380px'} alt={altFor(x, p)} />
+              <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: 500 } : x} width={shape > 2.2 ? '(max-width: 760px) 92vw, 500px' : '(max-width: 760px) 60vw, 300px'} alt={altFor(x, p)} />
               <span class="print-says">{x.kind}{picName(x) !== x.kind && <>. {picName(x)}</>}{x.year && !picName(x).includes(String(x.year)) ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <span class="d-quiet">{tidy(x.label)}</span>}</span>
             </button>
           </li>
@@ -54,40 +55,37 @@ function Pictures({ p, deep, onPicture }: { p: Person; deep: boolean; onPicture(
   )
 }
 
-/** Everything we can say about one person, in the same order in the flight, on a phone and in the list. */
-export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'heading'>) {
+/** Everything we can say about one person. It's one page, the same over every view. */
+export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee }: Omit<Props, 'heading'>) {
   const blank = p.living && !p.born && !p.places.length && !p.lines.length
   const life = lifeInOrder(p)
-  const pics = p.pictures
   // A section goes in the order of the life, after everything from its year or earlier.
   const dated: (Moment | { year: number; section: Section })[] = [...life.dated]
   for (const section of p.sections ?? []) { const i = dated.findIndex((m) => m.year! > section.year); dated.splice(i < 0 ? dated.length : i, 0, { year: section.year, section }) }
-  const record = pics.findIndex((x) => x.kind === 'Record')
   const landing = f.site.landings[p.id]
   // Far back, every line rests on the same thing. Say it once, at the end.
   const lines = [...life.dated, ...life.undated]
   const from = lines.length > 1 && lines[0].source && lines.every((m) => m.source === lines[0].source) ? lines[0].source : ''
-  const onMap = onLand !== undefined, spot = onMap && whoseSpot(f, p)
-  const story = p.story && <div class="story"><p class="d-read">{tidy(p.story.text)}</p><Sure label={firstHand(p.story.source) ? null : p.story.label} source={p.story.source} /></div>
-  const family = <FamilyOf f={f} p={p} onOpen={onOpen} />
+  const spot = onLand !== undefined && whoseSpot(f, p)
   return (
     <>
-      {/* On the map people come to go up and down the family. On a page they come to read. */}
-      {!onMap && story}
-      {family}
-      {onLand && landing ? <div class="acts"><button class="d-btn" onClick={onLand}>Go down to {landing.place}</button></div>
-        : onMap && record >= 0 && <div class="acts"><button class="d-text" onClick={() => onPicture(pics, record)}><span>See the record</span></button></div>}
+      {p.story && <div class="story"><p class="d-read">{tidy(p.story.text)}</p><Sure label={firstHand(p.story.source) ? null : p.story.label} source={p.story.source} /></div>}
+      {(onLand && landing || onSee) && <div class="acts">
+        {onLand && landing && <button class="d-text" onClick={onLand}><span>Go down to {landing.place}</span></button>}
+        {onSee && <button class="d-text" onClick={onSee}><span>See on the map</span></button>}
+      </div>}
       {spot && <p class="d-small">{spot}</p>}
-      {onMap && story}
-      {lines.length > 0 || p.sections?.length ? <Part deep={onMap} say="Life">
+      <LineFaces f={f} p={p} onOpen={onOpen} />
+      <FamilyOf f={f} p={p} onOpen={onOpen} />
+      <Pictures p={p} onPicture={onPicture} />
+      {lines.length > 0 || p.sections?.length ? <Part say="Life">
         <ol class="life-of">
           {dated.map((m, i) => 'section' in m ? <li key={i} class="part-of"><People s={m.section} onPicture={onPicture} /></li> : <li key={i}><span class="when d-year">{m.when}</span><Said m={m} once={from} /></li>)}
           {life.undated.map((m, i) => <li key={`no-${i}`}><span class="when d-year d-quiet">{i ? '' : 'No year'}</span><Said m={m} once={from} /></li>)}
         </ol>
         {from && <p class="d-small from">Where this comes from: {tidy(from).charAt(0).toLowerCase() + tidy(from).slice(1).replace(/\.$/, '')}.</p>}
       </Part> : !blank && !p.story && <p class="d-small">We haven’t found anything else yet.</p>}
-      <Pictures deep={onMap} p={p} onPicture={onPicture} />
-      <Line deep={onMap} f={f} p={p} onOpen={onOpen} />
+      <Line f={f} p={p} onOpen={onOpen} />
     </>
   )
 }
@@ -124,8 +122,26 @@ function People({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): 
 const firstHand = (source?: string) => /family knows this first-?hand/i.test(source ?? '')
 const Said = ({ m, once }: { m: { text: string; label: Label; source: string }; once: string }) => <div><p class="said">{tidy(m.text)}</p><Sure label={firstHand(m.source) ? null : m.label} source={m.source === once ? '' : m.source} /></div>
 
+/** On a phone, where the page covers the view with the line in it: the same line, short enough for one row. The full one is farther down. */
+function LineFaces({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
+  const steps = f.line(p.id).map((s) => s.person).reverse()
+  if (steps.length < 2) return null
+  const between = steps.length > 4 ? steps.length - 3 : 0, stops = between ? [steps[0], ...steps.slice(-2)] : steps
+  const first = (x: Person) => (x.id === 'you' ? 'You' : x.name.known ? x.name.first || x.name.short : nameFor(f, x))
+  return (
+    <ol class="line-faces" aria-label="The line to you">
+      {stops.map((x, i) => <Fragment key={x.id}>
+        <li>{x.id === p.id ? <span class="stop" aria-current="true"><Stop p={x} />{first(x)}</span> : <button class="stop" onClick={() => onOpen(x.id)}><Stop p={x} />{first(x)}</button>}</li>
+        {between > 0 && i === 0 && <li><button class="stop" onClick={(e) => e.currentTarget.closest('.sheet-scroll')?.querySelector('#line')?.scrollIntoView({ behavior: isStill() ? 'instant' : 'smooth' })} aria-label={`${between} people between. See the whole line`}><span class="stop-at more" />{between} more</button></li>}
+      </Fragment>)}
+    </ol>
+  )
+}
+/** A face on the line, or a small dot for somebody with no photo. */
+const Stop = ({ p }: { p: Person }) => <span class={`stop-at${faceOf(p)?.face ? '' : ' none'}`}><Face p={p} /></span>
+
 /** The line from You up to somebody, one parent at a time. Long lines fold in the middle. */
-function Line({ f, p, deep, onOpen }: { f: Family; p: Person; deep: boolean; onOpen(id: string): void }) {
+function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
   const steps = f.line(p.id)
   const [all, setAll] = useState(false)
   if (steps.length < 2) return null
@@ -134,7 +150,7 @@ function Line({ f, p, deep, onOpen }: { f: Family; p: Person; deep: boolean; onO
   const show = steps.map((s, i) => ({ s, i })).filter(({ i }) => !fold || i < 3 || i > steps.length - 4)
   const whys = [...new Set(p.parents.filter((q) => !q.id && q.why && q.why.length >= 32).map((q) => q.why!))]
   return (
-    <Part deep={deep} say="How you’re related">
+    <Part id="line" say="How you’re related">
       {p.proof && <p class="said">{solid ? (/first-hand/.test(p.proof.weakest) ? '' : 'Every step has a source. ') : 'Family story. '}{tidy(p.proof.weakest).replace(/^Every step has a source\. /, '')}</p>}
       <ol class="line-to">
         {show.map(({ s, i }) => {

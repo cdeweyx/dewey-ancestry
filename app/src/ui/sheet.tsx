@@ -2,7 +2,6 @@ import { Fragment, type ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Inset } from '../flight/types.ts'
 import { ARRIVE, CALM, LEAVE, Pace, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
-import { Icon } from './icons.tsx'
 import { fetchEarly } from './viewer.tsx'
 
 /** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in motion.css. */
@@ -21,21 +20,21 @@ let handed: { y: number | null; at: number; nodes: Element[]; top: number; from:
  * and only slides, so nothing inside is laid out again while it moves. `shut` closes it from a pull down, when it can be closed.
  * It's seen leaving while `leaving` is on, or, when nobody keeps it that long, after it's gone if `quit` says so.
  */
-export function usePull({ small, enter, shut, quit, leaving = false }: { small: boolean; enter: boolean; shut?: () => void; quit?(): boolean; leaving?: boolean }) {
+export function usePull({ small, enter, shut, quit, fill = false, leaving = false }: { small: boolean; /** On a phone it has the whole screen, and a pull down from its top closes it. */ fill?: boolean; enter: boolean; shut?: () => void; quit?(): boolean; leaving?: boolean }) {
   const box = useRef<HTMLElement>(null)
-  const [full, setFull] = useState(false)
+  const [full, setFull] = useState(fill)
   const run = useRef<Moving | null>(null)
   const held = useRef<number | null>(null) // where a finger has it, or null when the styles do
   const live = useRef({ full, shut, quit }); live.current = { full, shut, quit }
   const scroller = () => box.current!.querySelector<HTMLElement>(':scope > .sheet-scroll')
   const low = () => small && matchMedia(LOW).matches
   const tall = () => box.current!.offsetHeight - SPARE * rem()
-  const rest = (f: boolean) => (f ? 0 : tall() - peek())
+  const rest = (f: boolean) => (f || fill ? 0 : tall() - peek())
   const pos = () => run.current?.now().x[0] ?? held.current ?? rest(live.current.full)
   const put = (y: number | null) => { held.current = y; box.current!.style.transform = y === null ? '' : slid(y) }
   const slide = (from: number, to: number, v: number, end: () => void, k?: number) => { run.current?.stop(); put(to); run.current = settle(box.current!, [from], [to], [v], ([y]) => ({ transform: slid(y) }), () => { run.current = null; end() }, k) }
-  const go = (f: boolean, v?: number) => {
-    const s = scroller()
+  const go = (up: boolean, v?: number) => {
+    const s = scroller(), f = up || fill
     if (!f && s?.scrollTop) s.scrollTo({ top: 0, behavior: isStill() ? 'instant' : 'smooth' })
     if (!low()) return setFull(f)
     const from = pos(), speed = v ?? run.current?.now().v[0] ?? 0, to = rest(f)
@@ -181,30 +180,29 @@ function change(box: HTMLElement, old: { nodes: Element[]; top: number; high: nu
 }
 
 /**
- * Where a person opens. On a computer it's a panel on the right. On a phone it's a sheet from the bottom that you pull up,
- * so the face and the map stay in sight above it.
+ * Where a person opens, over whichever view you're in. On a computer it's a panel on the right. On a phone it fills the screen, and a
+ * pull down from its top closes it.
  */
 export function Sheet({ id, small, label, onClose, closeText, onInset, children, head, swap, way = 0, leaving = false }: { id: string; swap?: boolean; /** Closed, and on its way out. It's taken away 300 ms after. */ leaving?: boolean; /** Which way this person is from the last one: 1 is back in time, -1 is toward today. */ way?: number; small: boolean; label: string; onClose(): void; closeText: string; onInset(i: Partial<Inset>): void; head: ComponentChildren; children: ComponentChildren }) {
   const [inPlace] = useState(!!swap) // taking over from the sheet on the ground, so it's simply there
-  const { box, full, go, on } = usePull({ small, enter: !inPlace, shut: onClose, leaving })
+  const { box, full, on } = usePull({ small, enter: !inPlace, shut: onClose, fill: true, leaving })
   // The last person's words, taken just before they're replaced.
   const shown = useRef(id), old = useRef<{ nodes: Element[]; top: number; high: number } | null>(null)
   if (shown.current !== id) { shown.current = id; const e = box.current; if (e) old.current = { nodes: [...e.querySelectorAll(':scope > .sheet-head, :scope > .sheet-scroll')], top: e.querySelector(':scope > .sheet-scroll')?.scrollTop ?? 0, high: e.offsetHeight } }
-  useLayoutEffect(() => { const o = old.current; old.current = null; if (o) change(box.current!, o, way); if (full) go(false) }, [id])
+  useLayoutEffect(() => { const o = old.current; old.current = null; if (o) change(box.current!, o, way) }, [id])
   // The face opens into its picture, so a small copy of that is fetched as soon as the sheet has settled.
   useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>(':scope > .sheet-head .who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
   useEffect(() => {
     if (leaving) return // the map has the whole screen again from the moment it's closed
     const e = box.current!
-    const tell = () => { const beside = innerWidth > innerHeight && small; onInset(small && !beside ? { bottom: peek() + 8, right: 0 } : { right: e.offsetWidth + 24, bottom: 0 }) }
+    const tell = () => { const beside = innerWidth > innerHeight && small; onInset(small && !beside ? { bottom: 0, right: 0 } : { right: e.offsetWidth + 24, bottom: 0 }) }
     tell(); const o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id, leaving])
   return (
-    <section ref={box} inert={leaving || undefined} class={`sheet d-paper${inPlace ? ' in-place' : ''}${full ? ' full' : ''}`} aria-label={label} data-way={way} {...on}>
-      {small && <Grip full={full} go={go} />}
+    <section ref={box} inert={leaving || undefined} class={`sheet fill d-paper${inPlace ? ' in-place' : ''}${full ? ' full' : ''}`} aria-label={label} data-way={way} {...on}>
       <Fragment key={id}>
-        <div class="sheet-head">{head}<button class="icon-btn sheet-x" onClick={onClose} aria-label={closeText}><Icon name="close" /></button></div>
+        <div class="sheet-head">{head}<button class="sheet-x" onClick={onClose} aria-label={closeText}>Close</button></div>
         <div class="sheet-scroll" tabIndex={-1}>{children}</div>
       </Fragment>
     </section>

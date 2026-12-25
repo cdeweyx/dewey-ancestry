@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useMemo, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { isSolid, lifespan, mainPlace, mainSpot, nameFor, sayPlace } from '../data/family.ts'
 import { fold } from '../data/search.ts'
@@ -7,30 +7,34 @@ import { FaceSlot, tidy, useFocusHere } from './bits.tsx'
 import { useFinder } from './finder.tsx'
 import { Icon } from './icons.tsx'
 import { PersonBody, PersonHead } from './person.tsx'
+import { Sheet } from './sheet.tsx'
 
 type Sort = 'close' | 'name' | 'place'
 
-/** The whole family as plain pages: no flying, no maps, large type. Everything the flight says is here too. */
-export function ListView({ f, id, onOpen, onAll, onFly, onPicture, canFly }: { f: Family; id: string | null; onOpen(id: string): void; onAll(): void; onFly(id: string | null): void; onPicture(l: Picture[], i: number): void; canFly: boolean }) {
+/** The whole family as a list: no flying, no maps. A person opens over it, as they do over the map. */
+export function ListView({ f, id, small, onOpen, onAll, onFly, onPicture, canFly }: { f: Family; small: boolean; id: string | null; onOpen(id: string): void; onAll(): void; onFly(id: string | null): void; onPicture(l: Picture[], i: number): void; canFly: boolean }) {
   const p = f.get(id)
-  const head = useFocusHere<HTMLHeadingElement>(id)
-  // A page opens at its top, and coming back to everyone returns you to where you were.
-  const paper = useRef<HTMLDivElement>(null)
-  const was = useRef(0)
-  useLayoutEffect(() => { paper.current?.scrollTo(0, id ? 0 : was.current) }, [id])
+  const head = useFocusHere<HTMLHeadingElement>(id, !!id)
+  const [startsHere] = useState(!id), top = useFocusHere<HTMLHeadingElement>('everyone', startsHere)
+  const lost = id && !p
   return (
-    <div class={id ? 'paper reading d-paper' : 'paper'} ref={paper} onScroll={(e) => { if (!id) was.current = e.currentTarget.scrollTop }}>
-      <nav class="paper-nav" aria-label="Pages">
-        {id ? <button class="d-text" onClick={onAll}><span>Everyone</span></button> : <span class="paper-title">{f.site.title}</span>}
-        {canFly && p && <button class="d-text" onClick={() => onFly(p.id)}><span>See on the map</span></button>}
-        {canFly && !id && <button class="btn dark" onClick={() => onFly(null)}><Icon name="everyone" />From above</button>}
-      </nav>
-      <main id="main">
-        {id && !p ? <article class="page"><h1 ref={head} tabIndex={-1} class="d-title">We can’t find that person</h1><p class="d-read">The link may be old.</p></article>
-          : p ? <article class="page" key={p.id}><PersonHead page f={f} p={p} heading={head} onPicture={onPicture} /><PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} /></article>
-          : <Everyone f={f} onOpen={onOpen} heading={head} />}
-      </main>
-    </div>
+    <>
+      <div class={lost ? 'paper reading d-paper' : 'paper'} inert={(p && small) || undefined}>
+        <nav class="paper-nav" aria-label="Pages">
+          {lost ? <button class="d-text" onClick={onAll}><span>Everyone</span></button> : <span class="paper-title">{f.site.title}</span>}
+          {canFly && !lost && <button class="btn dark" onClick={() => onFly(null)}><Icon name="everyone" />From above</button>}
+        </nav>
+        <main id="main">
+          {lost ? <article class="page"><h1 ref={head} tabIndex={-1} class="d-title">We can’t find that person</h1><p class="d-read">The link may be old.</p></article>
+            : <Everyone f={f} onOpen={onOpen} heading={top} />}
+        </main>
+      </div>
+      {p && <div class="hud over-paper">
+        <Sheet id={p.id} small={small} label={nameFor(f, p)} closeText="Close and go back to everyone" onClose={onAll} onInset={() => {}} head={<PersonHead f={f} p={p} heading={head} onPicture={onPicture} />}>
+          <PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onFly(p.id) : null} />
+        </Sheet>
+      </div>}
+    </>
   )
 }
 

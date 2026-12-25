@@ -64,7 +64,7 @@ try {
 
   const pic = by((x) => x.pictures.length > 1)
   if (pic) {
-    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000); if (touch && h > w) await p.locator('.sheet .grip').click(); await p.waitForTimeout(500)
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000)
     await p.locator('.sheet .prints button').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
     for (let i = 1; i < pic.pictures.length && await p.locator('.viewer-acts .icon-btn').last().isEnabled(); i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
     await p.goBack(); await p.waitForTimeout(500); ok(!(await p.locator('.viewer').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
