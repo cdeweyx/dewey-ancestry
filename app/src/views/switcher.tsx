@@ -17,8 +17,6 @@ const lastOf = (all: readonly Spot[]) => all.map((s) => left.get(keyOf(s))).filt
 /** Whether there's anywhere to switch to. Without it, nothing about the map changes. */
 export const switching = shown.length > 0
 if (switching) document.documentElement.classList.add('framed')
-/** How much of the right side an open page takes, so the bar can move to the middle of what's left. */
-export const taken = (right = 0) => { document.documentElement.style.setProperty('--taken', `${right}px`); document.documentElement.toggleAttribute('data-taken', right > 0) }
 
 /** Words on glass, with the lens under the lit one. The lens slides to another word, and only appears the first time. */
 function Bar({ kind, label, inert, children, lit }: { kind: string; label: string; inert: boolean; lit: string; children: ComponentChildren }) {
