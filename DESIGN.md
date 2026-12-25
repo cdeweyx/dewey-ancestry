@@ -155,7 +155,7 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 
 ## Everyone
 
-The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them. Whoever married in comes right after the person they married. `app/src/data/generations.ts` does the sorting.
+The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them, under "Their Families". Headings are in title case, like every other ("2nd Great-Grandparents"). Whoever married in comes right after the person they married. `app/src/data/generations.ts` does the sorting.
 
 On a computer:
 
@@ -163,6 +163,8 @@ On a computer:
 - **Whoever has a picture gets a 40px round face,** 12px to the left of the name and centered on its two lines. Every name in a column starts at the same place, face or not, so the space with no face in it reads as the space between columns.
 - **The columns:** the generation is 250 wide. The faces start 8px after it, and the names 52px after that. There are up to three columns, 8px apart, none narrower than 289px with its face.
 - **When a page or search opens, the list makes room.** It ends 24px before the panel and goes to as many columns as fit: two at 1440, one at 1280. The generations and the first column stay where they are across the screen. The name that was pressed stays at the same height, still underlined, so nobody loses their place. Closing it puts the list back.
+
+On a phone, and wherever there isn't room for both, the generation goes over its names. The rows are the same shape, and a face stands at the right end of its row, as in every list on a phone, so all the names line up with the generation.
 
 ## On a phone
 
