@@ -5,6 +5,7 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
+import { leanFor } from '../app/src/views/places/lay.ts'
 import { leaving } from '../app/src/views/places/say.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -150,4 +151,11 @@ test('two towns with one name in the same area each say their state', () => {
   const both: Atlas = { areas: [{ id: 'coast', name: 'The Coast', country: 'United States', ends: ['Ohio', 'Iowa'] }], parts: [], voyages: [] }
   const got = count(both, person('a', spot('home', 1700, 'Ada, Ohio', 'town', 10, 20)), person('b', spot('home', 1710, 'Ada, Iowa', 'town', 12, 25)), person('c', spot('home', 1720, 'Bell, Iowa', 'town', 13, 26)))
   assert.deepEqual(got.byId.get('coast')!.parts.map((p) => p.name).sort(), ['Ada, Iowa', 'Ada, Ohio', 'Bell'])
+})
+test('a name leans a little to clear a control, and stays put when that isn’t enough', () => {
+  const mark = { x: 100, y: 50, r: 20, w: 60, h: 40, lean: -3 }
+  assert.equal(leanFor(mark, []), -3)
+  assert.equal(leanFor(mark, [[120, 0, 160, 200]]), -11)
+  assert.equal(leanFor(mark, [[100, 0, 160, 200]]), -3)
+  assert.equal(leanFor(mark, [[120, 0, 160, 40]]), -3)
 })

@@ -86,6 +86,10 @@
 
 /* Somebody is being looked for, and nobody here matches. */
 .v-places .is-dim { opacity: .45; }
+/* A picture fades to paper, so the map and the ships never show through it. */
+.v-places .pl-mark.is-lead.is-dim { opacity: 1; }
+.v-places .pl-mark.is-lead.is-dim > .pl-name, .v-places .is-dim > .pl-round > span > img { opacity: .45; }
+.v-places .is-dim > .pl-round > span { background: var(--cream); }
 
 /* ---- the phone's list */
 .v-places .pl-list { padding-bottom: calc(var(--dw-6) + 24px); }

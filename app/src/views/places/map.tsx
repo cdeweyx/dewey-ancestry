@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Family } from '../../data/family.ts'
 import { during, leaders, type Places, type Stay, unplaced, type Voyage, type Way } from './count.ts'
 import type { Close, Files, Land } from './files.ts'
-import { along, bends, between, type Box, type Cam, close, cross, type Dot, GAP, lay, linesOf, type Side, SOFT, whole } from './lay.ts'
+import { along, bends, between, type Box, type Cam, close, cross, type Dot, GAP, lay, leanFor, linesOf, type Side, SOFT, whole } from './lay.ts'
 import { toPlane } from './plane.ts'
 import { Circle } from './shown.tsx'
 import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
@@ -26,7 +26,7 @@ const wide = (text: string, px: number, face: 'Goudy' | 'Hanken') => {
 }
 
 interface Mark { id: string; path: string[]; name: string[]; count: string; say: string; px: number; /** how many people */ n: number; x: number; y: number; d: number; kind: 'lead' | 'dot' | 'town' | 'around'; look: Look | null; round?: Land; under?: { w: number; h: number }; w: number; h: number; side: Side; /** how far its name sits off center */ lean?: number; /** too few people to show while every year is on */ waits?: boolean; dim: boolean }
-interface Ship { id: string; name: string; say: string; probably: boolean; landed: boolean; d: string; from: [number, number]; to: [number, number]; x: number; y: number; turn: number; dy: number; /** the same ship with its name further along */ at(more: number, /** above the line instead */ over?: boolean): Ship; /** no room for its name */ unsaid?: boolean }
+interface Ship { id: string; name: string; say: string; probably: boolean; landed: boolean; /** nobody on it is being looked for */ dim: boolean; d: string; from: [number, number]; to: [number, number]; x: number; y: number; turn: number; dy: number; /** the same ship with its name further along */ at(more: number, /** above the line instead */ over?: boolean): Ship; /** no room for its name */ unsaid?: boolean }
 interface Scene { id: string; cam: Cam; marks: Mark[]; ships: Ship[]; sea: { name: string[]; x: number; y: number } | null }
 interface Route { ships: Voyage[]; line: Way & { narrow?: Way } }
 /** Two ships on the same way in the same year share a line. */
@@ -40,9 +40,9 @@ const srcs = (l: Land) => l.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')
 const warmed = new Set<string>()
 const warm = (l: Land | undefined, width: number) => { if (!l || warmed.has(l.sizes[0].src)) return; warmed.add(l.sizes[0].src); const i = new Image(); i.sizes = `${Math.round(width)}px`; i.srcset = srcs(l) }
 
-interface Props { f: Family; lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void }
+interface Props { f: Family; lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room Find Someone takes */ looking: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void }
 /** The computer's map: one painted picture, held still while the years run. A place opens by moving in close, and the browser does all the moving by itself. */
-export function PlacesMap({ f, lit, places, files, open, part, still, start, right, side, onPlace }: Props) {
+export function PlacesMap({ f, lit, places, files, open, part, still, start, right, looking, side, onPlace }: Props) {
   // What an open page leaves of the map, from the frame's own numbers.
   const edge = useRef({ top: 0, side: 0, foot: 0 }), roomIn = (W: number, H: number): Box => [24, edge.current.top, W - side - edge.current.side, H - edge.current.foot]
   const lands = files.lands!, box = useRef<HTMLDivElement>(null), [size, setSize] = useState<[number, number] | null>(null), [age, setAge] = useState<number | null>(null), [, fonts] = useState(0)
@@ -63,6 +63,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     return out
   }, [places])
   const pressed = useRef<string | null>(null)
+  // Somebody found by name has nothing to do with the place that was pressed last.
+  useEffect(() => { if (looking) pressed.current = null }, [looking])
 
   const area = places.byId.get(open), near: Close | undefined = area && lands.close[area.id], [W, H] = size ?? [0, 0]
   const scene = !size ? null : sceneOf()
@@ -94,30 +96,32 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     const held = right && !open ? marks.find((m) => m.id === pressed.current) : undefined, by = held ? Math.max(0, held.x + held.d / 2 + 60 - (W - right)) : 0
     if (by) { cam.x -= by; for (const m of marks) m.x -= by }
     // With a page open the map slides over, and a picture cut by the edge of the window would be a sliver with no name.
-    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > 4) : marks
+    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > 4) : looking ? marks.filter((m) => m.x < W - looking) : marks
     const ships = routes.flatMap((r, i): Ship[] => {
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
       const thin = (small && r.line.narrow) || r.line, drop = home.k < 0.85 ? 11 : 0, l = { ...thin, way: thin.way.map(([x, y]): [number, number] => [x, y + drop]) }, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
       const named = (t: number, dy = l.dy): Ship => {
         const p = along(way, t), half = wide(name, 19, 'Goudy') / 2 / Math.hypot(way[0][0][0] - way.at(-1)![3][0], way[0][0][1] - way.at(-1)![3][1]), p1 = along(way, Math.max(0, t - half)), q = along(way, Math.min(0.999, t + half)); let turn = (Math.atan2(p1[1] - q[1], p1[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
-        return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
+        return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, dim: !!lit && !r.ships.some((s) => s.people.some((id) => lit.has(id))), d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
       }
       return [named(l.t)]
     })
     const sea = files.atlas.sea
-    return place({ id: open === 'crossings' ? open : 'all', cam, marks: seen, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : null)
+    return place({ id: open === 'crossings' ? open : 'all', cam, marks: seen, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : looking ? [W - looking, 0, W, H] : null)
   }
   /** Where every name goes, clear of the frame's own controls and of the words on the water. */
   function place(s: Scene, taken: Box | null): Scene {
-    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 82, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 100, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
+    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 82, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 98, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
     const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 11] }) }
+    for (const m of s.marks) if (m.kind === 'lead') m.lean = leanFor({ ...m, r: m.d / 2 }, blocked)
     const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean }))
-    // A ship's name slides along its line until it's clear of the places that lead. One that would end up under a control isn't said.
+    // A ship's name slides along its line until it's clear of the places that lead. One with no room at all isn't said.
     const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = [...blocked, ...pics.flatMap((q) => linesOf(q, first.get(q.id)!))]
-    const wider = (b: Box): Box => [b[0] - 6, b[1] - 6, b[2] + 6, b[3] + 6]
-    const meets = (q: Ship) => said(q).some((a) => blocked.some((b) => cross(a, b)) || firm.some((b, i) => i >= blocked.length && cross(a, wider(b))) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
-    const covered = (q: Ship) => said(q).some((a) => blocked.some((b) => cross(a, b)))
-    s.ships = s.ships.map((q) => (meets(q) ? [...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))].find((x) => !meets(x)) ?? { ...q, unsaid: covered(q) } : q))
+    const wider = (b: Box, by: number): Box => [b[0] - by, b[1] - by, b[2] + by, b[3] + by]
+    const meets = (q: Ship, by: number) => said(q).some((a) => blocked.some((b) => cross(a, b)) || firm.some((b, i) => i >= blocked.length && cross(a, wider(b, by))) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
+    // The most room first, then less, before it would ever touch one.
+    const spotsFor = (q: Ship) => [q, ...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, -0.18, 0.24, -0.24, 0.3, 0.36].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))]
+    s.ships = s.ships.map((q) => { const all = spotsFor(q); for (const by of [10, 6, 2]) { const at = all.find((x) => !meets(x, by)); if (at) return at } return { ...q, unsaid: true } })
     // With no room to say which ship it is, a line on its own means nothing. Its page still has it.
     s.ships = s.ships.filter((q) => !q.unsaid)
     if (s.sea) { const at = s.sea, room = (dx: number, dy: number): Box => [at.x + dx - 68, at.y + dy - 20, at.x + dx + 68, at.y + dy + 24], to = [[0, 0], [12, 8], [20, 0], [24, 14], [36, 0], [36, 16], [50, 10]].find(([dx, dy]) => !firm.some((b) => cross(room(dx, dy), b))); s.sea = to ? { ...at, x: at.x + to[0], y: at.y + to[1] } : null }
@@ -184,8 +188,8 @@ function Marks({ s, chosen, onPlace, go, look, still, leaving }: { s: Scene; cho
   })
   return (
     <div class={`pl-marks${leaving ? ' is-leaving' : ''}`} ref={box} inert={leaving || undefined}>
-      {s.ships.length > 0 && <svg class="pl-ways" aria-hidden="true">{s.ships.map((r) => <g key={r.id} mask={r.landed ? undefined : `url(#pl-fade-${r.id})`} class={r.probably ? 'is-probably' : ''}>
-        {!r.landed && <defs><linearGradient id={`pl-way-${r.id}`} gradientUnits="userSpaceOnUse" x1={r.from[0]} y1={r.from[1]} x2={r.to[0]} y2={r.to[1]}><stop offset=".25" stop-color="white" /><stop offset="1" stop-color="white" stop-opacity="0" /></linearGradient><mask id={`pl-fade-${r.id}`} maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="9000" height="9000"><rect x="-4000" y="-4000" width="9000" height="9000" fill={`url(#pl-way-${r.id})`} /></mask></defs>}
+      {s.ships.length > 0 && <svg class="pl-ways" aria-hidden="true">{s.ships.map((r) => <g key={r.id} mask={r.landed ? undefined : `url(#pl-fade-${r.id})`} class={`${r.probably ? 'is-probably' : ''}${r.dim ? ' is-dim' : ''}`}>
+        {!r.landed && <defs><linearGradient id={`pl-way-${r.id}`} gradientUnits="userSpaceOnUse" x1={r.from[0]} y1={r.from[1]} x2={r.to[0]} y2={r.to[1]}><stop offset=".25" stop-color="white" /><stop offset=".84" stop-color="white" stop-opacity="0" /></linearGradient><mask id={`pl-fade-${r.id}`} maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="9000" height="9000"><rect x="-4000" y="-4000" width="9000" height="9000" fill={`url(#pl-way-${r.id})`} /></mask></defs>}
         <path class="pl-way-edge" d={r.d} /><path d={r.d} />{r.landed && <circle cx={r.to[0]} cy={r.to[1]} r="4.8" />}
       </g>)}</svg>}
       {s.sea && <p class="pl-sea" style={{ transform: `translate(${s.sea.x}px,${s.sea.y}px)` }}>{s.sea.name.map((t, i) => <span key={i}>{t} </span>)}</p>}
@@ -196,7 +200,7 @@ function Marks({ s, chosen, onPlace, go, look, still, leaving }: { s: Scene; cho
           <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
         </button>
       ))}
-      {s.ships.map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg) translate(-50%,${r.dy - 29}px)` }} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
+      {s.ships.map((r) => <button key={r.id} class={`pl-ship${r.dim ? ' is-dim' : ''}`} data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg) translate(-50%,${r.dy - 29}px)` }} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
     </div>
   )
 }

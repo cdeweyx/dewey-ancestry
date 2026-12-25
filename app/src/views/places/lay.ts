@@ -60,6 +60,12 @@ export const linesOf = (q: Dot, side: Side): Box[] => {
   const a = side === 'r' ? x0 : side === 'l' ? x1 - u.w : (x0 + x1 - u.w) / 2
   return [[x0, y0, x1, y1 - u.h], [a, y1 - u.h, a + u.w, y1]]
 }
+const LEAN = 14
+/** How far a name under its picture leans, when a small step to the left is all it takes to clear a control. */
+export const leanFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, blocked: Box[]): number => {
+  const room = roomFor(q, 'b'), over = Math.max(0, ...blocked.filter((b) => cross(room, b)).map((b) => room[2] - b[0]))
+  return (q.lean ?? 0) - (over && over <= LEAN ? over + 1 : 0)
+}
 /** The least space between two names on the same line. */
 const AIR = 8
 const airy = (b: Box): Box => [b[0] - AIR, b[1], b[2] + AIR, b[3]]

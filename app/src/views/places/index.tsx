@@ -66,7 +66,7 @@ export default function PlacesView(v: ViewProps) {
         <h1 class="pl-quiet" ref={heading} tabIndex={-1}>Places</h1>
         {!map && <List f={f} places={places} files={files} lit={lit} onPlace={(id) => go([id])} />}
       </div>
-      {map && <PlacesMap f={f} lit={lit} places={places} files={files} open={crossing ? 'crossings' : lost ? 'somewhere' : area?.id ?? ''} part={part?.id ?? null} still={still} start={start} right={inset.right} side={side} onPlace={go} />}
+      {map && <PlacesMap f={f} lit={lit} places={places} files={files} open={crossing ? 'crossings' : lost ? 'somewhere' : area?.id ?? ''} part={part?.id ?? null} still={still} start={start} right={person ? inset.right : 0} looking={person ? 0 : inset.right} side={side} onPlace={go} />}
       <PlaceSheet id={page} name={crossing ? 'The Crossings' : lost ? 'Somewhere' : part?.name ?? area?.name ?? ''} small={small} still={still} onClose={close}>{open}</PlaceSheet>
     </div>
   )
