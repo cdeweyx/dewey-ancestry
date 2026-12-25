@@ -194,6 +194,8 @@
 @container su (min-width: 560px) and (max-height: 480px) {
   .v-summary[class] .su-page { --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); --top: 62px; --under: 68px; }
   .v-summary[class] .su-page[data-cover] { --top: 20px; --under: 74px; }
+  .v-summary[class] .su-page[data-fits='false']:not([data-cover]) { --top: 92px; --under: 92px; } /* read by scrolling, so its first and last lines stop clear of the haze */
+  .v-summary [data-flying] .su-lines { opacity: var(--late, 1); }
   .v-summary[class] .su-page .su-step { display: grid; grid-template: 1fr / minmax(0, 32cqw) minmax(0, 1fr); column-gap: 3.6cqw; align-items: center; justify-content: stretch; padding: var(--top) calc(var(--edge) + 72px) var(--under) var(--edge); }
   .v-summary[class] .su-page[data-cover] .su-step { padding-right: calc(var(--edge) + 24px); }
   .v-summary[class] .su-page .su-step:not(.is-photo) .su-main { grid-area: 1 / 1; padding: 0 !important; }
@@ -213,12 +215,12 @@
   .v-summary[class] .su-page .is-open .su-main { display: grid; gap: 1.6cqh; margin: 0; }
   .v-summary[class] .su-page .su-start[class] { grid-area: auto; margin: 0; align-self: auto; } .v-summary .su-page .su-start .su-name { --z: min(14.4cqh, 28cqw / (var(--letters) * .5)); } .v-summary .su-page .su-where { font-size: 1.06rem; line-height: 1.15; }
 
-  .v-summary[class] .su-page .su-two { display: grid; gap: 0; justify-content: stretch; } .v-summary[class] .su-page .su-two .su-name { --z: min(20cqh, 31cqw / (var(--letters) * .48)); } .v-summary[class] .su-page .su-two .is-other { --z: min(18cqh, 28cqw / (var(--letters) * .48)); margin: 0; justify-self: end; }
+  .v-summary[class] .su-page .su-two { display: grid; gap: 0; justify-content: stretch; } .v-summary[class] .su-page .su-two .su-name { --z: min(20cqh, 29.6cqw / (var(--letters) * .48)); } .v-summary[class] .su-page .su-two .is-other { --z: min(18cqh, 26.8cqw / (var(--letters) * .48)); margin: 0; justify-self: end; }
   .v-summary[class] .su-page .su-lines { width: calc(100% * var(--n, 1)); margin: 1.8cqh 0 0; gap: 6px; }
 
   .v-summary .su-page .su-round { --r: min(16.4cqw, 33cqh); } .v-summary .su-page .su-side { width: calc(min(15.8cqw, 32cqh) * var(--n, 1)); } .v-summary .su-page .su-over { padding-bottom: 1.6cqh; }
   .v-summary .su-page .su-over .su-name { --z: min(4.4cqw, 7cqh); } .v-summary .su-page .su-side .is-other { --z: min(4cqw, 6.4cqh); }
-  .v-summary[class] .su-page .su-two.is-faced .su-one { margin-top: 1.6cqh; gap: 1.8cqw; } .v-summary[class] .su-page .is-faced .su-round { --r: 23cqh; } .v-summary[class] .su-page .su-two.is-faced .is-other { --z: min(11cqh, 16cqw / (var(--letters) * .48)); }
+  .v-summary[class] .su-page .su-two.is-faced .su-one { margin-top: 1.6cqh; gap: 1.8cqw; } .v-summary[class] .su-page .is-faced .su-round { --r: min(23cqh, 9.8cqw); } .v-summary[class] .su-page .su-two.is-faced .is-other { --z: min(11cqh, 14.4cqw / (var(--letters) * .48)); }
 
   .v-summary[class] .su-page .is-quote .su-main { display: block; }
   .v-summary .su-page .su-who { display: grid; grid-template-columns: auto 1fr; gap: 1.8cqw; height: auto; } .v-summary .su-page .su-who .su-round { --r: 23cqh; } .v-summary .su-page .su-who figcaption { margin: 0; text-align: left; font-size: 1rem; line-height: 1.2; }

@@ -59,7 +59,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     const zero = box.getBoundingClientRect()
     tops = all.map((r) => r.top - zero.top + box.scrollTop); over = all.map((r) => (r.height > high + 1.5 ? r.height - high : 0)); fits = !over.some(Boolean)
     // A thumb goes down a step that's a little taller like any page, and the names leave from its end.
-    moves = fits || (touch && wide < high && over.every((x) => x < high * .4)); if (!moves) { delete page.dataset.tight; for (const s of steps) s.style.removeProperty('--n'); all = rooms.map((s) => s.getBoundingClientRect()); tops = all.map((r) => r.top - zero.top + box.scrollTop) }
+    moves = fits || (touch && wide < high && over.every((x) => x < high * .4)); if (!moves) { page.dataset.fits = 'false'; delete page.dataset.tight; for (const s of steps) s.style.removeProperty('--n'); all = rooms.map((s) => s.getBoundingClientRect()); tops = all.map((r) => r.top - zero.top + box.scrollTop) }
     page.dataset.fits = String(fits); page.dataset.moves = String(moves); page.dataset.still = String(still || !moves)
     widths = air.map((e) => e.offsetWidth); places = []; pairs = steps.map((s) => [...s.querySelectorAll<HTMLElement>('.su-pair .su-round')])
     for (const [n, s] of steps.entries()) places.push(air.map((_, k): Place => {
