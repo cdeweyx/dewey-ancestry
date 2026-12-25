@@ -12,7 +12,7 @@ import { DATA, REPO } from './data-folder.mjs'
 import { fingerprint, traces } from './verify.mjs'
 
 const OURS = new Set(['app/public/icon.svg', 'app/public/fonts/bodoni.woff2', 'app/public/fonts/bodoni-head.woff2', 'app/public/fonts/besley.woff2', 'app/public/fonts/hanken.woff2', 'samples/pictures/walter.svg', 'samples/pictures/page.svg', 'tools/site/icon.icns'])
-const TEXT = /\.(m?[jt]sx?|json|html|css|md|txt|py|sh|yml|yaml|toml|svg|plist|csv|webmanifest)$|^(\.gitignore|\.gitkeep|LICENSE|README)$/i
+const TEXT = /\.(m?[jt]sx?|jsonc?|html|css|md|txt|py|sh|yml|yaml|toml|svg|plist|csv|webmanifest)$|^(\.gitignore|\.gitkeep|LICENSE|README)$/i
 const BINARY_OK = /\.(woff2|icns)$/
 // Names of historic public people, such as mapmakers, are fine.
 

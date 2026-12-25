@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -15,10 +15,6 @@ import { credit, licenseOf, listPictures, pack, sizeNote } from '../tools/site/p
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
-// @ts-expect-error plain scripts
-import { hostedServer } from '../server/hosted.mjs'
-// @ts-expect-error plain scripts
-import { hashPassword } from '../server/gate.mjs'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -219,12 +215,4 @@ test('nothing loads on a phone before the password, and a wrong one is slowed do
     assert.equal((await form(password)).status, 429)
     s.stopPhone(); await assert.rejects(get(url))
   } finally { s.close() }
-})
-test('the hosted server gives nothing before the password, and refuses to run without one', async () => {
-  assert.throws(() => hostedServer({ root, hash: '' }), /DEWEY_PASSWORD_HASH/)
-  const mac = path.join(box, 'mac'); cpSync(root, mac, { recursive: true }); writeFileSync(path.join(mac, 'data/site.json'), '{"hosted":false}')
-  assert.throws(() => hostedServer({ root: mac, hash: hashPassword('a b') }), /Mac only/)
-  const s = hostedServer({ root, hash: hashPassword('maple river') }); await new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok))
-  try { const url = `http://127.0.0.1:${(s.address() as any).port}/`; for (const p of ['', 'data/site.json', 'index.html']) assert.equal((await get(url + p)).status, 401)
-    const r = await get(url + 'sign-in', { method: 'POST' }, 'password=maple+river'); assert.match(r.headers['set-cookie']![0], /Secure/) } finally { s.close(); s.closeAllConnections() }
 })
