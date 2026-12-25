@@ -298,6 +298,7 @@ Things move to show where they came from. Nothing plays by itself, and nothing f
 | A thumb over the fan, or the box on a record | The path, the card and the ink follow at once, with no easing | The same |
 | A picture opens | It grows from its place, spring .46 / 1, over the page you were on, darkened | Fades |
 | Changing views | The bar, the name and search hold still. The page changes under them, 260ms | Fades, 150ms |
+| The password page's cover opens onto the Overview, on the way in only | Shut until the Overview's still is here, then swings on its spine, 600ms. Gone within 1.5 seconds of pressing Open, or it doesn't play | The site is just there |
 | The name, pointed at | The map slips out, 260ms | The gilt brightens |
 | The name, pressed | Four folds, 60ms apart, all done in 900ms. Never holds up going home | The gilt brightens |
 

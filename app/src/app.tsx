@@ -167,6 +167,7 @@ export function App({ f: family }: { f: Family }) {
     const url = f.site.parts.flight
     const start = async () => {
       let create: CreateFlight = createPlainFlight
+      if (live.current.route.at === 'above') await still.shown()
       if (url && !new URLSearchParams(location.search).has('plain')) create = (await import(/* @vite-ignore */ new URL(url + (tryNo ? `?try=${tryNo}` : ''), document.baseURI).href)).createFlight // a browser remembers a script that failed
       const fl = await create({
         canvas: canvas.current!, labels: labels.current!, family: f.site, base: url ? new URL(url.replace(/[^/]*$/, ''), document.baseURI).href : '',
