@@ -11,8 +11,8 @@ interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person
 type Row = Kin
 
 const plainYears = (p: Person) => (p.living && !p.born ? '' : lifespan(p))
-/** Somebody's years, and how sure we are of them when no record gives them: "Probably 1822 to 1896". Never how sure on a living person. */
-const yearsOf = (p: Person) => (p.living ? '' : sayYears(p)) || plainYears(p)
+/** Somebody's years, and how sure we are of them when no record gives them: "Probably 1822 to 1896". */
+const yearsOf = (p: Person) => sayYears(p) || plainYears(p)
 /** The path to somebody in this half of the view. */
 export const livesPath = (id: string, risen = false) => ['lives', id, ...(risen ? ['family'] : [])]
 

@@ -5,7 +5,8 @@ import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears, yearsOf } from '../data/words.ts'
 import { picturesOf } from '../data/chapters.ts'
-import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
+import { useSmall } from '../settings.ts'
+import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
 interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void; onLand?: (() => void) | null; /** From a page with no map in it */ onSee?: (() => void) | null; /** Where a chapter can be read. A page without it doesn't offer any */ onChapter?(slug: string): void; heading: preact.Ref<HTMLHeadingElement> }
@@ -17,7 +18,7 @@ export function Years({ p }: { p: Person }) {
   const first = p.story ? [p.story] : shortLife(p) ?? fewDates(lifeInOrder(p).dated), sure = truth(sureOfYears(p))
   // The lines right under it may say so already.
   const told = !!sure && first.some((l) => !firstHand(l.source) && truth(l.label) === sure), { years, label } = told ? { years: lifespan(p), label: '' } : yearsOf(p)
-  return p.born || p.died ? <p class="dw-fact years"><span>{years}{label && ','}</span>{label && <> <span class="dw-small">{label}</span></>}</p> : null
+  return p.born || p.died ? <p class="dw-fact years"><span>{years}</span>{label && <><Gap /><span class="dw-small">{label}</span></>}</p> : null
 }
 
 /** Whose page this is: the name, then who they are to Conor, then their years, with their picture at the right. */
@@ -39,25 +40,25 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
 export const truth = (l: Label | string | null | undefined) => (l === 'In the family tree' ? 'Family story' : l && l !== 'On record' ? tidy(l) : '')
 /** Under a face or a picture on somebody's own page, "Probably" says who: "Probably Walter". */
 const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
-/** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. */
-const firstHand = (source?: string) => /family knows this first-?hand/i.test(source ?? '')
+/** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. Neither does any date of somebody the family knows (`near`). */
+const firstHand = (source?: string, near = false, text = '') => near && /^(Born|Baptized|Died|Buried)\b/.test(text) || /family knows this first-?hand/i.test(source ?? '')
 const meaning = (l: Label | null) => (l && l in MEANS ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
 
 /** The label on the thing to press, where even "On record" is said. */
 const said = (l: Label | null) => (l ? truth(l) || tidy(l) : '')
 
-/** How sure we are and how we know, as one thing to press: the label itself, or "How we know" when no one label covers it. The reasons open right under it. */
+/** How sure we are and how we know, as one thing to press: the label itself, or "How We Know" when no one label covers it. The reasons open right under it. */
 function useHow(label: string, any: boolean) {
   const [on, set] = useState(false)
-  return { on, press: any ? <button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{label || 'How we know'}</span></button> : label ? <span class="how-is dw-small"><span>{label}</span></span> : null }
+  return { on, press: any ? <button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{label || 'How We Know'}</span></button> : label ? <span class="how-is dw-small"><span>{label}</span></span> : null }
 }
 /** Something we say about somebody. Its label follows the last word, so it's clear what it's about. A long one stops at a sentence until somebody wants the rest. */
-export function Told({ text, label, source = '', class: cls = 'dw-story' }: { text: string; label: Label | null; source?: string; class?: string }) {
-  const l = firstHand(source) ? null : label, says = [meaning(l), tidy(source)].filter(Boolean)
+export function Told({ text, label, source = '', near, class: cls = 'dw-story' }: { text: string; /** It's a date of somebody the family knows */ near?: boolean; label: Label | null; source?: string; class?: string }) {
+  const l = firstHand(source, near, text) ? null : label, says = [meaning(l), tidy(source)].filter(Boolean)
   const [all, setAll] = useState(false), [start, rest] = opening(tidy(text)), { on, press } = useHow(said(l), says.length > 0)
   return (
     <div class="told">
-      <p class={cls}>{start}{rest && all && ` ${rest}`}{rest && !all && <> <button class="more-of dw-small dw-link" onClick={() => setAll(true)}>More</button></>} {press}</p>
+      <p class={cls}>{start}{rest && all && ` ${rest}`}{rest && !all && <> <button class="more-of dw-small dw-link" onClick={() => setAll(true)}>More</button></>}{press && <Gap />}{press}</p>
       {on && <div class="how-says dw-small">{says.map((s) => <p key={s}>{s}</p>)}</div>}
     </div>
   )
@@ -67,28 +68,34 @@ export function Told({ text, label, source = '', class: cls = 'dw-story' }: { te
 const inkOf = (p: Person) => { const all = faceOf(p) ? [] : picturesOf(p).filter((y) => y.line && !y.whole); return all.find((y) => /\bcensus\b/i.test(y.title)) ?? all[0] }
 /** Somebody's own line on a page, where a photo would be: their ink, as wide as the panel. */
 function Ink({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
-  const pics = picturesOf(p), x = inkOf(p)
+  const pics = picturesOf(p), x = inkOf(p), small = useSmall()
   if (!x) return null
-  return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says /></div>
+  return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says strip={small} /></div>
 }
 
+/** How wide a picture is for its height, as a panel shows it. */
+const wideOf = (x: Pic) => (x.whole || !x.line ? x.width / x.height : x.line.shape ?? 2)
+
 /** A photo or a page in its real shape. A record with a line worth reading shows that line, and the whole page is one press away. */
-export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Person; onPress(): void; says?: boolean; /** The page itself, when it's wide enough to read at this size */ whole?: boolean }) {
-  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : x.line?.wide, shape = cut ? 2 : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : probably(x.label, p)
+export function Print({ pic: x, p, onPress, says, whole, strip }: { pic: Pic; p?: Person; onPress(): void; says?: boolean; /** The page itself, when it's wide enough to read at this size */ whole?: boolean; /** Only a few lines of a record, for a phone */ strip?: boolean }) {
+  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : (strip && x.line?.strip) || x.line?.wide, long = !!cut && cut === x.line?.strip, shape = long ? 3.9 : cut ? wideOf(x) : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : x.kind === 'Photo' ? probably(x.label, p) : truth(x.label)
+  const ink = <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : x} width={says || whole ? '430px' : '320px'} alt={altFor(x, p)} />
+  // The gold band is on their own row, so a page cut for somebody else has none here.
+  const row = cut && p && x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.rows ? x.line.rows[p.id] : x.line?.row) : undefined
   const title = picName(x), year = x.year && !title.includes(String(x.year)) ? `${x.about ? 'About ' : ''}${x.year}` : ''
   return (
-    <button class="print-of" data-pic={x.id} onClick={onPress} style={{ '--shape': shape, '--px': cut ? cut[cut.length - 1].w : x.width, ...(x.max && !cut ? { '--most': `${x.max}px` } : {}) }}>
-      <span class="dw-print"><Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: 500 } : x} width={says || whole ? '430px' : '320px'} alt={altFor(x, p)} /></span>
+    <button class="print-of" data-pic={x.id} onClick={onPress} style={{ '--shape': shape, '--px': cut ? cut[cut.length - 1].w * 2 /* a line can be as wide as its scan */ : x.width, ...(x.max && !cut ? { '--most': `${x.max}px` } : {}) }}>
+      <span class="dw-print">{row ? <span class="print-row">{ink}<i class="dw-mark" style={{ '--top': row[0], '--high': row[1] }} /></span> : ink}</span>
       {(says || label) && <span class="print-says">{says && title !== x.kind && <span class="dw-caption">{/* on their own page the name is already there */ p ? title.replace(/^\S+ in the (\d{4} census)$/, 'In the $1') : title}</span>}<span class="dw-small">{[says && (title === x.kind ? [x.kind, year].filter(Boolean).join(', ') : year), label].filter(Boolean).join('. ')}</span></span>}
     </button>
   )
 }
 /** Whether there are pictures besides the one at the top. */
 const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
-/** The ones that stand side by side across a panel: up to three, and never so many wide records that each is a sliver. */
+/** The ones that stand side by side across a panel: up to three photos, or two records, so a record's line can be read. */
 function abreast(show: Pic[]): Set<Pic> {
   const on = new Set<Pic>(); let wide = 0
-  for (const x of show) { const w = x.whole || !x.line ? x.width / x.height : 2; if (on.size < 3 && (!on.size || wide + w <= 6)) { on.add(x); wide += w } }
+  for (const x of show) { const w = wideOf(x); if (on.size < 3 && (!on.size || wide + w <= 4.2)) { on.add(x); wide += w } }
   return on
 }
 /** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
@@ -100,7 +107,7 @@ function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }
   return (
     <section class="pictures">
       <h3 class="sr">Pictures</h3>
-      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': x.whole || !x.line ? x.width / x.height : 2, '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
+      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': wideOf(x), '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2 }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
       {!wide && (show.length > 2 || on.size < show.length) && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
     </section>
   )
@@ -118,7 +125,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
     <>
       <Ink p={p} onPicture={onPicture} />
       {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} />}
-      {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} />)}</div>)}
+      {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} near={p.near} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} near={p.near} />)}</div>)}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
       <FamilyOf f={f} p={p} onOpen={onOpen} line={next} />
@@ -191,9 +198,9 @@ function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of
   // A section goes in the order of the life, after everything from its year or earlier.
   const show: (Moment | { year: number; section: Section })[] = all ? [...dated] : [...few]
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
-  const rows = [...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : [])], sure = (m: Moment) => (firstHand(m.source) ? '' : truth(m.label))
-  const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow(same && !firstHand(rows[0]?.source) ? said(rows[0]?.label ?? null) : '', rows.some((m) => m.source || m.label))
-  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <> <span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
+  const rows = [...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : [])], known = (m?: Moment) => firstHand(m?.source, p.near, m?.text), sure = (m: Moment) => (known(m) ? '' : truth(m.label))
+  const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow(same && !known(rows[0]) ? said(rows[0]?.label ?? null) : '', rows.some((m) => m.source || m.label))
+  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <><Gap /><span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
   const reasons = [...new Map(rows.map((m) => [`${m.label}|${m.source}`, rows.filter((x) => x.label === m.label && x.source === m.source)])).values()]
   return (
     <section class="life"><h3 class="sr">Life</h3>
@@ -203,7 +210,7 @@ function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of
       </ol>
       <div class="told">
         <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">The Whole Life</span></button>}</div>
-        {on && <div class="how-says dw-small"><ul>{reasons.map((ms) => <li key={ms[0].label + ms[0].source}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{[firstHand(ms[0].source) ? '' : meaning(ms[0].label), tidy(ms[0].source)].filter(Boolean).join(' ')}</span></li>)}</ul></div>}
+        {on && <div class="how-says dw-small"><ul>{reasons.map((ms) => <li key={ms[0].label + ms[0].source}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{[known(ms[0]) ? '' : meaning(ms[0].label), tidy(ms[0].source)].filter(Boolean).join(' ')}</span></li>)}</ul></div>}
       </div>
       {p.name.known && p.id !== 'you' && p.name.full !== called && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
     </section>
@@ -214,7 +221,7 @@ const Why = ({ why, missing }: { why: string; missing: string }) => { const { on
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
-  const c = s.census, sure = (l: Label) => truth(l) && <> <span class="dw-small sure-of">{truth(l)}</span></>
+  const c = s.census, sure = (l: Label) => truth(l) && <><Gap /><span class="dw-small sure-of">{truth(l)}</span></>
   return (
     <section class="named" aria-label={tidy(s.title)}>
       <h4 class="dw-part">{tidy(s.title)}</h4>

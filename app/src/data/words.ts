@@ -28,17 +28,17 @@ export function lifespan(p: Person): string {
   const b = p.born && yearOf(p.born), d = p.died && yearOf(p.died)
   return b && d ? `${cap(b)} to ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : 'Dates not known'
 }
-/** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. */
+/** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. Nothing for anybody living, or as close as a grandparent, an aunt or a cousin: the family knows those dates. */
 const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
-export const sureOfYears = (p: Person): Label | null => LESS[Math.max(...[p.born, p.died].map((w) => (w?.label ? LESS.indexOf(w.label) : -1)))] ?? null
+export const sureOfYears = (p: Person): Label | null => p.living || p.near ? null : LESS[Math.max(...[p.born, p.died].map((w) => (w?.label ? LESS.indexOf(w.label) : -1)))] ?? null
 /** Somebody's years with how sure we are of them, wherever a page or a card says so. "Probably" goes first, where it's clear what's probable: "Probably 1912 to 2009".
  *  Any other label follows, small: "1822 to 1896" and "Family story". Faces, lists and search have `lifespan`, the years alone. */
 export function yearsOf(p: Person): { years: string; label: string } {
   const years = dates(p), sure = years ? sureOfYears(p) : null
   return sure === 'Probably' ? { years: `Probably ${lower(years)}`, label: '' } : { years, label: sure === 'In the family tree' ? 'Family story' : (sure ?? '').replace("'", '’') }
 }
-/** The same in one piece: "1822 to 1896, Family story". */
-export const sayYears = (p: Person) => { const { years, label } = yearsOf(p); return [years, label].filter(Boolean).join(', ') }
+/** The same in one piece, with a wider space and no comma: "1822 to 1896 Family story". */
+export const sayYears = (p: Person) => { const { years, label } = yearsOf(p); return [years, label].filter(Boolean).join('\u2002') }
 const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 
 /** The person everybody else is related to: "Conor". */
@@ -74,7 +74,7 @@ export function kin(f: Family, p: Person): string {
 /** The same relation without "Conor’s", to start a line with: "Grandmother", "14th great-grandfather". For a card, a list, search, the Tree and any row in a page. */
 export const kinWord = (f: Family, p: Person) => { const k = kin(f, p), its = `${whose(f)} `; return cap(k.startsWith(its) ? k.slice(its.length) : k) }
 /** From here back it helps to know which side somebody is on. */
-const FAR = 5
+const FAR = 4
 /** Which of Conor's parents somebody comes through, or null when it's both, or neither. */
 export function side(f: Pick<Family, 'get'>, p: Person): 'father' | 'mother' | null {
   if (!p.back) return null
