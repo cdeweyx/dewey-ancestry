@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { landOf, layout, packed, zOf } from '../tools/opening/layout.mjs'
 import { BESIDE, build, GAP, runOf, SEA, STORY } from '../app/src/opening/scene.ts'
 import type { Row } from '../app/src/opening/scene.ts'
+import { firstName } from '../app/src/data/family.ts'
+import type { Person } from '../app/src/data/types.ts'
 
 // The made-up family. Set FAMILY to a family file to check that one: it only ever says how many are wrong, never who.
 const family = JSON.parse(readFileSync(process.env.FAMILY && existsSync(process.env.FAMILY) ? process.env.FAMILY : new URL('../samples/family.json', import.meta.url), 'utf8'))
@@ -41,3 +43,9 @@ for (const shape of ['wide', 'tall'] as const) {
     assert.equal(s.lines.length, rows.filter((r) => !(r[6] & (BESIDE | GAP))).length - 1); assert.ok(s.lines.every((l) => l.at.every(Number.isFinite)))
   })
 }
+
+test('somebody small on the map goes by the start of the short name the family uses, never a second name', () => {
+  const who = (short: string, first: string, more = {}) => ({ id: 'p1', name: { full: short, short, first, last: '', known: true }, ...more }) as unknown as Person
+  assert.equal(firstName(who('Arne Merrow', 'Nils')), 'Arne')
+  assert.equal(firstName(who('', '', { id: 'you', ownName: 'Sam Merrow' })), 'Sam')
+})

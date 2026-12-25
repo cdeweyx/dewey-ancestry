@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, cap, isSolid, lifespan, nearestOnMap, saysMarried } from '../data/family.ts'
+import { callThem, firstName, cap, isSolid, lifespan, nearestOnMap, saysMarried } from '../data/family.ts'
 import { lifeInOrder, type Moment } from '../data/life.ts'
 import type { Label, ParentLink, Person, Picture as Pic, Section } from '../data/types.ts'
 import { Icon } from './icons.tsx'
@@ -159,7 +159,7 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 function whoseSpot(f: Family, p: Person): string {
   const at = nearestOnMap(f, p)
   if (!at || at.id === p.id) return ''
-  const link = p.parents.find((q) => q.id === at.id), first = p.name.known ? p.name.first || callThem(p) : 'them'
+  const link = p.parents.find((q) => q.id === at.id), first = p.name.known ? firstName(p) || callThem(p) : 'them'
   const how = link ? `${first}’s ${link.role}` : at.parents.some((q) => q.id === p.id) ? `${first}’s child` : p.spouses.includes(at.id) ? (/^Married/.test(p.relation) || saysMarried(p, at) || saysMarried(at, p) ? `who married ${first}` : `who had a family with ${first}`) : lower(f.relation(at))
   return `The map shows ${callThem(at)}, ${how}.`
 }

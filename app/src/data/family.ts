@@ -178,6 +178,8 @@ export function nearestOnMap(f: Family, p: Person): Person | null {
 
 /** What to call somebody in a sentence or on a button. */
 export const callThem = (p: Person) => (p.id === 'you' ? 'You' : p.name.known ? p.name.short : p.living ? 'Someone living' : 'Name not known')
+/** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
+export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 /** "2nd great-grandmother": the relation on its own, for a list where everybody is yours. */
 export const kinWord = (f: Pick<Family, 'relation'>, p: Person) => { const r = f.relation(p).replace(/^Your /, ''); return cap(r) }
 /** What to print where a name goes. When nobody knows the name, it's the relation: "Grandfather". */

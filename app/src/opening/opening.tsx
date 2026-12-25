@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
+import { firstName } from '../data/family.ts'
 import { faceOf } from '../ui/bits.tsx'
 import { Case } from '../ui/case.tsx'
 import { Icon } from '../ui/icons.tsx'
@@ -172,7 +173,7 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
     const face = faceOf(p)?.face
     if ((crossed || beside) && !face) return []
     // Everybody goes by their own name, the one the tree starts from too, since the whole family opens this.
-    const name = (p.id === 'you' ? p.ownName?.split(' ')[0] : null) ?? (p.name.known ? p.name.first || p.name.short : p.relation)
+    const name = firstName(p) || p.relation
     // On a computer, whoever stands at either end of a row has their name on the outside. On a phone only a brother or sister does, where there's room.
     const row = rows.filter((q) => q[2] === r[2]).map((q) => q[3]), last = r[3] === Math.max(...row)
     const end = r[2] > 2 ? '' : shape === 'tall' ? (beside && !r[2] && last ? ' right' : '') : r[3] === Math.min(...row) ? ' left' : last ? ' right' : ''
@@ -197,7 +198,7 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
         {leaving && !byHand && !still && ['edge', ''].map((c) => near.map((l) => <path key={c + l.row} class={c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={l.w + (c ? 2.4 * scene!.scale : 0)} />))}
       </svg>
       <div ref={people} class="op-people" style={{ '--name': `${nameOf(shape, unit)}px` }} aria-hidden="true">
-        {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <i class={`dw-round${s.r < 25 ? ' is-plain' : ''}`}><img src={s.src} alt="" /></i>}{s.name && <span class="dw-name">{s.name}</span>}</div>)}
+        {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px`, '--low': `${yearAt(shape, box.W, box.H, 1900) - scene!.spots[s.i].y}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <i class={`dw-round${s.r < 25 ? ' is-plain' : ''}`}><img src={s.src} alt="" /></i>}{s.name && <span class="dw-name">{s.name}</span>}</div>)}
       </div>
       <div class="op-title" inert={held || undefined}>
         <h1 ref={cloth} aria-label={f.site.title}><Case title={f.site.title} /></h1>

@@ -36,11 +36,11 @@
 .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 12px; }
 .opening[data-shape='tall'] .op-start { width: 100%; min-height: 48px; text-align: center; }
 .opening[data-shape='tall'] .op-haze { height: 120px; }
-.opening[data-shape='tall'] .op-year span { right: calc(60vw + 5px); text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
-/* 1900 goes under its line, clear of the names just above it. */
-.opening[data-shape='tall'] .op-year:first-of-type span { bottom: auto; top: .3rem; }
+.opening[data-shape='tall'] .op-year span { right: calc(60vw + 3px); letter-spacing: -.02em; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
 .opening[data-shape='tall'] .op-seat:not(.right, .g3) span { top: calc(var(--r) + 3px); }
-.opening[data-shape='tall'] .op-seat.g3 span { left: calc(var(--r) + 5px); } .opening[data-shape='tall'] .op-seat.g3:not(.last) span { left: auto; right: calc(var(--r) + 3px); translate: 0 0; }
+/* The two who crossed are far away, so their names are a little smaller. Hers fits between her two lines, and his hangs just under 1900. */
+.opening[data-shape='tall'] .op-seat.g3 span { font-size: max(15px, calc(var(--name) * .86)); left: auto; right: calc(var(--r) + 4px); top: calc(var(--r) * -.12); translate: 0 0; }
+.opening[data-shape='tall'] .op-seat.g3.last span { left: calc(var(--r) * -.93); right: auto; top: calc(var(--low) + 4px); }
 /* With the browser's own bars showing a phone is short, so the words step closer together and the family keeps its room. */
 @media (max-height: 745px) { .opening[data-shape='tall'] .op-title { bottom: calc(max(var(--row, 0px), 52px + max(16px, env(safe-area-inset-bottom))) + 10px); } .opening[data-shape='tall'] .dw-case { --w: 176px; } .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 7px; } .opening[data-shape='tall'] .op-start { min-height: 44px; } }
 
