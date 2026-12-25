@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import * as pw from 'playwright'
+import { behindDoor } from '../tools/site/first-visit.mjs'
 
 const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), HERE = import.meta.dirname, T = mkdtempSync(path.join(tmpdir(), 'tabs-')), WORD = 'three made up words'
 const door = readFileSync(process.env.DOOR ?? path.join(HERE, '../host/src/worker.js'), 'utf8')
@@ -20,15 +21,18 @@ const env = {
   GUESSES: { idFromName: (x) => x, get: () => ({ take: async () => 0, right: async () => {} }) },
   ASSETS: { fetch: async (r) => {
     const name = decodeURI(new URL(r.url).pathname), f = path.join(root, name === '/' ? 'index.html' : name); if (!existsSync(f) || !statSync(f).isFile()) return new Response('no', { status: 404 })
-    const b = readFileSync(f), json = /^\/data\/(first-|site)/.test(name) // the made-up build is made for this Mac, and says so in one word
-    return new Response(json ? b.toString().replace('"hosted":false', '"hosted":true') : b, { headers: { 'Content-Type': KIND[name === '/' ? 'html' : path.extname(f).slice(1)] ?? 'application/octet-stream' } })
+    const b = readFileSync(f), json = /^\/data\/(first-|site)/.test(name) // the made-up build is made for this Mac, and says so in the data and on the page
+    return new Response(json ? b.toString().replace('"hosted":false', '"hosted":true') : name === '/' ? behindDoor(b.toString()) : b, { headers: { 'Content-Type': KIND[name === '/' ? 'html' : path.extname(f).slice(1)] ?? 'application/octet-stream' } })
   } },
 }
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', path.join(T, 'k'), '-out', path.join(T, 'c')], { stdio: 'ignore' })
 let slowOut = 0 // how long the door takes to answer a sign-out
+let noAnswer = false, held = null, asked = 0 // a page still on its way: its first script waits for this
 const server = https.createServer({ key: readFileSync(path.join(T, 'k')), cert: readFileSync(path.join(T, 'c')) }, async (q, s) => {
   const parts = []; for await (const x of q) parts.push(x)
   if (q.url === '/sign-out' && slowOut) await new Promise((r) => setTimeout(r, slowOut))
+  if (q.url === '/first.js' && held) { asked++; await held }
+  if (q.url === '/visit' && noAnswer) { s.writeHead(500); return s.end() }
   const r = await worker.fetch(new Request(`https://${q.headers.host}${q.url}`, { method: q.method, headers: Object.entries(q.headers).filter(([k]) => !k.startsWith(':')), ...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
   s.writeHead(r.status, [...r.headers].filter(([k]) => k !== 'set-cookie').concat(r.headers.getSetCookie().map((c) => ['Set-Cookie', c])).flat()); s.end(q.method === 'HEAD' ? undefined : Buffer.from(await r.arrayBuffer()))
 })
@@ -71,6 +75,27 @@ try {
   {
     const { c, one, other, press } = await two(true); await press(); await until(() => closed(one), 8000); await c.setOffline(true); await back(other); const hid = await until(async () => !(await site(other)), 1500)
     ok(hid !== null, 'signed out elsewhere, then no connection: coming back still shows nothing'); await c.close()
+  }
+  // A window that's still loading: the page is here, and its first script, which draws the still and listens, comes after the sign-out.
+  const loading = async (c) => {
+    let go = () => {}; held = new Promise((r) => { go = r }); asked = 0; const p = await c.newPage(); p.loads = 0; p.on('domcontentloaded', () => p.loads++)
+    await p.addInitScript(() => { const look = () => { const d = document.documentElement; if (d && !d.classList.contains('covered') && document.querySelector('.first img, .hud, .every-in')) sessionStorage.setItem('seen', '1'); requestAnimationFrame(look) }; look() })
+    p.goto(url, { waitUntil: 'commit' }).catch(() => {}); await until(() => asked > 0, 8000); return { p, go: () => { held = null; go() } }
+  }
+  {
+    const { c, one, press } = await two(); const { p, go } = await loading(c); await press(); await until(() => closed(one), 8000); go()
+    const gone = await until(() => closed(p), 8000); await W(1500); ok(gone !== null && (await p.evaluate(() => sessionStorage.getItem('seen'))) === null, `signed out while a second window was still loading: nothing of the family shows in it, and it's the password page (${gone} ms)`)
+    ok(p.loads === 2, `and it reloaded once (${p.loads - 1})`); await c.close()
+  }
+  {
+    const { c } = await two(), { p, go } = await loading(c); await c.clearCookies({ name: '__Host-here' }); go()
+    const open = await until(async () => (await p.locator('.hud').isVisible().catch(() => false)) && !(await covered(p)), 15000); await W(3000); ok(open !== null && !(await covered(p)) && p.loads === 1, `a visit from an older door, with no open cookie, opens and never reloads (${open} ms, ${p.loads - 1} reloads)`); await c.close()
+  }
+  {
+    const { c } = await two(), { p, go } = await loading(c); await c.clearCookies({ name: '__Host-here' }); noAnswer = true; go(); const again = p.getByRole('button', { name: 'Try Again' })
+    const said = await until(() => again.isVisible().catch(() => false), 14000); ok(said !== null && (await covered(p)) && (await p.evaluate(() => sessionStorage.getItem('seen'))) === null, `with no open cookie and no clear answer, nothing shows but Try Again (${said} ms)`)
+    ok(await again.evaluate((b) => b === document.activeElement && b.getBoundingClientRect().height >= 44).catch(() => false), 'which the keyboard is on, and a finger can press'); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+    noAnswer = false; await again.click(); ok(await until(async () => (await p.locator('.hud').isVisible().catch(() => false)) && !(await covered(p)), 15000) !== null && p.loads === 1 && !(await again.isVisible()), 'and pressing it opens the site once the door says yes'); await c.close()
   }
 } catch (e) { bad.push(e.message); console.log('BAD  ', e.message) } finally { await b.close(); server.close(); server.closeAllConnections(); rmSync(T, { recursive: true, force: true }) }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)

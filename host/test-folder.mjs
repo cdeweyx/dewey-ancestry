@@ -24,7 +24,8 @@ const run = async (name, wants, plant) => {
   const img = async (b, w = 400, as = hash(b)) => { const src = `img/${as}-${w}.webp`; put(path.join(S, src), await sharp(b).resize({ width: w }).webp({ quality: 80 }).toBuffer()); return [{ w, src }] }
   const face = async (b, as) => { const s = await square(b); return img(s, 120, as ?? hash(s)) }
   const a = { id: 'p1', pictures: [{ id: 'made-couple', sizes: await img(P.couple), face: await face(P.face1) }], sections: [{ id: 'made-part', named: [{ scan: { id: 'made-page-1', sizes: await img(P.page1) } }], census: { pages: [] } }] }, b = { id: 'p2', pictures: [{ id: 'made-couple-p2', sizes: await img(P.couple), face: null }], sections: [] }
-  await plant?.({ a, b, img, face }); json(path.join(S, 'data/site.json'), { hosted: true, people: [a, b], relatives: [] })
+  put(path.join(S, 'index.html'), '<!doctype html><html data-hosted lang="en"><title>x</title>')
+  await plant?.({ a, b, img, face, S }); json(path.join(S, 'data/site.json'), { hosted: true, people: [a, b], relatives: [] })
   const r = spawnSync(process.execPath, [CHECK, S, D, REPO], { encoding: 'utf8', env: { ...process.env, HOME: home } }), stopped = r.status !== 0, why = (r.stdout + r.stderr).split('\n').filter((l) => /WRONG|Error/.test(l))
   const good = stopped === wants && !/Error/.test(why.join()); console.log(good ? 'pass' : 'FAIL', name, wants ? (stopped ? '' : '(it went through)') : why.join(' | ').slice(0, 300)); if (process.env.WHY) for (const w of why) console.log('      ', w); return good
 }
@@ -38,6 +39,7 @@ const all = [
   await run('the same page, as a loose file nothing names', true, async ({ img }) => { await img(P.page2, 400, 'fedcba9876543210') }),
   await run('a section’s page marked for this Mac only', true, async ({ a, img }) => { a.sections[0].census.pages.push({ id: 'made-page-3', sizes: await img(P.page3) }) }),
   await run('a find with no mark', true, async ({ a, img }) => { a.pictures.push({ id: 'made-loose', sizes: await img(P.loose), face: null }) }),
+  await run('a page with no mark that it’s hosted, so nothing would watch for a sign-out', true, async ({ S }) => { put(path.join(S, 'index.html'), '<!doctype html><html lang="en"><title>data-hosted</title>') }),
   await run('a picture nothing in the lists knows', true, async ({ a, img }) => { a.pictures.push({ id: 'made-stranger', sizes: await img(await draw(99)), face: null }) }),
 ]
 rmSync(T, { recursive: true, force: true }); const bad = all.filter((x) => !x).length; console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0)

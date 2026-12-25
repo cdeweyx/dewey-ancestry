@@ -97,6 +97,7 @@ for (const f of files) {
   for (const re of OURS) { const all = [...t.matchAll(new RegExp(re, re.flags + 'g'))]; if (all.length) (/^assets\//.test(rel(f)) && /this Mac|localhost|127/.test(all[0][0]) ? warn : wrong).push(`${all.length} × "${all[0][0]}" in ${rel(f)}: …${t.slice(Math.max(0, all[0].index - 60), all[0].index + 60).replace(/\s+/g, ' ')}…`) }
 }
 const site = JSON.parse(readFileSync(path.join(SITE, 'data/site.json'), 'utf8')); if (site.hosted !== true) warn.push('This build isn’t marked as hosted')
+if (!/<html\b[^>]*\sdata-hosted\b/.test(readFileSync(path.join(SITE, 'index.html'), 'utf8'))) wrong.push('The page has no data-hosted mark, so it wouldn’t watch for a sign-out')
 const people = [...site.people, ...site.relatives]
 // Every picture the site names, against every mark. A picture with no mark at all counts as one that stays.
 const listed = [...new Map(people.flatMap((p) => [...p.pictures.map((x) => [x.id, 'find']), ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])]).map((x) => [x.id, 'scan'])]))]
