@@ -148,5 +148,5 @@ function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; 
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])
   const go = (s: string, byKey: boolean) => { const r = first(s); r?.scrollIntoView(); /* its scroll margin stops it clear of the fade under the controls */ setNow(s); if (byKey) r?.querySelector('button')?.focus({ preventScroll: true }) }
-  return <nav class="ar-years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={(e) => go(s, !e.detail)}>{s}</button>)}</nav>
+  return <nav class="ar-years dw-years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class="dw-years-one" aria-current={s === now || undefined} onClick={(e) => go(s, !e.detail)}>{s}</button>)}</nav>
 }
