@@ -9,7 +9,7 @@ import { Circle } from './shown.tsx'
 import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
 
 /** Everything about sizes and how the map moves, in one place. */
-const LOOK = { dot: 4.4, least: 26, grow: 6.1, most: 78, few: 5, nearer: 2.4, move: 620, fade: 180, bar: 96, top: 88 }
+const LOOK = { dot: 4.4, least: 26, grow: 6.1, most: 78, few: 5, nearer: 2.4, move: 620, fade: 180 }
 const AGE = 100
 
 /** The middle of where a place's people were. A state's own middle only counts when there's nothing closer. */
@@ -43,9 +43,11 @@ const warm = (l: Land | undefined, width: number) => { if (!l || warmed.has(l.si
 interface Props { f: Family; lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void }
 /** The computer's map: one painted picture, held still while the years run. A place opens by moving in close, and the browser does all the moving by itself. */
 export function PlacesMap({ f, lit, places, files, open, part, still, start, right, side, onPlace }: Props) {
+  // What an open page leaves of the map, from the frame's own numbers.
+  const edge = useRef({ top: 0, side: 0, foot: 0 }), roomIn = (W: number, H: number): Box => [24, edge.current.top, W - side - edge.current.side, H - edge.current.foot]
   const lands = files.lands!, box = useRef<HTMLDivElement>(null), [size, setSize] = useState<[number, number] | null>(null), [age, setAge] = useState<number | null>(null), [, fonts] = useState(0)
   useLayoutEffect(() => {
-    const el = box.current!, fit = () => { const w = el.clientWidth, h = el.clientHeight; if (w && h) setSize((s) => (s?.[0] === w && s[1] === h ? s : [w, h])) }
+    const el = box.current!, fit = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; const s = getComputedStyle(el), px = (n: string) => parseFloat(s.getPropertyValue(n)) || 0; edge.current = { top: px('--dw-page-top'), side: px('--panel-side'), foot: px('--panel-foot') }; setSize((s) => (s?.[0] === w && s[1] === h ? s : [w, h])) }
     fit(); const watch = new ResizeObserver(fit); watch.observe(el)
     let on = true; document.fonts?.ready.then(() => { if (on) fonts((n) => n + 1) })
     return () => { on = false; watch.disconnect() }
@@ -65,7 +67,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   const area = places.byId.get(open), near: Close | undefined = area && lands.close[area.id], [W, H] = size ?? [0, 0]
   const scene = !size ? null : sceneOf()
   function sceneOf(): Scene {
-    const home = whole(W, H, lands.map), room: Box = [24, LOOK.top, W - side - 32, H - LOOK.bar], small = home.k < 0.95, scale = home.k < 0.85 ? home.k : Math.min(1.3, home.k ** 0.6), mx = (room[0] + room[2]) / 2, my = (room[1] + room[3]) / 2
+    const home = whole(W, H, lands.map), room: Box = roomIn(W, H), small = home.k < 0.95, scale = home.k < 0.85 ? home.k : Math.min(1.3, home.k ** 0.6), mx = (room[0] + room[2]) / 2, my = (room[1] + room[3]) / 2
     if (area && !lost.includes(area)) {
       const at = spots.find((s) => s.a === area)?.m ?? [720, 450], cam = near ? close(W, H, near, room) : { k: home.k * LOOK.nearer, x: mx - at[0] * home.k * LOOK.nearer, y: my - at[1] * home.k * LOOK.nearer }
       const towns = area.parts.filter((p) => p.lat != null && p.lon != null), many = towns.length > 20, marks: Mark[] = []
@@ -153,7 +155,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   useLayoutEffect(() => { last.current = scene })
 
   const n = age === null ? 0 : places.areas.filter((a) => during(a.stays, age, age + AGE - 1).length).length, nobody = lost.reduce((s, a) => s + a.stays.length, 0), homeK = size ? whole(W, H, lands.map).k : 1
-  const go = (m: Mark) => { pressed.current = m.id; onPlace(m.path) }, look = (m: Mark) => { if (m.kind === 'lead') { const l = lands.close[m.id]; if (l) warm(l, l.w * close(W, H, l, [24, LOOK.top, W - side - 32, H - LOOK.bar]).k) } }
+  const go = (m: Mark) => { pressed.current = m.id; onPlace(m.path) }, look = (m: Mark) => { if (m.kind === 'lead') { const l = lands.close[m.id]; if (l) warm(l, l.w * close(W, H, l, roomIn(W, H)).k) } }
   return (
     <div class={`pl-map${scene?.id === 'all' ? '' : ' is-near'}`} ref={box} role="group" aria-label="Map of the family’s places">
       {scene && cam && <>

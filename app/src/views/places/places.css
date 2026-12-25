@@ -13,6 +13,7 @@
 /* How sure we are, once and quietly, after the words it's about. Pressed, it says what that means. */
 .v-places .pl .pl-told { position: relative; margin-left: .5em; color: var(--dw-ink); font: 550 var(--dw-t-small)/1.4 var(--dw-sans); white-space: nowrap; }
 .v-places .pl .pl-told::before, .v-places .pl .pl-in::before { content: ''; position: absolute; inset: -12px -6px; }
+.v-places .pl-label { margin-left: .5em; white-space: nowrap; }
 .v-places .pl-means { display: block; margin-top: var(--dw-2); color: var(--dw-ink-2); font: 400 var(--dw-t-small)/1.45 var(--dw-sans); }
 
 /* ---- the map: one painted picture, with everything on it in real words */
@@ -87,7 +88,7 @@
 
 /* ---- the phone's list */
 .v-places .pl-list { padding-bottom: calc(var(--dw-6) + 24px); }
-.v-places .pl .pl-empty { margin: 104px 20px 0; }
+.v-places .pl .pl-empty { margin: var(--dw-page-top) 20px 0; }
 .v-places .pl-list > :is(.pl-rows, section) { margin-inline: 20px; }
 .v-places .pl .pl-first { position: relative; display: block; width: 100%; }
 .v-places .pl-first > .pl-shot { height: 356px; }
@@ -106,7 +107,7 @@
 
 /* ---- one place: the same page in a phone's sheet and in the glass beside the map */
 .v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: 32px; bottom: 96px; width: var(--panel); border-radius: 28px; }
+.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: var(--panel-side); bottom: var(--panel-foot); width: var(--panel); border-radius: 28px; }
 .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
 .v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { mask: linear-gradient(black calc(100% - 60px), transparent); }
 .v-places .pl .pl-close { position: absolute; z-index: 2; top: 16px; right: 10px; }
@@ -114,7 +115,7 @@
 .v-places .pl-close > svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 /* Partway down, the name stays at the top. */
 .v-places .pl .pl-past { position: absolute; z-index: 1; inset: 0 0 auto; padding: 24px 72px 24px 36px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 27px 27px 0 0; background: linear-gradient(var(--panel-fill) calc(100% - 22px), transparent); opacity: 0; pointer-events: none; transition: opacity 150ms; }
-.v-places .pl-sheet { --panel-fill: var(--dw-glass-read); }
+.v-places .pl-sheet { --panel-fill: var(--sheet-end, var(--dw-glass-read)); }
 .v-places .pl-sheet.is-past > .pl-past { opacity: 1; }
 .v-places .pl-place { padding: 0 36px; }
 .v-places .pl-place > * + * { margin-top: 32px; }
@@ -232,7 +233,7 @@
 }
 /* A computer with no room for the map gets the list, in one column. */
 @media (min-width: 761px) and (min-height: 481px) {
-  .v-places .pl-list { max-width: 720px; margin-inline: auto; padding: var(--dw-page-top) 0 140px; }
+  .v-places .pl-list { max-width: 720px; margin-inline: auto; padding: var(--dw-page-top) 0 calc(var(--edge-of-bar) + 72px); }
 }
 /* Goudy's own 1 looks like a capital I, and `font:` above resets the kind of number. */
 .v-places .pl.dw * { font-variant-numeric: lining-nums; }

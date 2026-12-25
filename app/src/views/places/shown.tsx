@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'preact'
 import { useState } from 'preact/hooks'
-import { altFor, Picture } from '../../ui/bits.tsx'
+import { altFor, Picture, tidy } from '../../ui/bits.tsx'
 import type { Picture as Pic } from '../../data/types.ts'
 import type { Land } from './files.ts'
 import type { Look } from './say.ts'
@@ -25,3 +25,5 @@ export function Circle({ look, round, d }: { look: Look; round: Land | undefined
 }
 /** A small picture of the land, for the shared row. */
 export const landPic = (l: Land): Pic => ({ id: l.sizes[0].src, kind: 'Drawing', people: [], title: '', caption: '', why: '', sure: '', source: '', url: null, year: null, about: false, width: 1600, height: Math.round((1600 * l.h) / l.w), sizes: l.sizes, zoom: null, reads: '', face: null, label: null, missing: '' })
+/** The few words under a picture, and after a gap how sure we are of it. A label never follows a comma. */
+export const Under = ({ says: [words, label] }: { says: string[] }) => <>{tidy(words)}{label && <>{' '}<span class="pl-label">{tidy(label)}</span></>}</>

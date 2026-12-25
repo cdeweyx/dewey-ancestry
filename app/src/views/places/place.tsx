@@ -9,7 +9,7 @@ import { truth } from '../../ui/person.tsx'
 import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, unplaced } from './count.ts'
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
-import { Shown } from './shown.tsx'
+import { Shown, Under } from './shown.tsx'
 import { byPart, cantPlace, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
@@ -36,7 +36,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
         {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
-        {under.length > 0 && <figcaption class="dw-small">{tidy(under[0])}{under[1] && (c.small ? `, ${tidy(under[1])}` : <Told means={under[1] === 'From the time' ? 'It shows the place back then. It isn’t a picture of the family.' : undefined}>{under[1]}</Told>)}</figcaption>}
+        {under.length > 0 && <figcaption class="dw-small">{c.small ? <Under says={under} /> : <>{tidy(under[0])}{under[1] && <Told means={under[1] === 'From the time' ? 'It shows the place back then. It isn’t a picture of the family.' : undefined}>{under[1]}</Told>}</>}</figcaption>}
       </figure>}
       <Nearest {...c} stays={stays}>{all}</Nearest>
       {words && !words.chapter && <div><p class="dw-story">{tidy(words.text)}{words.label && words.label !== told && <Told>{words.label}</Told>}</p></div>}

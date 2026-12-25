@@ -43,7 +43,6 @@ export function lookOf(f: Family, files: Files, area: string, part?: string, cir
 }
 /** The few words under a picture. The whole caption is with the picture when it's opened. */
 export const shotParts = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title, pic.label && pic.label !== 'On record' ? pic.label : pic.kind === 'From the time' ? pic.kind : ''].filter(Boolean) as string[] : [])
-export const shotSay = (look: Look) => shotParts(look).join(', ')
 /** The country, where it says something the name doesn't, and the years. */
 export const underSay = (a: Area, runs = a.runs) => [a.country === a.name || a.country === AMERICA ? '' : a.country, yearsSay(runs)].filter(Boolean).join(', ')
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']

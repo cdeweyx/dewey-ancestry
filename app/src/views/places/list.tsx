@@ -4,16 +4,15 @@ import type { Family } from '../../data/family.ts'
 import { nameFor } from '../../data/words.ts'
 import { AMERICA, type Area, inTurn, type Places, slug } from './count.ts'
 import type { Files } from './files.ts'
-import { landPic, Shown } from './shown.tsx'
-import { tidy } from '../../ui/bits.tsx'
+import { landPic, Shown, Under } from './shown.tsx'
 import { PictureRow } from '../../ui/picture-row.tsx'
-import { dims, lookOf, shotSay, underSay, yearsSay } from './say.ts'
+import { dims, lookOf, shotParts, underSay, yearsSay } from './say.ts'
 
 interface Props { f: Family; places: Places; files: Files; /** who matches what's typed in Find Someone */ lit: ReadonlySet<string> | null; onPlace(id: string): void }
 
 /** The phone's Places: the biggest one edge to edge, the others as picture rows from the oldest, then every other place by country. There's no map to drag. */
 export function List({ f, places, files, lit, onPlace }: Props) {
-  const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead, look = first && lookOf(f, files, first.id), says = look && shotSay(look)
+  const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead, look = first && lookOf(f, files, first.id), says = look ? shotParts(look) : []
   const rest = useMemo(() => {
     const by = new Map<string, Area[]>()
     for (const a of places.areas) if (!lead.includes(a)) by.set(a.country, [...(by.get(a.country) ?? []), a])
@@ -27,7 +26,7 @@ export function List({ f, places, files, lit, onPlace }: Props) {
       {!places.areas.length && <p class="dw-story pl-empty">There are no places here yet.</p>}
       {first && <button class={`pl-first${dims(lit, first.stays) ? ' is-dim' : ''}`} data-place={first.id} onClick={() => onPlace(first.id)}>
         <Shown look={look!} name={first.name} width="(max-width: 960px) 130vw, 720px" plain list />
-        <span class="pl-first-say">{says && <span class="dw-small">{tidy(says)}</span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{underSay(first)}</span></span>
+        <span class="pl-first-say">{says.length > 0 && <span class="dw-small"><Under says={says} /></span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{underSay(first)}</span></span>
       </button>}
       <ul class="pl-rows" role="list">
         {others.map((a) => <li key={a.id}><PlaceRow f={f} files={files} a={a} lit={lit} onPlace={onPlace} /></li>)}
