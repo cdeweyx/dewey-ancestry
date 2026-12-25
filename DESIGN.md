@@ -66,7 +66,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 
 Steps: 4, 8, 12, 18, 26, 36, 48, 80.
 
-- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px. The years sit 24px from the right.
+- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px, for the years too, so they line up under Find Someone.
 - Inside a panel, 36px on every side. Between parts of a page, 48.
 - Rows in a panel are 39px apart on a computer and at least 44px on a phone.
 - Space separates things. No lines between rows, no boxes around groups, no cards inside panels.
@@ -92,7 +92,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 - **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away.
 - **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They stay put too, since a panel starts below them.
 - **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
-- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
+- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name
 
