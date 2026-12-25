@@ -19,7 +19,7 @@ export interface Piece {
   title: string
   /** "About 1890", or nothing when nobody knows */
   when: string
-  /** The line under the title: "1916, Probably Walter" */
+  /** The line under the title: "1916  Probably Walter", or "2009, Walter" when nothing about it is in doubt */
   under: string
   year: number | null
   /** Its typed words */
@@ -46,6 +46,8 @@ const widest = (x: Picture, dense: number) => { const shape = x.width / x.height
 export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`)
 export const isRecord = (x: Picture) => x.kind === 'Record' || isStone(x)
 
+/** Between a year and its label. A label never follows a comma, so it's a little room instead, and a line can still turn there. */
+export const ROOM = '\u00a0 '
 const list = (all: string[]) => (all.length < 3 ? all.join(' and ') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`)
 /** Where a title says a first name, or null. Old papers spell loosely, so Harriet's title still names a Harriett. */
 function saidAt(title: string, names: string[]): { at: number; own: boolean } | null {
@@ -95,7 +97,7 @@ export function gather(f: Family, dense = 1): Piece[] {
     const when = year === null ? '' : `${pic.about ? 'About ' : ''}${year}`
     return {
       id: pic.id, also: inside.get(had) ?? [], label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
-      when, under: [when, whoUnder(f, people, title, pic, label)].filter(Boolean).join(', '),
+      when, under: [when, whoUnder(f, people, title, pic, label)].filter(Boolean).join(label ? ROOM : ', '),
     }
   }).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
 }

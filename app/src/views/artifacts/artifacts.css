@@ -3,10 +3,10 @@
 
 /* ---- the wall. Its right edge leaves room for the years */
 .v-artifacts .wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: var(--dw-page-top) 140px; }
-.v-artifacts .line { display: flex; align-items: flex-start; margin-bottom: 34px; }
+.v-artifacts .line { display: flex; align-items: flex-start; margin-bottom: 34px; scroll-margin-top: var(--head-clear); }
 .v-artifacts .hung { flex: none; min-width: 0; }
 /* Tab never leaves a picture under the controls. */
-.v-artifacts .hung button { scroll-margin-block: 116px 154px; display: block; width: 100%; padding: 0; border: 0; background: none; }
+.v-artifacts .hung button { scroll-margin-block: var(--head-clear) calc(var(--edge-of-bar) + 72px); display: block; width: 100%; padding: 0; border: 0; background: none; }
 .v-artifacts .stack { flex: none; }
 .v-artifacts .stack-top { display: flex; align-items: flex-end; box-sizing: border-box; padding-bottom: 16px; }
 .v-artifacts .shelf { display: flex; align-items: flex-end; margin-bottom: 9px; }
@@ -54,10 +54,10 @@
 
 /* One frame for everything: the picture on the left, its top level with the words, and the arrows where the bar was. So nothing jumps from one to the next. */
 .v-artifacts .is-wide { --card: clamp(300px, 34.8vw, 500px); }
-.v-artifacts .is-wide .shown { position: fixed; inset: 88px calc(var(--card) + 64px) 96px 32px; }
-.v-artifacts .is-wide .words { position: fixed; top: 88px; right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+.v-artifacts .is-wide .shown { position: fixed; inset: var(--dw-page-top) calc(var(--card) + 64px) 96px 32px; }
+.v-artifacts .is-wide .words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
 .v-artifacts .is-wide .words h2 { padding-right: 36px; }
-.v-artifacts .is-wide .x { position: fixed; top: 100px; right: 44px; border-radius: 50%; background: none; }
+.v-artifacts .is-wide .x { position: fixed; top: calc(var(--dw-page-top) + 12px); right: 44px; border-radius: 50%; background: none; }
 .v-artifacts .is-wide .band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }
 
 /* ---- the words */

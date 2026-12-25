@@ -106,13 +106,13 @@ test('the line under a title says the year, and who, when the title leaves it ou
   assert.deepEqual(under('In the garden', { year: 2009 }), ['In the garden', '2009, Walter'])
   assert.deepEqual(under('Waving, 2003', { year: 2003, about: true }), ['Waving', 'About 2003, Walter'])
   assert.deepEqual(under('Walter in 2008', { year: 2008 }), ['Walter', '2008'])
-  assert.deepEqual(under('Walter at school', { year: 1900, label: 'Probably' }), ['Walter at school', '1900, Probably Walter'])
-  assert.deepEqual(under('Harriet and Ada at home', { year: 1870, label: 'Probably', people: ['p1', 'p2', 'p3'] }), ['Harriet and Ada at home', '1870, Probably Harriett and Ada'])
-  assert.deepEqual(under('The baker', { year: 1916, label: 'Probably', people: ['p1', 'p2'] }), ['The baker', '1916, Probably Walter and Ada'])
+  assert.deepEqual(under('Walter at school', { year: 1900, label: 'Probably' }), ['Walter at school', '1900\u00a0 Probably Walter'])
+  assert.deepEqual(under('Harriet and Ada at home', { year: 1870, label: 'Probably', people: ['p1', 'p2', 'p3'] }), ['Harriet and Ada at home', '1870\u00a0 Probably Harriett and Ada'])
+  assert.deepEqual(under('The baker', { year: 1916, label: 'Probably', people: ['p1', 'p2'] }), ['The baker', '1916\u00a0 Probably Walter and Ada'])
   assert.deepEqual(under('Walter, probably, rowing a boat', { year: 1935, label: 'Probably' })[1], '1935', 'said once')
   assert.deepEqual(under('Bess Tull, from Walter\'s home', { kind: 'Photo', year: 1927, label: 'Probably' })[1], '1927', 'a photo of somebody else never says it’s Walter')
-  assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900, Probably Walter')
-  assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911, From the time')
+  assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900\u00a0 Probably Walter')
+  assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911\u00a0 From the time')
 })
 
 test('newest first: read left to right and then down, the years never go back up', () => {

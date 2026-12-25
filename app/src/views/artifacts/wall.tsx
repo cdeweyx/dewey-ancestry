@@ -111,13 +111,12 @@ export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, 
 function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; stops: string[]; inert: boolean }) {
   const [now, setNow] = useState(stops[0])
   const first = (stop: string) => [...wall.current!.querySelectorAll<HTMLElement>('.line')].find((r) => r.dataset.year && centuryOf(+r.dataset.year) === stop)
-  const TOP = 116 // clear of the fade under the controls
   useEffect(() => {
     const box = wall.current!.closest<HTMLElement>('.view-in')!; let frame = 0
     const look = () => { frame = 0; const top = box.getBoundingClientRect().top + box.clientHeight * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
     const on = () => { frame ||= requestAnimationFrame(look) }
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])
-  const go = (s: string, byKey: boolean) => { const box = wall.current!.closest<HTMLElement>('.view-in')!, r = first(s); if (r) box.scrollTop += r.getBoundingClientRect().top - box.getBoundingClientRect().top - TOP; setNow(s); if (byKey) r?.querySelector('button')?.focus({ preventScroll: true }) }
+  const go = (s: string, byKey: boolean) => { const r = first(s); r?.scrollIntoView(); /* its scroll margin stops it clear of the fade under the controls */ setNow(s); if (byKey) r?.querySelector('button')?.focus({ preventScroll: true }) }
   return <nav class="years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={(e) => go(s, !e.detail)}>{s}</button>)}</nav>
 }

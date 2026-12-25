@@ -9,7 +9,7 @@ import { usePull } from '../../ui/sheet.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
 import { EDGE } from './look.ts'
 import { goldOf, isLedger, leadOf, pageOf, placeOf, rowOf, startOf, type Made, type Row } from './made.ts'
-import type { Piece } from './pieces.ts'
+import { ROOM, type Piece } from './pieces.ts'
 import { Band, Stage, type Box, type StageHandle } from './stage.tsx'
 import { sharpest } from './wall.tsx'
 
@@ -161,7 +161,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
         </Leaf>
       ) : <>{show}<section class="words dw-glass is-read fades" aria-label="About it"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
       {small && <span class={`flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
-      <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under].filter(Boolean).join(', '))}</p>
+      <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
     </div>
   )
 }
