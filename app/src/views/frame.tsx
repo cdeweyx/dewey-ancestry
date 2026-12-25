@@ -1,0 +1,129 @@
+import { Component, type ComponentChildren } from 'preact'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { callThem, type Family } from '../data/family.ts'
+import type { Person, Picture } from '../data/types.ts'
+import type { Inset } from '../flight/types.ts'
+import { came, go, href, type Route } from '../route.ts'
+import { useFocusHere } from '../ui/bits.tsx'
+import { PersonBody, PersonHead } from '../ui/person.tsx'
+import { Sheet } from '../ui/sheet.tsx'
+import { isOld, loadView } from './load.ts'
+import { labelOf, type ViewId } from './names.ts'
+import { taken } from './switcher.tsx'
+import type { View } from './view.ts'
+import '../styles/views.css'
+
+type At = Extract<Route, { at: 'view' }>
+
+/** How far down each page of a view was. For this visit only. */
+const depths = new Map<string, number>()
+const bare = (r: At): At => ({ ...r, person: null })
+
+/** One view's mistake stays in that view. Everything else goes on working. */
+class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { bad: boolean }> {
+  state = { bad: false }
+  componentDidCatch(e: unknown) { console.error('The view stopped:', e); this.setState({ bad: true }); this.props.onBad() }
+  render() { return this.state.bad ? null : this.props.children }
+}
+
+interface Props {
+  f: Family; route: At; under: Route | null; last: string | null; start: number; small: boolean; still: boolean; inert: boolean
+  onSheet(open: boolean): void
+  onPicture(list: Picture[], i: number): void
+}
+
+/** A view, and one person's page over it. The map is put away meanwhile. */
+export function Frame({ f, route, under, last, start, small, still, inert, onSheet, onPicture }: Props) {
+  const id = route.view, here = href(bare(route)), box = useRef<HTMLDivElement>(null)
+  const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
+  const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
+  const view = got?.id === id ? got.view : null
+  // The room an open page takes. It says so again on every resize, and only a new number draws the view again.
+  const [inset, setInset] = useState({ right: 0, bottom: 0 })
+  const takes = useCallback((i: Partial<Inset>) => setInset((was) => { const right = i.right ?? 0, bottom = i.bottom ?? 0; return was.right === right && was.bottom === bottom ? was : { right, bottom } }), [])
+
+  useEffect(() => {
+    let gone = false
+    setBad(false); setSlow(false)
+    const t = setTimeout(() => setSlow(true), 400) // a quick one never says that it's opening
+    loadView(id).then((v) => { if (!gone) setGot({ id, view: v }) }, async (e) => {
+      console.warn('The view did not open:', e)
+      if (await isOld()) return location.reload()
+      if (!gone) setBad(true)
+    }).finally(() => clearTimeout(t))
+    return () => { gone = true; clearTimeout(t) }
+  }, [id])
+
+  // Coming back to a view, by Back or by the switcher, finds it scrolled to where it was. A press inside it leaves the scrolling to the view.
+  const at = useRef({ id: '' as string, here: '' })
+  useLayoutEffect(() => {
+    if (!view) return
+    const fresh = at.current.id !== id, moved = at.current.here !== here
+    at.current = { id, here }
+    if (fresh || (moved && !came.byPress)) box.current!.scrollTop = depths.get(here) ?? 0
+  }, [view, here])
+
+  // The lit word was pressed: back to the top. The view does the rest of its going back itself.
+  const began = useRef(start)
+  useEffect(() => { if (began.current === start) return; began.current = start; box.current!.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }) }, [start])
+
+  // The page changes under the bar, which holds still.
+  useLayoutEffect(() => { if (view) box.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 150 : 260, easing: 'ease-out' }) }, [view])
+  useEffect(() => { taken(small ? 0 : inset.right) }, [inset, small]); useEffect(() => () => taken(0), [])
+  // The fade over the end of a long page goes away at the end, so the last line can be read.
+  const ending = () => { const b = box.current; if (b) b.toggleAttribute('data-end', b.scrollHeight - b.scrollTop - b.clientHeight < 8) }
+  useEffect(() => { ending(); const o = new ResizeObserver(ending); o.observe(box.current!); for (const c of box.current!.children) o.observe(c); return () => o.disconnect() }, [view, here])
+
+  useEffect(() => { document.documentElement.classList.add('on-paper'); return () => document.documentElement.classList.remove('on-paper') }, [])
+  // The view's title gets the focus when it opens, unless its address came with somebody's page. Closing a page gives it back to what opened it.
+  const opened = useRef<View | null>(null), withPage = useRef(false)
+  if (opened.current !== view) { opened.current = view; withPage.current = !!route.person }
+  const heading = useFocusHere<HTMLHeadingElement>(view, !!view && !withPage.current)
+
+  // A page that was opened from here closes with a step back. One that came with the address just closes.
+  const close = () => { if (came.byPress && under?.at === 'view' && href(under) === here) history.back(); else go(bare(route), true) }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) close() }
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+  })
+
+  useEffect(() => () => onSheet(false), [id]) // a view that's left with its sheet open takes it along
+
+  const base = f.site.views?.[id], Now = view
+  return (
+    <main class="view dw dw-wall" id="main" data-view={id} inert={inert || undefined}>
+      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
+        {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
+          <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
+            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} setSheet={onSheet}
+            base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
+        </Guard>}
+        {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
+        {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try again</button></div>}
+      </div>
+      <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p })} onClose={close} onInset={takes} />
+    </main>
+  )
+}
+
+/** The same page a person has on the map. It stays a moment after it's closed, so it can be seen leaving. */
+function PersonOver({ f, id, small, onOpen, onClose, onPicture, onInset }: { f: Family; id: string | null; small: boolean; onOpen(id: string): void; onClose(): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
+  const p = id ? f.get(id) : undefined
+  const [leaving, setLeaving] = useState<Person | null>(null)
+  const was = useRef<Person | undefined>(undefined), way = useRef(0)
+  if (p && was.current !== p) way.current = was.current && was.current.back !== null && p.back !== null ? Math.sign(p.back - was.current.back) : 0
+  useLayoutEffect(() => {
+    const old = was.current; was.current = p
+    if (p || !old) return setLeaving(null)
+    setLeaving(old); const t = setTimeout(() => setLeaving(null), 300); return () => clearTimeout(t)
+  }, [p])
+  const head = useFocusHere<HTMLHeadingElement>(p?.id, !!p)
+  const page = p ?? leaving
+  if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={onClose}>Close</button></div>
+  if (!page) return null
+  return (
+    <Sheet id={page.id} leaving={!p} way={way.current} small={small} label={callThem(page)} closeText="Close and go back" onClose={onClose} onInset={onInset} head={<PersonHead f={f} p={page} heading={head} onPicture={onPicture} />}>
+      <PersonBody f={f} p={page} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
+    </Sheet>
+  )
+}

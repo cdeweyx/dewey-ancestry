@@ -1,0 +1,63 @@
+# The six views, and how to add one
+
+The map is the first view, called Overview, and it's where everybody lands. Five simpler views sit beside it: **Tree, Artifacts, Timeline, Places and Summary**. The frame around them is built, and each one can be built by somebody else at the same time.
+
+## What the frame does, so a view doesn't have to
+
+- **Addresses:** `#/tree`, `#/timeline/1880`, `#/places/oslo?person=p60`. The first word is the view, what follows is the view's own, and `?person=` is whose page is open over it. Back, forward and a copied link all work.
+- **Loading:** a view's code and styles are fetched the first time somebody opens it. If they can't be fetched, or the view stops with a mistake, that view says so and the rest keeps working.
+- **The map:** it's put away while a view covers it. It comes back exactly where it was.
+- **Getting around:** a view never draws its own way to the others. Switching back returns to where you were in that view, scrolled to the same spot. Addresses are the same on every size.
+  - **A computer** has the name at the top left, Find Someone at the top right and the six names along the bottom. They take the first 88px and the last 98px. The Tree's two choices are in the top middle. The bar moves to the middle of what's left when a page is open.
+  - **A phone** has the name at the top left and one row at the bottom, the same everywhere: Map, Tree, Artifacts, Story and a round search. The row steps aside only while somebody types in Find Someone. The lit word's two choices sit at the top right:
+
+    | Word | Choices | Addresses |
+    |---|---|---|
+    | Map | Family, Places | `#/`, `#/places` |
+    | Tree | Tree, Fan | `#/tree`, `#/tree/fan` |
+    | Artifacts | Photos, Records | `#/artifacts`, `#/artifacts/records` |
+    | Story | Summary, Timeline | `#/summary`, `#/timeline` |
+
+  - Only what's switched on shows. When one of a pair is ready, there's no choice to make, so none shows.
+  - **Pressing the lit word** goes back to how the view opens. The frame closes the page, clears `path` and scrolls to the top. `start` goes up by one, so put back anything else you keep, like a filter or a zoom.
+  - On a computer the Artifacts view has three choices of its own, so the frame draws no Photos and Records there.
+  - **Something that covers the whole page** (a picture opened up, the showing) gets `data-cover` on its element while it's there. The names, the choices and Find Someone hide, and a phone keeps its row.
+  - **A sheet of your own** on a phone: call `setSheet(true)` when it opens and `setSheet(false)` when it closes. The name and the two choices dim with the page behind it and can't be pressed, and the row stays bright on top of the sheet. The page behind is yours to dim, with `dw-dim`. A person's page does all of this itself.
+  - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the first 64px free under the clock, for the name and the choice: `calc(64px + env(safe-area-inset-top))`.
+- **A person's page, a picture, Find someone:** they open over any view and close back to it. `inset` says how many pixels an open page takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when no page is open. The page itself is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
+
+## Your view
+
+Everything is in `app/src/views/<your view>/`. You edit nothing outside it.
+
+| File | What it is |
+|---|---|
+| `index.tsx` | The view, as the default export. It gets `ViewProps` from `../view.ts`, and that's all it needs from the app |
+| `ready.ts` | `false` until it's finished. `true` puts it in the switcher for everybody. Fan and Records have a switch of their own beside it: `export const parts = ['fan']` in the Tree's, `['records']` in the Artifacts' |
+| Anything else | Your own parts and styles. Bring styles in from `index.tsx` |
+
+If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them.
+
+## Rules
+
+`tests/views.test.ts` checks the first four.
+
+1. **Bring in only** your own folder, `../view.ts`, `../../data/`, `../../ui/`, `../../motion.ts` and Preact. Never another view, and no new package.
+2. **Start every selector with `.v-<your view>`,** and every animation's name with `<your view>-`.
+3. **Colors come from `system.css`,** through its variables. So do type, spacing and pieces: `DESIGN.md` has them.
+4. **No real names, dates or pictures** in the code. Everything comes from `f`.
+5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
+6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.
+7. **Go through `setPath`** for a place somebody would go Back to. Use `'replace'` for a small change, like a filter.
+8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max`, `whole` and `label` are rules about how it may be shown, so keep to them.
+9. **Clean up when it closes:** listeners, timers, frames, observers. A view is taken away when you leave it.
+10. **Design the phone on its own.** `small` says it's one. `still` says to leave out motion.
+
+If you need something changed outside your folder, ask the chat that owns the frame.
+
+## Seeing it
+
+On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else.
+
+- `npm test` runs the rules above.
+- `node tests/views.mjs` opens every view in a real browser, on the made-up family. Give it an address, `webkit` and `390x844xt` for another build, engine or size.
