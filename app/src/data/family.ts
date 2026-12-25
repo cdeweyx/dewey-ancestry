@@ -1,9 +1,14 @@
-import type { Person, Site, Spot } from './types.ts'
+import type { Label, Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
 import { callsThemWed } from './wed.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
+
+/** What's said about one step, from a parent to their child, when it isn't on record. A line is broken there, on a person's page and in the Summary. */
+export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
+/** The same, for somebody listening. It comes after the child's name: "probably Lillian’s child". */
+export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
 
 export interface Family {
   site: Site

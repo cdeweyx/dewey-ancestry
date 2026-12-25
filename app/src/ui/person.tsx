@@ -1,6 +1,6 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, toConor } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, doubtOf, heardDoubt, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
@@ -162,16 +162,18 @@ const Row = ({ person, name, role, onOpen }: Near & { onOpen(id: string): void }
 
 /** Close family is close enough to need no line. */
 const lineShows = (f: Family, p: Person) => toConor(f, p).length > 3
-/** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle, and it's broken where a step is only a family story. Close family is already in the rows above. */
+/** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle, and it's broken at every step that isn't on record, with the word beside the first. Close family is already in the rows above. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
   const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
-  const told = (from: Person, to: Person) => truth(to.parents.find((q) => q.id === from.id)?.label) === 'Family story'
   const { on, press } = useHow('', true)
   if (!lineShows(f, p)) return null
   const fold = !all && down.length > 7, at = down.map((_, i) => i), show = fold ? [...at.slice(0, 3), null, ...at.slice(-3)] : at
-  /** Whether any step between two rows is only a story. The fold stands for everybody in it. */
-  const broken = (from: number, to: number) => at.slice(from + 1, to + 1).some((i) => told(down[i - 1], down[i]))
-  const ends = show.map((x, n) => { const up = show[n - 1], next = show[n + 1]; return `${n && broken(up ?? down.length - 4, x ?? down.length - 4) ? ' up-told' : ''}${n < show.length - 1 && broken(x ?? down.length - 4, next ?? down.length - 4) ? ' down-told' : ''}` })
+  /** What isn't certain on the way into each row. The first row's step is from the person whose page it is, and the fold stands for everybody in it. */
+  const doubt = (i: number) => doubtOf({ person: i ? down[i - 1] : p }, { person: down[i] }), doubts = show.map((x) => (x === null ? at.slice(3, -3) : [x]).flatMap((i) => doubt(i) || []))
+  const said = new Set<Label>(), words = doubts.map((d) => { const l = d.find((x) => !said.has(x)); if (l) said.add(l); return l })
+  const ends = show.map((_, n) => [doubts[n].length && 'up-told', doubts[n + 1]?.length && 'down-told', words[n] && 'has-word'].filter(Boolean).join(' '))
+  const word = (n: number) => words[n] && <span class="step-says dw-small" aria-hidden="true">{tidy(words[n]!)}</span>
+  const heard = (i: number) => { const l = doubt(i), from = i ? down[i - 1] : p; return l && <span class="sr">, {heardDoubt(l, firstName(from) || nameFor(f, from))}</span> }
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
   const whys = [...steps].reverse().flatMap((s, i, up) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link ? [{ child, parent: s.person, link }] : [] })
   // And the step before it, to their own parents, when that isn't certain.
@@ -179,8 +181,8 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
   return (
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
-      <ol>{show.map((n, i) => { if (n === null) return <li key="more" class={`is-more${ends[i]}`}><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
-        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={(n ? apart(f, x) : first?.role) ?? ''} onOpen={onOpen} />}</li> })}</ol>
+      <ol>{show.map((n, i) => { if (n === null) return <li key="more" class={`is-more ${ends[i]}`}>{word(i)}<button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button>{doubts[i].length > 0 && <span class="sr">, {doubts[i].length === 1 ? 'one unsure step' : `${doubts[i].length} unsure steps`}</span>}</li>
+        const x = down[n]; return <li key={x.id} class={ends[i] || undefined}>{word(i)}{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={(n ? apart(f, x) : first?.role) ?? ''} onOpen={onOpen} />}{heard(n)}</li> })}</ol>
       <div class="told">{press}{on && <div class="how-says dw-small">
         {p.proof?.weakest && <p>{tidy(p.proof.weakest)}</p>}{whyNot(p).map((w) => <p key={w}>{w}</p>)}
         <ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><span>{[link.label && tidy(link.label), link.why && tidy(link.why), link.record && tidy(link.record), tidy(keptAt(link.held))].filter(Boolean).map((s) => String(s).replace(/\.$/, '')).join('. ')}.</span>{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul>
