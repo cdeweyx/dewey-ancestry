@@ -66,6 +66,14 @@ soon('the title', async () => {
   const got = [await at(all[0]), await at(all[0]), await at(all[middle - 1])]
   ok(got.join() === ['H1 1, on step 1', 'H1 1, on step 1', `H2 ${middle}, on step ${middle}`].join(), `the keyboard starts on the title of the step it opens at: ${got.join('; ')} (straight from a link: ${first.trim()})`)
 })
+for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`pressing, ${w}x${h}`, async () => {
+  const p = await open(w, h, touch), off = []; let n = 0
+  for (let i = 1; i <= last; i++) {
+    await p.evaluate((x) => { location.hash = x }, all[i - 1]); await p.waitForTimeout(350)
+    const r = await p.evaluate((i) => { const all = [...document.querySelectorAll(`[data-step="${i}"] :is(a[href], button)`)], under = all.filter((e) => { const b = e.getClientRects()[0], on = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !on || !(e === on || e.contains(on)) }); return [all.length, under.map((e) => e.getAttribute('aria-label') || e.textContent)] }, i); n += r[0]; for (const x of r[1]) off.push(`${x} on ${i}`)
+  }
+  ok(n > last && !off.length, `everything there is to press can be pressed, ${w}x${h}: ${off.join(', ') || `${n} names and pictures`}`)
+})
 soon('Tab after a reload', async () => {
   const p = await open(1440, 900, false, middle - 1); await p.reload(); await p.waitForSelector('.su-step h2', { state: 'attached' }); await p.waitForTimeout(1200); const seen = []
   for (let i = 0; i < 40; i++) { await p.keyboard.press(TAB); await p.waitForTimeout(60); const on = await p.evaluate(() => document.activeElement.closest('.su-step')?.dataset.step); if (on) { seen.push(+on); break } }
