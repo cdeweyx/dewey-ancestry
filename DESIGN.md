@@ -92,7 +92,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 - **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away.
 - **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They stay put too, since a panel starts below them.
 - **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
-- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts runs oldest first too. They go away while a panel is open.
+- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name
 
@@ -219,7 +219,7 @@ The same painted land and sea as the Overview, seen from straight above, still a
 
 - **The land** runs off the screen or fades into the haze. It never ends in a square edge.
 - **America and Europe** are closer together than they are. A soft band of the same haze lies where the ocean was cut, with no hard line in it, and it's gone before the bar. "The Atlantic, shortened" is set once, on open water.
-- **Twelve places,** the ones with the most people that have a real picture, are round pictures, wider the more people lived there: 6.1 times the square root of the count, and never under 26 or over 78, from the middle to the edge. The same rule in every century, so a size always means the same number. The name is under it, or beside it where a ship's line is in the way, with the count in Hanken 15.
+- **Twelve places** are round pictures, picked for how much they matter to the family and not only by count. Each has a real picture. They're, wider the more people lived there: 6.1 times the square root of the count, and never under 26 or over 78, from the middle to the edge. The same rule in every century, so a size always means the same number. The name is under it, or beside it where a ship's line is in the way, with the count in Hanken 15.
 - **Every other place** is a small gold dot with its name at 17px. When a name would touch something, it moves to another side of its dot. If no side is free, the dot goes too, until you're closer. A place with fewer than five people waits until you're closer or pick its century, so the first look stays calm.
 - **The crossings** are red with a pale casing, and they stay on water. One ends in a dot only if a record says where it landed. The rest fade away before the haze, never a cut end. One that's only Probably is broken and says so.
 - **The years** down the right pick a century: the circles go to that century's counts, a place with nobody leaves, and so do the other ships.
