@@ -6,6 +6,7 @@ export type Route =
   | { at: 'person'; id: string }
   | { at: 'home'; id: string } // on the ground at somebody's place
   | { at: 'list'; id: string | null }
+  | { at: 'everyone'; id: string | null } // every name on one page, and whose page is open over it
   | { at: 'view'; view: ViewId; path: string[]; person: string | null } // a view beside the map, and whose page is open over it
 
 const plain = (x: string) => { try { return decodeURIComponent(x) } catch { return '' } }
@@ -19,12 +20,13 @@ export function parse(hash: string): Route {
   if (a === 'person' && b) return { at: 'person', id: b }
   if (a === 'home' && b) return { at: 'home', id: b }
   if (a === 'list') return { at: 'list', id: b || null }
+  if (a === 'everyone') return { at: 'everyone', id: b || null }
   if (open.includes(a)) return { at: 'view', view: a as ViewId, path: [b, ...rest].filter(Boolean), person: new URLSearchParams(more).get('person') || null }
   return { at: 'above' }
 }
 export function href(r: Route): string {
   if (r.at === 'above') return '#/'
-  if (r.at === 'list') return `#/list${r.id ? `/${encodeURIComponent(r.id)}` : ''}`
+  if (r.at === 'list' || r.at === 'everyone') return `#/${r.at}${r.id ? `/${encodeURIComponent(r.id)}` : ''}`
   if (r.at === 'view') return `#/${[r.view, ...r.path].map(encodeURIComponent).join('/')}${r.person ? `?person=${encodeURIComponent(r.person)}` : ''}`
   return `#/${r.at}/${encodeURIComponent(r.id)}`
 }

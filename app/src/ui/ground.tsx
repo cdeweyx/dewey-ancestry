@@ -2,11 +2,12 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { lifespan, nameFor } from '../data/family.ts'
-import type { Person } from '../data/types.ts'
+import { kinLine } from '../data/words.ts'
+import type { Label, Person } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
 import { loadLanding, type LandStep, type OnTheGround, type Words } from '../landing.ts'
 import { tidy, useFocusHere } from './bits.tsx'
-import { Sure } from './person.tsx'
+import { Told } from './person.tsx'
 import { Icon } from './icons.tsx'
 import { Grip, edge, usePull } from './sheet.tsx'
 
@@ -17,7 +18,7 @@ const deep = (): number => history.state?.deep ?? 0
 function GroundSheet({ small, label, ready, back, ink, children }: { small: boolean; label: string; /** Its words are here. Until then it has the name. */ ready: boolean; /** Coming back from the ink */ back: boolean; ink(): boolean; children: ComponentChildren }) {
   const { box, full, go, on } = usePull({ small, enter: back, quit: ink })
   useLayoutEffect(() => { const e = box.current!; if (!ready || !e.style.minHeight) return; const was = e.offsetHeight; e.style.minHeight = ''; edge(e, was) }, [ready])
-  return <section ref={box} class={`sheet d-paper ground-sheet${full ? ' full' : ''}`} aria-label={label} {...on}>{small && <Grip full={full} go={go} />}{children}</section>
+  return <section ref={box} class={`sheet dw ground-sheet${full ? ' full' : ''}`} data-wait={!ready} aria-label={label} {...on}>{small && <Grip full={full} go={go} />}{children}</section>
 }
 
 /**
@@ -38,8 +39,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
   const inset = (s: LandStep): Inset => {
     if (showing) return { top: 40, right: 40, bottom: (parseFloat(document.documentElement.style.getPropertyValue('--band')) || innerHeight * 0.28) + 24, left: 40 }
     if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : Math.max(innerHeight * 0.46, 24.6 * parseFloat(getComputedStyle(document.documentElement).fontSize)), left: 0 }
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-    return { top: 60, right: s === 'ink' ? 40 : Math.min(29 * rem, innerWidth * 0.44) + 1.25 * rem + 32, bottom: s === 'ink' ? 170 : 40, left: 40 }
+    return { top: 60, right: s === 'ink' ? 40 : Math.min(500, innerWidth - 64) + 64, bottom: s === 'ink' ? 170 : 40, left: 40 }
   }
   useEffect(() => {
     let gone = false, held = true, shown = 0
@@ -105,13 +105,13 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
       {!gone && state !== 'bad' && !showing && <>
         <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />{step === 'land' ? 'Back up' : step === 'page' ? 'Back to the land' : 'The whole page'}</button>
         {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={nameFor(f, p)} back={inked.current} ink={() => now.current === 'ink'}>
-          <div class="sheet-head"><header class="who"><div><h2 ref={head} tabIndex={-1} class={`who-name${p.name.full.length > 24 ? ' long' : ''}`}>{tidy(p.name.full)}</h2><p class="who-is">{tidy(f.relation(p))}{(p.born || p.died) && `, ${lifespan(p).replace(/^[ABD]/, (c) => c.toLowerCase())}`}</p></div></header></div>
-          {words && <div class="acts">{step === 'land' ? words?.card?.length ? <button class="d-btn" disabled={state !== 'ok'} onClick={() => land.current?.toPage()}>See the page with the name</button> : null : <button class="d-btn" onClick={() => land.current?.toInk()}>Go to the name</button>}</div>}
-          {words && <div class="sheet-scroll">
-            {step === 'land' && words && words.maps.length > 1 && <fieldset class="seg wide"><legend>The map under you</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
-            <ul class="life-of">{lines.map((l, i) => <li key={i}><div><p class="said">{tidy(l.text)}</p><Sure label={l.label.replace('’', "'")} source={l.source} /></div></li>)}</ul>
-            {step === 'page' && words?.credit && <p class="d-small">{words.credit}</p>}
-          </div>}
+          <div class="sheet-scroll">
+            <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p>{(p.born || p.died) && <p class="dw-fact">{lifespan(p)}</p>}</div></header>
+            {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'See the Page with the Name' : 'Go to the Name'}</span></button></div>}
+            {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">The map on the ground</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
+            {words && <div class="tolds">{lines.map((l, i) => <Told key={`${step} ${i}`} class="dw-caption" text={l.text} label={l.label.replace('’', "'") as Label} source={l.source} />)}</div>}
+            {step === 'page' && words?.credit && <p class="dw-small">{words.credit}</p>}
+          </div>
         </GroundSheet>}
         {step === 'ink' && words?.ink && <div class="reads pane" role="status"><b>{tidy(words.ink.title)}</b><p>{tidy(words.ink.note)}</p></div>}
         {state === 'ok' && <div class="zoom pane"><button class="icon-btn" onClick={() => land.current?.zoom(1.6)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => land.current?.zoom(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button></div>}

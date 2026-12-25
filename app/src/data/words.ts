@@ -1,4 +1,4 @@
-import type { Family } from './family.ts'
+import { type Family, manOrWoman, saysMarried } from './family.ts'
 import type { Person } from './types.ts'
 
 /**
@@ -16,11 +16,12 @@ export const own = (name: string) => `${name}’s`
 
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => first(f.get('you'))
-const first = (p: Person | undefined) => (p?.id === 'you' ? p.ownName?.split(' ')[0] ?? 'You' : p?.name.known ? p.name.first || p.name.short : '')
+const conor = (p: Person) => p.ownName ?? p.name.short
+const first = (p: Person | undefined) => (p?.id === 'you' ? conor(p).split(' ')[0] : p?.name.known ? p.name.first || p.name.short : '')
 /** One word for somebody in a sentence: "Mari". Without a name it's nothing, so say something else. */
 export const firstName = (p: Person | undefined) => first(p)
 /** "Conor’s". */
-export const whose = (f: Pick<Family, 'get'>) => { const n = middleName(f); return n === 'You' ? 'Your' : own(n) }
+export const whose = (f: Pick<Family, 'get'>) => own(middleName(f))
 
 /** The word for a parent so many steps back: "father", "2nd great-grandmother". A parent without a role stays "grandparent". */
 export function relationWord(back: number, role: Role): string {
@@ -58,19 +59,25 @@ export function side(f: Pick<Family, 'get'>, p: Person): 'father' | 'mother' | n
 /** The line under a name: "10 generations back, on Conor’s father’s side". Close family needs no side. */
 export function kinLine(f: Pick<Family, 'line' | 'get'>, p: Person): string {
   const s = p.back !== null && p.back >= FAR ? side(f, p) : null
-  return `${kin(f, p)}${s ? `, on ${lowerWhose(f)} ${own(s)} side` : ''}`
+  return `${kin(f, p)}${s ? `, on ${whose(f)} ${own(s)} side` : ''}`
 }
 /** The same words inside a sentence. A name keeps its capital. */
-export const kinInside = (f: Pick<Family, 'line' | 'get'>, p: Person) => { const k = kin(f, p); return k.startsWith(whose(f)) && whose(f) !== 'Your' ? k : lower(k) }
-const lowerWhose = (f: Pick<Family, 'get'>) => (whose(f) === 'Your' ? 'your' : whose(f))
+export const kinInside = (f: Pick<Family, 'line' | 'get'>, p: Person) => { const k = kin(f, p); return k.startsWith(whose(f)) ? k : lower(k) }
 /** "From Christoffer to Conor", over the red line. */
-export const fromTo = (f: Pick<Family, 'get' | 'line'>, p: Person) => `From ${firstName(p) || 'here'} to ${whose(f) === 'Your' ? 'you' : middleName(f)}`
-export const related = (f: Pick<Family, 'get'>) => (whose(f) === 'Your' ? 'How they’re related to you' : `How they’re related to ${middleName(f)}`)
-export const ledTo = (f: Pick<Family, 'get'>) => `Everyone who led to ${whose(f) === 'Your' ? 'you' : middleName(f)}`
+export const fromTo = (f: Pick<Family, 'get'>, p: Person) => `From ${firstName(p) || 'here'} to ${middleName(f)}`
+export const ledTo = (f: Pick<Family, 'get'>) => `Everyone who led to ${middleName(f)}`
 /** Over one generation in a list: "Conor’s grandparents", "10 generations back". */
 export const generation = (f: Pick<Family, 'get'>, back: number) => (back >= FAR ? `${back} generations back` : `${whose(f)} ${relationWord(back, 'parent')}s`)
 
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
-export const callThem = (p: Person) => (p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
-/** What to print where a name goes. When nobody knows the name, it's the relation: "Grandfather". */
-export const nameFor = (f: Pick<Family, 'line'>, p: Person) => (p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.short : kinWord(f, p))
+export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
+/** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
+ *  what we do know: "Wife of Amos Merrow". */
+export function nameFor(f: Family, p: Person): string {
+  if (p.id === 'you') return conor(p)
+  if (p.name.known) return f.shared.has(p.name.short) ? p.name.full : p.name.short
+  const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && (saysMarried(p, w) || saysMarried(w, p)))
+  if (wed && is) return `${is === 'man' ? 'Husband' : 'Wife'} of ${wed.name.short}`
+  const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
+  return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : kinWord(f, p)
+}

@@ -1,19 +1,26 @@
 import { Fragment, type ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Inset } from '../flight/types.ts'
-import { ARRIVE, CALM, LEAVE, Pace, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
+import { ARRIVE, GLASS, LEAVE, OPEN, Pace, SHUT, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
+import { came } from '../route.ts'
+import { Icon } from './icons.tsx'
 import { fetchEarly } from './viewer.tsx'
 
-/** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in motion.css. */
+/** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in panel.css. */
 const LOW = '(max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px)))'
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize)
 /** How much of the sheet shows when it isn't pulled up. */
 const peek = () => Math.round(Math.max(innerHeight * 0.46, 24.6 * rem()))
-/** The sheet goes on this far below the screen, so pulling it past the top never shows its end. In rem, as in motion.css. */
+/** The sheet goes on this far below the screen, so pulling it past the top never shows its end. In rem, as in panel.css. */
 const SPARE = 4
 const slid = (y: number) => `translate3d(0,${y}px,0)`
-/** The last sheet, when another took its place: where it was, and what was under the name. The new one carries on from there. */
-let handed: { y: number | null; at: number; nodes: Element[]; top: number; from: DOMRect | null; high: number; ground: boolean } | null = null
+/** The last sheet, when another took its place: where it was, and what was on it. The new one carries on from there. */
+let handed: { y: number | null; at: number; nodes: Element[]; top: number; high: number } | null = null
+/** What was pressed last, so a panel can grow from there and go back to it. */
+let last = { x: 0, y: 0, at: -1e9 }
+addEventListener('pointerdown', (e) => { last = { x: e.clientX, y: e.clientY, at: performance.now() } }, true)
+/** From how far a panel grows, as a share of its size. */
+const SMALL = 0.94
 
 /**
  * A sheet you move with a finger. It follows one to one, and settles with the speed it was let go at. The sheet is always its full height
@@ -90,16 +97,25 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
     const touch = (t: TouchEvent) => { const s = g.current; if (!s || !t.cancelable) return; const f = t.touches[0], dy = f.clientY - s.y; if (s.moved || (s.inside && dy > 0 && dy >= Math.abs(f.clientX - s.x))) t.preventDefault() }
     e.addEventListener('touchmove', touch, { passive: false }); e.addEventListener('click', click, true)
     const was = handed; handed = null
-    if (enter) { if (isStill()) e.animate({ opacity: [0, 1] }, STILL); else if (low()) slide(tall(), rest(false), 0, () => put(null)) }
+    if (enter) {
+      if (isStill()) e.animate({ opacity: [0, 1] }, STILL)
+      else if (low()) slide(tall(), rest(false), 0, () => put(null))
+      else {
+        const b = e.getBoundingClientRect(), near = performance.now() - last.at < 1200
+        e.style.transformOrigin = near ? `${Math.round(last.x - b.left)}px ${Math.round(last.y - b.top)}px` : '100% 0'
+        e.animate({ opacity: [0, 1], transform: [`scale(${SMALL})`, 'none'] }, { duration: OPEN, easing: GLASS })
+      }
+    }
     else if (was && performance.now() - was.at < 600) {
       if (was.y !== null && low() && !isStill() && Math.abs(was.y - rest(false)) > 1) slide(was.y, rest(false), 0, () => put(null))
-      trade(e, was)
+      if (e.dataset.wait === 'true') e.style.minHeight = `${was.high}px` // its words are still on their way, so it keeps its size until they're here
+      swap(e, was)
     }
     return () => {
       const from = low() ? { y: pos(), v: run.current?.now().v[0] ?? 0 } : null, home = e.parentElement, top = scroller()?.scrollTop ?? 0, far = tall()
       run.current?.stop(); run.current = null
       if (gone.current) return
-      if (!live.current.quit?.()) { handed = { y: from && from.y, at: performance.now(), nodes: [...e.querySelectorAll(':scope > .acts, :scope > .sheet-scroll')], top, from: e.querySelector('.who h2')?.getBoundingClientRect() ?? null, high: e.offsetHeight, ground: e.classList.contains('ground-sheet') }; return }
+      if (!live.current.quit?.()) { handed = { y: from && from.y, at: performance.now(), nodes: [...e.querySelectorAll(':scope > .sheet-scroll')], top, high: e.offsetHeight }; return }
       if (!home || document.documentElement.dataset.show === 'true') return
       // Only a picture of itself by then: the same one, put back under everything for its way out.
       queueMicrotask(() => {
@@ -109,7 +125,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
         const bye = () => e.remove()
         if (isStill()) e.animate({ opacity: [1, 0] }, { duration: STILL, fill: 'forwards' }).onfinish = bye
         else if (from) { e.style.transform = slid(far); settle(e, [from.y], [far], [from.v], ([y]) => ({ transform: slid(y) }), bye) }
-        else e.animate({ opacity: [1, 0], transform: ['none', 'translateX(28px)'] }, { duration: 200, easing: LEAVE, fill: 'forwards' }).onfinish = bye
+        else e.animate({ opacity: [1, 0], transform: ['none', `scale(${SMALL})`] }, { duration: SHUT, easing: GLASS, fill: 'forwards' }).onfinish = bye
       })
     }
   }, [])
@@ -122,7 +138,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
     if (isStill() || !low()) {
       const o = Number(getComputedStyle(e).opacity), still = isStill(), now = getComputedStyle(e).transform
       aside.current?.cancel()
-      aside.current = e.animate({ opacity: [o, leaving ? 0 : 1], ...(still ? {} : { transform: leaving ? [now, 'translateX(28px)'] : [now, 'none'] }) }, { duration: still ? STILL : leaving ? 200 : CALM, easing: leaving ? LEAVE : ARRIVE, fill: leaving ? 'forwards' : 'none' })
+      aside.current = e.animate({ opacity: [o, leaving ? 0 : 1], ...(still ? {} : { transform: leaving ? [now, `scale(${SMALL})`] : [now, 'none'] }) }, { duration: still ? STILL : leaving ? SHUT : OPEN, easing: GLASS, fill: leaving ? 'forwards' : 'none' })
     } else {
       const now = run.current?.now(), y = pos()
       if (leaving) slide(y, tall(), now?.v[0] ?? 0, () => {}, 26)
@@ -135,76 +151,74 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
 /** The bar on top. A tap or a key opens the sheet all the way, and again puts it back. */
 export const Grip = ({ full, go }: { full: boolean; go(f: boolean): void }) => <button class="grip" onClick={() => go(!full)} aria-expanded={full} aria-label={full ? 'Show less' : 'Show more'}><i /></button>
 
-/** The same person's sheet, somewhere else: down at their town, or back up. The name stays still and only what's under it changes. */
-function trade(box: HTMLElement, old: NonNullable<typeof handed>) {
-  const name = box.querySelector('.who h2')?.getBoundingClientRect(), still = isStill()
-  const under = [...box.querySelectorAll(':scope > .acts, :scope > .sheet-scroll')], was = document.createElement('div')
-  was.className = 'sheet-was'; was.inert = true; was.setAttribute('aria-hidden', 'true')
-  if (old.ground) was.classList.add('from-ground')
-  const top = box.querySelector<HTMLElement>(':scope > .sheet-head')!
-  was.style.top = `${top.offsetTop + top.offsetHeight}px`; was.style.bottom = '0'
-  if (!under.length) box.style.minHeight = `${old.high}px` // its words are still on their way, so it keeps its size until they're here
-  was.append(...old.nodes); box.append(was)
-  const s = was.querySelector('.sheet-scroll'); if (s) s.scrollTop = old.top
-  was.animate({ opacity: [1, 0] }, { duration: STILL, easing: LEAVE, fill: 'forwards' }).onfinish = () => was.remove()
-  const moved = !name || !old.from || Math.abs(name.left - old.from.left) > 2 || Math.abs(name.width - old.from.width) > 2
-  for (const e of [...under, box.querySelector('.sheet-x'), ...(moved ? [box.querySelector('.who')] : [])]) e?.animate({ opacity: [0, 1] }, { duration: still ? STILL : 180, delay: still ? 0 : 40, easing: ARRIVE, fill: 'backwards' })
-  if (under.length) edge(box, old.high)
-}
-
-/** At the side the panel is as tall as its words. Its edge moves to the new height instead of jumping there. */
-export function edge(box: HTMLElement, was: number) {
-  const now = box.offsetHeight; if (isStill() || Math.abs(now - was) < 3 || matchMedia(LOW).matches) return
-  const most = Math.max(now, was), cut = (h: number) => `inset(0 0 ${most - h}px 0 round 14px)`
-  box.style.minHeight = `${most}px`
-  const done = () => { box.style.minHeight = '' }, a = box.animate({ clipPath: [cut(was), cut(now)] }, { duration: CALM, easing: ARRIVE }); a.onfinish = done; a.oncancel = done
-}
-
 /**
- * One person gives way to the next. Going to a parent, both move away from you, up and back in time. Going to a child, both come closer.
- * The new words are in place from the first frame. The old ones are as good as gone before they show, so two names are never read at once.
+ * Something else on the same panel: the next person, a chapter, or the same person down at their town. The glass and the Close button hold
+ * still. The old words are gone before the new ones show, so two names are never read at once.
  */
-function change(box: HTMLElement, old: { nodes: Element[]; top: number; high: number }, way: number) {
+function swap(box: HTMLElement, old: { nodes: Element[]; top: number; high: number }) {
   box.querySelector(':scope > .sheet-was')?.remove()
   const still = isStill(), was = document.createElement('div')
-  was.className = 'sheet-was'; was.inert = true; was.setAttribute('aria-hidden', 'true')
-  was.style.top = `${box.querySelector<HTMLElement>(':scope > .grip')?.offsetHeight ?? 0}px`; was.style.height = `${old.high}px`
+  was.className = 'sheet-was'; was.inert = true; was.setAttribute('aria-hidden', 'true'); was.style.height = `${old.high}px`
   was.append(...old.nodes); box.append(was)
   const s = was.querySelector('.sheet-scroll'); if (s) s.scrollTop = old.top
-  const from = (d: number) => (still || !d ? 'none' : `translateY(${d * 12}px) scale(${1 + d * 0.03})`)
-  was.animate({ opacity: [1, 0], transform: ['none', from(-way)] }, { duration: still ? STILL : 90, easing: LEAVE, fill: 'forwards' }).onfinish = () => was.remove()
-  // The head, the family, the button, then the words, and only what's on the screen.
-  const parts = [box.querySelector(':scope > .sheet-head > .who'), ...(box.querySelector(':scope > .sheet-scroll')?.children ?? [])].filter((x): x is Element => !!x).map((x) => ({ x, y: x.getBoundingClientRect().top })).filter((p) => p.y < innerHeight).sort((a, b) => a.y - b.y)
-  parts.forEach(({ x }, i) => x.animate({ opacity: [0, 1], transform: [from(way), 'none'] }, { duration: still ? STILL : 150, delay: still ? 0 : 70 + Math.min(i, 3) * 25, easing: ARRIVE, fill: 'backwards' }))
-  edge(box, old.high)
+  was.animate({ opacity: [1, 0] }, { duration: 100, easing: LEAVE, fill: 'forwards' }).onfinish = () => was.remove()
+  box.querySelector(':scope > .sheet-scroll')?.animate({ opacity: [0, 1], transform: [still ? 'none' : 'translateY(8px)', 'none'] }, { duration: still ? STILL : 200, delay: still ? 0 : 60, easing: ARRIVE, fill: 'backwards' })
+  if (box.dataset.wait !== 'true') edge(box, old.high)
 }
 
+/** The panel is as tall as its words. The glass behind them moves to the new height instead of jumping there, and nothing is laid out again on the way. */
+export function edge(box: HTMLElement, was: number) {
+  const now = box.offsetHeight, how = { duration: OPEN, easing: GLASS }; if (isStill() || Math.abs(now - was) < 3) return
+  if (matchMedia(LOW).matches) {
+    if (box.classList.contains('ground-sheet')) return // always its full height
+    const off = now - was
+    box.animate({ top: [`${off}px`, '0px'] }, { ...how, pseudoElement: '::before' })
+    for (const e of box.querySelectorAll(':scope > .sheet-x, :scope > .sheet-bar, :scope > .sheet-scroll')) e.animate({ transform: [`translateY(${off}px)`, 'translateY(0)'] }, { ...how, composite: 'add' })
+    return
+  }
+  const most = Math.max(now, was), done = () => { box.style.minHeight = '' }
+  box.style.minHeight = `${most}px`
+  const a = box.animate({ bottom: [`${most - was}px`, `${most - now}px`] }, { ...how, pseudoElement: '::before' }); a.onfinish = done; a.oncancel = done
+  box.querySelector(':scope > .sheet-scroll')?.animate({ clipPath: [`inset(0 0 ${Math.max(0, now - was)}px 0)`, 'inset(0 0 0 0)'] }, how)
+}
+
+/** How far down each page was, for coming Back to it. For this visit only. */
+const depths = new Map<string, number>()
+
 /**
- * Where a person opens, over whichever view you're in. On a computer it's a panel on the right. On a phone it fills the screen, and a
- * pull down from its top closes it.
+ * Where a person opens, over whichever view you're in. On a computer it's a panel on the right, as tall as what we know. On a phone it's a
+ * sheet over the bottom of the view, and a pull down from its top closes it.
  */
-export function Sheet({ id, small, label, onClose, closeText, onInset, children, head, swap, way = 0, leaving = false }: { id: string; swap?: boolean; /** Closed, and on its way out. It's taken away 300 ms after. */ leaving?: boolean; /** Which way this person is from the last one: 1 is back in time, -1 is toward today. */ way?: number; small: boolean; label: string; onClose(): void; closeText: string; onInset(i: Partial<Inset>): void; head: ComponentChildren; children: ComponentChildren }) {
-  const [inPlace] = useState(!!swap) // taking over from the sheet on the ground, so it's simply there
-  const { box, full, on } = usePull({ small, enter: !inPlace, shut: onClose, fill: true, leaving })
+export function Sheet({ id, small, label, onClose, closeText, onInset, children, head, swap: inPlaceOf, leaving = false }: { id: string; swap?: boolean; /** Closed, and on its way out. It's taken away 300 ms after. */ leaving?: boolean; small: boolean; label: string; onClose(): void; closeText: string; onInset(i: Partial<Inset>): void; head: ComponentChildren; children: ComponentChildren }) {
+  const [inPlace] = useState(!!inPlaceOf) // taking over from the sheet on the ground, so it's simply there
+  const { box, on } = usePull({ small, enter: !inPlace, shut: onClose, fill: true, leaving })
+  const scroll = () => box.current?.querySelector<HTMLElement>(':scope > .sheet-scroll')
   // The last person's words, taken just before they're replaced.
   const shown = useRef(id), old = useRef<{ nodes: Element[]; top: number; high: number } | null>(null)
-  if (shown.current !== id) { shown.current = id; const e = box.current; if (e) old.current = { nodes: [...e.querySelectorAll(':scope > .sheet-head, :scope > .sheet-scroll')], top: e.querySelector(':scope > .sheet-scroll')?.scrollTop ?? 0, high: e.offsetHeight } }
-  useLayoutEffect(() => { const o = old.current; old.current = null; if (o) change(box.current!, o, way) }, [id])
+  if (shown.current !== id) { const e = box.current, s = scroll(); if (e && s) { old.current = { nodes: [s], top: s.scrollTop, high: e.offsetHeight }; depths.set(shown.current, s.scrollTop) } shown.current = id }
+  useLayoutEffect(() => {
+    const o = old.current; old.current = null; if (o) swap(box.current!, o)
+    // Walking on to somebody starts at their name. Going Back finds the page where it was left.
+    if (!came.byPress) scroll()!.scrollTop = depths.get(id) ?? 0
+  }, [id])
   // The face opens into its picture, so a small copy of that is fetched as soon as the sheet has settled.
-  useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>(':scope > .sheet-head .who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
+  useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>('.who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
   useEffect(() => {
-    if (leaving) return // the map has the whole screen again from the moment it's closed
+    if (leaving) return // the view has the whole screen again from the moment it's closed
     const e = box.current!
-    const tell = () => { const beside = innerWidth > innerHeight && small; onInset(small && !beside ? { bottom: 0, right: 0 } : { right: e.offsetWidth + 24, bottom: 0 }) }
+    // A sheet over most of the screen leaves nothing to make room in, so the view stays where it is behind it.
+    const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - SPARE * rem(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
     tell(); const o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id, leaving])
   return (
-    <section ref={box} inert={leaving || undefined} class={`sheet fill d-paper${inPlace ? ' in-place' : ''}${full ? ' full' : ''}`} aria-label={label} data-way={way} {...on}>
-      <Fragment key={id}>
-        <div class="sheet-head">{head}<button class="sheet-x" onClick={onClose} aria-label={closeText}>Close</button></div>
-        <div class="sheet-scroll" tabIndex={-1}>{children}</div>
-      </Fragment>
-    </section>
+    <>
+      {small && <div class={`dw-dim sheet-dim${leaving ? ' leaving' : ''}`} onClick={onClose} />}
+      <section ref={box} inert={leaving || undefined} class={`sheet fill dw${inPlace ? ' in-place' : ''}`} aria-label={label} {...on}>
+        <Fragment key={id}><div class="sheet-scroll" tabIndex={-1} onScroll={(e) => depths.set(id, e.currentTarget.scrollTop)}>{head}{children}</div></Fragment>
+        <i class="sheet-bar" aria-hidden="true" />
+        <button class="sheet-x dw-tap" onClick={onClose} aria-label={closeText}><Icon name="close" /></button>
+      </section>
+    </>
   )
 }

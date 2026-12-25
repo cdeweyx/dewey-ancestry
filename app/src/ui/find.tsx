@@ -1,0 +1,110 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { type Family, childOf, closeness, lifespan, mainSpot, sayPlace } from '../data/family.ts'
+import { buildIndex, type Hit, matched, nearest, search } from '../data/search.ts'
+import type { Person } from '../data/types.ts'
+import { callThem, cap, firstName, kin, kinInside, lower, nameFor } from '../data/words.ts'
+import type { Inset } from '../flight/types.ts'
+import { isStill, SHUT, STILL } from '../motion.ts'
+import { Round, faceOf, tidy } from './bits.tsx'
+import { Icon } from './icons.tsx'
+
+export const useIndex = (f: Family) => useMemo(() => buildIndex(f), [f])
+/** Rows before "See All". And more than anybody scrolls through: past that, another letter is quicker. */
+const FEW = 8, MOST = 300
+
+/** Close family, nearest first: parents, then grandparents. A phone has room for brothers, sisters, aunts and uncles with a picture, and Conor. */
+function closest(f: Family, small: boolean): Person[] {
+  const me = f.get('you'), up = (ps: Person[]) => ps.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p, i, a) => f.shown.includes(p) && a.indexOf(p) === i)
+  if (!me) return []
+  const parents = up([me]), close = [...parents, ...up(parents)]
+  if (!small) return close.slice(0, 5)
+  const beside = f.beside.filter((p) => f.shown.includes(p) && faceOf(p) && closeness(f, p) < 3).sort((a, b) => closeness(f, a) - closeness(f, b))
+  return [...(faceOf(me) ? [me] : []), ...close, ...beside].slice(0, 9)
+}
+const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
+/** Who they are to Conor and when they lived, then whatever tells them apart or says why they matched. */
+function about(f: Family, h: Hit, twin: boolean): string {
+  const p = h.person, first = [kin(f, p), lower(years(p))].filter(Boolean).join(', ')
+  const why = h.also ? cap(h.also) : h.why || (twin ? childOf(f, p) : '') || (!years(p) || !p.name.last ? childOf(f, p) || sayPlace(mainSpot(p)) || '' : '')
+  return tidy([first, why].filter(Boolean).join('. '))
+}
+
+/**
+ * Find Someone: one glass button in the same place on every view. On a computer it grows into a field at the top right, and the page stays as
+ * it is behind it. On a phone it takes the screen, with the field on the keyboard and the best match right above it.
+ */
+export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryone, onLit, onInset }: {
+  f: Family; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; onEveryone(): void
+  /** Everybody who matches, so a view can keep them bright, or null when nobody is being looked for */ onLit(ids: ReadonlySet<string> | null): void
+  /** The room it takes at the right, the same way an open page says so */ onInset(i: Partial<Inset>): void
+}) {
+  const index = useIndex(f), input = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLUListElement>(null)
+  const [q, setQ] = useState(''), [on, setOn] = useState(0), [all, setAll] = useState(false)
+  const typed = q.trim()
+  // What it showed stays a moment, so it can be seen closing.
+  const [here, setHere] = useState(open); if (open && !here) setHere(true)
+  useEffect(() => { if (open || !here) return; const t = setTimeout(() => { setHere(false); setQ(''); setAll(false); setOn(0) }, isStill() ? STILL : SHUT); return () => clearTimeout(t) }, [open])
+  useLayoutEffect(() => { if (open) input.current?.focus({ preventScroll: true }) }, [open]) // before the next key, so nothing typed straight after / is lost
+  const was = useRef(open)
+  useEffect(() => { if (was.current && !open && (box.current?.contains(document.activeElement) || document.activeElement === document.body)) button.current?.focus({ preventScroll: true }); was.current = open }, [open])
+
+  const near = useMemo(() => closest(f, small), [f, small])
+  const hits = useMemo(() => (typed ? search(index, typed, Infinity) : []), [index, typed])
+  const guess = useMemo(() => (typed && !hits.length ? nearest(index, typed) : null), [hits])
+  const rows = hits.length ? hits.slice(0, all ? MOST : FEW) : guess ? search(index, guess, 3) : []
+  const names = rows.map((h) => (h.whole ? h.person.name.full : nameFor(f, h.person))), at = Math.min(on, rows.length - 1), picked = rows[at]?.person
+  useEffect(() => onLit(open && hits.length ? new Set(hits.map((h) => h.person.id)) : null), [hits, open])
+  useEffect(() => { if (picked) document.getElementById(`hit-${picked.id}`)?.scrollIntoView({ block: 'nearest' }) }, [at, typed])
+  useEffect(() => { onInset(open && !small && box.current ? { right: Math.round(innerWidth - box.current.offsetLeft), bottom: 0 } : { right: 0, bottom: 0 }) }, [open, small])
+
+  // A press anywhere else closes it, and still does what it was for.
+  useEffect(() => {
+    if (!open || small) return
+    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) onClose() }
+    addEventListener('pointerdown', out, true); return () => removeEventListener('pointerdown', out, true)
+  }, [open, small])
+  // The field sits on the keyboard, which a phone doesn't count as part of the page.
+  useLayoutEffect(() => {
+    const v = window.visualViewport, e = box.current!; if (!here || !small || !v) return
+    const fit = () => { e.style.setProperty('--seen', `${Math.round(v.height)}px`); e.style.setProperty('--off', `${Math.round(v.offsetTop)}px`) }
+    fit(); v.addEventListener('resize', fit); v.addEventListener('scroll', fit)
+    return () => { v.removeEventListener('resize', fit); v.removeEventListener('scroll', fit); e.style.removeProperty('--seen'); e.style.removeProperty('--off') }
+  }, [here, small])
+
+  const type = (v: string) => { setQ(v); setOn(0); setAll(false) }
+  const key = (e: KeyboardEvent) => {
+    // On a phone the best match is at the bottom, so up goes to the next one.
+    const next = small ? 'ArrowUp' : 'ArrowDown', back = small ? 'ArrowDown' : 'ArrowUp'
+    if ((e.key === next || e.key === back) && rows.length) { e.preventDefault(); setOn((at + (e.key === next ? 1 : rows.length - 1)) % rows.length) }
+    else if (e.key === 'Enter' && picked && !e.isComposing) { e.preventDefault(); onPick(picked.id) }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
+  }
+  const everyone = <button class="act dw-fact" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
+  return (
+    <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find someone" inert={inert || undefined} ref={box}
+      onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
+      <div class="find-field dw-glass is-read">
+        <button class="find-open" ref={button} onClick={() => { input.current?.focus({ preventScroll: true }); onOpen() }} aria-label="Find Someone" aria-keyshortcuts="/ Meta+K" aria-expanded={open} tabIndex={open ? -1 : 0}><Icon name="find" /><span>Find Someone</span></button>
+        <input ref={input} type="search" value={q} tabIndex={open ? 0 : -1} aria-hidden={!open || undefined} placeholder="A name, a place or a year" aria-label="Find someone by name, place or year" role="combobox" list={undefined} aria-expanded={rows.length > 0} aria-controls="found" aria-autocomplete="list" aria-activedescendant={open && picked ? `hit-${picked.id}` : undefined}
+          autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck={false} enterkeyhint="search" onInput={(e) => type(e.currentTarget.value)} onKeyDown={key} />
+        <button class="find-x dw-tap" onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}><Icon name="close" /></button>
+      </div>
+      {here && <div class="find-results">
+        <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nobody found' : ''}</p>
+        {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kin(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-caption">{firstName(p) || callThem(p)}</span>{p.id !== 'you' && <span class="dw-small">{tidy(kin(f, p))}</span>}</button></li>)}</ul>}
+        {typed && !hits.length && <p class="find-none dw-fact">{/\d/.test(typed) ? `Nobody from ${typed}.` : `Nobody called ${typed}.`}{guess && ` Closest: ${tidy(guess)}.`}</p>}
+        {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
+          const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
+          return (
+            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={`${name}, ${kinInside(f, p)}${say.slice(kin(f, p).length)}`} onClick={() => onPick(p.id)}>
+              <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{say}</span></span><Round p={p} />
+            </li>
+          )
+        })}</ul>}
+        {hits.length > rows.length && !all ? <button class="act dw-fact" onClick={() => { setAll(true); input.current?.focus({ preventScroll: true }) }}><span class="dw-link">See All {hits.length}</span></button> : !hits.length && everyone}
+      </div>}
+    </div>
+  )
+}
+/** Their picture, or a dot to press for somebody without one. */
+const Near = ({ p }: { p: Person }) => (faceOf(p) ? <Round p={p} /> : <span class="find-dot" aria-hidden="true" />)

@@ -46,3 +46,26 @@ export function shortLife(p: Person): Moment[] | null {
   if (dated.some((m) => !(/^Born\b/.test(m.text) && m.when === p.born?.text) && !(/^Died\b/.test(m.text) && m.year === p.died?.year))) return null
   return all
 }
+
+/** The few dates a page opens with: the birth, the death, and up to two between them that a record speaks for. The rest is one press away. */
+export function fewDates(dated: Moment[]): Moment[] {
+  if (dated.length <= 4) return dated
+  const born = dated.find((m) => /^(Born|Baptized)\b/.test(m.text)), died = [...dated].reverse().find((m) => /^Died\b/.test(m.text))
+  const between = dated.filter((m) => m !== born && m !== died && !/^(Born|Baptized|Died|Buried)\b/.test(m.text))
+  const sure = between.filter((m) => m.label === 'On record'), from = sure.length > 1 ? sure : between, want = 4 - Number(!!born) - Number(!!died)
+  // Spread over the life, so it isn't two years in a row.
+  const mid = from.length <= want ? from : Array.from({ length: want }, (_, i) => from[Math.round((i * (from.length - 1)) / Math.max(1, want - 1))])
+  const keep = new Set([born, died, ...mid])
+  return dated.filter((m) => keep.has(m))
+}
+
+/** The start of a long story, up to the end of a sentence, and what's left of it. About sixty words is what somebody reads before deciding. */
+export function opening(text: string, most = 75, about = 45): [string, string] {
+  if (text.split(/\s+/).length <= most) return [text, '']
+  const parts = text.match(/[^.!?]+[.!?]+["”’)]*(\s+|$)|[^.!?]+$/g) ?? [text]
+  let n = 0, i = 0
+  while (i < parts.length && n < about) n += parts[i++].trim().split(/\s+/).length
+  // An initial or "St." isn't the end of a sentence.
+  while (i < parts.length && /(^|\s)(\p{Lu}|St|Mr|Mrs|Dr|Rev|Capt|no)\.\s*$/u.test(parts[i - 1])) i++
+  return [parts.slice(0, i).join('').trim(), parts.slice(i).join('').trim()]
+}

@@ -1,5 +1,5 @@
 import { Component, type ComponentChildren } from 'preact'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { nameFor, type Family } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
@@ -43,17 +43,18 @@ class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { 
 
 interface Props {
   f: Family; route: At; under: Route | null; last: string | null; small: boolean; still: boolean; inert: boolean
+  /** What Find Someone takes, and who matches in it */ room: { right: number; bottom: number }; lit: ReadonlySet<string> | null
   onPicture(list: Picture[], i: number): void
 }
 
 /** A view, the switcher over it, and one person's page over both. The map is put away meanwhile. */
-export function Frame({ f, route, under, last, small, still, inert, onPicture }: Props) {
+export function Frame({ f, route, under, last, small, still, inert, room, lit, onPicture }: Props) {
   const id = route.view, here = href(bare(route)), box = useRef<HTMLDivElement>(null)
   const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
   const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
   const view = got?.id === id ? got.view : null
   // The room an open page takes. It says so again on every resize, and only a new number draws the view again.
-  const [inset, setInset] = useState({ right: 0, bottom: 0 })
+  const [page, setInset] = useState({ right: 0, bottom: 0 }), inset = useMemo(() => ({ right: Math.max(page.right, room.right), bottom: Math.max(page.bottom, room.bottom) }), [page, room])
   const takes = useCallback((i: Partial<Inset>) => setInset((was) => { const right = i.right ?? 0, bottom = i.bottom ?? 0; return was.right === right && was.bottom === bottom ? was : { right, bottom } }), [])
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export function Frame({ f, route, under, last, small, still, inert, onPicture }:
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} small={small} still={still} inset={inset}
+            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} small={small} still={still} inset={inset} lit={lit}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
@@ -112,8 +113,7 @@ export function Frame({ f, route, under, last, small, still, inert, onPicture }:
 function PersonOver({ f, id, small, onOpen, onClose, onPicture, onInset }: { f: Family; id: string | null; small: boolean; onOpen(id: string): void; onClose(): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
   const p = id ? f.get(id) : undefined
   const [leaving, setLeaving] = useState<Person | null>(null)
-  const was = useRef<Person | undefined>(undefined), way = useRef(0)
-  if (p && was.current !== p) way.current = was.current && was.current.back !== null && p.back !== null ? Math.sign(p.back - was.current.back) : 0
+  const was = useRef<Person | undefined>(undefined)
   useLayoutEffect(() => {
     const old = was.current; was.current = p
     if (p || !old) return setLeaving(null)
@@ -124,7 +124,7 @@ function PersonOver({ f, id, small, onOpen, onClose, onPicture, onInset }: { f: 
   if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={onClose}>Close</button></div>
   if (!page) return null
   return (
-    <Sheet id={page.id} leaving={!p} way={way.current} small={small} label={nameFor(f, page)} closeText="Close and go back" onClose={onClose} onInset={onInset} head={<PersonHead f={f} p={page} heading={head} onPicture={onPicture} />}>
+    <Sheet id={page.id} leaving={!p} small={small} label={nameFor(f, page)} closeText="Close and go back" onClose={onClose} onInset={onInset} head={<PersonHead f={f} p={page} heading={head} onPicture={onPicture} />}>
       <PersonBody f={f} p={page} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
     </Sheet>
   )

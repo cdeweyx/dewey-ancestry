@@ -71,7 +71,7 @@ function person(back, childBorn, role, surname, region, solid) {
   return p
 }
 
-const you = { id: 'you', name: { full: 'You', short: 'You' }, living: true, back: 0, parents: [{ role: 'parent', id: 'living-1' }, { role: 'parent', id: 'living-2' }] }
+const you = { id: 'you', name: { full: 'Wren Merrow', short: 'Wren Merrow', first: 'Wren', last: 'Merrow' }, living: true, back: 0, parents: [{ role: 'parent', id: 'living-1' }, { role: 'parent', id: 'living-2' }] }
 const l1 = { id: 'living-1', name: null, living: true, back: 1, parents: [] }
 const l2 = { id: 'living-2', name: null, living: true, back: 1, parents: [] }
 people.push(you, l1, l2)

@@ -35,7 +35,7 @@
 .where { display: grid; align-content: start; margin-top: var(--s-2); min-height: 2.7em; font-variant-numeric: tabular-nums; line-height: 1.35; } .where > * { animation: fade .15s; }
 .where b { font-weight: 640; }
 .where small { font-size: var(--t-xs); line-height: 1.5; color: var(--cream-2); }
-.dock { position: absolute; right: var(--edge); top: var(--top); display: flex; gap: .5rem; pointer-events: none; }
+.dock { position: absolute; right: calc(var(--panel-side) + var(--find-rest) + var(--dw-3)); top: var(--top); display: flex; gap: .5rem; pointer-events: none; }
 .dock .btn { pointer-events: auto; background: rgb(var(--slate) / .74); } .dock .btn:focus-visible, .back-btn:focus-visible, .viewer-x:focus-visible { outline-offset: -4px; } /* on the dark button, since a light ring is lost on a pale map */
 @media (hover: hover) and (pointer: fine) { .dock .btn:not(:disabled):hover { background: rgb(var(--slate) / .95); } }
 .years-bar { position: absolute; left: 50%; bottom: var(--foot); width: min(40rem, calc(100vw - 14rem)); height: 4rem; translate: -50% 0; border-radius: 99px; padding: 0 2.6rem; container-type: inline-size; }
@@ -56,25 +56,18 @@
 
 /* With somebody open, everything else moves into the space that's left. */
 @media (min-width: 761px) {
-  :root { --panel: min(29rem, 44vw); }
+  :root { --panel: min(500px, 100vw - 64px); }
   /* One width with or without somebody open, so the years only slide over. */
   .years-bar { width: min(40rem, calc(100vw - var(--panel) - 5rem)); transition: transform .4s var(--ease); } .with-person .years-bar { transform: translateX(calc((var(--panel) + var(--edge)) / -2)); }
   .with-person .hint { left: calc((100vw - var(--panel) - var(--edge)) / 2); }
   .with-person .zoom { display: none; }
 }
 
-/* ---- a person */
-.sheet { position: absolute; right: var(--edge); top: calc(var(--top) + 4rem); width: var(--panel, min(29rem, 44vw)); max-height: calc(100dvh - var(--top) - var(--foot) - 4rem); display: flex; flex-direction: column; overflow: hidden; animation: in-right .5s var(--ease) both; background: rgb(var(--slate) / .86); }
-@keyframes in-right { from { opacity: 0; transform: translateX(28px) } }
 @keyframes in-up { from { transform: translateY(40%); opacity: 0 } }
-.sheet-head { position: relative; padding: var(--s-5) 4.4rem var(--s-3) var(--s-5); flex: none; }
-.sheet-x { position: absolute; right: .9rem; top: .9rem; z-index: 2; }
-/* The top fades only over the empty space above the first thing, so nothing is dimmed until it scrolls. */
-.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3) var(--s-5) var(--s-6); display: grid; gap: var(--s-5); align-content: start; scrollbar-width: thin; scrollbar-color: rgb(251 245 233 / .4) transparent; mask-image: linear-gradient(transparent, #000 .6rem, #000 calc(100% - 1.25rem), transparent); outline-offset: -3px; }
 .face { display: block; width: 3.1rem; height: 3.1rem; border-radius: 50%; overflow: hidden; flex: none; background: var(--wash); box-shadow: var(--face-edge), var(--face-fall); }
 .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .face.initials { display: grid; place-items: center; background: var(--wash); box-shadow: none; font-size: var(--t-m); font-weight: 560; letter-spacing: .02em; color: var(--cream-2); } .face.unknown { background: none; border: 2px dotted var(--cream-2); opacity: .7; }
-.sheet h3, .page h3 { margin-bottom: var(--s-3); }
+.page h3 { margin-bottom: var(--s-3); }
 h4 { font-size: var(--t); font-weight: 600; margin: var(--s-4) 0 var(--s-2); color: var(--cream-2); }
 /* No line runs past about 65 letters, however wide the page is. */
 .note { max-width: 31em; font-size: var(--t-s); color: var(--cream-2); margin-top: var(--s-4); }
@@ -144,10 +137,8 @@ input::placeholder { color: var(--cream-2); opacity: 1; } input::-webkit-search-
 @media (min-width: 761px) { .going { left: calc((100vw - 30rem) / 2) !important; } }
 .going { position: absolute; left: 50%; bottom: calc(var(--foot) + .4rem); translate: -50% 0; padding: .7rem 1.3rem; font-weight: 600; animation: fade .5s .5s both; white-space: nowrap; }
 .back-btn { position: absolute; left: var(--edge); top: var(--top); background: rgb(var(--slate) / .82); }
-.sheet.in-place, .ground-sheet.sheet { animation: none; }
 /* The same height as the page up in the flight, so going down and up doesn't change it. The zoom stands beside it. */
 @media (min-width: 761px) { .ground:not(.is-ink) .zoom { right: calc(var(--edge) + var(--panel) + var(--s-4)); } }
-.ground-sheet .acts { padding: 0 var(--s-5) var(--s-3); }
 .reads { position: absolute; left: 50%; bottom: calc(var(--foot) + .2rem); translate: -50% 0; padding: 1rem 1.8rem 1.1rem; text-align: center; width: max-content; max-width: min(40rem, calc(100vw - 2rem)); background: rgb(var(--slate) / .92); animation: rise .5s var(--ease) both; } .reads b { font: 500 var(--d-s)/1.1 Bodoni, Didot, serif; } .reads p { margin-top: .3rem; }
 
 /* ---- the showing: wide and low, so the picture above it stays clear. The whole page's text is already sized for a big screen here. */
@@ -195,15 +186,9 @@ html[data-show='true'] .viewer-foot, html[data-show='true'] .viewer-x { display:
   .upright .years-track { width: 100%; } .upright .tick { left: 50%; font-size: var(--t-xs); } .upright .bead { left: 50%; min-width: 3.3rem; width: 3.3rem; height: 2.4rem; font-size: var(--t-s); border-radius: 1.2rem; }
   .hint { bottom: calc(var(--foot) + 5rem); left: var(--edge); right: calc(var(--edge) + 4.3rem); translate: none; max-width: none; font-size: min(var(--t), 4.6vw); line-height: 1.3; justify-content: space-between; } html[data-text='2'] .hint .hand { display: none; }
   .with-person .dock { display: none; } .dock, .years-bar.upright { animation: fade .2s .08s backwards; }
-  .sheet, .menu { background: rgb(var(--slate)); }
-  .sheet { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: max(46dvh, 24.6rem); max-height: none; border-radius: var(--r) var(--r) 0 0; animation: in-up .45s var(--ease) both; transition: height .42s var(--ease); touch-action: none; padding-bottom: env(safe-area-inset-bottom); }
+  .menu { background: rgb(var(--slate)); }
   .plate { transition: opacity .25s ease; } .hud:has(.sheet.full) .plate { opacity: 0; }
-  .sheet.full { height: 92dvh; } .sheet.pulling { transition: none; }
-  .sheet:not(.full) .sheet-scroll { mask-image: linear-gradient(transparent, #000 .6rem, #000 calc(100% - .75rem), transparent); }
-  .sheet:not(.full) .sheet-scroll { overflow: hidden; } .sheet.full .sheet-scroll { touch-action: pan-y; }
-  .grip { display: grid; place-items: center; position: relative; z-index: 1; width: 100%; height: 2.75rem; padding-bottom: .85rem; margin-bottom: -.85rem; flex: none; } .grip i { width: 2.8rem; height: .3rem; border-radius: .2rem; background: var(--cream-2); }
-  .sheet-head { padding: .1rem 4rem var(--s-2) 1.25rem; } .sheet-x { right: .6rem; top: -.4rem; } .sheet-scroll { padding: var(--s-3) 1.25rem var(--s-7); }
-  .going { left: auto; right: var(--edge); top: var(--top); bottom: auto; translate: none; } .ground-sheet { top: auto; max-height: none; } .ground-sheet .acts { padding: 0 1.25rem var(--s-3); } .ground-sheet .acts .btn { width: 100%; } .ground .zoom { bottom: auto; top: var(--top); padding: .1rem .3rem; } .is-ink .reads { bottom: var(--foot); width: auto; left: var(--edge); right: var(--edge); translate: none; max-width: none; }
+  .going { left: auto; right: var(--edge); top: var(--top); bottom: auto; translate: none; } .ground .zoom { bottom: auto; top: var(--top); padding: .1rem .3rem; } .is-ink .reads { bottom: var(--foot); width: auto; left: var(--edge); right: var(--edge); translate: none; max-width: none; }
   .menu { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 90dvh; border-radius: 1.8rem 1.8rem 0 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); animation: in-up .26s var(--ease) both; }
   .opening { align-content: end; padding-bottom: calc(var(--foot) + 3.2rem); background: linear-gradient(rgb(16 34 42 / 0) 18%, rgb(16 34 42 / .82) 60%); } .opening .acts { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .opening .acts .main { grid-column: 1 / -1; } .opening .acts .btn { padding-inline: .8rem; white-space: nowrap; font-size: 1rem; gap: .5rem; } .opening .acts .main { font-size: 1.1rem; } .opening p { font-size: 1.15rem; } .opening-in { gap: 1rem; width: 100%; }
   .viewer-foot { flex-direction: column; align-items: stretch; gap: .7rem; } .viewer-acts { justify-content: space-between; gap: 0; } .viewer-acts .btn { padding-inline: 1.1rem; margin-right: .2rem; } .viewer h2 { font-size: var(--d-xs); }
@@ -215,7 +200,6 @@ html[data-show='true'] .viewer-foot, html[data-show='true'] .viewer-x { display:
   :root { --top: max(.6rem, env(safe-area-inset-top)); --foot: max(.6rem, env(safe-area-inset-bottom)); }
   .plate { padding: .5rem 1rem; min-width: 12.5rem; } .plate h1 { font-size: var(--d-xs); } .where { margin-top: 0; min-height: 0; display: flex; column-gap: var(--s-2); white-space: nowrap; } .where small { display: none; } .dock { left: auto; right: var(--edge); bottom: auto; top: var(--top); width: auto; display: flex; padding: 0; gap: .4rem; background: none; box-shadow: none; } .dock .btn { flex-direction: row; background: rgb(var(--slate) / .88); min-height: 2.75rem; padding: .2rem .9rem; font-size: var(--t-xs); }
   .years-bar:not(.upright) { height: 3.1rem; } .bead { height: 2.4rem; } .hint { bottom: calc(var(--foot) + 3.6rem); }
-  .sheet { left: auto; right: var(--edge); top: calc(var(--top) + 3.2rem); bottom: var(--foot); height: auto !important; width: min(26rem, 52vw); border-radius: var(--r); animation-name: in-right; } .sheet .grip { display: none; } .sheet .sheet-scroll { overflow-y: auto !important; touch-action: pan-y; } .sheet-head { padding: .9rem 3.6rem var(--s-2) 1.2rem; } .sheet-x { right: .5rem; top: .5rem; } .sheet-scroll { padding-inline: 1.2rem; } .ground-sheet { top: var(--top); }
   .opening { align-content: center; padding-bottom: 1rem; } .opening h1 { font-size: 3rem; } .opening .acts { display: flex; } .opening-in { gap: .7rem; } .opening .btn { min-height: 3rem; }
   .show-band { gap: var(--s-4); padding: var(--s-2) var(--s-3) var(--s-3) var(--s-5); bottom: var(--foot); } .show-words h2 { font-size: var(--d-xs); } .show-words p { margin-top: var(--s-1); font-size: var(--t); } .show .truth { font-size: var(--t-s); } .show-keys { gap: 0; }
   .viewer-foot { flex-direction: row; padding-block: var(--s-2); } .viewer details { display: none; }

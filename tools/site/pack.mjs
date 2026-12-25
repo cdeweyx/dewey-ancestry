@@ -22,8 +22,8 @@ const label = (v) => { const s = str(v).replace('’', "'"); if (!LABELS.include
 export function cleanPerson(p) {
   const parents = (p.parents ?? []).slice(0, 4).map((q) => ({ role: q.role, id: q.id ?? null, ...(q.why ? { why: str(q.why) } : {}), ...(q.label ? { label: label(q.label) } : {}), ...Object.fromEntries(['record', 'held', 'says'].filter((k) => str(q[k])).map((k) => [k, str(q[k])])) }))
   const living = p.living !== false
-  const none = p.id === 'you' ? 'You' : living ? 'Living' : 'Name not known'
-  const name = p.name?.full ? { full: str(p.name.full), short: str(p.name.short) || str(p.name.full), first: str(p.name.first), last: str(p.name.last), known: p.name.known !== false } : { full: none, short: none, first: none, last: '', known: p.id === 'you' }
+  const none = living ? 'Living' : 'Name not known'
+  const name = p.name?.full ? { full: str(p.name.full), short: str(p.name.short) || str(p.name.full), first: str(p.name.first), last: str(p.name.last), known: p.name.known !== false } : { full: none, short: none, first: none, last: '', known: false }
   const when = (w) => (w ? { year: w.year, about: !!w.about, text: str(w.text) || String(w.year), ...(w.label ? { label: label(w.label) } : {}), ...(w.source ? { source: str(w.source) } : {}) } : null)
   const line = (l) => ({ text: str(l.text), label: label(l.label), source: str(l.source), year: l.year ?? null })
   return {
