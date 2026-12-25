@@ -79,7 +79,7 @@ try {
     ok(await l.locator('.ar-open .ar-band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
     ok(all.height !== part.height && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); ok(Math.abs((await frame()).height - part.height) < 1, 'and Just This Part goes back')
   }
-  await l.goto(`${on}/nothing-here`); await l.waitForSelector('.ar-hung'); ok(!(await l.locator('.ar-open').count()), 'an address that means nothing shows the wall'); await l.context().close()
+  await l.goto(`${on}/nothing-here`); await l.waitForSelector('.ar-hung'); ok(await shut(l), 'an address that means nothing shows the wall'); await l.context().close()
   if (!touch) {
     const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(on); await k.waitForSelector('.ar-hung'); await W(k, 500)
     let hid = 0; for (let i = 0; i < 40; i++) { await k.keyboard.press('Tab'); hid += await k.evaluate(() => { const e = document.activeElement; if (!e?.closest('.ar-wall')) return 0; const r = e.querySelector('.dw-print').getBoundingClientRect(); return +(r.bottom < 90 || r.top > innerHeight - 98) }) } ok(!hid, `Tab never leaves a picture under the controls (${hid})`)
