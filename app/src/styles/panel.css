@@ -224,7 +224,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (max-height: 480px) and (min-width: 561px) {
   :root, :root.framed { --panel-wide: min(420px, 52vw); --panel-side: max(16px, env(safe-area-inset-right)); --panel-top: 10px; --panel-foot: var(--foot, 10px); --panel-pad: 20px; --find-top: 10px; --panel-face: 84px; }
   /* It goes up past the choices, which wait until it's closed. */
-  html:has(.sheet:not(.leaving, .ground-sheet)) nav.pair { visibility: hidden; }
+  html:has(.sheet:not(.leaving, .ground-sheet)) nav.pair, html:has(.pl-sheet:not(.is-leaving)) nav.pair { visibility: hidden; }
   .who.has-face { padding-right: 52px; } .who-face { margin-top: 0; }
   /* An open keyboard leaves about 180px: the five in one row, and See Everyone at its end. */
   .find.is-phone, .find.is-phone.is-short { --find-near: 52px; }
