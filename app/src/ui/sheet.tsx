@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Inset } from '../flight/types.ts'
 import { ARRIVE, GLASS, LEAVE, OPEN, Pace, SHUT, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
 import { came } from '../route.ts'
+import { longest } from '../data/words.ts'
 import { Icon } from './icons.tsx'
 
 /** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in panel.css. */
@@ -226,7 +227,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
       {small && <div class={`dw-dim sheet-dim${leaving ? ' leaving' : ''}`} onClick={onClose} />}
       <section ref={box} inert={leaving || undefined} class={`sheet fill dw${inPlace ? ' in-place' : ''}${past ? ' is-past' : ''}`} aria-label={label} {...on}>
         <Fragment key={id}><div class="sheet-scroll" tabIndex={-1} onScroll={(e) => { depths.set(id, e.currentTarget.scrollTop); look() }}>{head}{children}</div></Fragment>
-        <p ref={name} class="sheet-name dw-part" aria-hidden="true">{label}</p>
+        <p ref={name} class="sheet-name dw-part" style={{ '--longest': longest(label) }} aria-hidden="true">{label}</p>
         <i class="sheet-bar" aria-hidden="true" />
         <button class="sheet-x dw-tap" onClick={onClose} aria-label={closeText}><Icon name="close" /></button>
       </section>

@@ -15,10 +15,10 @@ const camera = (W: number, H: number, { x: cx, z: cz, d, pitch = 24 }: { x: numb
 }
 type Sums = { seen(p: unknown): number[]; by(a: number[], b: number[]): number[]; back(a: number[]): number[]; even(a: number[]): number[] }
 const open = (stills: unknown[], { W = 390, H = 844, hash = '', loaded = Promise.resolve() as Promise<unknown> } = {}) => {
-  const on: Record<string, ((e: any) => void)[]> = {}, img = { style: {} as Record<string, string>, isConnected: false, src: '', decode: () => loaded }, gone: string[] = []
+  const on: Record<string, ((e: any) => void)[]> = {}, img = { style: {} as Record<string, string>, isConnected: false, src: '', decode: () => loaded, remove() { img.isConnected = false } }, gone: string[] = []
   const box = { hidden: false, style: {} as Record<string, string>, prepend: () => { img.isConnected = true }, addEventListener: (k: string, f: any) => (on[k] ??= []).push(f) }
   const map = { content: 'the map’s files' }, head: unknown[] = [], location = { hash }, window: any = {}
-  const document = { documentElement: { dataset: {} }, querySelector: (q: string) => q === '.first' ? box : q === 'script[data-stills]' ? { textContent: JSON.stringify(stills) } : q === 'template[data-map]' ? map : q.startsWith('script[type=module]') ? null : { remove: () => gone.push(q) }, createElement: () => img, head: { append: (x: unknown) => head.push(x) } }
+  const document = { documentElement: { dataset: {}, classList: { toggle() {} } }, querySelector: (q: string) => q === '.first' ? box : q === 'script[data-stills]' ? { textContent: JSON.stringify(stills) } : q === 'template[data-map]' ? map : q.startsWith('script[type=module]') ? null : { remove: () => gone.push(q) }, createElement: () => img, head: { append: (x: unknown) => head.push(x) } }
   const page: any = { window, document, location, innerWidth: W, innerHeight: H, matchMedia: (m: string) => ({ matches: m === 'yes' }), addEventListener: (k: string, f: any) => (on[k] ??= []).push(f), performance, setTimeout: () => 0, requestAnimationFrame: (f: any) => setImmediate(() => f(performance.now() + 1000)), Promise }
   vm.runInNewContext(code, page)
   const fire = (k: string, e = {}) => on[k]?.forEach((f) => f({ clientX: 0, clientY: 0, pointerType: 'touch', ...e }))
@@ -66,6 +66,12 @@ test('the map’s files wait for the still, whether it comes or not', async () =
   const p = open([made()], { loaded: new Promise<void>((ok) => { come = ok }) }); await soon(); assert.equal(p.head.length, 0); come(); await soon(); assert.equal(p.head.length, 1)
   const q = open([made()], { loaded: new Promise<void>((_, no) => { fail = no }) }); await soon(); assert.equal(q.head.length, 0); fail(); await soon(); assert.equal(q.head.length, 1)
   const none = open([]); await soon(); assert.equal(none.head.length, 1, 'with none there’s nothing to wait for')
+})
+test('only a still that can be seen counts as shown, and nobody can be pressed in one that can’t', async () => {
+  assert.equal(await open([made()]).still.shown, true); assert.equal(await open([]).still.shown, false)
+  const p = open([made()], { loaded: Promise.reject(new Error('can’t be drawn')) }); assert.ok(p.still.has(), 'until it’s known'); assert.equal(await p.still.shown, false)
+  assert.ok(!p.still.has() && !p.img.isConnected && !p.box.style.backgroundImage); p.fire('pointerdown', { clientX: 195, clientY: 464 }); p.fire('click', { clientX: 195, clientY: 464 }); assert.equal(p.location.hash, '')
+  assert.equal(await p.still.meet(camera(390, 844, HOME), false), 0, 'and the map comes in on its own')
 })
 test('with no still, or a map that can’t say where it is, the handover is over at once', async () => {
   assert.equal(await open([]).still.meet(camera(390, 844, HOME), false), 0)

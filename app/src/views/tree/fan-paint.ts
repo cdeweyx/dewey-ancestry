@@ -24,7 +24,7 @@ export function drawFan(g: CanvasRenderingContext2D, s: FanScene, l: FanLight) {
   }
   around(g, s, path, l.zoom)
   // A name that's showing says who it is by itself
-  if (dot && (s.wheel || dot.from > l.zoom)) { const { a0, a1, r0, r1 } = dot.wedge, a = (a0 + a1) / 2, r = (r0 + r1) / 2; g.beginPath(); g.arc(cx - Math.cos(a) * r, cy - Math.sin(a) * r, (s.wheel ? 7 : Math.max(4.5, Math.min(6, (r1 - r0) * 0.34 * l.zoom, (a1 - a0) * r * 0.34 * l.zoom))) / l.zoom, 0, 7); g.fillStyle = look.dot; g.fill(); g.strokeStyle = look.rim; g.lineWidth = 1.6 / l.zoom; g.stroke() }
+  if (dot && (s.wheel ? !dot.label?.lines.length : dot.from > l.zoom)) { const { a0, a1, r0, r1 } = dot.wedge, a = (a0 + a1) / 2, r = (r0 + r1) / 2; g.beginPath(); g.arc(cx - Math.cos(a) * r, cy - Math.sin(a) * r, (s.wheel ? 7 : Math.max(4.5, Math.min(6, (r1 - r0) * 0.34 * l.zoom, (a1 - a0) * r * 0.34 * l.zoom))) / l.zoom, 0, 7); g.fillStyle = look.dot; g.fill(); g.strokeStyle = look.rim; g.lineWidth = 1.6 / l.zoom; g.stroke() }
   g.restore()
 }
 

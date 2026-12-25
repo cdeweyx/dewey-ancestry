@@ -125,7 +125,7 @@ function PersonOver({ f, id, from, chapter, small, onOpen, onClose, onChapter, o
     setLeaving(old); const t = setTimeout(() => setLeaving(null), 300); return () => clearTimeout(t)
   }, [p])
   const page = p ?? leaving
-  if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={onClose}>Close</button></div>
+  if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person.</p><button class="btn main" data-close onClick={onClose}>Close</button></div>
   if (!page) return null
   return <Page f={f} p={page} from={from} chapter={chapter} leaving={!p} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={onInset} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
 }

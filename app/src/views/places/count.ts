@@ -69,8 +69,6 @@ export interface Atlas {
   sides?: Record<string, 'r' | 'l' | 'b' | 't'>
   /** How each ship's list is cut, by the picture's id */
   cuts?: Record<string, Cut>
-  /** What the open water says, on lines of its own */
-  sea?: { name: string[]; x: number; y: number }
 }
 export const NO_ATLAS: Atlas = { areas: [], parts: [], voyages: [] }
 

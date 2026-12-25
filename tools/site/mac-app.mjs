@@ -1,11 +1,14 @@
 // Makes the double-click app: a small folder macOS treats as an app. It starts the server and opens the browser.
-import { chmodSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { REPO } from './data-folder.mjs'
 
-export async function makeApp(app, site) {
-  const inside = path.join(app, 'Contents')
+/** Every file in it with what's inside, leaving out the signature, which follows from the rest. */
+const filled = (app) => (existsSync(app) ? readdirSync(app, { recursive: true }).map(String).filter((f) => !f.includes('_CodeSignature') && statSync(path.join(app, f)).isFile()).sort().map((f) => `${f} ${statSync(path.join(app, f)).mode & 0o111 ? 'runs' : ''} ${readFileSync(path.join(app, f)).toString('base64')}`).join('\n') : '')
+/** macOS gives an app its permission to read Documents by its exact contents, and asks again after any change. So one that would come out the same is left alone. */
+export async function makeApp(was, site) {
+  const app = `${was}.new`, inside = path.join(app, 'Contents')
   rmSync(app, { recursive: true, force: true })
   mkdirSync(path.join(inside, 'MacOS'), { recursive: true })
   mkdirSync(path.join(inside, 'Resources'))
@@ -16,7 +19,7 @@ export async function makeApp(app, site) {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>CFBundleName</key><string>Dewey Ancestry</string><key>CFBundleIdentifier</key><string>local.dewey-ancestry</string><key>CFBundleExecutable</key><string>open-site</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>LSUIElement</key><true/><key>LSMinimumSystemVersion</key><string>13.0</string><key>NSDocumentsFolderUsageDescription</key><string>The family's site is kept in your Documents folder.</string></dict></plist>
 `)
-  const rel = path.relative(path.dirname(app), site)
+  const rel = path.relative(path.dirname(was), site)
   writeFileSync(path.join(inside, 'MacOS/open-site'), `#!/bin/sh
 # Finds Node, starts the site on this Mac only, and opens it. The server stops when the last window closes.
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,6 +34,8 @@ if [ $code -ne 0 ]; then /usr/bin/osascript -e 'display alert "The site didn’t
 exit $code
 `)
   chmodSync(path.join(inside, 'MacOS/open-site'), 0o755)
+  if (filled(app) === filled(was)) { rmSync(app, { recursive: true, force: true }); return `The app hasn't changed, so it's left alone: ${was}` }
   try { execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', app], { stdio: 'ignore' }) } catch { /* it still opens on the Mac that made it */ }
-  return `Double-click: ${app}`
+  rmSync(was, { recursive: true, force: true }); renameSync(app, was)
+  return `Double-click: ${was}`
 }

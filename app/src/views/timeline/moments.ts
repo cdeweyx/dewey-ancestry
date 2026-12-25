@@ -11,7 +11,8 @@ export function lastWord(words: string): [string, string] {
 }
 export interface Moment { id: string; year: number; title: string; text: string; label: Label | null; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; /** those parts in files of their own */ cuts: { part: Cut | null; phone: Cut[] | null; small: Cut | null } }
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
-const label = (v: unknown) => LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null
+/** How sure it is. "Probably" is said once: words that already say it need no label, and after a sentence that isn't in doubt it would read as if that one were. */
+const label = (v: unknown, text: string) => { const l = LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null; return l === 'Probably' && /\bprobably\b/i.test(text) ? null : l }
 
 /** What a moment may show. "words" means never a picture, whatever the file says. "strip" means only the cut strip, with no way from it to the
  *  whole page. A rule we don't know shows nothing. */
@@ -36,7 +37,7 @@ export function readMoments(f: Family, file: unknown, base = ''): Moment[] {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
     const found = allowed(looking(pics.get(m.picture ?? ''), m.look), m.show), pic = found && m.whole ? { ...found, whole: true, line: null, zoom: null } : found, cut: Pick<Raw, 'look' | 'phone' | 'mark'> = pic && !m.show && !pic.whole ? m : {}
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, label: label(m.label), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, label: label(m.label, m.text), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }

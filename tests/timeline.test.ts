@@ -11,6 +11,7 @@ import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { cleanMoments, copyMoments, keepWhole, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, staysWhole, windowOn } from '../app/src/ui/fit.ts'
 import { frameFor, hadMoments, lastWord, loadMoments, readMoments } from '../app/src/views/timeline/moments.ts'
+import { slideFor } from '../app/src/views/timeline/room.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
 
@@ -41,6 +42,19 @@ test('moments come oldest first, and a picture or a person this family doesn’t
   const got = readMoments(f, { moments: [m('b', 1900, { people: ['Gran', 'nobody', 'Gran'], picture: 'gone', label: 'We don’t know' }), m('a', 1800), m('a', 1850), { id: 'bad' }] })
   assert.deepEqual(got.map((x) => x.id), ['a', 'b']); assert.deepEqual(got[1].people.map((p) => p.id), ['Gran']); assert.equal(got[1].pic, null); assert.equal(got[1].label, "We don't know")
   assert.deepEqual(readMoments(f, null), [])
+})
+test('“Probably” is said once, by the words or by the label', () => {
+  const say = (text: string, label: string) => readMoments(three(), { moments: [{ id: 'a', year: 1900, title: 'A title', text, label }] })[0].label
+  assert.equal(say('He was probably her brother. We don’t know what came after.', 'Probably'), null); assert.equal(say('Probably her brother.', 'Probably'), null)
+  assert.equal(say('We can’t be sure it’s him.', 'Probably'), 'Probably'); assert.equal(say('He was probably her brother.', 'Family story'), 'Family story')
+})
+test('a story gets clear of an open page: all of the moment when there’s room, then over the names, then narrower too', () => {
+  const at = (w: number) => { const edge = Math.max(w * .0778, w / 2 - 608), from = edge + Math.min(380, w * .264); return { edge, from, to: Math.min(from + 700, w - 127) } }, page = (w: number) => slideFor(at(w), w - 532 - 24, 136)
+  assert.deepEqual(slideFor(at(1440), Infinity, 136), { by: 0, whole: true, wide: null })
+  for (const w of [1728, 1920]) { const s = page(w); assert.ok(s.whole && !s.wide && at(w).edge - s.by >= 16) }
+  for (const w of [1280, 1440]) { const s = page(w); assert.ok(!s.whole && !s.wide && at(w).from - s.by >= 16); assert.equal(Math.round(at(w).to - s.by), w - 556) }
+  const small = page(1000); assert.equal(Math.round(at(1000).from - small.by + small.wide!), 1000 - 556)
+  assert.equal(slideFor(at(768), 768 - 556, 272).by, 0) // text at twice the size has no room there
 })
 test('a picture’s marked part goes with its moment, and never with a cut strip or a picture that has to stay whole', () => {
   const f = three(), p = f.people.find((q) => q.id === 'Gran')!, was = p.pictures, look = [0.1, 0.1, 0.5, 0.2], x = { id: 'x', kind: 'Record', width: 3000, height: 1000, sizes: [], zoom: null, line: null, url: null }
@@ -104,7 +118,7 @@ const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-moments-'))
 after(() => rmSync(box, { recursive: true, force: true }))
 const samples = path.resolve(import.meta.dirname, '../samples'), data = path.join(box, 'data'), finished = path.join(data, 'stories/finished'), dist = path.join(box, 'dist')
 for (const d of [dist, finished, ...['family', 'finds/ready', 'site'].map((x) => path.join(data, x))]) mkdirSync(d, { recursive: true })
-writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title><script type="module" src="./a.js"></script>'); writeFileSync(path.join(dist, 'a.js'), '')
+writeFileSync(path.join(dist, 'index.html'), '<!doctype html><html lang="en"><title>x</title><script type="module" src="./a.js"></script>'); writeFileSync(path.join(dist, 'a.js'), '')
 const draw = (n: string, width: number, height: number, background: string) => sharp({ create: { width, height, channels: 3, background } }).jpeg().toFile(path.join(data, `finds/ready/${n}.jpg`))
 const drawn = Promise.all([draw('up', 900, 700, '#a33'), draw('home', 900, 700, '#3a3'), draw('strip', 1500, 200, '#33a'), draw('page', 900, 1200, '#aa3')])
 const find = (id: string, more = {}) => ({ id, file: `ready/${id}.jpg`, kind: 'Record', people: ['p2'], title: id, caption: '', label: 'On record', rights: 'Public domain', where: 'hosted too', url: 'https://example.org/whole-page', ...more })

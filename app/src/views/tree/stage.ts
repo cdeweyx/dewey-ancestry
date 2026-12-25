@@ -31,6 +31,8 @@ export interface Show {
   inset: { right: number; bottom: number }
   /** the drawing is as tall as it needs to be and the page scrolls, instead of standing in the window */
   scrolls?: boolean
+  /** and where its left edge is then: beside an open page it's narrower than the screen */
+  x?: number
   /** who a search is looking for: they stay bright and the rest fade back */
   lit?: ReadonlySet<string> | null
   /** a finger slides over the fan to find people, instead of moving it */
@@ -161,12 +163,12 @@ export class Stage {
     this.wake()
   }
 
-  /** Whoever the open page's edge cuts through, or covers, fades out. Closer, so does anybody who'd come too near the controls: name and picture together, never a part of them. Every picture gets the file and the size it's really seen at. */
+  /** Whoever the open page's edge cuts through, or covers, fades out, and so does whoever the left of the screen would cut. Closer, so does anybody who'd come too near the controls: name and picture together, never a part of them. Every picture gets the file and the size it's really seen at. */
   private fit() {
-    const c = this.cam, z = c.z.to, at = { x: c.x.to, y: c.y.to, z }, end = this.opts.inset.right && !this.opts.scrolls ? this.host.clientWidth - this.opts.inset.right : Infinity, big = z > 2.4 ? 4 : z > 1.2 ? 2 : 1, near = this.zoomed && !this.opts.scrolls && !this.opts.slide, foot = this.host.clientHeight - this.ends.foot - look.offBar
+    const c = this.cam, z = c.z.to, at = { x: c.x.to, y: c.y.to, z }, end = this.opts.inset.right ? this.host.clientWidth - this.opts.inset.right : Infinity, big = z > 2.4 ? 4 : z > 1.2 ? 2 : 1, near = this.zoomed && !this.opts.scrolls && !this.opts.slide, foot = this.host.clientHeight - this.ends.foot - look.offBar
     for (const b of this.bodies.values()) {
       if (!b.el || b.leaving) continue
-      const { name, pic } = onScreen(b.node, at), past = end < Infinity && Math.max(name?.x1 ?? 0, pic?.x1 ?? 0) > end, off = near && [name, pic].some((q) => q && (q.y0 < this.ends.top || q.y1 > foot)); if (past) b.short = (b.node.x - shape(b.node).side) * z + at.x < end; else if (off) b.short = false
+      const { name, pic } = onScreen(b.node, at), under = end < Infinity && Math.max(name?.x1 ?? 0, pic?.x1 ?? 0) > end, left = end < Infinity && [name, pic].some((q) => q && q.x0 < 4) && [name, pic].some((q) => q && q.x1 > 0), past = under || left, off = near && [name, pic].some((q) => q && (q.y0 < this.ends.top || q.y1 > foot)); if (past) b.short = under ? (b.node.x - shape(b.node).side) * z + at.x < end : (b.node.x + shape(b.node).side) * z + at.x > 0; else if (off) b.short = false
       b.cut.to = past || off ? 1 : 0; if (!this.opts.scrolls) b.el.classList.toggle('is-waiting', off); if (b.a.x < 0.02) b.cut.set(b.cut.to); if (b.el.inert !== past) b.el.inert = past
       if (!b.face) continue
       const d = 2 * Math.round(b.node.r) * big; if (b.face.dataset.d !== `${d}`) { b.face.dataset.d = `${d}`; b.face.style.setProperty('--d', `${d}px`); b.big = big; this.place(b) }
@@ -189,7 +191,7 @@ export class Stage {
   private scroller() { return this.host.closest<HTMLElement>('.view-in') }
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
   private aim(cut: boolean) {
-    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = !this.opts.slide ? (w - s.width * z) / 2 : w > s.width + 1 ? look.clearOfName : 0 // sideways, the phone's wheel stands between the site's name and the card
+    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = this.opts.scrolls ? this.opts.x ?? 0 : !this.opts.slide ? (w - s.width * z) / 2 : w > s.width + 1 ? look.clearOfName : 0 // sideways, the phone's wheel stands between the site's name and the card
     const way = this.onWay.size ? this.onWay : this.wanted
     if (inset.right && !this.opts.scrolls && way.size) x = slideFor(s, { way, picked: this.opts.picked }, x, w - inset.right, z)
     this.home = { x, y: 0, z }

@@ -24,6 +24,17 @@
 .v-artifacts .ar-hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
 .v-artifacts .ar-no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-small); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
 
+/* The pictures go on under the bar, and their words are gone before it, as words are in every other view: by the top of a phone's row, or by the bottom edge of somebody's page beside the wall on a computer. */
+.v-artifacts [data-beside] .ar-hung .dw-print { position: relative; z-index: 0; }
+.v-artifacts [data-beside] .ar-wall::before { --words-gone: var(--panel-foot); content: ''; }
+.v-artifacts .ar-wall::before { position: fixed; z-index: 0; inset: 0; pointer-events: none; background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); /* the wall's own */ mask-image: linear-gradient(to top, #000 var(--words-gone, var(--edge-of-bar)), transparent calc(var(--words-gone, var(--edge-of-bar)) + 72px)); }
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  .v-artifacts .ar-hung .dw-print { position: relative; z-index: 0; }
+  /* Only as tall as the fade, to spare a phone's memory, with the wall's color where it is on the whole screen. */
+  .v-artifacts .ar-wall::before { content: ''; top: auto; height: calc(var(--words-gone, var(--edge-of-bar)) + 72px); background-size: 100% 100dvh; background-position: 0 100%; transition: opacity .2s; }
+  .v-artifacts[data-end] .ar-wall::before { opacity: 0; }
+}
+
 .v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; translate: -50% 0; }
 .v-artifacts .ar-choices button::before { content: ''; position: absolute; inset: -5px 0; }
 .v-artifacts .ar-years { z-index: 1; }
@@ -64,7 +75,9 @@
 /* One frame for everything: the picture on the left, its top level with the words, and the arrows where the bar was. So nothing jumps from one to the next. */
 .v-artifacts .is-wide { --card: clamp(300px, 39.0625vw, 500px); }
 .v-artifacts .is-wide .ar-shown { position: fixed; inset: var(--dw-page-top) calc(var(--card) + 64px) 96px 32px; }
-.v-artifacts .is-wide .ar-words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+.v-artifacts .is-wide .ar-words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 28px; }
+/* The words of a tall one are gone before its edge, as they are on a person's page. Only the words fade, so the glass keeps its own edge. */
+.v-artifacts .is-wide .ar-read { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 32px 36px calc(var(--panel-fade) - 12px); scroll-padding-bottom: var(--panel-fade); border-radius: 28px; mask-image: linear-gradient(#000 calc(100% - var(--panel-fade)), transparent calc(100% - var(--panel-out))); }
 .v-artifacts .is-wide .ar-words h2 { padding-right: 36px; }
 .v-artifacts .is-wide .ar-close { position: fixed; top: calc(var(--dw-page-top) + 12px); right: 44px; border-radius: 50%; background: none; }
 .v-artifacts .is-wide .ar-band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }

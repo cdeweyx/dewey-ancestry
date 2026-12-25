@@ -2,6 +2,7 @@
 // DENSE=1 draws one dot to a pixel, which takes a lot less memory.
 // It needs a build on this Mac, where ?views shows every view. Pointed at a build with the real family, it prints only counts.
 import * as pw from 'playwright'
+import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
 import { lend } from './lend.mjs'
 
@@ -14,6 +15,8 @@ const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWE
 const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: Number(process.env.DENSE ?? 2), ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 // It ends up large and on the screen, and not a speck where it set off from.
 const big = (p) => p.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
+// How many words on the wall are drawn on two lines.
+const split = () => { let n = 0; for (const e of document.querySelectorAll('.ar-hung .dw-caption, .ar-hung .dw-small')) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) for (const m of t.data.matchAll(/[^\s-]+/g)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) n++ } } return n }
 // The middle of the frame, since a page can reach past it on every side.
 const onIt = async (p) => { const r = await p.locator('.ar-stage > .ar-win').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2) }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
@@ -41,6 +44,7 @@ try {
   await first.click(); await p.waitForSelector('.ar-open'); await W(p, 700)
   ok((await hash(p)).endsWith(`/${encodeURIComponent(id)}`) && await p.evaluate(() => document.activeElement?.tagName) === 'H2', 'a picture opens, with its title in focus and its own address'); ok(await big(p), 'and it’s as big as its frame')
   const tight = await p.evaluate(() => [...document.querySelectorAll('.ar-open button, .ar-open a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 24) }).length); ok(!tight, `everything to press in it is big enough (${tight})`)
+  if (!touch) { for (const k of ['/', 'Meta+k']) { await p.keyboard.press(k); await W(p, 300) } ok(!await p.locator('.find.is-open').count(), 'Find Someone is put away under a picture, and so are its keys') }
   await p.keyboard.press('Escape'); ok(await shut(p) && !(await hash(p)).includes(encodeURIComponent(id)), 'Escape puts it back'); ok(await depth() === was, 'and the wall hasn’t moved'); ok(await first.evaluate((e) => e === document.activeElement), 'and what opened it has the focus')
   await p.goForward(); await p.waitForSelector('.ar-open'); await W(p, 500); await p.goBack(); ok(await shut(p), 'Forward opens it and Back closes it')
   await first.click(); await W(p, 500); const steps = await p.evaluate(() => history.length)
@@ -68,6 +72,19 @@ try {
   if (!touch) ok(await p.evaluate(() => { const of = (s) => { const c = getComputedStyle(document.querySelector(s)); return [c.fontFamily, c.fontWeight].join() }, all = [...document.querySelectorAll('.ar-choices button')]; return of('.ar-choices button') === of('.views a') && all.every((e) => parseFloat(getComputedStyle(e, '::before').height) >= 44) }), 'its choices are in the same type as the views’ names, and tall enough to press')
   if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.ar-choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.ar-choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
+
+  // No word on the wall is ever broken in two.
+  const g = await fresh(); await g.goto(on)
+  for (const end of touch ? ['/photos', '/records'] : ['', '/photos', '/records']) { await g.goto(on + end); await g.reload(); await g.waitForSelector('.ar-hung'); await W(g, 600); const cut = await g.evaluate(split); ok(!cut, `${end.slice(1) || 'everything'}: every word is in one piece (${cut} broken)`) }
+  if (!touch) { // The last of a tall record's words fade before the panel's edge, and at its end nothing is left under the fade.
+    await g.setViewportSize({ width: 1280, height: 420 }); await g.goto(`${on}/${encodeURIComponent(id)}`); await g.waitForSelector('.ar-open h2'); await W(g, 900)
+    const card = g.locator('.ar-open .ar-read'), many = await card.evaluate((e) => { const p = e.querySelector('p') ?? e.querySelector('h2'); for (let n = 0; n < 14; n++) { const q = p.cloneNode(true); q.className = 'dw-story'; q.textContent = 'The page goes on a little longer than the screen does here.'; p.after(q) } return e.scrollHeight - e.clientHeight })
+    // How uneven the last ten pixels are, over the middle of the panel: words there would show.
+    const edge = async (up, high) => { const r = await card.boundingBox(), { data, info } = await sharp(await g.screenshot({ clip: { x: r.x + 40, y: r.y + r.height - up - high, width: r.width - 80, height: high } })).greyscale().raw().toBuffer({ resolveWithObject: true }); let a = 255, b = 0; for (let i = 0; i < data.length; i += info.channels) { a = Math.min(a, data[i]); b = Math.max(b, data[i]) } return b - a }
+    const seen = []; for (const y of [0, 9, 18, 27, 36]) { await card.evaluate((e, y) => { e.scrollTop = y }, y); await W(g, 60); seen.push(await edge(7, 5)) } ok(many > 60 && Math.max(...seen) < 24, `a tall record's words are gone before the panel's edge (${seen})`)
+    const end = await card.evaluate((e) => { e.scrollTop = e.scrollHeight; const f = parseFloat(getComputedStyle(e).scrollPaddingBottom), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let low = 0, n; while ((n = w.nextNode())) { const r = document.createRange(); r.selectNodeContents(n); low = Math.max(low, r.getBoundingClientRect().bottom) } return Math.round(low - (e.getBoundingClientRect().bottom - f)) }); ok(end <= 6, `and at its end the last line is clear of the fade (${end})`)
+  }
+  await g.context().close()
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.ar-open h2'); await W(l, 300); await l.locator('.ar-open .ar-close').click(); ok(await shut(l) && await l.locator('.ar-hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
   // Left while it's still loading, for the Tree and back, and reloaded on the way. Nothing it had planned to do may run without its wall.
@@ -106,6 +123,46 @@ try {
     const r = await fresh(); await r.goto(`${on}/records`); await r.waitForSelector('.ar-hung'); await W(r, 500); const ids = await r.evaluate(() => [...document.querySelectorAll('.ar-line')].slice(0, 2).map((l) => [...l.querySelectorAll('[data-id]')].map((e) => e.dataset.id).join())); ok(ids.join(' ') === 'lent-20 lent-5', `records open on the ones picked for it, one to a row (${ids.join(' ')})`)
     await r.locator('[data-id="lent-20"]').click(); await r.waitForSelector('.ar-open h2'); await W(r, 700); ok(await big(r), 'one that showed only a part opens whole'); await r.locator('.ar-open .ar-close').click(); ok(await shut(r), 'and closes'); await r.context().close()
     const s = await fresh({ viewport: { width: 844, height: 390 }, isMobile: engine === 'chromium' || undefined }); await s.goto(`${on}/${encodeURIComponent(id)}`); await s.waitForSelector('.ar-open h2'); await W(s, 800); if (await s.evaluate(() => matchMedia('(pointer: coarse)').matches)) { const e = await s.evaluate(() => ({ row: getComputedStyle(document.querySelector('.row')).visibility, stage: document.querySelector('.ar-stage')?.clientHeight })); ok(e.row === 'hidden' && e.stage === 366, `held sideways a photo has the whole screen (${JSON.stringify(e)})`) } await s.context().close()
+  }
+  if (touch) { // Every frame of an opening, from the wall to its place: it's never gone, never smaller than where it began or ends, and it lands where it stays.
+    const t = await fresh(); await t.goto(on)
+    for (const end of ['/photos', '/records']) {
+      await t.goto(on + end); await t.reload(); await t.waitForSelector('.ar-hung'); await W(t, 600)
+      const all = await t.evaluate(() => [...document.querySelectorAll('.ar-hung button')].filter((e) => !e.matches('[data-part]') && !e.querySelector('[data-part]')).slice(0, 4).map((e) => e.dataset.id ?? e.closest('[data-id]').dataset.id))
+      for (const [n, one] of all.entries()) {
+        const film = await t.evaluate((one) => new Promise((done) => {
+          const it = document.querySelector(`.ar-wall [data-id="${CSS.escape(one)}"]`), press = it.matches('button') ? it : it.querySelector('button') ?? it; it.scrollIntoView({ block: 'center' })
+          const from = it.querySelector('.ar-glass-in').getBoundingClientRect(), shots = []; let t0 = 0
+          const box = (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.left, r.top].map(Math.round) }
+          const look = (at) => {
+            t0 ||= at; const fly = document.querySelector('.ar-flying'), e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink')
+            shots.push(fly && getComputedStyle(fly).display !== 'none' ? ['flies', ...box(fly)] : e && getComputedStyle(e).visibility === 'visible' ? ['there', ...box(e)] : ['gone', 0, 0, 0, 0])
+            if (at - t0 < 1300) requestAnimationFrame(look); else done({ from: [from.width, from.height].map(Math.round), shots })
+          }
+          press.click(); requestAnimationFrame(look)
+        }), one)
+        const { from, shots } = film, flown = shots.filter((x) => x[0] === 'flies'), last = shots.at(-1), first = shots.findIndex((x) => x[0] !== 'gone'), lands = flown.at(-1) ?? [], least = [0, 1].map((k) => Math.min(from[k], last[k + 1]) * 0.94 - 2)
+        const small = shots.slice(first).filter((x) => x[0] === 'gone' || x[1] < least[0] || x[2] < least[1]).length, near = [1, 2, 3, 4].every((k) => Math.abs(lands[k] - last[k]) <= 6)
+        ok(first <= 2 && flown.length > 3 && !small && near && last[0] === 'there', `${end.slice(1)} ${n + 1} grows from the wall into its place (${flown.length} frames in the air, ${small} too small or gone, from ${from} to ${last.slice(1)}, landing at ${lands.slice(1)})`)
+        await t.evaluate(() => document.querySelector('.ar-open .ar-close').click()); await shut(t); await W(t, 300)
+      }
+    }
+    ok(!t.said.length, `opening made no errors ${t.said.join(' | ')}`); await t.context().close()
+  }
+  if (touch) { // The phone turns while a picture is on its way. It's there at its new size at once, or gone, and never lands where its place used to be.
+    const t = await fresh(), put = () => t.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(), fly = document.querySelector('.ar-flying'); return { flies: !!fly && getComputedStyle(fly).display !== 'none', shown: !!e && getComputedStyle(e).visibility === 'visible', moving: document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.matches?.('.ar-flying, .ar-flying img, .ar-win, .ar-held')).length, w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), l: Math.round(r?.left ?? 0), t: Math.round(r?.top ?? 0) } })
+    const sizes = [{ width: height, height: width }, { width, height }], frames = () => t.evaluate(() => new Promise((ok) => { let n = 4; const f = () => (n-- ? requestAnimationFrame(f) : ok()); f() }))
+    for (const [what, end] of [['a photo', '/photos'], ['a record', '/records']]) for (const [from, to] of [sizes.toReversed(), sizes]) {
+      await t.setViewportSize(from); await t.goto(on + end); await t.reload(); await t.waitForSelector('.ar-hung'); await W(t, 600); const at = `${what}, turned ${to.width > to.height ? 'sideways' : 'upright'}`
+      // Pressed in the page, and turned while the flight is held near its start, so a slow run can't miss it.
+      const hold = () => t.evaluate(() => new Promise((ok) => { let n = 0; const f = () => { const all = document.getAnimations().filter((a) => a.effect?.target?.matches?.('.ar-flying, .ar-flying img, .ar-win, .ar-held')); if (all.length || ++n > 60) { for (const a of all) { a.pause(); a.currentTime = 60 } ok(all.length) } else requestAnimationFrame(f) }; f() }))
+      await t.evaluate(() => { const e = [...document.querySelectorAll('.ar-hung button')].find((e) => !e.matches('[data-part]') && !e.querySelector('[data-part]')) /* one that shows only a part of its page fades, and never flies */; e.scrollIntoView({ block: 'center' }); e.click() })
+      const n = await hold(); await t.setViewportSize(to); await frames(); const now = await put(); await W(t, 900); const then = await put()
+      ok(n > 0 && !now.flies && now.shown && !now.moving && now.w === then.w && now.h === then.h && now.l === then.l && now.t === then.t && await big(t), `${at} on its way in, it's there at its new size (${JSON.stringify([n, now, then])})`)
+      await t.setViewportSize(from); await W(t, 900); await t.evaluate(() => document.querySelector('.ar-open .ar-close').click()); const m = await hold(); await t.setViewportSize(to); await W(t, 150)
+      ok(m > 0 && !await t.locator('.ar-open').count() && await t.evaluate(() => { const e = document.activeElement, r = e?.querySelector('.dw-print')?.getBoundingClientRect(); return !!r && getComputedStyle(e.querySelector('.dw-print')).visibility === 'visible' && r.bottom > 0 && r.top < innerHeight }), `${at} on its way out, it's back on the wall and in sight (${m})`)
+    }
+    ok(!t.said.length, `turning made no errors ${t.said.join(' | ')}`); await t.context().close()
   }
   if (touch) { // a finger, since a mouse never pulls the words
     const t = await fresh(); await t.goto(`${on}/${encodeURIComponent(id)}`); await t.waitForSelector('.ar-open h2'); await W(t, 900)

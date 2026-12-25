@@ -163,6 +163,20 @@ test('a year in the tree says "about" when that’s all we know', () => {
   assert.ok(some > 0)
 })
 
+test('on a phone the years take two lines at most, and the line down starts under the last of them', () => {
+  assert.match(readFileSync(new URL('../app/src/views/tree/tree.css', import.meta.url), 'utf8'), /\.tree-sub \{ display: block; white-space: pre;/, 'they break only where the layout says')
+  const guess = (p: Person): Person => ({ ...p, living: false, born: p.born && { ...p.born, text: `about ${p.born.year}` }, died: p.born && { ...p.born, year: p.born.year! + 70, text: `before ${p.born.year! + 70}` } }) as Person
+  const loose = buildFamily(siteOf(many.people.map(guess), many.beside.map(guess))); let two = 0
+  for (const [who, , kin] of [...families, ['a crowd nobody has exact years for', loose, buildKin(loose)] as const]) for (const w of [360, 390, 430]) for (const q of kin.slots) {
+    const s = phoneLayout(kin, { width: w, top: 84, bottom: 4 }, q.key), by = new Map(s.nodes.map((n) => [n.key, n]))
+    for (const n of named(s)) { const years = n.label!.sub?.split('\n') ?? []; if (years.length > 1) two++; assert.ok(years.length < 3 && years.every((t) => textWide(t, look.relation, 'plain') <= n.label!.w), `${who} at ${w}: ${n.key}`) }
+    for (const l of s.links) if (l.is === 'family' && l.parents.length === 1) { const p = by.get(l.parents[0])!, foot = p.y + p.r + look.underFace + p.label!.h; for (const x of strokes(l, (k) => spotOf(by.get(k)!))) assert.ok(x.pts[0][1] >= foot, `${who} at ${w}: ${l.key}`) }
+  }
+  assert.ok(two > 0)
+})
+test('beside an open page, the tree on a phone turned sideways fits the room that’s left', () => {
+  for (const [who, , kin] of families) for (const w of [360, 375, 401]) for (const q of kin.slots) { const s = phoneLayout(kin, { width: w, top: 84, bottom: 20 }, q.key); assert.ok(named(s).some((n) => n.id === q.person.id)); assert.deepEqual(faults(s).filter((x) => /edge|too close|is on/.test(x)).slice(0, 3), [], `${who}: ${q.key} at ${w}`) }
+})
 test('on a phone the line that’s followed leaves a couple in one piece, and no branches reach the edge', () => {
   for (const [who, , kin] of families) for (const w of [360, 390, 430]) for (const q of [null, ...kin.slots.map((x) => x.key)]) {
     const s = phoneLayout(kin, { width: w, top: 84, bottom: 4 }, q), by = new Map(s.nodes.map((n) => [n.key, spotOf(n)]))
@@ -181,6 +195,7 @@ test('when a page opens, whoever it’s about is clear of it, and so are Conor�
       if (!kin.hangs(p.id) || p.id === 'you') continue
       const s = treeLayout(kin, room(w, h), { focus: placeFor(kin, home, p.id), picked: p.id }), me = named(s).find((n) => n.id === p.id)!, end = s.nodes.find((n) => n.slot === kin.you)!
       const x = slideFor(s, { way: new Set([me.key, ...wayDown(s.links, me.key, end.key).map((l) => l.to)]), picked: p.id }, 0, free, 1); assert.ok(x <= 0 && clear(x, me), `${who} at ${w}: ${p.id}`)
+      if (s.focus === me.key && s.focus !== end.key && Math.min(...named(s).map((n) => pressBox(n, 0).x0)) + x < look.fromLeft) assert.ok(me.x + x <= free / 2 + 0.5, `${who} at ${w}: ${p.id} is past the middle`)
     }
     for (const q of kin.slots.filter((s) => s.back > 0 && s.back < 5)) {
       const way = new Set<string>(); for (let c: typeof q | null = q; c; c = c.child) way.add(c.key)

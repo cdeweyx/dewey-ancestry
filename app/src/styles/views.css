@@ -103,6 +103,8 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
   .name .dw-case { --w: inherit; } .name.is-out { z-index: 8; } .name-map { top: 20%; height: 60%; }
   .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; }
   nav.pair.is-choice > a { font-size: min(1.059rem, max(17px, 4.9vw)); } .pair.is-dim { box-shadow: var(--dw-glass-edge); }
+  /* The narrowest phones have no room for both at those sizes, so each gives a little. */
+  @media (max-width: 359px) { .name { --w: 118px; } nav.pair.is-choice > a { padding-inline: 5px; font-size: min(1rem, 16px); } }
   /* Somebody's page dims all that's behind it. */
   .view::before, .hud::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgb(21 34 56 / .34); opacity: 0; transition: opacity .26s; } .hud::before { z-index: auto; }
   [data-dim] :is(.view, .hud)::before { opacity: 1; }

@@ -1,6 +1,6 @@
 // A quick second press on Close, or beside something to close it, lands on whatever is under it by then: a picture on the wall, somebody on the map, or the
 // Close of the page below. It isn't meant for any of them, so it does nothing. main.tsx loads this first, so it hears every press first.
-const CLOSE = '.sheet-x, button[aria-label="Close"], button[aria-label^="Close and "], button[aria-label="Leave Full Screen"]'
+const CLOSE = '.sheet-x, button[aria-label="Close"], button[aria-label^="Close and "], button[aria-label="Leave Full Screen"], [data-close]' // the last is a Close that's a word
 const BESIDE = '.dw-dim, .dw-over' // the cloth behind what's open
 let was: { x: number; y: number; at: number } | null = null
 

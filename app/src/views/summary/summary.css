@@ -94,6 +94,7 @@
 .v-summary .su-unsure { flex: none; height: 2.4px; min-width: 25px; margin-inline: 10px; background: var(--dw-told-across); }
 .v-summary .su-unsure span { display: block; padding: 7px 3px 0; font-style: normal; line-height: 1; white-space: nowrap; color: var(--dw-ink-3); }
 .v-summary .su-rest .su-unsure { margin-left: 0; }
+.v-summary .su-unsure.is-whole, .v-summary [data-down='true'] .su-unsure.is-whole { background: var(--dw-red); } /* only Family story breaks a line */
 /* Where the line wraps, the word needs its own room over the next row. */
 .v-summary .su-down:not(.su-met) li:has(.su-unsure span) { padding-bottom: .55rem; }
 /* A smaller window has shorter steps, so a line of seven names still fits across. */

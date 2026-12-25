@@ -11,7 +11,7 @@ export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g,
   .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December) (?=\d{1,2}(?!\d))/g, '$1\u00a0')
 
 /** What each label means, for when somebody presses one. */
-export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
+export const MEANS: Record<Label, string> = { 'On record': '', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
 /** Safari starts fetching the moment it's given an address, in the order these are written, so `loading` and `sizes` come before `srcset` and `src`. */
 export function Picture({ pic, width, alt, class: cls, part }: { pic: Pic; width: string; alt: string; class?: string; /** It's only this part of the whole picture, so nothing takes it for the whole */ part?: Part }) {
   const [bad, setBad] = useState(false)

@@ -12,6 +12,8 @@ import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
 import { keepWhole, censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
+import { marriedOn } from '../tools/site/couples.mjs'
+// @ts-expect-error plain scripts
 import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
 import { changed, stampOf } from '../tools/still/stamp.mjs'
@@ -40,7 +42,7 @@ const samples = path.resolve(import.meta.dirname, '../samples')
 const sample = () => JSON.parse(readFileSync(path.join(samples, 'family.json'), 'utf8'))
 const dist = path.join(box, 'dist')
 mkdirSync(dist)
-writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title><script type="module" src="./a.js"></script>')
+writeFileSync(path.join(dist, 'index.html'), '<!doctype html><html lang="en"><title>x</title><script type="module" src="./a.js"></script>')
 writeFileSync(path.join(dist, 'a.js'), '1')
 const finds = path.join(box, 'finds')
 mkdirSync(path.join(finds, 'ready'), { recursive: true })
@@ -317,6 +319,26 @@ test('a picture’s license is named, linked, and kept to', () => {
 })
 test('a picture outside the ready folder stops the build', async () => {
   await assert.rejects(make({ finds: { items: [item('one', { file: '../secret.jpg' })] } }), /ready folder/)
+})
+test('a husband or wife who goes missing stops the build by name, and a reworded line can’t do it unseen', async () => {
+  // A made-up couple from the sample, married by one line on her page.
+  const family = (line: string, more: any = {}) => { const s = sample(), all = [...s.people, ...s.relatives], her = all.find((p: any) => p.spouses?.length && p.name?.first && all.find((w: any) => w.id === p.spouses[0])?.name?.first), him = all.find((p: any) => p.id === her.spouses[0])
+    for (const p of [her, him]) { p.story = null; p.relation = 'Grandparent'; p.lines = [] }
+    her.lines = [{ text: line.replace('HIM', him.name.short).replace('HER', her.name.short), label: 'On record' }]; Object.assign(her, more.her?.(him)); return { s, her, him, pair: [her.id, him.id].sort().join('+') } }
+  const was = family('Married HIM on May 8.'), before = marriedOn((await make({ family: was.s })).site); assert.deepEqual(before, [was.pair])
+  const both = new RegExp(`${was.her.name.short}.*${was.him.name.short}|${was.him.name.short}.*${was.her.name.short}`)
+  await make({ family: was.s, couples: { before } })
+  // The line is reworded, or gone, and the marriage with it.
+  for (const line of ['Set up house with HIM on May 8.', 'HER never married HIM.', 'Kept a shop.']) {
+    await assert.rejects(make({ family: family(line).s, couples: { before } }), (e: Error) => both.test(e.message) && e.message.includes(was.pair), line)
+    await make({ family: family(line).s, couples: { before, looked: { [was.pair]: 'The page was about somebody else' } } })
+    await make({ family: family(line, { her: (him: any) => ({ spouseSays: { [him.id]: 'Husband' } }) }).s, couples: { before } })
+    await make({ family: family(line, { her: (him: any) => ({ spouseSays: { [him.id]: 'Never married' } }) }).s, couples: { before } })
+  }
+  // What the family file calls them has to be on the site, whatever an earlier build showed.
+  const cut = family('Kept a shop.', { her: (him: any) => ({ spouseSays: { [him.id]: 'Husband' }, spouses: [] }) }); await assert.rejects(make({ family: cut.s }), both)
+  // Somebody who's left the family file isn't looked for.
+  await make({ couples: { before: ['p777+p778'] } })
 })
 test('a label we don’t use stops the build', async () => {
   const family = sample(); family.people[3].lines = [{ text: 'x', label: 'Definitely' }]

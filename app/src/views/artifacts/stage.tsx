@@ -13,10 +13,14 @@ export interface Box { x: number; y: number; w: number; h: number; /** the part 
 export interface StageHandle {
   /** Where the picture is now, wherever it is on its way */
   where(): Box
+  /** Where all of it will be once it's still, measured now. It's right on the first draw too, before the frame has told its size. */
+  rest(): Box
   /** Starts at that place and settles where it belongs. With no place, it fades in. */
   comeFrom(at: Box | null): void
   goTo(at: Box, end: () => void): void
   arrive(dir: number, at: number | null): void
+  /** Ends whatever is moving, and shows it where it belongs. */
+  stop(): void
   look(part: [number, number, number, number]): void
   closer(by: number): void
   /** Back to the whole picture. False when it's there already. */
@@ -65,7 +69,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   })()
   /** How wide it is when all of it fits: never past its own pixels. */
   const fitOf = (s: number, cap: number) => { const { w, h } = room(); return Math.min(w, h * s, cap) }
-  const fit = part ? part.wide / part.at[2] : fitOf(shape, sheet ? sheet.width / dense : small ? x.cap : (x.pic.max ?? x.pic.width))
+  const cap = sheet ? sheet.width / dense : small ? x.cap : (x.pic.max ?? x.pic.width), fit = part ? part.wide / part.at[2] : fitOf(shape, cap)
   const most = sheet ? Math.max(fit, Math.min(sheet.width, sheet.sizes[sheet.sizes.length - 1].w)) : Math.max(fit, x.pic.max ?? x.pic.width)
   const cur = useRef([0, 0, 1, 0, 0, 1, 1]), move = useRef<Moving[]>([]), going = useRef(false)
   /** The window on something that sits here: all of it, as far as the frame goes. On a phone nothing cuts it off. */
@@ -105,6 +109,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
 
   handle.current = {
     where: () => { const r = box.current!.getBoundingClientRect(), [l, t, w] = picIn(now()); return { x: r.left + l, y: r.top + t, w, h: w / x.shape } },
+    rest: () => { const e = box.current!, r = e.getBoundingClientRect(), w = fitOf(shape, cap); return { x: r.left + (e.clientWidth - w) / 2, y: r.top + EDGE, w, h: w / shape } },
     comeFrom: (b) => {
       if (same.current) return
       halt()
@@ -117,6 +122,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
       if (carried === null) { put(h); win.current!.animate({ opacity: [0, 1], transform: [`translateX(${dir * 28}px)`, 'none'] }, { duration: CALM, easing: ARRIVE }); return }
       put(aside(h, carried + dir * (w + GAP))); run(h, OPEN)
     },
+    stop: () => { halt(); going.current = false; put(home()); setNear(false) },
     look: ([px, py, pw, ph]) => { const { w: W, h: H } = room(), w = clamp(Math.min((W * 0.9) / pw, ((H * 0.8) / ph) * shape), fit, most); run(hold([EDGE + W / 2 - (px + pw / 2) * w, EDGE + H / 2 - (py + ph / 2) * (w / shape), w])) },
     closer: (by) => zoomTo(now()[2] * by),
     out: () => { if (cur.current[2] <= fit * 1.05) return false; run(home()); return true },

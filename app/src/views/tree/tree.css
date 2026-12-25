@@ -9,8 +9,8 @@
 .v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
 /* How much room the clock takes at the top, and the row at the foot, for the drawing to read. */
 .v-tree .tree-room { position: absolute; width: env(safe-area-inset-top, 0px); height: var(--row, 0px); visibility: hidden; }
-/* And where words are gone at the top, and at the foot. */
-.v-tree .tree-head { position: absolute; width: var(--edge-of-bar); height: var(--head-gone); visibility: hidden; }
+/* And where words are gone at the top, and at the foot, and what the camera takes at the left of a phone on its side. */
+.v-tree .tree-head { position: absolute; left: env(safe-area-inset-left, 0px); width: var(--edge-of-bar); height: var(--head-gone); visibility: hidden; }
 /* Off the top until the page moves, or too near the controls: still there for a keyboard and a screen reader, and nothing to press by mistake. */
 .v-tree .tree-layer .is-waiting { pointer-events: none; }
 /* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
@@ -29,7 +29,8 @@
 .v-tree .tree-words { position: absolute; left: calc(var(--ox) + var(--dx)); top: calc(var(--oy) + var(--dy)); width: var(--w); translate: -50% 0; text-align: center; white-space: nowrap; }
 .v-tree .tree-line { display: block; font-size: var(--s); line-height: .98; }
 .v-tree .is-plain .tree-line { font-family: var(--dw-sans); font-weight: 450; color: var(--dw-ink-2); }
-.v-tree .tree-sub { display: block; white-space: pre-line; font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
+/* The layout says where these break, and leaves room for that many lines. The lines between people start under them. */
+.v-tree .tree-sub { display: block; white-space: pre; font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
 .v-tree .tree-then { white-space: nowrap; position: absolute; left: calc(100% + 12px); top: calc(var(--s) * .98 - 21.5px); font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
 .v-tree .at-right { display: flex; align-items: baseline; gap: 10px; width: auto; translate: 0 -50%; text-align: left; }
 .v-tree .at-right .tree-then { position: static; }
@@ -40,8 +41,6 @@
 .v-tree .tree-tip { position: absolute; inset: 0 auto auto 0; z-index: 2; display: grid; gap: 3px; padding: 15px 22px 14px 20px; border-radius: 22px; pointer-events: none; white-space: nowrap; }
 .v-tree .tree-tip b { font: 400 25px/1.05 var(--dw-serif); }
 .v-tree .tree-tip small { font: 450 15px/1.3 var(--dw-sans); color: var(--dw-ink-2); }
-.v-tree .tree-gap { word-spacing: .35em; }
-.v-tree .tree-sure { white-space: nowrap; }
 .v-tree .tree-over { position: absolute; padding: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* Pressing the name presses the face too. */

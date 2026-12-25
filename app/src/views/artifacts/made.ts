@@ -1,4 +1,4 @@
-import { LEDGER, LINES_TALL, UP_TO_WHITE } from './look.ts'
+import { LEDGER, LINES_TALL, NEARLY_ALL, UP_TO_WHITE } from './look.ts'
 import type { Piece } from './pieces.ts'
 import { wholeIsOpen } from './private.ts'
 
@@ -28,8 +28,11 @@ export const closerOf = (made: Made, x: Piece) => (x.pic.whole || together(made,
 export const pageOf = (made: Made, x: Piece): Page | null => {
   if (!x.says.every((y) => wholeIsOpen(y.year)) || x.pic.whole || together(made, x)) return null
   // With none of its lines the family's, it's another page of the same book.
-  return x.says.map((y) => (made.lines[y.id]?.length === 0 ? undefined : made.pages[y.id])).find(Boolean) ?? null
+  const page = x.says.map((y) => (made.lines[y.id]?.length === 0 ? undefined : made.pages[y.id])).find(Boolean)
+  return page && shareOf(x, page) < NEARLY_ALL ? page : null
 }
+/** How much of its page a picture shows, 0 to 1. One that was pieced together has no one place on it, so there it's by size. */
+const shareOf = ({ pic }: Piece, { at, width, height }: Page) => (at ? at[2] * at[3] : (pic.width * pic.height) / (width * height))
 /** Where a record or a picture is from: "Gran, Hadeland, Norway" */
 export const placeOf = (made: Made, x: Piece) => x.says.map((y) => made.places[y.id]).find(Boolean) ?? ''
 export const isLedger = (x: Piece) => x.says.some((y) => /census/.test(y.id))

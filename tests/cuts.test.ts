@@ -65,7 +65,7 @@ test('blank paper is only like blank paper of its own shade', () => { const flat
 
 test('a hosted copy has the cleared strip and nothing of the held one', async () => {
   const samples = path.resolve(import.meta.dirname, '../samples'), finds = path.join(box, 'finds'), dist = path.join(box, 'dist'), parts = path.join(box, 'parts'); for (const d of [path.join(finds, 'ready'), dist, path.join(parts, 'timeline')]) mkdirSync(d, { recursive: true })
-  cpSync(open, path.join(finds, 'ready/open.jpg')); cpSync(held, path.join(finds, 'ready/held.jpg')); writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title><script type="module" src="./a.js"></script>'); writeFileSync(path.join(dist, 'a.js'), '1')
+  cpSync(open, path.join(finds, 'ready/open.jpg')); cpSync(held, path.join(finds, 'ready/held.jpg')); writeFileSync(path.join(dist, 'index.html'), '<!doctype html><html lang="en"><title>x</title><script type="module" src="./a.js"></script>'); writeFileSync(path.join(dist, 'a.js'), '1')
   writeFileSync(path.join(parts, 'timeline/moments.json'), JSON.stringify(list([{ id: 'a', picture: 'open', look }, { id: 'b', picture: 'held', look }]))); writeFileSync(path.join(parts, 'timeline/hosted-ok'), '')
   const item = (id: string, more = {}) => ({ id, file: `ready/${id}.jpg`, kind: 'Record', people: ['p2'], title: id, caption: '', label: 'On record', rights: 'Public domain', ...more })
   const go = async (hosted: boolean) => {

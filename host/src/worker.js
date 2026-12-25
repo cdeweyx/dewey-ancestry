@@ -54,7 +54,7 @@ async function signedIn(request, env) {
   return m && Number(m[1]) > Date.now() && (await matches(env.COOKIE_KEY, m[2], visitText(env, m[1]))) ? Number(m[1]) : 0
 }
 // The page can't read the visit's own cookie, so this one goes beside it and ends with it. It opens nothing: it's how a tab left open can
-// tell at once that the visit is over (app/src/door.ts). An older visit gets it with its next page.
+// tell at once that the visit is over (app/public/first.js). An older visit gets it with its next page.
 const HERE = '__Host-here'
 const here = (seconds) => `${HERE}=${seconds ? 1 : ''}; Path=/; Max-Age=${seconds}; Secure; SameSite=Lax`
 /** The id of a device that has signed in before. It opens nothing by itself. */
