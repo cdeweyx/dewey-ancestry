@@ -6,8 +6,8 @@ import { Case } from '../ui/case.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { Eye } from './hand.ts'
 import { closer, hold, seenFrom, under } from './hand.ts'
-import { BESIDE, build, draw, FACE, liftOf, match, nameOf, poseOf, run, tie, unitOf, yearAt } from './scene.ts'
-import type { Row, Spot } from './scene.ts'
+import { BESIDE, build, draw, FACE, liftOf, match, nameOf, poseOf, run, stretch, tie, unitOf, yearAt } from './scene.ts'
+import type { Line, Row, Spot } from './scene.ts'
 import '../styles/system.css'
 import '../styles/opening.css'
 
@@ -23,6 +23,8 @@ export const LIFT = 340
 export const TAKE = 760
 /** On a phone the map has the closest family very near each other from up there, so their faces are this much of their size when they arrive. */
 const SMALL = 0.33
+/** How much of the ground picture goes soft at the bottom, when it ends this far up the screen. */
+const soft = (part: number) => `${Math.min(35, Math.max(0, part * 150)).toFixed(1)}%`
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const YEARS = [1900, 1800, 1700, 1600]
 
@@ -36,14 +38,14 @@ interface Finger { x: number; y: number; type: string; first: boolean; far: numb
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
 export interface Hand { eye(): Eye; /** The ground in the middle of the screen */ middle(): { x: number; z: number }; /** Remembers where the fingers are now. Calling the result gives them to the map, mid-drag. */ pass(to: HTMLElement): () => void }
 
-export interface OpeningProps { /** The frame has Find Someone and the ways between views, so this has neither */ framed: boolean; hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** Where the map has a spot of ground right now, on the screen */ spot(x: number, z: number): Spot | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onRetry(): void; /** The map is drawing, so the long loads are over and the line can run */ ready: boolean }
+export interface OpeningProps { /** The frame has Find Someone and the ways between views, so this has neither */ framed: boolean; hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** Where the map has a spot of ground right now, on the screen */ spot(x: number, z: number): Spot | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; /** It was a hand that asked for the map */ byHand: boolean; onFind(): void; onList(): void; onRetry(): void; /** The map is drawing, so the long loads are over and the line can run */ ready: boolean }
 
-export function Opening({ framed, f, state, still, waiting, leaving, where, spot, onStart, onFind, onList, onRetry, ready, hand, view }: OpeningProps) {
+export function Opening({ framed, f, state, still, waiting, leaving, byHand, where, spot, onStart, onFind, onList, onRetry, ready, hand, view }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
   const canvas = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), people = useRef<HTMLDivElement>(null), ties = useRef<SVGSVGElement>(null), settled = useRef(false)
   const up = useRef(ready); up.current = ready
   const main = useRef<HTMLElement>(null), finish = useRef(() => {})
-  const [held, setHeld] = useState(false), [byHand, setByHand] = useState(false)
+  const [held, setHeld] = useState(false), ran = useRef(0)
   const shape = box.W / box.H < 1 ? 'tall' : 'wide'
   const rows = f.site.tree?.[shape] as Row[] | undefined
   const plate = f.site.tree?.ground?.[shape], unit = unitOf(shape, box.W, box.H)
@@ -59,12 +61,12 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, spot
     for (const x of [g, over]) { x.canvas.width = Math.round(box.W * dpr); x.canvas.height = Math.round(box.H * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0) }
     draw(g, scene, LOOK)
     if (still || settled.current) { run(over, scene, 0, 1, LOOK); return done() }
-    let raf = 0, last = 0, at = 0, was = 0
+    let raf = 0, last = 0, was = 0
     const since = performance.now()
     const step = (now: number) => {
       if (!up.current && now - since < 1200) { raf = requestAnimationFrame(step); return } // the map is loading, and nothing moves meanwhile
-      at += last ? Math.min(34, now - last) : 0; last = now // a busy moment slows the line down, and never makes it jump
-      const to = ease(Math.min(1, Math.max(0, (at - WAIT) / RUN)))
+      ran.current += last ? Math.min(34, now - last) : 0; last = now // a busy moment slows the line down, and never makes it jump
+      const to = ease(Math.min(1, Math.max(0, (ran.current - WAIT) / RUN)))
       run(over, scene, was, to, LOOK); was = to
       if (to < 1) raf = requestAnimationFrame(step); else done()
     }
@@ -80,21 +82,22 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, spot
 
   // ---- a hand on the picture. It follows straight away, and when the map is ready the map carries on under the same finger.
   const pose = poseOf(shape, box.H), eye = useRef<Eye>({ x: pose.x, z: pose.z, d: pose.d }), fingers = useRef(new Map<number, Finger>()), grab = useRef<{ x: number; z: number; apart: number } | null>(null), passed = useRef(0), frame = useRef(0)
+  const next = () => paints.current()
   const went = useRef(0) // how long the map has had the picture
   const paint = () => {
-    frame.current = 0
+    cancelAnimationFrame(frame.current); frame.current = 0
     const el = main.current; if (!el) return
     const going = passed.current > 0, tall = shape === 'tall'
     if (going) {
       const n = performance.now(); went.current += byHand ? n - passed.current : Math.min(34, n - passed.current); passed.current = n // on its own a busy moment slows it down, and never makes it jump
-      eye.current = view() ?? eye.current; frame.current = requestAnimationFrame(paint)
+      eye.current = view() ?? eye.current; frame.current = requestAnimationFrame(next)
     }
     const over = going ? ease(Math.min(1, went.current / (byHand ? TAKE * 0.37 : LIFT))) : 0 // how much of the way to the map's own faces
     // The ground goes wherever the map goes, so the one turns into the other in place.
     const mid = { x: box.W / 2, y: box.H / 2 }, g = going ? under(pose, eye.current, box.W, box.H, mid) : null, there = g && spot(g.x, g.z)
     const to = seenFrom(pose, eye.current, box.W, box.H, there ? there.y - mid.y : 0), low = to.spot({ x: box.W / 2, y: box.H - up0 }).y
     for (const e of el.querySelectorAll<HTMLElement>('.op-land, .op-lines, .op-ties')) e.style.transform = to.flat
-    el.style.setProperty('--end', `${Math.min(35, Math.max(0, (1 - low / box.H) * 150)).toFixed(1)}%`) // the ground picture ends at the bottom of the screen, so that end goes soft when it comes into view
+    const img = el.querySelector<HTMLElement>('.op-land img'), end = soft(1 - low / box.H); if (img && img.style.getPropertyValue('--end') !== end) img.style.setProperty('--end', end) // the ground picture ends at the bottom of the screen, so that end goes soft when it comes into view
     if (!scene) return
     const now: Spot[] = scene.spots.slice(0), own = byHand || !going ? to.size : 1
     const seat = ([...people.current!.children] as HTMLElement[]).map((e) => {
@@ -108,14 +111,17 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, spot
     let fit = 1
     if (tall && over) seat.forEach((p, i) => { for (const q of seat.slice(i + 1)) if (p.near && q.near) fit = Math.min(fit, Math.max(0, Math.hypot(p.x - q.x, p.y - q.y) - 1) / (p.r * p.by + q.r * q.by)) })
     for (const { e, a, x, y, by } of seat) e.style.transform = `translate(${(x - a.x).toFixed(1)}px,${(y - a.y).toFixed(1)}px) scale(${(by * fit).toFixed(3)})`
-    if (over) for (const e of ties.current!.children as unknown as SVGElement[]) { e.setAttribute('d', tie(rows!, Number(e.dataset.i), now, shape, unit)); if (tall) e.style.strokeWidth = `${(Number(e.getAttribute('stroke-width')) * (1 - 0.5 * over)).toFixed(2)}px` } // their lines go with them
+    if (over) for (const e of ties.current!.children as unknown as SVGElement[]) { const i = Number(e.dataset.i), l = e.classList.contains('reach') && scene.lines.find((x) => x.row === i), c = rows![i][1]; e.setAttribute('d', l ? stretch(l, scene.spots[c], now[c]) : tie(rows!, i, now, shape, unit)); if (tall) e.style.strokeWidth = `${(Number(e.getAttribute('stroke-width')) * (1 - 0.5 * over)).toFixed(2)}px` } // their lines go with them
   }
-  const look = (e: Eye) => { eye.current = e; frame.current ||= requestAnimationFrame(paint) }
+  // The next frame always uses the screen as it is by then, so turning the phone in the middle is fine.
+  const paints = useRef(paint); paints.current = paint
+  const look = (e: Eye) => { eye.current = e; frame.current ||= requestAnimationFrame(next) }
+  useLayoutEffect(() => { if (!passed.current) eye.current = { x: pose.x, z: pose.z, d: pose.d } }, [shape]) // turned the other way, the picture has its own camera
   const middle = () => { const v = [...fingers.current.values()]; return { x: v.reduce((n, q) => n + q.x, 0) / v.length, y: v.reduce((n, q) => n + q.y, 0) / v.length, apart: v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0 } }
   const regrab = () => { if (!fingers.current.size) { grab.current = null; return } const m = middle(); grab.current = { ...under(pose, eye.current, box.W, box.H, m), apart: m.apart } }
   const canReach = (e: Event) => state !== 'bad' && !leaving && !passed.current && !(e.target as HTMLElement).closest('.op-title, .op-find')
   // It's the map's own first second, so reaching for the map starts it too. Nobody has to find the button, and nothing flies off.
-  const reach = () => { setByHand(true); finish.current(); onStart(true) }
+  const reach = () => { finish.current(); onStart(true) }
   const down = (e: PointerEvent) => {
     if (e.button || !canReach(e)) return
     try { main.current!.setPointerCapture(e.pointerId) } catch { /* it's already gone */ }
@@ -133,27 +139,30 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, spot
   const wheel = (e: WheelEvent) => {
     if (leaving || passed.current) { if (byHand) sky()?.dispatchEvent(new WheelEvent('wheel', e)); return } // one long scroll stays with whatever was under it when it began
     if (!canReach(e)) return
-    e.preventDefault(); reach(); setHeld(true)
+    e.preventDefault(); reach(); setHeld(true); late.current.push(new WheelEvent('wheel', e))
     const dy = Math.min(140, Math.max(-140, e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1))) * (e.ctrlKey ? 4 : 1)
     look(closer(pose, eye.current, box.W, box.H, Math.exp(dy * 0.00165), { x: e.clientX, y: e.clientY }))
   }
+  const late = useRef<WheelEvent[]>([]) // turns of the wheel while the map is taking over, which it hasn't seen
   const given = useRef<HTMLElement | null>(null), sky = () => given.current
   hand.current = {
     eye: () => eye.current,
     middle: () => under(pose, eye.current, box.W, box.H, { x: box.W / 2, y: box.H / 2 }),
     pass: (to) => {
+      late.current = []
       const was = new Map([...fingers.current].map(([id, q]) => [id, { x: q.x, y: q.y }]))
       return () => {
         passed.current = performance.now(); given.current = to
-        const now = [...fingers.current].filter(([id]) => was.has(id)); fingers.current.clear(); grab.current = null
+        const now = [...fingers.current]; fingers.current.clear(); grab.current = null
         for (const [id, q] of now) {
           const say = (type: string, x: number, y: number) => to.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: q.type, isPrimary: q.first, clientX: x, clientY: y, button: type === 'pointerdown' ? 0 : -1, buttons: 1, bubbles: true, cancelable: true }))
-          const a = was.get(id)!
+          const a = was.get(id) ?? q // or it came down just now
           say('pointerdown', a.x, a.y)
           // There and back, so the map knows this is a drag. Lifting this finger never opens whoever happens to be under it.
           if (now.length === 1) { say('pointermove', a.x + 4, a.y); say('pointermove', a.x, a.y) }
           if (q.x !== a.x || q.y !== a.y) say('pointermove', q.x, q.y)
         }
+        for (const e of late.current) to.dispatchEvent(e)
         paint()
       }
     },
@@ -165,16 +174,17 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, spot
 
   // The name goes to the corner where it stays in every view, as soon as somebody sets off.
   const cloth = useRef<HTMLHeadingElement>(null), corner = useRef<HTMLElement>(null), off = held || leaving
+  const flew = useRef(false)
   useLayoutEffect(() => {
-    const e = cloth.current?.firstElementChild as HTMLElement | undefined; if (!off || !e) return
+    const e = cloth.current?.firstElementChild as HTMLElement | undefined, there = flew.current; flew.current = off; if (!off || !e) return
     const r = e.getBoundingClientRect(), { left: x, top: y, width: w } = corner.current!.getBoundingClientRect()
     const plain = e.classList.contains('is-set') ? 1 / 1.0204 : 1 // a name set in type has no map edge beside it
-    const go = e.animate([{ transform: 'none' }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${(w * plain) / r.width})` }], { duration: still ? 0 : byHand ? 220 : 460, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' })
+    const go = e.animate([{ transform: 'none' }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${(w * plain) / r.width})` }], { duration: still || there ? 0 : byHand ? 220 : 460, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' })
     return () => go.cancel()
-  }, [off])
+  }, [off, box.W, box.H])
 
   // Start here: the same move with nobody holding the map.
-  useEffect(() => { if (leaving && !byHand && !still && !passed.current) { passed.current = performance.now(); paint() } }, [leaving])
+  useLayoutEffect(() => { if (leaving && !byHand && !still && !passed.current) { passed.current = performance.now(); paint() } }, [leaving])
 
   // Faces for the closest family, and for the two who left Norway. Somebody nobody knows isn't in the picture at all.
   const seats = !rows || !scene ? [] : rows.flatMap((r, i) => {
@@ -190,31 +200,43 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, spot
     return [{ i, end, last: crossed && !rows.some((q, j) => j !== i && q[6] & FACE && q[3] > r[3]), name, kind: beside ? 'beside' : `g${Math.min(r[2], 3)}`, src: face?.[Math.min(1, face.length - 1)].src, r: Math.round(SIZE[shape][beside ? 4 : Math.min(r[2], 3)] * unit) }]
   })
   const besides = !rows || !scene ? [] : seats.filter((s) => s.kind === 'beside')
-  const near = !rows || !scene ? [] : scene.lines.filter((l) => l.near)
+  const near = !rows || !scene ? [] : scene.lines.filter((l) => l.near), far = !rows || !scene ? [] : scene.lines.filter((l) => l.held)
+  const wide = (l: Line, edge: string) => (l.story ? l.w * 0.7 : (thin ? l.full : l.w) + (edge ? 2.4 * scene!.scale : 0))
+  const years = YEARS.map((y) => [y, yearAt(shape, box.W, box.H, y)] as const).filter(([, top]) => top > 40) // no year that's cut off by the top of a short screen
+  const bad = state === 'bad'
   return (
     <main ref={main} onWheel={wheel} onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} class={`opening dw${leaving ? ' leaving' : ''}${byHand ? ' by-hand' : ''}${held ? ' held' : ''}${thin ? ' thin' : ''}`} id="main" data-shape={shape}>
       <div class="op-ground" aria-hidden="true">
         <div class="op-land">
-        {plate && <img src={plate} alt="" fetchpriority="high" ref={arrive} class={up0 > 1 ? 'high' : ''} style={{ top: `${-up0}px` }} />}
-        {YEARS.map((y) => <div key={y} class="op-year" style={{ top: `${yearAt(shape, box.W, box.H, y)}px` }}><span>{y}</span></div>)}
+        {plate && <img src={plate} alt="" fetchpriority="high" ref={arrive} class={up0 > 1 ? 'high' : ''} style={{ top: `${-up0}px`, '--end': soft(up0 / box.H) }} />}
+        {years.map(([y, top]) => <div key={y} class="op-year" style={{ top: `${top}px` }} />)}
         </div>
       </div>
       <canvas ref={canvas} class="op-lines" aria-hidden="true" />
       {/* The closest family's lines, apart from the rest so they can travel with the faces. */}
       <svg ref={ties} class="op-ties" aria-hidden="true">
+        {['edge', ''].map((c) => far.map((l) => (c && l.story ? null : <path key={`far${c}${l.row}`} class={`reach ${l.story ? 'story' : c}`} data-i={l.row} d={stretch(l, scene!.spots[0], scene!.spots[0])} stroke-width={wide(l, c)} />)))}
         {besides.map((s) => <path key={s.i} data-i={s.i} d={tie(rows!, s.i, scene!.spots, shape, unit)} stroke-width={1.5 * scene!.scale} />)}
-        {['edge', ''].map((c) => near.map((l) => (c && l.story ? null : <path key={c + l.row} class={l.story ? 'story' : c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={l.story ? l.w * 0.7 : (thin ? l.full : l.w) + (c ? 2.4 * scene!.scale : 0)} />)))}
+        {['edge', ''].map((c) => near.map((l) => (c && l.story ? null : <path key={c + l.row} class={l.story ? 'story' : c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={wide(l, c)} />)))}
       </svg>
       <canvas ref={top} class="op-lines op-run" aria-hidden="true" />
       <div class="op-haze" aria-hidden="true" />
+      {/* The years are over the light at the top, or the oldest one washes out. */}
+      <div class="op-land op-years" aria-hidden="true">{years.map(([y, top]) => <div key={y} class="op-year" style={{ top: `${top}px` }}><span>{y}</span></div>)}</div>
       <div ref={people} class="op-people" style={{ '--name': `${nameOf(shape, unit)}px` }} aria-hidden="true">
         {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px`, '--low': `${yearAt(shape, box.W, box.H, 1900) - scene!.spots[s.i].y}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <i class={`dw-round${s.r < 25 ? ' is-plain' : ''}`}><img src={s.src} alt="" /></i>}{s.name && <span class="dw-name">{s.name}</span>}</div>)}
       </div>
       <div class="op-title" inert={held || undefined}>
         <h1 ref={cloth} aria-label={f.site.title}><Case title={f.site.title} /></h1>
-        {state === 'bad'
-          ? <div role="alert"><p class="dw-story">{WORDS.bad}</p><div class="op-ways two"><button class="op-start dw-glass" onClick={onRetry}>{WORDS.again}</button><button class="op-start dw-glass" onClick={onList}>{WORDS.list}</button></div></div>
-          : <><p class="dw-story">{WORDS.line}</p><div class="op-ways"><button class={`op-start dw-glass${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button></div></>}
+        {seats.length > 0 && <p class="sr">{`Over an old map: ${new Intl.ListFormat('en').format(seats.map((s) => s.name))}. Lines lead from them back through the years to everyone before them.`}</p>}
+        {/* It's the same button all along, so somebody on a keyboard is still on it when the map can't open, and after they try again. */}
+        <div role={bad ? 'alert' : undefined}>
+          <p class="dw-story">{bad ? WORDS.bad : WORDS.line}</p>
+          <div class={`op-ways${bad ? ' two' : ''}`}>
+            <button class={`op-start dw-glass${waiting && !bad ? ' waiting' : ''}`} onClick={() => { if (bad) return onRetry(); finish.current(); onStart() }}>{bad ? WORDS.again : WORDS.start}</button>
+            {bad && <button class="op-start dw-glass" onClick={onList}>{WORDS.list}</button>}
+          </div>
+        </div>
         {f.site.madeUp && <p class="dw-small">The Merrows are a made-up family.</p>}
       </div>
       <i ref={corner} class="op-corner" aria-hidden="true" />

@@ -52,7 +52,8 @@ export function App({ f: family }: { f: Family }) {
   const [cover, setCover] = useState<'up' | 'wanted' | 'fading' | 'gone'>(route.at === 'above' ? 'up' : 'gone')
   // Everybody sees the whole family from above first, and nothing flies in unless they press Start here. A hand on the picture
   // gets the map at once, right where the hand has it, and the view stays up there until they come closer themselves.
-  const flyIn = useRef(true), above = useRef(false), hand = useRef<Hand | null>(null)
+  const [stay, setStay] = useState(false) // a hand took the opening's picture, so the map stays right there
+  const above = useRef(false), hand = useRef<Hand | null>(null)
   const [state, setState] = useState<FlightState>('loading')
   const [, setPart] = useState(0)
   const [slow, setSlow] = useState(false)
@@ -268,10 +269,10 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && tall && !!pageOn(route)) }, [tall, route])
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   /** Start Here, or the lit word while the opening is still up. */
-  const begin = () => { if (state === 'bad') retry(); flyIn.current = true; setCover('wanted') }
+  const begin = (here = false) => { if (cover === 'fading') return; if (state === 'bad') retry(); setStay(here); setCover('wanted') } // once it's on its way, asking again changes nothing
   const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i })
   useEffect(() => {
-    if (route.at !== 'above') { if (cover === 'up') setCover('gone'); return }
+    if (route.at !== 'above') { if (cover === 'up' || cover === 'wanted') setCover('gone'); return }
     if (cover !== 'wanted') return
     if (state !== 'ok' || !land0 || !flight.current) return
     const x = flight.current
@@ -287,28 +288,31 @@ export function App({ f: family }: { f: Family }) {
         if (!here) return
         const v = mid && proj?.(mid.x, GROUND, mid.z), off = v && Number.isFinite(v[0]) ? Math.hypot(v[0] - innerWidth / 2, v[1] - innerHeight / 2) : 0
         if (off > 2 && performance.now() - since < 900) return take()
-        if (!flyIn.current) { x.pan(0, 0); pass?.() }
+        if (stay) { x.pan(0, 0); pass?.() }
         setCover('fading')
       }))
     }
     const awake = Promise.resolve(x.setActive(true))
-    if (flyIn.current) Promise.race([awake, new Promise((ok) => setTimeout(ok, 1500))]).then(take)
+    if (!stay) Promise.race([awake, new Promise((ok) => setTimeout(ok, 1500))]).then(take)
     else take() // a hand is waiting, so it doesn't wait for a run of smooth frames
     return () => { here = false }
-  }, [cover, state, land0, route.at])
+  }, [cover, stay, state, land0, route.at])
   useEffect(() => {
     if (cover !== 'fading') return
+    let taken = stay // a hand on the map before it sets off keeps it where it is
+    const c = canvas.current, take = () => { taken = true }
+    c?.addEventListener('pointerdown', take); c?.addEventListener('wheel', take, { passive: true })
     const go = () => {
-      above.current = !flyIn.current
+      above.current = taken
       setStarted(true)
-      if (!flyIn.current) return // a mouse or a finger is on the map, so there's no focus to show
+      if (taken) return // a mouse or a finger is on the map, so there's no focus to show
       if (!history.state?.over) canvas.current?.focus({ preventScroll: true })
       if (live.current.route.at === 'above' && flight.current) flyHome(flight.current)
     }
     // Start Here: the closest family travels to where the map has them, the ground gives way, and then it all sets off.
-    const off = flyIn.current && !s.still ? setTimeout(go, LIFT) : (go(), 0)
-    const t = setTimeout(() => setCover('gone'), s.still ? 0 : flyIn.current ? HAND : TAKE)
-    return () => { clearTimeout(t); clearTimeout(off) }
+    const off = !stay && !s.still ? setTimeout(go, LIFT) : (go(), 0)
+    const t = setTimeout(() => setCover('gone'), s.still ? 0 : stay ? TAKE : HAND)
+    return () => { c?.removeEventListener('pointerdown', take); c?.removeEventListener('wheel', take); clearTimeout(t); clearTimeout(off) }
   }, [cover])
 
   /** Where the map has somebody's face right now. */
@@ -396,17 +400,18 @@ export function App({ f: family }: { f: Family }) {
   const waiting = full ? null : <Wait bad={noRest} onRetry={askRest} />
   const say = useMemo(() => (person && !list ? `${nameFor(f, person)}. ${f.relation(person)}` : ''), [person, list])
 
+  const hidden = !away && (cover === 'up' || cover === 'wanted') // the map is under the opening, so nobody lands on it yet
   return (
     <>
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
       <div data-state={state} class={`sky${drawn || !ground0 || cover !== 'gone' ? ' drawn' : ''}${covered ? ' covered' : ''}${cover !== 'gone' ? ' under' : ''}`} inert={covered || undefined}>
         {cover === 'gone' && !bare && !away && ground0 && <picture><source media="(max-aspect-ratio: 1/1)" srcset={ground0.tall} /><img class="first-view" alt="" src={ground0.wide} fetchpriority="high" /></picture>}
-        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
+        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={hidden ? -1 : 0} aria-hidden={hidden || undefined} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
-      <p class="sr" role="status">{say}</p>
+      <p class="sr" role="status">{cover === 'wanted' && state !== 'bad' ? 'Opening the map…' : say}</p>
 
-      {!away && cover !== 'gone' && <Opening framed={switching} f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} spot={spot} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} ready={land0} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'everyone', id: null })} onRetry={retry} />}
+      {!away && cover !== 'gone' && <Opening framed={switching} f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} spot={spot} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} ready={land0} byHand={stay} onStart={begin} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'everyone', id: null })} onRetry={retry} />}
 
       {/* On the opening the name is the big one, and it lands right where this one takes over. */}
       {switching && !showing && !list && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}

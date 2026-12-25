@@ -2,11 +2,11 @@
    The name, search and the bar's room are where they are on the map, so nothing has to be learned twice. */
 .opening { --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
 .op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
+.op-years { pointer-events: none; } .op-years .op-year { border-color: transparent; } .op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
-.held .op-ground img, .leaving .op-ground img, .op-ground img.high { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); } .opening:not(.held, .leaving) .op-ground img.high { --end: 24%; }
+.held .op-ground img, .leaving .op-ground img, .op-ground img.high { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); }
 .op-haze { position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(#eff3f6, rgb(239 243 246 / .55) 32%, transparent); pointer-events: none; }
-.op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; } .op-ties .story { stroke-dasharray: 3.4 2.4; }
+.op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; } .op-ties .reach.edge { stroke-linecap: butt; } .op-ties .story { stroke-dasharray: 3.4 2.4; }
 .op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(21 34 56 / .2); }
 .op-year span { position: absolute; right: calc(60vw + 24px); bottom: .25rem; font: 450 var(--dw-t-small)/1 var(--dw-sans); font-variant-numeric: tabular-nums lining-nums; color: var(--dw-ink-2); }
 
@@ -15,7 +15,7 @@
 @media (max-aspect-ratio: 999/1000) { .first .op-haze { height: 120px; } } @media (max-height: 480px) and (pointer: coarse) and (min-aspect-ratio: 1/1) { .first .op-haze { height: 90px; } }
 .first-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* On a slow connection the land comes up out of the sea when it arrives, with its years and the far lines, so no line ever crosses empty water. */
-:where(.opening[data-land]) :is(.op-land, .op-lines) { transition: opacity .24s ease; } .opening[data-land='late'] :is(.op-land, .op-lines) { opacity: 0; }
+:where(.opening[data-land]) :is(.op-land, .op-lines, .reach) { transition: opacity .24s ease; } .opening[data-land='late'] :is(.op-land, .op-lines, .reach) { opacity: 0; }
 
 /* Faces are flat photos in a thin gilt edge. Names stand under them, or on the outside at the end of a row. No line goes there. */
 .op-seat { position: absolute; width: 0; height: 0; }
@@ -32,7 +32,7 @@
 .op-title h1 { margin: 0; font: 0/0 var(--dw-serif); } .op-title .dw-case { --w: clamp(260px, 23vw, 400px); transform-origin: 0 0; }
 .op-title p { margin: 18px 0 0; }
 .op-ways { margin-top: 18px; } .op-ways.two { display: flex; gap: 12px; }
-.op-start { min-height: 54px; padding: 0 28px; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); cursor: pointer; }
+.op-start { min-height: 54px; padding: .16em 28px 0; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); cursor: pointer; }
 .op-start.waiting { color: var(--dw-ink-3); }
 /* Where the name lands: the same corner and size as in the frame (views.css). */
 .op-corner { position: absolute; left: 32px; top: 26px; width: 200px; visibility: hidden; }
@@ -60,12 +60,16 @@
 /* In large text the row is two lines tall (views.css), so the words step up with it, closer together. A short phone keeps the name and the button. */
 :root[data-two-rows] .opening[data-shape='tall'] .op-title { bottom: calc(var(--row-high) + 26px + max(0px, env(safe-area-inset-bottom) - 16px)); }
 :root[data-two-rows] .opening[data-shape='tall'] .dw-case { --w: 176px; } :root[data-two-rows] .opening[data-shape='tall'] .op-title p, :root[data-two-rows] .opening[data-shape='tall'] .op-ways { margin-top: 7px; } :root[data-two-rows] .opening[data-shape='tall'] .op-start { min-height: 44px; }
-@media (max-height: 745px) { :root[data-two-rows] .opening[data-shape='tall'] .op-title p { display: none; } }
+@media (max-height: 745px) { :root[data-two-rows] .opening[data-shape='tall'] .op-title .dw-story { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } :root[data-two-rows] .opening[data-shape='tall'] .op-ways { margin-top: 10px; } }
+/* A computer's window zoomed far in is as small as a phone, and wide. The words stay inside it, on the right. */
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) and (pointer: fine) { .opening[data-shape='wide'] .op-title { left: auto; right: 16px; bottom: calc(var(--row-high, 52px) + 26px); } .opening[data-shape='wide'] .op-title .dw-case { --w: 176px; } .opening[data-shape='wide'] .op-title p, .opening[data-shape='wide'] .op-ways { margin-top: 5px; } .opening[data-shape='wide'] .op-start { min-height: 44px; } }
 /* A tablet held upright has the computer's bar, which is a little higher than a phone's row. */
 @media (min-width: 761px) { .opening[data-shape='tall'] .op-title { bottom: 112px; } }
 
 /* On a very short screen the person at the bottom has their name under them, and hers goes to the left, over the water, clear of his face. */
 @media (max-height: 480px) { .opening[data-shape='wide'] .op-seat.g0.left span { left: 0; right: auto; top: calc(var(--r) + 2px); translate: -50% 0; } .opening[data-shape='wide'] .op-seat.g3:not(.last) span { left: auto; right: calc(var(--r) + 2px); top: 13px; } }
+/* Zoomed in until there's only room for the words: they stand on the map alone. */
+@media (max-height: 300px) { .op-people, .op-lines, .op-ties, .op-years { visibility: hidden; } }
 /* A phone held sideways: the words fit between the two who crossed and the row. */
 @media (max-height: 480px) and (pointer: coarse) { .opening[data-shape='wide'] .op-title { bottom: calc(var(--row-high, 52px) + 16px + max(0px, env(safe-area-inset-bottom) - 16px) + 10px); } .opening[data-shape='wide'] .op-title .dw-case { --w: 176px; } .opening[data-shape='wide'] .op-title p, .opening[data-shape='wide'] .op-ways { margin-top: 7px; } .opening[data-shape='wide'] .op-start { min-height: 44px; } .opening[data-shape='wide'] .op-haze { height: 90px; } }
 
@@ -78,7 +82,7 @@
 .held .op-title p, .held .op-ways, .leaving .op-title p, .leaving .op-ways { opacity: 0; transition: opacity .16s ease; }
 /* Its years go at once, since the map has its own. */
 .leaving .op-year { opacity: 0; transition: opacity .16s ease; }
-.leaving :is(.op-haze, .op-ground, .op-ties) { opacity: 0; transition: opacity .62s ease-in-out .28s; } .leaving .op-lines:not(.op-run) { opacity: 0; transition: opacity .4s ease-in-out .12s; }
+.leaving :is(.op-haze, .op-ground, .op-ties) { opacity: 0; transition: opacity .62s ease-in-out .28s; } .leaving :is(.op-lines:not(.op-run), .reach) { opacity: 0; transition: opacity .44s ease-in-out .2s; }
 /* The map has no thick line, so it goes first and leaves the same line as the map draws it. */
 .opening .op-run { transition: opacity .28s ease; } .opening.thin .op-run { opacity: 0; transition: opacity .28s ease; }
 .leaving .op-seat { will-change: transform; } .leaving .op-seat span, .leaving .op-seat.g3 { opacity: 0; transition: opacity .2s ease; }

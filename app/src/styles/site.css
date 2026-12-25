@@ -1,3 +1,4 @@
+.boot .btn:focus-visible { outline-color: var(--dw-ink); }
 .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5); text-align: center; text-wrap: balance; font: 400 var(--dw-t-part)/1.2 var(--dw-serif); color: var(--dw-ink); } .boot .btn { font: 620 var(--t)/1.15 Hanken, system-ui, sans-serif; }
 
 /* ---- the flight */
