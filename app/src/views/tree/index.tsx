@@ -37,14 +37,25 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     read(); see.observe(box); return () => see.disconnect()
   }, [])
 
-  const scene = useMemo<Scene | null>(() => {
+  /** Every drawing made for this size of screen. The big ones take a few pictures' worth of time, so whatever's one press away is worked out while nothing moves. */
+  const draw = useMemo(() => {
     if (!size) return null
-    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72, bottom: 112, side: fan ? 14 : 8 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
-    // a phone on its side has the card beside the wheel, not under it
-    if (fan) return fanLayout(kin, small && size.w > size.h ? { width: size.w - BESIDE, height: size.h - size.row, top: 8, bottom: 8, side: 8 } : room, small)
-    if (small) return phoneLayout(kin, { width: size.w, top: 84, bottom: 20 }, focus)
-    return treeLayout(kin, room, { focus, picked: person, opened })
-  }, [kin, size, fan, small, focus, small || fan ? null : person, opened])
+    const done = new Map<string, Scene>(), once = <S extends Scene>(key: string, make: () => S) => { let s = done.get(key) as S | undefined; if (!s) { done.set(key, (s = make())); if (done.size > 24) done.delete(done.keys().next().value!) } return s }
+    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72, bottom: 112, side: 14 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
+    return {
+      // a phone on its side has the card beside the wheel, not under it
+      fan: () => once('fan', () => fanLayout(kin, small && size.w > size.h ? { width: size.w - BESIDE, height: size.h - size.row, top: 8, bottom: 8, side: 8 } : room, small)),
+      phone: (focus: string | null) => once(`phone ${focus}`, () => phoneLayout(kin, { width: size.w, top: 84, bottom: 20 }, focus)),
+      tree: (focus: string | null, picked: string | null = null, opened: ReadonlySet<string> = new Set()) => { const who = picked && kin.hangs(picked)?.chain.length ? picked : null; return once(`tree ${focus} ${who} ${[...opened]}`, () => treeLayout(kin, room, { focus, picked: who, opened })) },
+    }
+  }, [kin, size, small])
+  const scene = useMemo<Scene | null>(() => (!draw ? null : fan ? draw.fan() : small ? draw.phone(focus) : draw.tree(focus, person, opened)), [draw, fan, small, focus, small || fan ? null : person, opened])
+  useEffect(() => {
+    if (!draw || !scene) return
+    const next = [...(fan ? [() => small ? draw.phone(focus) : draw.tree(focus)] : [draw.fan]), ...(small || fan ? [] : [...(focus ? [() => draw.tree(null)] : []), ...scene.over.map((o) => () => draw.tree(o.root))])]
+    let wait = 0; const one = () => { next.shift()?.(); if (next.length) wait = window.setTimeout(one, 60) }
+    wait = window.setTimeout(one, 900); return () => clearTimeout(wait)
+  }, [draw, scene])
 
   // ---- somebody's page opens: go to them, unless they're already here. It closes: back to where it was
   const was = useRef({ person, at }), now = useRef(scene)
@@ -123,10 +134,10 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
-      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), born.replace(/^P(?=robably)/, 'p')].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
+      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{kin.word(card)}</small>{(born || sure) && <small>{[born, sure].filter(Boolean).join(', ')}</small>}</div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
         {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
-        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><small>{[born, sure].filter(Boolean).join(', ')}</small></span>
+        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small>{(born || sure) && <small>{[born, sure].filter(Boolean).join(', ')}</small>}</span>
       </button>}
     </>
   )

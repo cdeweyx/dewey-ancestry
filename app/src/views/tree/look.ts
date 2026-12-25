@@ -40,7 +40,7 @@ export const look = {
   /** past this ring, the pieces are slivers, and one line takes over from the edge around them: on a computer, and on a phone */
   sliver: [7, 5] as const, gap: 1.5,
   /** while somebody's picked: how far everybody else's color goes back, and how strongly their name and picture stay */
-  faded: 0.42, fadedName: 0.74, fadedFace: 0.5,
+  faded: 0.42, fadedName: 0.66, fadedFace: 0.5,
 
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
   move: { go: [0.55, 1], slide: [0.5, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,

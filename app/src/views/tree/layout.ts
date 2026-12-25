@@ -217,7 +217,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
   const topRow = rows[top], room2 = right - left, wideFor = home ? Math.min(room2, Math.max(W * look.homeWide, 800)) : room2
   let bs: Branch[] = [], gap: number = look.twigGap[1], hs = heights(roots, forestH)
   const spread = (g: number) => { gap = g; bs = roots.map((s) => grow(s, hs, forestH + 40, g)); for (const c of topRow) c.lo = c.hi = c.half; for (const b of bs) { const c = cellOf.get(b.root)!; c.lo = Math.max(c.half, g - b.lo); c.hi = Math.max(c.half, b.hi + g) } return topRow.reduce((n, c, i) => n + c.lo + c.hi + (i ? look.apart * 0.5 : 0), 0) }
-  const widest = () => { let [lo, hi] = look.twigGap as readonly number[]; if (spread(hi) > wideFor) { for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (spread(m) > wideFor) hi = m; else lo = m } spread(lo) } }
+  const widest = () => { let [lo, hi] = look.twigGap as readonly number[]; if (spread(hi) > wideFor) { for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (spread(m) > wideFor) hi = m; else lo = m } spread(lo) } }
   if (roots.length) widest()
   if (!t.last && topRow.reduce((n, c) => n + c.lo + c.hi, 0) > room2 + 1) return null
 

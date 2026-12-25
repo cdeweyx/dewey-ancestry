@@ -20,18 +20,20 @@ export function drawFan(g: CanvasRenderingContext2D, s: FanScene, l: FanLight) {
     g.fillStyle = mix(tint(n.tint), WALL, Math.max(on ? back * (1 - l.pick) : Math.min(0.75, back + l.pick * look.faded), sought))
     g.beginPath(); g.arc(cx, cy, out, a0 + Math.PI, a1 + Math.PI); g.arc(cx, cy, r0, a1 + Math.PI, a0 + Math.PI, true); g.closePath(); g.fill()
     // the space between two pieces gets thinner as they do, so the smallest ones can still be seen
-    g.lineWidth = Math.min((n.slot.back < 4 && !s.wheel ? look.gap + 0.5 : look.gap) / l.zoom, (a1 - a0) * r0 * 0.4, (r1 - r0) * 0.3); g.stroke()
+    g.lineWidth = Math.min((n.slot.back < 4 && !s.wheel ? look.gap + 0.5 : look.gap) / l.zoom, (a1 - a0) * r0 * 0.2, (r1 - r0) * 0.15); g.stroke()
   }
   around(g, s, path, l.zoom)
   // A name that's showing says who it is by itself
-  if (dot && (s.wheel || dot.from > l.zoom)) { const { a0, a1, r0, r1 } = dot.wedge, a = (a0 + a1) / 2, r = (r0 + r1) / 2; g.beginPath(); g.arc(cx - Math.cos(a) * r, cy - Math.sin(a) * r, (s.wheel ? 7 : 6) / l.zoom, 0, 7); g.fillStyle = look.dot; g.fill(); g.strokeStyle = look.rim; g.lineWidth = 1.6 / l.zoom; g.stroke() }
+  if (dot && (s.wheel || dot.from > l.zoom)) { const { a0, a1, r0, r1 } = dot.wedge, a = (a0 + a1) / 2, r = (r0 + r1) / 2; g.beginPath(); g.arc(cx - Math.cos(a) * r, cy - Math.sin(a) * r, (s.wheel ? 7 : Math.max(4.5, Math.min(6, (r1 - r0) * 0.34 * l.zoom, (a1 - a0) * r * 0.34 * l.zoom))) / l.zoom, 0, 7); g.fillStyle = look.dot; g.fill(); g.strokeStyle = look.rim; g.lineWidth = 1.6 / l.zoom; g.stroke() }
   g.restore()
 }
 
 /** One red edge around the whole way to Conor. Where the pieces get thinner than their own edge it gives way to one line, out to the last of them. A step that's only a family story is broken. */
 function around(g: CanvasRenderingContext2D, { cx, cy, wheel }: FanScene, path: { n: FanNode; out: number }[], zoom: number) {
   g.strokeStyle = look.red; g.lineWidth = look.markWidth / zoom; g.lineJoin = 'round'
-  const P = Math.PI, thin = path.findIndex(({ n }) => (n.wedge.a1 - n.wedge.a0) * n.wedge.r0 * zoom < (n.slot!.back > look.sliver[wheel ? 1 : 0] ? 30 : 9)), edge = thin < 0 ? path : path.slice(0, thin), tail = thin < 0 ? [] : path.slice(thin)
+  const P = Math.PI, slim = path.findIndex(({ n }) => (n.wedge.a1 - n.wedge.a0) * n.wedge.r0 * zoom < (n.slot!.back > look.sliver[wheel ? 1 : 0] ? 30 : 9))
+  // A phone's dot is bigger than the pieces it's about, so the edge stops far enough short of it for the line to show.
+  const last = path.at(-1)?.n.wedge, short = wheel && last && (slim >= 0 || last.r1 - last.r0 < 18) ? path.findIndex(({ n }) => n.wedge.r1 > (last.r0 + last.r1) / 2 - 14) : -1, thin = short > 1 && (slim < 0 || short < slim) ? short : slim, edge = thin < 0 ? path : path.slice(0, thin), tail = thin < 0 ? [] : path.slice(thin)
   for (const story of [false, true]) {
     g.beginPath(); const put = (r: number, a: number) => g.moveTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r), to = (r: number, a: number) => g.lineTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r)
     edge.forEach(({ n, out }, i) => {

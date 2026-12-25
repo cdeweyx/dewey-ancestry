@@ -47,12 +47,12 @@ export function curve(x0: number, y0: number, x1: number, y1: number, n = 14): [
 /** One branch, from the name it's over and up. `gap` is how much room each line gets. */
 export function grow(root: Slot, y: Map<Slot, number>, height: number, gap: number): Branch {
   const bins = Math.ceil(height) + 4
-  type Part = { lo: Float64Array; hi: Float64Array; items: Leaf[] }
-  const empty = (): Part => ({ lo: new Float64Array(bins).fill(NONE), hi: new Float64Array(bins).fill(-NONE), items: [] })
-  const mark = (p: Part, x0: number, x1: number, y0: number, y1: number) => { for (let i = Math.max(0, Math.floor(Math.min(y0, y1))); i <= Math.min(bins - 1, Math.ceil(Math.max(y0, y1))); i++) { p.lo[i] = Math.min(p.lo[i], x0); p.hi[i] = Math.max(p.hi[i], x1) } }
+  type Part = { lo: Float64Array; hi: Float64Array; items: Leaf[]; /** the lowest and highest row with anything in it */ y0: number; y1: number }
+  const empty = (): Part => ({ lo: new Float64Array(bins).fill(NONE), hi: new Float64Array(bins).fill(-NONE), items: [], y0: bins, y1: -1 })
+  const mark = (p: Part, x0: number, x1: number, y0: number, y1: number) => { const from = Math.max(0, Math.floor(Math.min(y0, y1))), to = Math.min(bins - 1, Math.ceil(Math.max(y0, y1))); if (from < p.y0) p.y0 = from; if (to > p.y1) p.y1 = to; for (let i = from; i <= to; i++) { if (x0 < p.lo[i]) p.lo[i] = x0; if (x1 > p.hi[i]) p.hi[i] = x1 } }
   const line = (p: Part, pts: [number, number][]) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; const n = Math.max(1, Math.ceil(Math.abs(b[1] - a[1]))); for (let j = 0; j <= n; j++) { const t = j / n, x = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t; mark(p, x, x, v, v) } } }
   const clear = (p: Part, pts: [number, number][], side: 1 | -1) => { let need = 0; for (const [x, v] of pts) for (const i of [Math.floor(v), Math.ceil(v)]) { if (i < 0 || i >= bins) continue; const e = side > 0 ? p.hi[i] : p.lo[i]; if (Math.abs(e) < NONE) need = Math.max(need, side > 0 ? e + gap * 0.5 - x : x - (e - gap * 0.5)) } return need }
-  const shift = (p: Part, d: number) => { for (let i = 0; i < bins; i++) { if (p.lo[i] < NONE) p.lo[i] += d; if (p.hi[i] > -NONE) p.hi[i] += d } for (const l of p.items) l.x += d; return p }
+  const shift = (p: Part, d: number) => { for (let i = p.y0; i <= p.y1; i++) { if (p.lo[i] < NONE) p.lo[i] += d; if (p.hi[i] > -NONE) p.hi[i] += d } for (const l of p.items) l.x += d; return p }
 
   /** Everything above somebody, with them at 0. `foot` is how high they are. */
   const above = (s: Slot, foot: number): Part => {
@@ -63,7 +63,7 @@ export function grow(root: Slot, y: Map<Slot, number>, height: number, gap: numb
     // Each parent's own column is kept clear all the way down, so there's always a way through.
     const aa = { ...a, lo: a.lo.slice(), hi: a.hi.slice() }, bb = { ...b, lo: b.lo.slice(), hi: b.hi.slice() }
     mark(aa, 0, 0, foot, ya); mark(bb, 0, 0, foot, yb)
-    let d = gap; for (let i = 0; i < bins; i++) if (aa.hi[i] > -NONE && bb.lo[i] < NONE) d = Math.max(d, aa.hi[i] - bb.lo[i] + gap)
+    let d = gap; for (let i = Math.max(aa.y0, bb.y0); i <= Math.min(aa.y1, bb.y1); i++) if (aa.hi[i] > -NONE && bb.lo[i] < NONE) d = Math.max(d, aa.hi[i] - bb.lo[i] + gap)
     let c = d / 2
     for (let n = 0; n < 40; n++) {
       // a stands at 0, b at d, and their child at c
@@ -73,17 +73,18 @@ export function grow(root: Slot, y: Map<Slot, number>, height: number, gap: numb
     }
     // The name goes under the middle of its own branches when there's a way through to both sides, so a big side doesn't lean over the next name
     if (s === root) {
-      let lo = 0, hi = d; for (let i = 0; i < bins; i++) { if (a.lo[i] < NONE) lo = Math.min(lo, a.lo[i]); if (b.hi[i] > -NONE) hi = Math.max(hi, b.hi[i] + d) }
+      let lo = 0, hi = d; for (let i = Math.min(a.y0, b.y0); i <= Math.max(a.y1, b.y1); i++) { if (a.lo[i] < NONE) lo = Math.min(lo, a.lo[i]); if (b.hi[i] > -NONE) hi = Math.max(hi, b.hi[i] + d) }
       for (let n = 0; n < 16; n++) { const m = (lo + hi) / 2 + ((c - (lo + hi) / 2) * n) / 16; if (clear(a, curve(m, foot, d, yb, 28), 1) < 0.01 && clear(b, curve(m, foot, 0, ya, 28).map(([x, v]) => [x - d, v]), -1) < 0.01) { c = m; break } }
     }
     shift(a, -c); shift(b, d - c)
-    const out = empty()
-    for (let i = 0; i < bins; i++) { out.lo[i] = Math.min(a.lo[i], b.lo[i]); out.hi[i] = Math.max(a.hi[i], b.hi[i]) }
+    const out = a
+    out.y0 = Math.min(a.y0, b.y0); out.y1 = Math.max(a.y1, b.y1)
+    for (let i = b.y0; i <= b.y1; i++) { out.lo[i] = Math.min(a.lo[i], b.lo[i]); out.hi[i] = Math.max(a.hi[i], b.hi[i]) }
     out.items = [...a.items, ...b.items]
     line(out, curve(0, foot, -c, ya)); line(out, curve(0, foot, d - c, yb))
     return out
   }
   const p = above(root, 0)
-  let lo = 0, hi = 0; for (let i = 0; i < bins; i++) { if (p.lo[i] < NONE) lo = Math.min(lo, p.lo[i]); if (p.hi[i] > -NONE) hi = Math.max(hi, p.hi[i]) }
+  let lo = 0, hi = 0; for (let i = p.y0; i <= p.y1; i++) { if (p.lo[i] < NONE) lo = Math.min(lo, p.lo[i]); if (p.hi[i] > -NONE) hi = Math.max(hi, p.hi[i]) }
   return { root, leaves: p.items, lo, hi, top: Math.max(0, ...p.items.map((l) => l.y)) }
 }
