@@ -64,7 +64,7 @@ export function listPictures(people, finds, dirs, off = []) {
   const inReady = (f, id) => findFile(dirs, f, id)
   const found = (finds?.items ?? []).map((x) => {
     if (!KINDS.includes(x.kind)) throw new Error(`Item ${x.id} has a kind we don't use`)
-    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), where: x.hosting ? 'this Mac only' : x.where }
+    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), ...(x.wall === false ? { wall: false } : {}), where: x.hosting ? 'this Mac only' : x.where }
   })
   const stem = (f) => path.basename(f).replace(/\.[^.]*$/, '')
   const pulled = new Set([...off, ...(finds?.pulled ?? [])].map(String))

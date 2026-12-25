@@ -69,7 +69,7 @@ function whoUnder(f: Family, people: string[], title: string, pic: Picture, labe
 export function gather(f: Family, dense = 1): Piece[] {
   const files = new Map<string, Picture[]>()
   for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) {
-    if (!(x.width > 0 && x.height > 0) || keepOff(f, x)) continue
+    if (!(x.width > 0 && x.height > 0) || x.wall === false || keepOff(f, x)) continue
     // A portrait nobody gave a title was only cut out to go in a circle.
     if (!x.title && x.id.startsWith('face-')) continue
     const had = files.get(fileOf(x)) ?? files.set(fileOf(x), []).get(fileOf(x))!

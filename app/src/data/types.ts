@@ -69,6 +69,8 @@ export interface Picture {
   /** in the showing: the one piece of it on screen */
   only?: [number, number, number, number]
   reads: string
+  /** Only one story uses it, so it never hangs in Artifacts. Anything without this does. */
+  wall?: false
   /** A square crop of the face, for a round frame */
   face: { w: number; src: string }[] | null
   label: string | null

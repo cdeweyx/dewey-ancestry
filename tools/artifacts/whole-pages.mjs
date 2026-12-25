@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
 import { DATA } from '../site/data-folder.mjs'
-import { goesOnline, MOST_BYTES, onlyOf, pageOf, whichPages } from './which-pages.mjs'
+import { goesOnline, hangs, MOST_BYTES, onlyOf, pageOf, whichPages } from './which-pages.mjs'
 
 sharp.concurrency(2)
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), F = path.join(DATA, 'finds')
@@ -93,8 +93,8 @@ if (lookAt) {
   }
   const todo = list.filter((x) => passed[x.id]); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()) }))
   // Written by hand after looking: where the family's words start on each strip, where the wall's narrower window starts when that would cut a word, and the row each title is about.
-  const online = new Set(finds.filter(goesOnline).map((x) => x.id)), byHand = (n) => { const f = path.join(DATA, `parts/views/artifacts-${n}.json`); return onlyOf(existsSync(f) ? read(f) : {}, online) }
-  const places = Object.fromEntries(finds.filter((x) => goesOnline(x) && x.place).map((x) => [x.id, x.place]))
+  const online = new Set(finds.filter((x) => goesOnline(x) && hangs(x)).map((x) => x.id)), byHand = (n) => { const f = path.join(DATA, `parts/views/artifacts-${n}.json`); return onlyOf(existsSync(f) ? read(f) : {}, online) }
+  const places = Object.fromEntries(finds.filter((x) => goesOnline(x) && hangs(x) && x.place).map((x) => [x.id, x.place]))
   // A page nothing points at any more doesn't go.
   const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
   writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), places })); writeFileSync(NOTES, JSON.stringify(notes))

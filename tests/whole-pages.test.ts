@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 // @ts-expect-error plain scripts
+import { listPictures } from '../tools/site/pack.mjs'
+// @ts-expect-error plain scripts
 import { DATA } from '../tools/site/data-folder.mjs'
 // @ts-expect-error plain scripts
 import { mayGo, MOST_BYTES, onlyOf, pageOf, whichPages } from '../tools/artifacts/which-pages.mjs'
@@ -45,6 +47,14 @@ test('108 whole pages may go online', { skip: !lists.every((f) => existsSync(f))
   const [finds, pages] = lists.map((f) => JSON.parse(readFileSync(f, 'utf8')).items), of = new Map(finds.map((x: { id: string }) => [x.id, x]))
   assert.equal(pages.filter((x: { id: string }) => mayGo(of.get(x.id), x)).length, 108)
   assert.ok(whichPages(finds, pages).every((x: { id: string }) => mayGo(of.get(x.id), x)))
+})
+test('a find only one story uses gets no Whole Page here', () => {
+  assert.deepEqual(ids([find('a'), find('b', { wall: false }), find('c', { wall: true })], ['a', 'b', 'c'].map((x) => whole(x))), ['a', 'c'])
+})
+test('the mark that keeps a find off the wall gets to the site, and nothing else changes', () => {
+  const item = (id: string, more = {}) => ({ id, kind: 'Record', people: ['a'], title: id, caption: id, file: `ready/${id}.jpg`, where: 'hosted too', ...more })
+  const all = listPictures([{ id: 'a', name: { short: 'a' } }], { items: [item('will', { wall: false }), item('letter'), item('deed', { wall: true })] }, { photos: '/f', finds: '/g' })
+  assert.deepEqual(all.map((x: { id: string; wall?: boolean }) => [x.id, x.wall]), [['will', false], ['letter', undefined], ['deed', undefined]])
 })
 test('what was written by hand about a find goes only when the find does', () => {
   assert.deepEqual(onlyOf({ a: 0.1, b: [0, 0.5, 1, 0.1, 0], c: null }, new Set(['a', 'c'])), { a: 0.1, c: null })
