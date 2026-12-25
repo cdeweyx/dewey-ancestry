@@ -1,6 +1,6 @@
 import type { Family } from '../../data/family.ts'
-import { nameFor } from '../../data/words.ts'
-import type { Label, Picture } from '../../data/types.ts'
+import { cap, middleName, nameFor } from '../../data/words.ts'
+import type { Label, Person, Picture } from '../../data/types.ts'
 import { READS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
 
@@ -21,6 +21,8 @@ export interface Piece {
   when: string
   /** The line under the title: "1916  Probably Walter", or "2009, Walter" when nothing about it is in doubt */
   under: string
+  /** The end of that line that says how sure we are, or nothing */
+  sure: string
   year: number | null
   /** Its typed words */
   reads: string
@@ -37,6 +39,10 @@ export interface Piece {
   label: Label | null
 }
 
+/** What somebody is called on a card: the name on their own page, and for Conor the short one the Tree and the Timeline use. */
+export const called = (f: Family, p: Person) => (p.id === 'you' && middleName(f)) || nameFor(f, p)
+/** A written title may have somebody's middle name when their own page doesn't. A title that quotes a paper keeps what the paper says. */
+const shorter = (f: Family, people: string[], title: string) => (/["“]/.test(title) ? title : people.reduce((t, id) => { const p = f.get(id)!; return p.name.known ? t.replace(p.name.full, () => called(f, p)) : t }, title))
 const fileOf = (x: Picture) => x.sizes[x.sizes.length - 1]?.src ?? x.id
 /** The widest a print may be. What the finds list says always wins. After that nothing goes past its own pixels, two to a dot on a sharp
  *  screen. Writing is easier to read a little soft than tiny, so a strip may use one to a dot until it's as tall as a row of writing
@@ -59,7 +65,7 @@ function saidAt(title: string, names: string[]): { at: number; own: boolean } | 
 function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
   if (label && label !== 'Probably') return label
   if (label && /\bprobably\b/i.test(title)) return ''
-  const all = people.map((id) => { const p = f.get(id)!, name = nameFor(f, p), first = p.id === 'you' ? name.split(' ')[0] : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
+  const all = people.map((id) => { const p = f.get(id)!, name = called(f, p), first = p.id === 'you' ? name : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
   const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
   if (!label) return said.length || all.length > 2 ? '' : list([...new Set(all.map((x) => x.first))])
   // "Somebody, from Walter's home" is a photo of somebody else. Walter's name under it would say it's Walter.
@@ -67,8 +73,30 @@ function whoUnder(f: Family, people: string[], title: string, pic: Picture, labe
   return [label, list([...new Set((said.length ? said : all.slice(0, 4)).map((x) => x.first))])].filter(Boolean).join(' ')
 }
 
-/** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. */
-export function gather(f: Family, dense = 1): Piece[] {
+const MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan\\.?|Feb\\.?|Aug\\.?|Sept?\\.?|Oct\\.?|Nov\\.?|Dec\\.?)(?: \\d{1,2},)?'
+/** A title's date, when that's how it ends: "in 1904", ", about 1904", ", probably 1904", "from 1904 to 1906", ", June 5, 1904", "(1904)". */
+const ENDS = new RegExp(`^(.*?\\S)(?:,(?: in)?| in|(?= \\()|(?= (?:about|around|circa|ca?\\.|probably|perhaps|between|from) )) \\(?((?:(?:about|around|circa|ca?\\.|probably|perhaps|before|after|between|from|early|late|the|of|spring|summer|fall|autumn|winter|${MONTH}) )*)(\\d{4})(?:( to | and | or | ?[-\u2013] ?)(\\d{4}|\\d{2}))?\\)?$`, 'iu')
+/** The year has its own line, always in the same spot, so a title gives up the date at its end. What that date says goes along: a doubt, a range or a month. */
+export function dated(title: string, year: number | null, about: boolean): { title: string; when: string } {
+  const plain = year === null ? '' : `${about ? 'About ' : ''}${year}`, m = ENDS.exec(title); if (year === null || !m) return { title, when: plain }
+  const [, rest, said, a, join, b] = m, to = b ? +(b.length < 4 ? a.slice(0, 2) + b : b) : +a, both = /\b(?:between|from)\b/i.test(said)
+  // Another year, or "a letter from 1904", is part of the title.
+  if (year < +a || year > to || both && !b) return { title, when: plain }
+  const words = said.replace(/\b(?:around|circa|ca?\.)/gi, 'about').replace(/^(?:the|from) /i, ''), more = about && !/about|probably|perhaps|between|before|after/i.test(words) ? 'about ' : ''
+  return { title: rest, when: cap(`${more}${words}${a}${b ? `${/and|or/.test(join) ? join : ' to '}${to}` : ''}`) }
+}
+
+const SMALL = new Set('a about an and at by from his her in is of on or our she he the their them they this to was were with photo picture'.split(' '))
+/** Whether a sentence says anything these don't. "Walter and Ada, 2009." under their names and the year only says them again. */
+export function saysMore(sentence: string, had: string[]): boolean {
+  const words = (t: string) => t.toLowerCase().replace(/['’]s\b/g, '').match(/[\p{L}\p{N}]+/gu) ?? [], seen = new Set(had.flatMap(words))
+  return words(sentence).some((w) => !SMALL.has(w) && !seen.has(w))
+}
+
+/** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. It's worked out once for a visit. */
+export function gather(f: Family, dense = 1): Piece[] { const had = walls.get(f) ?? new Map<number, Piece[]>(), all = had.get(dense) ?? every(f, dense); walls.set(f, had.set(dense, all)); return all }
+const walls = new WeakMap<Family, Map<number, Piece[]>>()
+function every(f: Family, dense: number): Piece[] {
   const files = new Map<string, Picture[]>()
   for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) {
     if (!(x.width > 0 && x.height > 0) || x.wall === false || keepOff(f, x)) continue
@@ -89,21 +117,24 @@ export function gather(f: Family, dense = 1): Piece[] {
     const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
     const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
     const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-    const called = pic.title && pic.title !== 'The whole picture' ? pic.title : pic.kind === 'Photo' && people.length ? people.map((id) => nameFor(f, f.get(id)!)).join(' and ') : short || (one ? nameFor(f, one) : pic.kind)
+    const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : pic.kind)
     const year = says.find((x) => x.year !== null)?.year ?? null
-    // The year has its own line, always in the same spot, so the title gives up the one at its end.
-    const title = year === null ? called : called.replace(new RegExp(`(,| in) ${year}$`), '') || called
+    const { title, when } = dated(worded, year, pic.about)
     const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
-    const when = year === null ? '' : `${pic.about ? 'About ' : ''}${year}`
+    const who = whoUnder(f, people, title, pic, label)
     return {
       id: pic.id, also: inside.get(had) ?? [], label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
-      when, under: [when, whoUnder(f, people, title, pic, label)].filter(Boolean).join(label ? ROOM : ', '),
+      when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
     }
   }).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
 }
 
 /** A picture from the time, or a drawing, goes with the photos, so a phone's two choices leave nothing out. */
-export const only = (all: Piece[], sort: Sort) => (sort === 'all' ? all : all.filter((x) => isRecord(x.pic) === (sort === 'records')))
+export function only(all: Piece[], sort: Sort): Piece[] {
+  if (sort === 'all') return all
+  const had = kinds.get(all) ?? { photos: all.filter((x) => !isRecord(x.pic)), records: all.filter((x) => isRecord(x.pic)) }; kinds.set(all, had); return had[sort]
+}
+const kinds = new WeakMap<Piece[], { photos: Piece[]; records: Piece[] }>()
 /** Finds a picture by any of the names it has in the family file. */
 export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id) || x.also.includes(id))
 

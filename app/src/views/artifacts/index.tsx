@@ -19,7 +19,7 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   const picked = path[0] === 'photos' || path[0] === 'records' ? path[0] : null, id = path[picked ? 1 : 0], found = id ? named(all, id) : -1
   // A phone always shows one or the other, and the frame has the choice between them.
   const sort: Sort = picked ?? (small ? 'photos' : 'all'), pieces = useMemo(() => only(all, sort), [all, sort])
-  const [made, setMade] = useState<Made>(NONE)
+  const [read, setMade] = useState<Made | null>(base ? null : NONE), made = read ?? NONE
   useEffect(() => { if (!base) return; let gone = false; fetchMade(base).then((m) => { if (!gone) setMade(m) }); return () => { gone = true } }, [base])
 
   const one = found < 0 ? null : all[found]
@@ -32,9 +32,11 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   // On a phone it's a sheet, so the name and the two choices dim with the wall behind it.
   useEffect(() => { setSheet(!!one) }, [!!one])
 
-  const pre = picked ? [picked] : [], stepped = useRef(false)
+  const pre = picked ? [picked] : [], stepped = useRef(false), closing = useRef(false)
   const open = (x: string) => { stepped.current = true; setPath([...pre, x]) }
-  const close = () => { if (stepped.current) { stepped.current = false; history.back() } else setPath(pre, 'replace') }
+  const close = () => { if (stepped.current) { stepped.current = false; closing.current = true; history.back() } else setPath(pre, 'replace') }
+  // A step back that only came to another picture hasn't closed it yet.
+  useEffect(() => { if (!closing.current) return; closing.current = false; if (id) setPath(pre, 'replace') }, [id])
 
   const was = useRef(sort), top = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => { if (was.current !== sort) { was.current = sort; top.current?.closest('.view-in')?.scrollTo(0, 0) } }, [sort])
@@ -44,9 +46,9 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
     <div class="dw">
       <h1 ref={title} tabIndex={-1}>Artifacts</h1>
       {!small && !person && <Choices sort={sort} inert={!!shown} onPick={(s) => setPath(s === 'all' ? [] : [s], 'replace')} />}
-      <Wall pieces={pieces} sort={sort} made={made} hidden={shown?.id ?? null} inert={!!one} lit={lit} years={!person} onOpen={open} />
+      <Wall all={all} pieces={pieces} sort={sort} small={small} made={read} hidden={shown?.id ?? null} inert={!!one} lit={lit} years={!person} onOpen={open} />
       {shown && <Open f={f} list={list} x={shown} made={made} base={base} small={small} still={still} under={!!person} leaving={!one}
-        onGo={(x) => setPath([...pre, x], 'replace')} onClose={close} onGone={() => setLast(null)} openPerson={openPerson} />}
+        onGo={(x) => setPath([...pre, x], 'replace', person ? null : undefined)} onClose={close} onGone={() => setLast(null)} openPerson={openPerson} />}
     </div>
   )
 }
@@ -57,5 +59,5 @@ function Choices({ sort, inert, onPick }: { sort: Sort; inert: boolean; onPick(s
     const put = () => { const b = bar.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (b) { bar.current!.style.setProperty('--x', `${b.offsetLeft}px`); bar.current!.style.setProperty('--w', `${b.offsetWidth}px`) } }
     put(); const o = new ResizeObserver(put); o.observe(bar.current!); return () => o.disconnect()
   }, [sort])
-  return <div class="ar-choices dw-glass dw-bar is-choice" role="group" aria-label="Show" ref={bar} inert={inert || undefined}><span class="dw-lens" />{SORTS.map((s) => <button key={s.id} aria-pressed={s.id === sort} onClick={() => onPick(s.id)}>{s.label}</button>)}</div>
+  return <div class="ar-choices dw-glass dw-bar is-choice" role="group" aria-label="Show" ref={bar} inert={inert || undefined}><span class="dw-lens" aria-hidden="true" />{SORTS.map((s) => <button key={s.id} aria-pressed={s.id === sort} onClick={() => s.id !== sort && onPick(s.id)}>{s.label}</button>)}</div>
 }

@@ -3,6 +3,19 @@
 /** The white edge around a print, in pixels, on every side. */
 export const EDGE = 5
 
+/** The wall on a computer, by the rule in DESIGN.md. */
+export const COLUMNS = {
+  /** Space between columns */ gap: 20,
+  /** No column is narrower, or its words would break after every one */ narrow: 122,
+  /** Between two prints in a column: one line of title, the year, and the space around them. More lines take more. */ words: 68,
+  /** How tall a row likes to be, or one of strips side by side, and how far it may go */ want: 300, strips: 115, low: 60, high: 470,
+  /** A strip is never thinner than this, a picture hardly ever smaller, and a face a bit bigger, unless its own pixels say so */ thin: 59, small: 150, face: 170,
+  /** Only pictures at least this wide for their height share a column. A tall one stands alone. */ stacks: 1.15,
+  /** The most pictures in a row */ most: 8,
+  /** What stopping short of the edge costs, more than anything else does */ short: 12,
+}
+
+/** A phone's wall. */
 export interface Sizes {
   /** Space between prints, side by side */
   gap: number
@@ -15,9 +28,10 @@ export interface Sizes {
   /** This many years out of order cost a row 1, and stopping short of the edge costs 2. Fewer makes the years truer and the right edge rougher. */
   across: number
 }
-export const WIDE: Sizes = { gap: 20, pic: { want: 300, least: 230, most: 390 }, ink: { want: 120, least: 74, most: 190 }, words: 112, across: 5 }
-export const PHONE: Sizes = { gap: 14, pic: { want: 190, least: 120, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112, across: 0.5 }
-/** Under this many pixels of room it's laid out as a phone. */
+export const PHONE: Sizes = { gap: 14, pic: { want: 150, least: 94, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112, across: 0.5 }
+/** The same phone held sideways, where a row is two thirds of the screen at most. */
+export const FLAT: Sizes = { gap: 20, pic: { want: 190, least: 150, most: 220 }, ink: { want: 120, least: 74, most: 190 }, words: 112, across: 5 }
+/** Under this many pixels of room a phone is upright, or close to it. */
 export const PHONE_ROOM = 640
 /** How tall a strip stands on a phone, where only its first words fit. */
 export const SLIDE = 94
@@ -28,12 +42,12 @@ export const STRIP = 2
 export const THIN = 60
 /** A strip with few pixels may go a little soft to stand this tall. */
 export const READS = 120
-/** A row that almost reaches the edge may open each gap by this much to get there. More than that and it ends short, with its gaps as they are. */
-export const LOOSE = 16
-/** Two strips this many years apart or less may stand one over the other beside taller pictures. `words` is the room for the first one's words and the space after them, `least` how thin either may get, and `wide` the narrowest that keeps those words short. */
-export const STACK = { years: 3, words: 78, least: 59, wide: 250 }
-/** A picture leaves a hole when it's under this share of its row's height with this much empty wall over it, or when there's `big` empty wall over it whatever its share. The first `early` pictures of a wall never leave one when there's any other way. */
-export const HOLE = { share: 0.55, area: 12000, big: 32000, early: 5 }
+/** On an upright phone the first photo of somebody hangs alone, from edge to edge, when it's at least this wide for its height. */
+export const ALONE = 1.2
+/** A window onto a strip hides at least this much of it. With less to hide, the whole strip shows, a little lower. */
+export const HIDES = 0.34
+/** A row that almost reaches the edge may open each gap by this much to get there. */
+export const LOOSE = 24
 /** About how many pictures are laid out at once. More makes better rows and takes longer. */
 export const AT_ONCE = 14
 
@@ -42,5 +56,7 @@ export const NEAR = { small: 2.5, sharp: 0.75 }
 
 /** A record opens on the part of its page around the family's lines. That part is this much of the frame's height, and the lines at most this much of the part. */
 export const PART_TALL = 0.82, LINES_TALL = 0.6
+/** And it starts this much higher than its middle, in pixels, so a printed heading isn't cut in half. */
+export const LIFT = 24
 /** How much of a census page's width it opens on. */
 export const LEDGER = 0.58

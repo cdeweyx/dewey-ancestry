@@ -2,16 +2,16 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
-import { kinWord, nameFor } from '../../data/words.ts'
+import { kinWord } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { altFor, MEANS, Round, tidy } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
 import { EDGE } from './look.ts'
 import { goldOf, isLedger, leadOf, pageOf, placeOf, rowOf, startOf, type Made, type Row } from './made.ts'
-import { ROOM, type Piece } from './pieces.ts'
+import { called, ROOM, saysMore, type Piece } from './pieces.ts'
 import { Band, Stage, type Box, type StageHandle } from './stage.tsx'
-import { sharpest } from './wall.tsx'
+import { sharpest, Under } from './wall.tsx'
 
 interface Props {
   f: Family; list: Piece[]; x: Piece; made: Made; base: string | null; small: boolean; still: boolean
@@ -26,7 +26,8 @@ function onWall(root: Element, x: Piece, bring = false): Box | null {
   const at = root.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(x.id)}"] .dw-print`); if (!at) return null
   let r = at.getBoundingClientRect()
   if (bring && (r.bottom < 80 || r.top > innerHeight - 80)) { at.scrollIntoView({ block: 'center' }); r = at.getBoundingClientRect() }
-  if (r.bottom < 0 || r.top > innerHeight || !r.width) return null
+  // One that shows only a part of a tall page fades instead.
+  if (r.bottom < 0 || r.top > innerHeight || !r.width || at.dataset.part !== undefined) return null
   const h = r.height - 2 * EDGE
   return { x: r.left + EDGE - Number(at.dataset.off ?? 0), y: r.top + EDGE, w: h * x.shape, h }
 }
@@ -141,25 +142,26 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   useEffect(() => { const t = setTimeout(() => { for (const y of [next, prev]) if (y) new Image().src = sharpest(y.pic, small ? innerWidth : Math.min(y.pic.width, innerWidth * 0.6)) }, 400); return () => clearTimeout(t) }, [x])
 
   const look = (z: NonNullable<Picture['zoom']>) => { if (small) scroller().scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }); stage.current?.look(z) }
-  const show = <div class="ar-shown">{slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={page} gold={gold} ledger={isLedger(x)} whole={whole} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}</div>
+  const away = (under && covered) || undefined // on a computer the arrows still go on from here, and close that page
+  const show = <div class="ar-shown" inert={small ? undefined : away}>{slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={page} gold={gold} ledger={isLedger(x)} whole={whole} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}</div>
   const turns = (
     <nav class="ar-turns ar-fades" aria-label="Pictures">
       <button class="dw-glass dw-tap" aria-label="Previous" aria-disabled={!prev || undefined} onClick={() => go(-1)}><Icon name="back" /></button>
       <button class="dw-glass dw-tap" aria-label="Next" aria-disabled={!next || undefined} onClick={() => go(1)}><Icon name="next" /></button>
     </nav>
   )
-  const close = <button class={`ar-close dw-tap ar-fades${small ? ' dw-glass' : ''}`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+  const close = <button inert={small ? undefined : away} class={`ar-close dw-tap ar-fades${small ? ' dw-glass' : ''}`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
   const about = { f, x, page: !!page, whole, small, place: small ? '' : placeOf(made, x), onWhole: () => turn(!whole), onLook: slides || page ? null : look, openPerson }
   return (
-    <div ref={root} class={`ar-open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (under && covered) || undefined}>
-      <div class={`ar-fades ${small ? 'dw-dim' : 'dw-over'}`} ref={dim} onClick={onClose} />
+    <div ref={root} class={`ar-open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (small && away) || undefined}>
+      <div class={`ar-fades ${small ? 'dw-dim' : 'dw-over'}`} ref={dim} inert={away} onClick={onClose} />
       {small ? (
         <Leaf leaving={leaving} onClose={onClose} close={close}>
           <header class="ar-words"><Title x={x} title={title} /></header>
           {show}
           <section class="ar-words" aria-label="About it"><About key={x.id} {...about} />{turns}</section>
         </Leaf>
-      ) : <>{show}<section class="ar-words dw-glass is-read ar-fades" aria-label="About it"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
+      ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About it"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
       {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
       <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
     </div>
@@ -197,18 +199,18 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
   )
 }
 
-/** With a place there's room to say it, so a doubt goes after the sentence instead. */
-const Title = ({ x, title, place }: { x: Piece; title: { current: HTMLHeadingElement | null }; place?: string }) => { const under = place ? [x.when, place].filter(Boolean).join(', ') : x.under; return <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{under && <p class="dw-fact">{tidy(under)}</p>}</> }
+/** The title and one date. Who's in it is in the list right there, so only a doubt is said with the date, and with a place that goes after the sentence instead. */
+const Title = ({ x, title, place }: { x: Piece; title: { current: HTMLHeadingElement | null }; place?: string }) => { const under = place || !x.sure ? [x.when, place].filter(Boolean).join(', ') : x.under; return <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{under && <p class="dw-fact"><Under x={{ under, sure: place ? '' : x.sure }} /></p>}</> }
 
 /** What it is, who's in it, how we know, and last the words on it. On a phone the people come first, right under the ink. */
 function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }: { f: Family; x: Piece; page: boolean; whole: boolean; small: boolean; place: string; onWhole(): void; onLook: ((z: NonNullable<Picture['zoom']>) => void) | null; openPerson(id: string): void }) {
   const [why, setWhy] = useState(false), p = x.pic, looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
   const proof = x.says.filter((y) => y.why || y.source || y.missing), reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
-  const says = x.says.filter((y, n) => y.caption && tidy(y.caption).replace(/\.$/, '') !== tidy(x.title) && x.says.findIndex((z) => z.caption === y.caption) === n)
-  const sure = place && x.label && x.under.includes(x.label) ? x.label : null
+  const says = x.says.filter((y, n) => y.caption && saysMore(y.caption, [x.title, x.when, place, ...x.people.flatMap((id) => { const q = f.get(id)!; return [called(f, q), q.name.known ? q.name.full : ''] })]) && x.says.findIndex((z) => z.caption === y.caption) === n)
+  const sure = place && x.sure ? x.label : null
   const typed = reads.length > 0 && p.kind === 'Record' && <div class="ar-typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
-  const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
+  const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(called(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
     <>
       {small && who}
