@@ -26,11 +26,11 @@ try {
     await p.waitForSelector('.opening'); const words = Date.now() - t
     await p.waitForFunction(() => [...document.images].some((i) => i.complete && i.naturalWidth > 200) || document.querySelector('.first-view')).catch(() => {}); const picture = Date.now() - t
     if (slow) await shot(p, '1-early')
-    await p.waitForSelector('.opening .btn.main:not([disabled])'); const ready = Date.now() - t; await p.waitForTimeout(400); return { words, picture, ready, MB: +(bytes / 1e6).toFixed(2), reqs }
+    await p.waitForSelector('.sky[data-state=ok]', { state: 'attached' }); const ready = Date.now() - t; await p.waitForTimeout(400); return { words, picture, ready, MB: +(bytes / 1e6).toFixed(2), reqs }
   }
   const first = await load(async () => { await p.fill('#p', word); await p.click('button') }); console.log('TIME', tag, 'first', JSON.stringify(first)); await shot(p, '1-opening')
   if (slow) { const again = await load(() => p.reload()); console.log('TIME', tag, 'second', JSON.stringify(again)) } else {
-    await p.click('.opening .btn.main'); await p.waitForSelector('.hud'); await p.waitForTimeout(4500); await shot(p, '2-map')
+    await p.click('.op-start'); await p.waitForSelector('.hud'); await p.waitForTimeout(4500); await shot(p, '2-map')
     const site = await p.evaluate(async () => { const s = await (await fetch('data/site.json')).json(); const w = s.people.filter((x) => x.id !== 'you' && !x.living); return { photo: w.find((x) => x.pictures.some((y) => y.kind === 'Photo') && x.pictures.length > 1)?.id, record: w.find((x) => x.pictures.length && x.pictures.every((y) => y.kind === 'Record'))?.id, name: w.find((x) => x.pictures.length > 1)?.name.first } })
     const person = async (id, n) => {
       await p.evaluate((x) => { location.hash = `#/person/${x}` }, id); await p.waitForTimeout(3500); if (phone && await p.locator('.sheet .grip').count()) { await p.locator('.sheet .grip').click(); await p.waitForTimeout(700) } await shot(p, n)

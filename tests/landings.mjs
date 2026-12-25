@@ -20,7 +20,7 @@ try {
   await page.goto(url); await page.waitForTimeout(2500)
   console.log('before anything is pressed:', loaded.length, 'files,', Math.round(loaded.reduce((n, x) => n + x[1], 0) / 1024), 'KB; from the landing:', loaded.filter((x) => x[0].includes('/landing/')).length)
   const { landings } = await (await page.request.get(new URL('data/site.json', url).href)).json()
-  await page.getByRole('button', { name: 'Start here' }).click()
+  await page.getByRole('button', { name: 'Start Here' }).click()
   console.log('memory in the flight:', memory(), 'MB')
   for (const id of Object.keys(landings)) {
     const n = loaded.length

@@ -20,8 +20,8 @@ const fresh = async (o = {}) => {
   p.on('request', (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) p.outside.push(r.url()) })
   return p
 }
-const ready = (p) => p.waitForSelector('.opening .btn.main:not([disabled]), .hud', { timeout: 45000 })
-const start = async (p) => { await ready(p); if (await p.locator('.opening .btn.main').count()) await p.click('.opening .btn.main'); await p.waitForSelector('.hud') }
+const ready = (p) => p.waitForSelector('.op-start, .hud', { timeout: 45000 })
+const start = async (p) => { await ready(p); if (await p.locator('.op-start').count()) await p.click('.op-start'); await p.waitForSelector('.hud') }
 const hash = (p) => p.evaluate(() => location.hash)
 /** Words cut off, buttons too small to hit or off the edge, and anything wider than the screen. */
 const looks = (p) => p.evaluate(() => {

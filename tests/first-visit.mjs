@@ -10,16 +10,16 @@ const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=
 const bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && x.pictures.length && x.lines.length) ?? site.people.find((x) => x.pictures.length)
 const fresh = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.at = new Map(); p.on('request', (r) => { const f = new URL(r.url()).pathname.slice(1); p.got.push(f); if (!p.at.has(f)) p.at.set(f, Date.now()) }); return p }
-const start = '.opening .btn.main:not([disabled])', W = (p, n) => p.waitForTimeout(n), isRest = /data\/rest-/
+const start = '.op-start', W = (p, n) => p.waitForTimeout(n), isRest = /data\/rest-/
 
 try {
   { // The same files, over a slow connection. If a build has no squeezed copies, the speed is raised by as much as squeezing would save.
     const kept = [] /* asked for again and answered from the browser's own copy, so nothing was loaded */, p = await fresh(), w = weigh(root, 'phone'), listed = new Set(w.files.map((f) => f[0]))
     if (engine === 'chromium') { const s = await p.context().newCDPSession(p); await s.send('Network.enable'); s.on('Network.responseReceived', (e) => { if (e.response.fromDiskCache) kept.push(new URL(e.response.url).pathname.slice(1)) }); const raw = (await Promise.all([...listed].map(async (f) => +(await fetch(url + f, { method: 'HEAD' })).headers.get('content-length')))).reduce((x, y) => x + y, 0); await s.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8 * raw / (w.KB * 1024), uploadThroughput: 7.5e5 / 8 }) }
-    const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector(start, { timeout: 60000 }); const ready = Date.now(), took = (ready - t) / 1000
+    const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector(start, { timeout: 60000 }); const words = (Date.now() - t) / 1000; await p.click(start); await p.waitForSelector('.opening', { state: 'detached', timeout: 60000 }); const ready = Date.now(), took = (ready - t) / 1000
     const before = p.got.filter((f) => f && !/^\w*:/.test(f) && f !== 'alive' && f !== 'icon.svg'), extra = before.filter((f) => !listed.has(f) && !isRest.test(f) && !f.startsWith('img/') && !(/^parts\/flight/.test(f) && (engine !== 'chromium' || ready - p.at.get(f) < 600))) // the faces fade in after, and the map's sharper pieces come once it has drawn itself
     console.log(`      ${w.KB} KB at the start. ${w.files.slice(0, 6).map(([f, n]) => `${f.replace(/^.*\//, '')} ${Math.round(n / 1024)}`).join(', ')}`)
-    ok(engine !== 'chromium' || took < 5.5, `Start here works after ${took.toFixed(1)} seconds on a slow phone`)
+    ok(engine !== 'chromium' || took < 5.5, `the opening is there after ${words.toFixed(1)} seconds on a slow phone, and Start Here has the map after ${took.toFixed(1)}`)
     ok(!extra.length, `everything it needed was asked for at the top of the page ${[...new Set(extra)].slice(0, 6)}`)
     const twice = before.filter((f, i) => before.indexOf(f) !== i && !kept.includes(f)); ok(!twice.length, `nothing is loaded twice ${twice.slice(0, 4)}`)
     await p.context().close()
