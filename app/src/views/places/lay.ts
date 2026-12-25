@@ -68,9 +68,10 @@ export function slideFor(own: [number, number][], edge: number, air = 16): numbe
   return Math.max(0, ...own.map((o) => o[1] + air - edge).filter((by) => by <= room))
 }
 const LEAN = 24
-/** How far a name under its picture leans, when a small step to the left is all it takes to clear a control. */
-export const leanFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, blocked: Box[]): number => {
+/** How far a name under its picture leans, when a small step to the left is all it takes to clear a control, or a small step to the right to start `edge` from the window's. */
+export const leanFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, blocked: Box[], edge = 0): number => {
   const room = roomFor(q, 'b'), over = Math.max(0, ...blocked.filter((b) => cross(room, b)).map((b) => room[2] - b[0]))
+  if (!over && room[0] < edge && edge - room[0] <= LEAN) return (q.lean ?? 0) + edge - room[0]
   return (q.lean ?? 0) - (over && over <= LEAN ? over + 1 : 0)
 }
 /** The least space between two names on the same line, and between a name and somebody else's picture. */

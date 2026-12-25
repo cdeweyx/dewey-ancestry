@@ -71,7 +71,6 @@
 .v-places .pl-ship, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
 .v-places .pl-ship small { margin-left: 4px; white-space: nowrap; font: 550 var(--dw-t-small)/20px var(--dw-sans); }
 .v-places .pl .pl-ship button:focus-visible { outline: 2px solid var(--dw-wall-light); outline-offset: -8px; box-shadow: none; background: linear-gradient(var(--dw-ink) 0 0) 0 50% / 100% calc(100% - 16px) no-repeat; }
-.v-places .pl-ship button[aria-current] > span { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 .v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
 .v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
 
@@ -115,9 +114,9 @@
 
 /* ---- one place: the same page in a phone's sheet and in the glass beside the map */
 .v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: var(--panel-side); bottom: var(--panel-foot); width: var(--panel); border-radius: 28px; }
+.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: var(--panel-side); width: var(--panel); max-height: calc(100dvh - var(--dw-page-top) - var(--panel-foot)); border-radius: 28px; }
 .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
-.v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { mask: linear-gradient(black calc(100% - 60px), transparent); }
+.v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { padding-bottom: 60px; mask: linear-gradient(black calc(100% - 72px), transparent calc(100% - 12px)); }
 .v-places .pl .pl-close { position: absolute; z-index: 2; top: 12px; right: 12px; }
 .v-places .pl-close:not(.dw-glass) { border-radius: 50%; }
 .v-places .pl-close > svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
@@ -129,7 +128,8 @@
 .v-places .pl-sheet.is-past > .pl-past { opacity: 1; }
 .v-places .pl-place { padding: 0 36px; }
 .v-places .pl-place > * + * { margin-top: 32px; }
-.v-places .pl-head { display: grid; justify-items: start; gap: 4px; padding-right: 48px; }
+.v-places .pl-head { display: grid; justify-items: start; gap: 4px; }
+.v-places .pl-head > :is(h1, .pl-back) { margin-right: 48px; }
 .v-places .pl .pl-back { display: inline-grid; align-items: center; min-height: 44px; margin-block: -12px -4px; font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
 .v-places .pl-place > .pl-top { margin: 24px -36px 0; }
 /* Close enough that the next heading shows at the foot of a page as it opens. */
@@ -140,6 +140,11 @@
 .v-places .pl .pl-top > button { display: block; width: 100%; }
 .v-places .pl-top .pl-shot { height: 208px; }
 .v-places .pl .pl-ink { display: block; width: 100%; height: auto; background: var(--sea); }
+/* Cut between two lines of a list, so none is sliced, with the gold on their own. */
+.v-places .pl-cut { position: relative; display: block; overflow: hidden; }
+.v-places .pl .pl-cut > .pl-ink { position: absolute; left: 0; top: var(--up); }
+.v-places .pl-cut > .dw-mark { position: absolute; }
+.v-places .pl-cut:has(> [role=img]) > .dw-mark { display: none; }
 .v-places .pl .pl-ink.is-short { aspect-ratio: 2.9; object-fit: cover; object-position: var(--at); }
 .v-places .pl-crossings > .pl-top { margin-top: 16px; }
 .v-places .pl-crossings > .pl-story { margin-top: 14px; }
@@ -164,6 +169,7 @@
 .v-places .pl .pl-who { display: inline-grid; align-items: center; min-height: 44px; }
 .v-places .pl-ships { display: grid; gap: var(--dw-7); }
 .v-places .pl-ships > li > ul { margin-top: var(--dw-3); gap: 0; }
+.v-places .pl .pl-ships .pl-more { display: block; }
 .v-places .pl-story > .dw-story + .dw-story { margin-top: var(--dw-4); }
 .v-places .pl-story > figure { margin-block: var(--dw-5); }
 .v-places .pl-story > figure > button { display: block; max-width: 100%; }
@@ -237,7 +243,6 @@
   .v-places .pl-close:not(.dw-glass):hover { background: color-mix(in srgb, var(--dw-ink) 6%, transparent); }
   .v-places .pl-person:hover .dw-name, .v-places .pl-line:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
   .v-places .pl-mark:hover .pl-name > b { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
-  .v-places .pl-ship button:hover > span { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
   .v-places .pl-mark:hover > .pl-round { scale: 1.04; }
 }
 @media (forced-colors: active) {
