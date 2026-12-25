@@ -4,7 +4,7 @@ import type { Family } from '../../data/family.ts'
 import { type Area, during, leaders, type Part, type Places, type Stay, type Voyage } from './count.ts'
 import type { Files, Land } from './files.ts'
 import { type Box, type Dot, heir, lay, type Level, type Side } from './lay.ts'
-import { markSay } from './say.ts'
+import { dims, markSay } from './say.ts'
 import { toPlane } from './plane.ts'
 
 interface Cam { x: number; y: number; k: number }
@@ -31,7 +31,7 @@ function routesOf(voyages: Voyage[]): Route[] {
   return [...by.values()].map((ships, i) => { const a = toPlane(...ships[0].from.at), b = toPlane(...ships[0].to.at); return { ships, a, b, c: pull(a, b, i) } })
 }
 
-export function PlacesMap({ f, places, files, covered, still, start, right, onPlace }: { f: Family; places: Places; files: Files; /** a place's page is open over it */ covered: boolean; still: boolean; start: number; /** the room a person's page takes */ right: number; onPlace(path: string[]): void }) {
+export function PlacesMap({ f, lit, places, files, covered, still, start, right, onPlace }: { f: Family; lit: ReadonlySet<string> | null; places: Places; files: Files; /** a place's page is open over it */ covered: boolean; still: boolean; start: number; /** the room a person's page takes */ right: number; onPlace(path: string[]): void }) {
   const box = useRef<HTMLDivElement>(null), paper = useRef<HTMLCanvasElement>(null), [age, setAge] = useState<number | null>(null)
   const lands = files.lands!, routes = useMemo(() => routesOf(files.atlas.voyages), [files])
   const marks = useMemo(() => {
@@ -234,7 +234,7 @@ export function PlacesMap({ f, places, files, covered, still, start, right, onPl
       <p class="pl-quiet" role="status">{age === null ? '' : `${now} ${now === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
       <div class="pl-zoom"><button class="dw-glass dw-tap" aria-label="Closer" onClick={() => api.current?.zoom(LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg></button><button class="dw-glass dw-tap" aria-label="Farther" onClick={() => api.current?.zoom(1 / LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg></button></div>
       {marks.map((m) => (
-        <button key={m.id} class={`pl-mark is-${['lead', 'other', 'town', 'ship'][m.level]}${m.around ? ' is-around' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side="off" aria-label={m.level === 3 ? `${m.name}, a crossing` : markSay(f, m.name, m.around, age === null ? m.stays : during(m.stays, age, age + AGE - 1), m.stays)}
+        <button key={m.id} class={`pl-mark is-${['lead', 'other', 'town', 'ship'][m.level]}${m.around ? ' is-around' : ''}${m.level !== 3 && dims(lit, m.stays) ? ' is-dim' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side="off" aria-label={m.level === 3 ? `${m.name}, a crossing` : markSay(f, m.name, m.around, age === null ? m.stays : during(m.stays, age, age + AGE - 1), m.stays)}
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) api.current?.show(m) }} onClick={() => { pressed.current = m.id; onPlace(m.path) }}>
           {m.level !== 3 && <i />}<span class={`pl-name ${m.level === 0 ? 'dw-part' : m.level === 3 ? 'dw-small' : 'dw-name'}`}>{m.name}</span>
         </button>

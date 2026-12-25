@@ -46,10 +46,10 @@ try {
   ok(await p.locator('.pair [aria-current=page]').innerText() === 'Fan', 'and stays in its half')
   await go(p, '#/artifacts'); await to(p, 'tree'); await W(p, 600); ok(await hash(p) === (small ? '#/tree' : '#/tree/fan'), 'coming back to a word finds the half it was left in, and the other is one press away')
   // Nothing to press is under 44, no text is under 15, and it all fits.
-  const tight = await p.evaluate(() => [...document.querySelectorAll('.views a, .pair a, .row a, .row-find, .views-find')].flatMap((e) => { const r = e.getBoundingClientRect(), z = parseFloat(getComputedStyle(e).fontSize); return r.width >= 44 && r.height >= 44 && (z >= 15 || !e.innerText) && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight ? [] : [`${e.innerText || 'find'} ${Math.round(r.width)}x${Math.round(r.height)} at ${z}px`] })); ok(!tight.length, `everything in it is big enough and on the screen ${tight}`)
+  const tight = await p.evaluate(() => [...document.querySelectorAll('.views a, .pair a, .row a, .find-open')].flatMap((e) => { const r = e.getBoundingClientRect(), z = parseFloat(getComputedStyle(e).fontSize); return r.width >= 44 && r.height >= 44 && (z >= 15 || !e.innerText) && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight ? [] : [`${e.innerText || 'find'} ${Math.round(r.width)}x${Math.round(r.height)} at ${z}px`] })); ok(!tight.length, `everything in it is big enough and on the screen ${tight}`)
   if (small) {
-    await go(p, `#/person/${who.id}`, 2500); const over = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), r = document.querySelector('.row').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(r.top)] }); ok(over[0] <= over[1] + 1, `an open page ends at the row (${over})`)
-    await p.click('.row-find'); await p.waitForSelector('.find'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
+    await go(p, `#/person/${who.id}`, 2500); const over = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), r = document.querySelector('.row').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(r.top)] }); ok(over[0] > over[1], `an open page goes on behind the row (${over})`); ok(await p.evaluate(() => { const s = document.querySelector('.sheet-scroll'); s.scrollTop = 1e6; return s.lastElementChild.getBoundingClientRect().bottom <= document.querySelector('.row').getBoundingClientRect().top + 1 }), 'and its last line can be scrolled clear of it')
+    await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
   }
 
   // A person's page over a view.
@@ -60,9 +60,9 @@ try {
   ok(await hash(p) === '#/tree' && !(await p.locator('.view .sheet').count()), 'Escape closes it back to the view'); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'and the view hasn’t moved')
   ok(await button.evaluate((x) => x === document.activeElement), 'and the button that opened it has the focus again'); ok(await p.evaluate(() => history.length) === steps, 'without adding a step')
   await go(p, '#/places'); await go(p, '#/tree', 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
-  if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/tree?person=${who.id}`, 'Find someone opens their page over the view') }
+  if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/tree?person=${who.id}`, 'Find someone opens their page over the view') }
   // The room the page takes reaches the view, as the numbers a view would slide by.
-  const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(s.offsetWidth + 24) : 0 })
+  const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(innerWidth - s.offsetLeft) : 0 })
   if (!touch) { await go(p, `#/tree?person=${who.id}`, 1200); const w = await room(), has = await p.evaluate(() => document.querySelector('.view-in').dataset.inset); ok(w > 24 && has === `${w} 0`, `the view knows the room a page takes (${has})`); await go(p, '#/tree', 900); ok(await p.evaluate(() => document.querySelector('.view-in').dataset.inset) === '0 0', 'and that it’s given back') }
   ok(!p.said.length, `no errors${p.said.length ? `: ${[...new Set(p.said)].join(' | ')}` : ''}`); await p.context().close()
 

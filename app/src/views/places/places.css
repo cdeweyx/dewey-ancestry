@@ -48,6 +48,9 @@
 .v-places .pl-zoom { position: absolute; z-index: 3; left: var(--side); bottom: 26px; display: flex; gap: 10px; }
 .v-places .pl-zoom svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 
+/* Somebody is being looked for, and nobody here matches. */
+.v-places .is-dim:not([data-side='away']) { opacity: .45; }
+
 /* ---- the phone's list */
 .v-places .pl-list { padding-bottom: var(--dw-6); }
 .v-places .pl .pl-empty { margin: 104px 20px 0; }

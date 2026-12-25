@@ -8,13 +8,8 @@ export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g,
 /** The four truth labels, always in words. The mark in front is only a second way to see the same thing. */
 export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MARK[label]}`}><i aria-hidden="true" />{tidy(label)}</span>
 
-const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, and none says it outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It was typed into the tree, and we haven’t checked it against a record.' }
-/** The same label on somebody's page, where a press says what it means. */
-export function Told({ label }: { label: Label }) {
-  const [on, set] = useState(false)
-  return <span class="told"><button aria-expanded={on} onClick={() => set(!on)}><Truth label={label} /></button><span class="told-says" role="status">{on && MEANS[label]}</span></span>
-}
-
+/** What each label means, for when somebody presses one. */
+export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, and none says it outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It was typed into the tree, and we haven’t checked it against a record.' }
 export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: string; alt: string; class?: string }) {
   const [bad, setBad] = useState(false)
   if (bad) return <span class={`no-pic ${cls ?? ''}`} role="img" aria-label={alt}>The picture didn’t load</span>
@@ -32,10 +27,10 @@ export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
   return f?.face ? <span class={`face${big ? ' big' : ''}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '160px' : '56px'} loading="lazy" decoding="async" draggable={false} /></span> : null
 }
 
-/** A small square print of somebody's face, only when there is one. */
-export const Print = ({ p }: { p: Person }) => {
+/** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. The sizes are in panel.css. */
+export const Round = ({ p, big }: { p: Person; big?: boolean }) => {
   const f = faceOf(p)
-  return f?.face ? <img class="print" alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes="40px" loading="lazy" decoding="async" draggable={false} /> : <span class="print none" />
+  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '112px' : '40px'} loading="lazy" decoding="async" draggable={false} /></span> : null
 }
 
 /** Two letters at most, and none at all when we don't have the name. */

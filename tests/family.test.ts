@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
-import { lifeInOrder } from '../app/src/data/life.ts'
-import { buildIndex, fold, matched, near, search } from '../app/src/data/search.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
+import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
+import { fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, side } from '../app/src/data/words.ts'
+import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -12,6 +13,8 @@ const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.met
 const fit = (p: unknown): Person => ({ ...cleanPerson(p), pictures: [] })
 const site = { format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, show: [], parts: { flight: null, landing: null } } as Site
 const f = buildFamily(site)
+/** The same family, with the middle person's parents said as a father and a mother, which the sample leaves open for living people. */
+const told = buildFamily({ ...site, people: site.people.map((p) => (p.id === 'you' ? { ...p, parents: p.parents.map((q, i) => ({ ...q, role: i ? 'mother' as const : 'father' as const })) } : p)) })
 
 test('everybody on the line leads back to You, one parent at a time', () => {
   for (const p of f.people) {
@@ -22,16 +25,32 @@ test('everybody on the line leads back to You, one parent at a time', () => {
   }
 })
 test('a relation is said the way the family says it', () => {
-  assert.equal(relationWord(0, null), 'You')
-  assert.equal(relationWord(2, 'mother'), 'Your grandmother')
-  assert.equal(relationWord(3, 'father'), 'Your great-grandfather')
-  assert.equal(relationWord(5, 'mother'), 'Your 3rd great-grandmother')
-  assert.equal(relationWord(14, 'father'), 'Your 12th great-grandfather')
-  assert.equal(relationWord(2, 'parent'), 'Your grandparent')
+  assert.equal(relationWord(2, 'mother'), 'grandmother')
+  assert.equal(relationWord(3, 'father'), 'great-grandfather')
+  assert.equal(relationWord(5, 'mother'), '3rd great-grandmother')
+  assert.equal(relationWord(14, 'father'), '12th great-grandfather')
+  assert.equal(relationWord(2, 'parent'), 'grandparent')
+  const near = f.get('p1')!, far = told.people.find((p) => p.back === 7 && side(told, p) === 'father')!
+  assert.equal(kin(f, near), 'Wren’s grandparent'); assert.equal(kinInside(f, near), 'Wren’s grandparent')
+  assert.equal(kin(told, far), '7 generations back'); assert.equal(kinLine(told, far), '7 generations back, on Wren’s father’s side'); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.match(kinWord(told, far), /^5th great-grand(father|mother)$/)
+  assert.equal(generation(f, 2), 'Wren’s grandparents'); assert.equal(generation(f, 9), '9 generations back')
+  assert.equal(fromTo(f, near), `From ${firstName(near)} to Wren`)
+})
+test('a first name is the start of the name they went by, and never a second one', () => {
+  const p = f.get('p1')!
+  assert.equal(firstName({ ...p, name: { ...p.name, first: 'Bartholomew', short: 'Bart Merrow' } }), 'Bart')
+  assert.equal(firstName({ ...p, name: { ...p.name, known: false } }), '')
+  assert.equal(middleName(f), 'Wren')
+})
+test('nobody on the site is ever you', () => {
+  for (const p of [...f.people, ...f.beside]) for (const s of [kinLine(f, p), nameFor(f, p), kinWord(f, p), fromTo(f, p), ...around(f, p).flat().map((r) => ('more' in r ? r.more : `${r.name} ${r.role}`))]) assert.doesNotMatch(s, /\byou(r|rs)?\b/i, `${p.id}: ${s}`)
+  // A side is only said when they come through one of the two.
+  const sided = told.people.filter((p) => side(told, p)); assert.ok(sided.length > 10); for (const p of sided) assert.equal(told.line(p.id)[1].role, side(told, p))
+  assert.ok(f.people.every((p) => side(f, p) === null))
 })
 test('a relative who isn’t on the line has a page and no line', () => {
   const aunt = f.get('p9001')!
-  assert.equal(f.relation(aunt), 'Your aunt')
+  assert.equal(f.relation(aunt), 'Wren’s aunt')
   assert.equal(f.line(aunt.id).length, 0)
   assert.ok(f.children('p1').includes(aunt))
 })
@@ -83,8 +102,8 @@ test('people are found by a married name, by what the family calls them, and You
   const o = otherNames(f, she)[0]
   const hit = search(index, `${she.name.first} ${o.last}`).find((h) => h.person.id === she.id)
   assert.equal(hit?.also, o.say)
-  assert.ok(search(index, 'grandma').length && search(index, 'grandma').every((h) => /grandmother/i.test(f.relation(h.person))))
-  assert.ok(search(index, 'dad').every((h) => /father/i.test(f.relation(h.person))))
+  assert.ok(search(index, 'grandma').length && search(index, 'grandma').every((h) => /grandmother/i.test(kinWord(f, h.person))))
+  assert.ok(search(index, 'dad').every((h) => /father/i.test(kinWord(f, h.person))))
   const named = buildIndex({ ...f, get: (id) => (id === 'you' ? { ...f.get('you')!, ownName: 'Robin Merrow' } : f.get(id)) })
   assert.equal(search(named, 'robin')[0].person.id, 'you')
 })
@@ -113,4 +132,76 @@ test('what you typed is marked, accents and all', () => {
   assert.deepEqual(matched('Mary Ann Voss', 'ann'), ['Mary ', 'Ann', ' Voss'])
   assert.deepEqual(matched('Ærlig Åse', 'as'), ['Ærlig ', 'Ås', 'e'])
   assert.deepEqual(matched('Mary', 'zz'), ['Mary'])
+})
+
+test('the family around somebody is named once each, and never guessed', () => {
+  const flat = (id: string) => around(f, f.get(id)!).flat().flatMap((r) => ('more' in r ? r.rows : [r]))
+  assert.deepEqual(flat('you').map((r) => r.role), ['Parent', 'Parent'])
+  for (const p of f.shown) {
+    const rows = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r]))
+    assert.equal(new Set(rows.map((r) => r.person.id)).size, rows.length, p.id)
+    for (const r of rows) { assert.ok(r.name && !/not known/i.test(r.name), p.id); assert.notEqual(r.person.id, p.id) }
+    // Whoever leads to the middle of the tree is never folded away.
+    const next = f.line(p.id).at(-2)?.person
+    if (next) assert.ok(around(f, p).flat().some((r) => !('more' in r) && r.person === next), `${p.id} lost ${next.id}`)
+  }
+  // A parent nobody knows leaves no gap.
+  const half = f.people.find((p) => (p.back ?? 0) > 1 && p.parents.filter((q) => q.id).length === 1)!
+  assert.equal(around(f, half)[0].length, 1)
+})
+test('a big family folds by kind, and an unmarried couple is said by their child', () => {
+  const person = (id: string, more = {}) => ({ ...f.beside[0], id, name: { full: `${id} Reed`, short: `${id} Reed`, first: id, last: 'Reed', known: true }, back: null, relation: '', spouses: [], children: [], parents: [], lines: [], story: null, ...more }) as Person
+  const by = (n: number) => Array.from({ length: n }, (_, i) => person(`K${i}`, { parents: [{ role: 'father', id: 'Dad' }, { role: 'mother', id: 'Mum' }] }))
+  const fam = (n: number, line = '') => buildFamily({ ...site, people: [person('you', { back: 0, parents: line ? [{ role: 'father', id: line }] : [] })], relatives: [person('Dad', { spouses: ['Mum'], back: line ? 2 : null }), person('Mum'), ...by(n).map((k) => (k.id === line ? { ...k, back: 1, relation: 'Father' } : k))] } as Site)
+  const small = fam(2), few = around(small, small.get('Dad')!)
+  assert.deepEqual(few[0].map((r) => ('more' in r ? r.more : `${r.name}, ${r.role}`)), ['K0 Reed, Child', 'K1 Reed, Child', 'Mum Reed, K0’s mother'])
+  const big = fam(9, 'K4'), many = around(big, big.get('Dad')!)[0]
+  assert.deepEqual(many.map((r) => ('more' in r ? r.more : r.name)), ['K4 Reed', '8 More Children', 'Mum Reed'])
+  assert.deepEqual(around(big, big.get('K0')!)[0].map((r) => ('more' in r ? r.more : r.name)), ['Dad Reed', 'Mum Reed', '8 Brothers and Sisters'])
+})
+test('a name two people share is said in full, and one nobody knows is what we do know', () => {
+  const twin = [...f.shared][0], both = f.shown.filter((p) => p.name.short === twin)
+  assert.ok(both.length > 1); for (const p of both) assert.equal(nameFor(f, p), p.name.full)
+  assert.equal(search(buildIndex(f), 'not known').length, 0)
+})
+test('a few dates stand for a life, and a long story stops at a sentence', () => {
+  const m = (year: number, text: string, label = 'On record') => ({ year, when: String(year), text, label, source: '' }) as ReturnType<typeof lifeInOrder>['dated'][number]
+  const all = [m(1850, 'Born in Ohio.'), ...[1861, 1870, 1880, 1885, 1890].map((y) => m(y, 'In the census.')), m(1899, 'Died in Ohio.'), m(1899, 'Buried in Ohio.')]
+  assert.deepEqual(fewDates(all).map((x) => x.year), [1850, 1861, 1890, 1899]); assert.equal(fewDates(all).at(-1)!.text, 'Died in Ohio.')
+  assert.equal(fewDates(all.slice(0, 3)).length, 3)
+  const long = Array.from({ length: 12 }, (_, i) => `Sentence number ${i} has exactly eight words here.`).join(' '), [start, rest] = opening(long)
+  assert.ok(start.endsWith('.') && rest.startsWith('Sentence')); assert.equal(`${start} ${rest}`, long); assert.deepEqual(opening('Short.'), ['Short.', ''])
+})
+
+test('a fact or two reads as a sentence, and no year gets lost', () => {
+  const said = (year: number | null, text: string) => ({ year, text, label: 'Family story', source: 'The family tree' })
+  const p = (lines: unknown[], more = {}) => ({ ...f.beside[0], born: { year: 1721, about: true, text: 'about 1721' }, died: { year: 1790, about: false, text: '1790' }, places: [], story: null, sections: [], lines, ...more }) as Person
+  const two = [said(1721, 'Born at Alder farm.'), said(1790, 'Died at Alder farm.')]
+  assert.equal(shortLife(p(two))?.length, 2)
+  assert.equal(shortLife(p([...two, said(1750, 'Bought the mill.')])), null)
+  assert.equal(shortLife(p([said(1750, 'Bought the mill.')], { born: null, died: null })), null)
+  assert.equal(shortLife(p(two, { story: two[0] })), null)
+  assert.equal(shortLife(p([said(null, 'We don’t know when or where.')], { born: null, died: null }))?.length, 1)
+})
+
+test('somebody living is only ever found by the name they were born with', () => {
+  const she = f.shown.find((p) => p.name.known && otherNames(f, p).length)!
+  assert.deepEqual(otherNames(f, { ...she, living: true }), [])
+  assert.deepEqual(otherNames(f, { ...she, birthNameOnly: true }), [])
+})
+
+test('two people with one name are told apart by whose child they are', () => {
+  const p = f.people.find((x) => x.name.known && x.parents.filter((q) => q.id && f.get(q.id)?.name.known).length === 2)!
+  const [a, b] = p.parents.map((q) => f.get(q.id!)!)
+  assert.match(childOf(f, p), /^(Son|Daughter|Child) of /)
+  assert.ok(childOf(f, p).includes(a.name.first) && childOf(f, p).endsWith(b.name.short))
+  assert.equal(childOf(f, { ...p, parents: [] }), '')
+})
+
+test('a name nobody has offers the closest one, and nonsense offers nothing', () => {
+  const index = buildIndex(f), p = f.people.find((x) => x.name.last.length > 6)!
+  const typo = `${p.name.last.slice(0, 2)}zz${p.name.last.slice(4)}`
+  assert.ok(off(fold(nearest(index, typo) ?? ''), fold(typo)) <= 3)
+  assert.equal(nearest(index, 'xqzvwkj'), null)
+  assert.equal(off('quimby', 'quinby'), 1)
 })

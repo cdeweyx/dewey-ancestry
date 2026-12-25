@@ -1,7 +1,8 @@
 import type { ComponentChildren, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { closeness, type Family, kinWord, nameFor } from '../../data/family.ts'
+import { closeness, type Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
+import { kin, nameFor } from '../../data/words.ts'
 import { altFor, faceOf, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs } from './count.ts'
 import type { Chapter, Files } from './files.ts'
@@ -9,7 +10,7 @@ import { PlaceRow } from './list.tsx'
 import { Shown } from './shown.tsx'
 import { byPart, inside, leaving, lookOf, pictureById, nextSay, shipLine, stayYears, yearsSay } from './say.ts'
 
-interface Common { f: Family; places: Places; files: Files; person: string | null; small: boolean; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
+interface Common { f: Family; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; small: boolean; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
 /** How sure we are, after the words it's about. The space keeps the two apart when they're read aloud. */
 const Told = ({ children }: { children: ComponentChildren }) => <>{' '}<span class="pl-told">{children}</span></>
@@ -85,15 +86,14 @@ function Story({ f, chapter, plain, onPicture }: Common & { chapter: Chapter; /*
 }
 
 /** People, one to a row. A phone leaves out their years here, which their own page has. */
-function Rows({ f, stays, among = stays, small, person, onPerson, from = -1 }: Pick<Common, 'f' | 'small' | 'person' | 'onPerson'> & { stays: Stay[]; /** everybody they're listed with, to tell two of one name apart */ among?: Stay[]; /** the row that takes the focus, once more are showing */ from?: number }) {
-  const twice = useMemo(() => { const n = new Map<string, number>(); for (const s of among) { const k = nameFor(f, s.person); n.set(k, (n.get(k) ?? 0) + 1) } return n }, [among])
+function Rows({ f, stays, small, person, lit, onPerson, from = -1 }: Pick<Common, 'f' | 'small' | 'person' | 'lit' | 'onPerson'> & { stays: Stay[]; /** the row that takes the focus, once more are showing */ from?: number }) {
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, pic = faceOf(p), face = pic?.face, short = nameFor(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, when = !small && stayYears(s)
-      return <li key={p.id}><button class="pl-person" aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
-        <span class="pl-who-is"><span class="dw-name">{twice.get(short)! > 1 && p.name.known && p.id !== 'you' ? tidy(p.name.full) : short}</span>{' '}{p.name.known && p.id !== 'you' && <span class="dw-small">{tidy(kinWord(f, p))}</span>}{small && sure && <Told>{sure}</Told>}</span>{' '}
+      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, when = !small && stayYears(s)
+      return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
+        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{who && who !== name && <span class="dw-small">{tidy(who)}</span>}{small && sure && <Told>{sure}</Told>}</span>{' '}
         {!small && <span class="dw-small pl-when">{when}{sure && <Told>{sure}</Told>}</span>}
         {face ? <span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span> : <span />}
       </button></li>
@@ -107,7 +107,7 @@ function People({ area, part, stays, title, ...c }: Common & { area: Area; part:
   return (
     <section class="pl-people">
       <h2 class="dw-part">{title}</h2>
-      <Rows {...c} stays={show} among={stays} from={all ? FIRST : -1} />
+      <Rows {...c} stays={show} from={all ? FIRST : -1} />
       {show.length < stays.length && <button class="dw-link pl-more" onClick={() => (part ? c.onPlace([area.id, part.id]) : setAll(true))}>See All {stays.length}</button>}
     </section>
   )

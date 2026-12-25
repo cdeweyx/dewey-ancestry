@@ -10,7 +10,7 @@ import './places.css'
 
 /** What each place is to the family. A computer gets a map, a phone gets a list, and both open the same page for one place. */
 export default function PlacesView(v: ViewProps) {
-  const { f, path, setPath, openPerson, openPicture, small, still, base, heading, start, inset, person } = v
+  const { f, path, setPath, openPerson, openPicture, small, still, base, heading, start, inset, person, lit } = v
   const [files, setFiles] = useState<Files | null>(null), [slow, setSlow] = useState(false)
   useEffect(() => { let on = true; filesAt(base).then((x) => { if (on) setFiles(x) }); const t = setTimeout(() => setSlow(true), 400); return () => { on = false; clearTimeout(t) } }, [base])
   const places = useMemo(() => files && countPlaces(f, files.atlas), [f, files])
@@ -58,16 +58,16 @@ export default function PlacesView(v: ViewProps) {
   }, [page, places])
 
   if (!files || !places) return <div class="dw pl" ref={root}><h1 class="pl-quiet" ref={heading} tabIndex={-1}>Places</h1>{slow && <p class="dw-story pl-empty" role="status">Opening…</p>}</div>
-  const map = !small && !!files.lands && places.areas.length > 0, common = { f, places, files, person, small, heading, onPlace: go, onPerson: openPerson, onPicture: openPicture }
+  const map = !small && !!files.lands && places.areas.length > 0, common = { f, places, files, person, lit, small, heading, onPlace: go, onPerson: openPerson, onPicture: openPicture }
   // On a phone the list stays under the sheet, so its title is still the view's own.
   const under = small && !!page, open = crossing ? <Crossings key="crossings" {...common} heading={small ? null : heading} /> : area && <PlacePage key={page} {...common} heading={small ? null : heading} area={area} part={part} />
   return (
     <div class={`dw pl${map ? ' has-map' : ''}${page && !small ? ' has-page' : ''}`} ref={root}>
       {(!page || small) && <div inert={under || undefined}>
         <h1 class="pl-quiet" ref={heading} tabIndex={-1}>Places</h1>
-        {!map && <List f={f} places={places} files={files} onPlace={(id) => go([id])} />}
+        {!map && <List f={f} places={places} files={files} lit={lit} onPlace={(id) => go([id])} />}
       </div>}
-      {map && <PlacesMap f={f} places={places} files={files} covered={!!page} still={still} start={start} right={inset.right} onPlace={go} />}
+      {map && <PlacesMap f={f} lit={lit} places={places} files={files} covered={!!page} still={still} start={start} right={inset.right} onPlace={go} />}
       {small ? <PlaceSheet id={page} name={crossing ? 'The Crossings' : part?.name ?? area?.name ?? ''} still={still} onClose={close}>{open}</PlaceSheet> : open}
     </div>
   )

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { Family } from '../app/src/data/family.ts'
 import type { Person } from '../app/src/data/types.ts'
 import { type Stay, slug } from '../app/src/views/places/count.ts'
 import { filesAt } from '../app/src/views/places/files.ts'
 import { type Box, type Dot, heir, lay } from '../app/src/views/places/lay.ts'
-import { markSay } from '../app/src/views/places/say.ts'
+import { dims, markSay } from '../app/src/views/places/say.ts'
 
 const dot = (id: string, x: number, y: number, more: Partial<Dot> = {}): Dot => ({ id, area: id, level: 0, n: 10, on: true, x, y, r: 8, w: 100, ...more })
 /** The room a name takes, once a side is picked. */
@@ -39,10 +40,15 @@ test('a place hands over to its towns once they show, and so does the focus', ()
   assert.equal(heir('nobody', dots, sides), null)
 })
 test('a place says its people aloud, and one person by name', () => {
-  const stay = (id: string, short: string) => ({ person: { id, name: { known: true, short } } as unknown as Person }) as Stay, a = stay('a', 'Ada Merrow'), b = stay('b', 'Ben Merrow'), f = { relation: () => '' }
+  const stay = (id: string, short: string) => ({ person: { id, name: { known: true, short, full: `${short} the Elder` } } as unknown as Person }) as Stay, a = stay('a', 'Ada Merrow'), b = stay('b', 'Ben Merrow'), f = { shared: new Set(['Ben Merrow']) } as unknown as Family
   assert.equal(markSay(f, 'The Dale', false, [a, b], [a, b]), 'The Dale, 2 people')
   assert.equal(markSay(f, 'The Dale', true, [a], [a, b]), 'Around the Dale, 1 person')
   assert.equal(markSay(f, 'Reno', false, [a], [a]), 'Reno, Ada Merrow')
+  assert.equal(markSay(f, 'Reno', false, [b], [b]), 'Reno, Ben Merrow the Elder', 'two people share the short name')
+})
+test('a place fades only while somebody is looked for and nobody there matches', () => {
+  const stays = [{ person: { id: 'a' } }] as Stay[]
+  assert.deepEqual([dims(null, stays), dims(new Set(['a']), stays), dims(new Set(['b']), stays), dims(new Set(), stays)], [false, false, true, true])
 })
 test('a name in any alphabet makes an address of its own', () => {
   assert.deepEqual(['Østdal', 'Kraków', 'Łódź', 'Львів', 'St. Mary’s'].map(slug), ['ostdal', 'krakow', 'łodz', 'львів', 'st-mary-s'])

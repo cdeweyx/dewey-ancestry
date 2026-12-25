@@ -1,4 +1,5 @@
-import { type Family, nameFor } from '../../data/family.ts'
+import type { Family } from '../../data/family.ts'
+import { nameFor } from '../../data/words.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { type Area, areaFor, type Atlas, type Places, slug, type Stay } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
@@ -16,10 +17,12 @@ export function nextSay(s: Stay, place: string): string {
     default: return `in ${place}${y ? ` by ${y}` : ''}`
   }
 }
+/** While somebody is being looked for, a place with nobody who matches fades back a little. */
+export const dims = (lit: ReadonlySet<string> | null, stays: Stay[]) => !!lit && !stays.some((s) => lit.has(s.person.id))
 export const inside = (name: string) => name.replace(/^The /, 'the ')
 
 /** What a screen reader says for a place on the map. The size of its dot shows how many people, so the words say it too. One person is said by name, since a press opens them. */
-export function markSay(f: Pick<Family, 'relation'>, name: string, around: boolean, now: Stay[], all: Stay[]): string {
+export function markSay(f: Family, name: string, around: boolean, now: Stay[], all: Stay[]): string {
   const place = around ? `Around ${inside(name)}` : name
   return `${place}, ${all.length === 1 ? nameFor(f, all[0].person) : `${now.length} ${now.length === 1 ? 'person' : 'people'}`}`
 }

@@ -3,6 +3,8 @@
  * Three lengths, one curve for arriving and one for leaving, and one spring for whatever a finger moves. Nothing bounces.
  */
 export const QUICK = 140, CALM = 260, STILL = 120
+/** Glass, like a panel or the search field, opening from what was pressed and going back to it. The styles have the same three in system.css. */
+export const OPEN = 460, SHUT = 260, GLASS = 'cubic-bezier(.22, 1, .36, 1)'
 export const ARRIVE = 'cubic-bezier(.22, .68, .2, 1)', LEAVE = 'cubic-bezier(.4, 0, .5, 1)'
 /** How stiff the spring is. At 17 it covers nine tenths of the way in about 230 ms, and it never passes its mark. */
 export const SPRING = 17
