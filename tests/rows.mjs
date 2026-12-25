@@ -1,4 +1,4 @@
-// The rows a phone lists moments and places in, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]
+// The rows a phone lists moments and places in, the words in every bar, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -39,6 +39,18 @@ try {
       return { wide: Math.round(glass.width), in_: Math.round(Math.min(...all.map((r) => Math.min(r.left - glass.left, glass.right - r.right)))), clear: Math.round(glass.left - right), over, sideways: document.querySelector('.view-in').scrollWidth > document.querySelector('.view-in').clientWidth }
     })
     ok(y.in_ >= 5 && (text !== 100 || y.wide === 62), `${at}: the years fit their glass (${y.wide} wide, ${y.in_} to spare)`); ok(y.clear >= 8 && !y.over && !y.sideways, `${at}: the words end ${y.clear} clear of them, and ${y.over} titles run into the words`); await see(p, `years-${text}`); await p.context().close()
+  }
+  // Every bar, on every view but the map, whose bars are the same ones: the words sit .1em under its middle, which is where this type looks centered, at any text size.
+  for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [1280, 720, false]]) for (const text of [100, 200]) {
+    const p = await fresh(w, h, touch, text), at = `${w} by ${h}, ${text}% text`, all = {}; await p.goto(`${url}#/summary`)
+    for (const view of ['summary', 'timeline', 'timeline/lives', 'tree', 'tree/fan', 'artifacts', 'places']) {
+      await p.evaluate((v) => { location.hash = `#/${v}` }, view); await p.waitForSelector('.dw-bar'); await W(p, 900)
+      all[view] = await p.evaluate(() => [...document.querySelectorAll('.dw-bar')].filter((b) => b.checkVisibility()).map((b) => ({ is: b.getAttribute('aria-label'), off: Math.max(...[...b.querySelectorAll(':scope > a, :scope > button')].map((x) => {
+        const r = document.createRange(); r.selectNodeContents(x); const t = r.getBoundingClientRect(), g = x.getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (g.top + g.bottom) / 2 - parseFloat(getComputedStyle(x).fontSize) * .1) })) })))
+      await see(p, `bar-${w}-${text}-${view.replace('/', '-')}`)
+    }
+    const bars = Object.entries(all).flatMap(([v, b]) => b.map((x) => ({ v, ...x }))), low = bars.filter((x) => !(x.off < 1))
+    ok(bars.length >= 8 && !low.length, `${at}: the words sit in the middle of all ${bars.length} bars${low.map((x) => `, not ${x.v} ${x.is} (${x.off.toFixed(1)})`).join('')}`); await p.context().close()
   }
   for (const [name, w, h, touch] of [['a phone', 390, 844, true], ['a computer', 1440, 900, false]]) {
     const p = await fresh(w, h, touch); let gone = true, asked = 0

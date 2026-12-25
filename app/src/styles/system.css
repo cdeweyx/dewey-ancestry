@@ -63,7 +63,8 @@
 /* Goudy sits high in its own box, so words on glass start .2em down: that puts the middle of their capitals within 1px of the middle of the glass. */
 /* The six views, along the bottom. Set --x and --w on the bar to the chosen word's left edge and width. */
 .dw-bar { position: relative; display: inline-flex; height: 54px; padding: 5px; }
-.dw-bar > a, .dw-bar > button { position: relative; display: grid; place-items: center; padding: .2em 20px 0; border: 0; border-radius: 999px; background: none; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color var(--dw-press); }
+/* `align-content` keeps a word in the middle when large text makes its line taller than the bar. */
+.dw-bar > a, .dw-bar > button { position: relative; display: grid; place-items: center; align-content: center; padding: .2em 20px 0; border: 0; border-radius: 999px; background: none; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color var(--dw-press); }
 .dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: linear-gradient(#2f4742, var(--dw-lens) 85%); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16), inset 0 1.25px .5px rgb(255 255 255 / .3), 0 1px 3px rgb(10 30 25 / .4); }
 .dw-bar > [aria-current], .dw-bar > [aria-pressed='true'] { color: #fff; }
 /* A view's own choices, along the top: the same bar, smaller, with a pale lens. */
