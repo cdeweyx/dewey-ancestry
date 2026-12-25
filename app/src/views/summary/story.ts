@@ -2,7 +2,7 @@ import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, PictureKind } from '../../data/types.ts'
 
 // The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
-export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number }
+export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number; /** the row that's about somebody, as shares of this cut: left, top, width, height */ mark?: [number, number, number, number] }
 export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
 export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; words: string; ink?: string[]; label?: Label; /** how we know, for whoever presses the label */ source?: string }
 export interface Chapter { id: string; year: number; title: string; screens: Screen[]; /** who the line down to today starts with, when the story asks for one */ line?: string }

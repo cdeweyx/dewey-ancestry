@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
 import type { ViewProps } from '../view.ts'
-import { Down, Ink, isFull, Note, shapeOf, Shot, Words } from './parts.tsx'
+import '../../ui/columns.tsx'
+import { Down, fits, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
 import { lineOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
@@ -47,27 +48,34 @@ export default function Summary(props: ViewProps) {
 
   const present = () => { const go = () => setPath(['show', '1']); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
   const title = story?.title || f.site.title
+  // The words come first on a computer, where they hold still beside the picture, and after it on a phone.
+  const front = story?.cover && <div>
+    <Shot key={`${small}`} pic={story.cover} small={small} first bare={small} onOpen={open(story.cover)} />
+    {story.cover.caption && <p class="note of-cover dw-small">{tidy(story.cover.caption)}</p>}
+  </div>
   return (
-    <div class="page dw" ref={page} data-small={small}>
+    <div class={small ? 'page dw' : 'page dw dw-columns-room'} ref={page} data-small={small}>
       {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
-      <header data-faces={!!story?.cover?.faces} class={`cover${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
-        {story?.cover && <Shot key={`${small}`} pic={story.cover} small={small} first bare={small} onOpen={open(story.cover)} />}
-        {story?.cover?.caption && <p class="note of-cover dw-small">{tidy(story.cover.caption)}</p>}
+      <header data-faces={!!story?.cover?.faces} class={`cover${small ? '' : ' dw-columns'}${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
+        {small && front}
         <div class="cover-words">
           <h1 class="dw-person" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
           {story?.opening && <p class="opening dw-story">{tidy(story.opening)}</p>}
-          {story && !small && <button class="present dw-glass dw-name" onClick={present}>Present</button>}
+          {story && !small && <button class="present dw-glass dw-name" onClick={present}>Full Screen</button>}
           {bad && <div role="alert"><p>The story didn’t load.</p><button class="present dw-glass dw-name" onClick={() => setTry(tryNo + 1)}>Try again</button></div>}
           {!base && <p>The story isn’t here yet.</p>}
         </div>
+        {!small && front}
       </header>
       {story?.chapters.map((c) => (
-        <section key={c.id} class="chapter" data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
-          <Head c={c} small={small} />
-          {c.screens.map((s, i) => <One key={i} s={s} small={small} title={i ? '' : c.title}
-            shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
-            words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} label={s.label} source={s.source} />} />)}
-          <Down f={f} line={lineOf(f, c)} screens={c.screens} at={at} onPerson={openPerson} />
+        <section key={c.id} class={small ? 'chapter' : 'chapter dw-columns'} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
+          <Head c={c} />
+          <div class="shown">
+            {c.screens.map((s, i) => <One key={i} s={s} small={small} title={i ? '' : c.title}
+              shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
+              words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} label={s.label} source={s.source} />} />)}
+            <Down f={f} line={lineOf(f, c)} screens={c.screens} at={at} onPerson={openPerson} />
+          </div>
         </section>
       ))}
       {story && showing && <Present f={f} story={story} steps={stepsOf(story)} at={Number(path[1]) - 1} still={still} onStep={(i) => setPath(['show', String(i + 1)], 'replace')}
@@ -76,25 +84,25 @@ export default function Summary(props: ViewProps) {
   )
 }
 
-const Head = ({ c, small }: { c: Chapter; small: boolean }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year dw-year">{c.year}</span>{' '}<span class={small ? 'title dw-part' : 'title dw-person'}>{tidy(c.title)}</span></h2>
+const Head = ({ c }: { c: Chapter }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year dw-year">{c.year}</span>{' '}<span class="title dw-part">{tidy(c.title)}</span></h2>
 
 /** The title already says it when a chapter is named after the line of ink under it. */
 const said = (a: string, b: string) => { const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return bare(a) === bare(b) }
 
 function One({ s, title, small, shot, words }: { s: Screen; title: string; small: boolean; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
-  const c = s.pic && (small ? s.pic.phone : s.pic.wide)
+  const c = s.pic && (small ? s.pic.phone : s.pic.wide), ink = s.ink?.filter((x) => !said(x, title))
   return (
-    <div class={`screen is-${c ? shapeOf(c) : 'words'}${c && isFull(c) ? ' full' : ''}${s.hold ? ' hold' : ''}`}>
-      {s.pic && <div class="seen">{shot}<Note caption={s.caption} kind={s.pic.kind} /></div>}
+    <div class={`screen is-${c ? shapeOf(c) : 'words'}${c && !small && fits(c).half ? ' half' : ''}${s.hold ? ' hold' : ''}`}>
+      {s.pic && <div class="seen">{shot}<Note ink={ink} caption={s.caption} kind={s.pic.kind} /></div>}
       <div class="under">
-        <Ink lines={s.ink?.filter((x) => !said(x, title))} />
+        {!s.pic && <Ink lines={ink} />}
         {words}
       </div>
     </div>
   )
 }
 
-/** The years down the side, in one strip of glass. The pale lens sits on the one being read. */
+/** The years up the right side, in one strip of glass. The pale lens sits on the one being read. */
 function Years({ all, now, onGo }: { all: Chapter[]; now: string | null; onGo(id: string): void }) {
   const i = all.findIndex((c) => c.id === now)
   return (

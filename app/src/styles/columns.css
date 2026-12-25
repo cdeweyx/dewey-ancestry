@@ -1,0 +1,18 @@
+/* Two columns on a computer: the first child (a year and its title) holds still on the left while the second, pictures and words, goes by on the right. The left side lets go
+   where its own section ends. The Summary and the Timeline share it, and a phone doesn't use it. `dw-columns-room` goes around them all and has the edges.
+   A view can set --dw-columns-top, where the left side stops under the bar at the top, and --dw-columns-tall, the tallest a picture gets. */
+.dw-columns-room { --dw-columns-left: min(380px, 26.4vw); padding-inline: max(7.78%, 50% - 608px) 104px; }
+.dw-columns { display: grid; grid-template-columns: var(--dw-columns-left) minmax(0, 700px); }
+.dw-columns > * { min-width: 0; }
+.dw-columns > :first-child { position: sticky; top: var(--dw-columns-top, 150px); align-self: start; padding-right: 44px; }
+
+/* A picture there: the whole column, or half of it when it can't fill it (`fitOf` in ui/fit.ts). It's never past its own pixels or taller than --dw-columns-tall. */
+.dw-print.dw-columns-print { position: relative; width: min(100%, var(--dw-own) + 10px, var(--dw-columns-tall, 400px) * var(--dw-ratio) + 10px); max-width: none; }
+.dw-print.dw-columns-print.is-half { width: min(50%, var(--dw-own) + 10px, var(--dw-columns-tall, 400px) * var(--dw-ratio) + 10px); }
+.dw-columns-shown { position: relative; display: block; overflow: hidden; aspect-ratio: var(--dw-ratio); }
+.dw-columns-shown > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dw-columns-shown > img { object-fit: cover; }
+/* One part of a scan. The rest of it is outside the window. */
+.dw-columns-shown > img.dw-columns-part { inset: auto; left: var(--dw-x); top: var(--dw-y); width: var(--dw-w); height: var(--dw-h); max-width: none; object-fit: fill; }
+.dw-columns-shown > .no-pic { display: grid; place-items: center; color: var(--dw-ink-2); }
+.dw-columns-shown > .dw-mark { inset: auto 0; top: var(--dw-from); height: var(--dw-high); }

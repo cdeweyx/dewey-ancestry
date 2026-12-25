@@ -66,6 +66,14 @@ export function phonePart([x, y, w, h], W, H) {
   return [x, top, Math.min(w, (tall * H * (tall < 1 ? 2.2 : 6)) / W), tall]
 }
 
+/** Where the row that's about somebody lands in a cut, as shares of it. Nothing when the row isn't all in it, or when it's all there is. */
+export function markIn([x, y, w, h], part) {
+  if (Array.isArray(part[0])) return null
+  const [X, Y, W, H] = part, m = [(x - X) / W, (y - Y) / H, w / W, h / H], left = Math.max(0, m[0]), right = Math.min(1, m[0] + m[2])
+  if (m[1] < -.02 || m[1] + m[3] > 1.02 || right - left < .3 || m[3] > .85) return null
+  return [left, Math.max(0, m[1]), right - left, Math.min(1 - Math.max(0, m[1]), m[3])].map((n) => Math.round(n * 1e4) / 1e4)
+}
+
 async function cut(img, part, widths, write) {
   if (Array.isArray(part[0])) return stack(img, part, widths, write)
   const [x, y, w, h] = part
@@ -115,10 +123,11 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     if (old) warn(`The picture for ${key} has changed since its crop was picked. Look again (it's ${mark} now)`)
     const at = old ? {} : said
     for (const k of ['look', 'phone']) if (at[k] && !(Array.isArray(at[k][0]) ? at[k].every(inside) : inside(at[k]))) throw new Error(`The ${k} for ${key} isn't inside the picture`)
+    if (at.mark && !inside(at.mark)) throw new Error(`The mark for ${key} isn't inside the picture`)
     if (x.whole && (at.look || at.phone)) throw new Error(`${id} may only be shown whole`)
     const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
     const flat = (r) => (Array.isArray(r[0]) ? r[0] : r), all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
-    const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); return { ...c, max: Math.min(c.w, x.max ? Math.round(x.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
+    const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); const mark = at.mark && markIn(at.mark, r); return { ...c, ...(mark ? { mark } : {}), max: Math.min(c.w, x.max ? Math.round(x.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
     const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(flat(look), W, H)), PHONE) }
     made.set(key, p); return p
   }

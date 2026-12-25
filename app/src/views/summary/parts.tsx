@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { nameFor, type Family, type Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
+import { fitOf } from '../../ui/fit.ts'
 import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
 
 /** One watcher for every picture on the page. It says when one is about a screen away. */
@@ -19,27 +20,28 @@ function whenNear(el: Element, say: () => void) {
   return () => { mine.says.delete(el); mine.io.unobserve(el) }
 }
 
+const pc = (n: number) => `${n * 100}%`
 export const srcset = (c: Cut) => c.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')
 export const biggest = (c: Cut) => c.sizes[c.sizes.length - 1].src
 /** How a picture sits on a computer: a line of ink across the page, a big one across it, or beside its words. */
 export const shapeOf = (c: Cut) => (c.w / c.h >= 3 ? 'strip' : c.w / c.h >= 1.6 && c.max >= 1000 ? 'wide' : 'side')
-/** A picture wider than it's tall, with the pixels to fill its column. Their words all start on one edge. */
-export const isFull = (c: Cut) => shapeOf(c) === 'side' && c.w / c.h >= 1.15 && c.max >= 640
+/** On a computer a picture fills the column or half of it (`fitOf`). The cover may be a little taller. */
+export const fits = (c: Cut, tall = 440) => fitOf(c.w, c.h, c.max < c.w ? c.max : null, tall)
 /** A few words can be larger, but never as large as the chapter's title. */
 const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
 /** One picture, at its own shape and never past its own size. It's fetched about a screen ahead, and its place is held in its own color. */
 export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; /** edge to edge, with no white edge of its own */ bare?: boolean; onOpen: (() => void) | null }) {
-  const c = small ? pic.phone : pic.wide, box = useRef<HTMLDivElement>(null)
+  const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 440), box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
   const print = bare ? 'frame' : 'frame dw-print', inside = (
     <span class="place">{bad ? <span class="lost">The picture didn’t load</span>
-      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={small ? '100vw' : `min(${c.max}px, 76vw)`} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}</span>
+      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
   )
   return (
-    <div class="shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${c.max}px`, '--own': pic.own.join(' ') }}>
+    <div class="shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
       {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print}>{inside}</div>}
     </div>
   )
@@ -63,14 +65,14 @@ export function Words({ f, text, at, onPerson, big, label, source }: { f: Family
 
 export const Ink = ({ lines }: { lines?: string[] }) => lines?.length ? <p class="ink dw-part">{lines.map((x) => <span key={x}>{tidy(x)}</span>)}</p> : null
 
-/** What the picture is, right under it. */
-export function Note({ caption, kind }: { caption?: string; kind?: string }) {
+/** What the picture says and what it is, small and right under it. */
+export function Note({ ink, caption, kind }: { ink?: string[]; caption?: string; kind?: string }) {
   const from = kind === 'From the time' || kind === 'Drawing' ? kind : ''
-  if (!caption && !from) return null
-  return <p class="note dw-small">{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span class="dw-quiet">{from}</span>}</p>
+  if (!ink?.length && !caption && !from) return null
+  return <p class="note dw-small">{ink?.map((x) => <span key={x} class="reads">{tidy(x)}</span>)}{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span class="dw-quiet">{from}</span>}</p>
 }
 
-/** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line, which is paler further back. */
+/** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line. */
 export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[]; screens: Screen[]; at: string; onPerson(id: string): void }) {
   if (line.length < 2) return null
   const sure = surenessOf(line, screens), whole = (p: Person) => nameFor(f, p), first = (p: Person) => (p.name.known || p.id === 'you' ? whole(p).split(' ')[0] : whole(p)), n = line.length
@@ -79,10 +81,10 @@ export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[
     <div class="down">
       <p class="dw-small" aria-hidden="true">{says}</p>
       <ol aria-label={`${says}, parent to child`}>
-        {line.map(({ person: p }, i) => (
-          <li key={p.id} style={{ '--near': `${Math.round(35 + 65 * i / (n - 1))}%` }}>
+        {line.map(({ person: p }) => (
+          <li key={p.id}>
             <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={whole(p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
-              {i ? first(p) : whole(p)}</a>
+              {first(p)}</a>
           </li>
         ))}
       </ol>
