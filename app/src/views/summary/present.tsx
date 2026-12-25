@@ -56,7 +56,7 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
         <button onClick={() => move(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
         <span class="su-count dw-small">{count}</span>
         <button onClick={() => move(1)} aria-disabled={at === steps.length - 1} aria-label="Next"><Icon name="next" /></button>
-        <button onClick={leave} aria-label="Leave"><Icon name="close" /></button>
+        <button onClick={leave} aria-label="Leave Full Screen"><Icon name="close" /></button>
       </div>
     </dialog>
   )
