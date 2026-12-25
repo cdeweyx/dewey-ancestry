@@ -2,7 +2,9 @@
 // It prints counts only, never a name, so it can run on the real file on this Mac.
 import { readFileSync } from 'node:fs'
 import { buildFamily } from '../app/src/data/family.ts'
-import { allLives, chain, closeFamily, lineLabel, opensOn, pack, scaleFor, shared, together, RECENT, unsure } from '../app/src/views/timeline/lives.ts'
+import { allLives, beside, chain, closeFamily, company, lineLabel, opensOn, pack, scaleFor, shared, together, RECENT, unsure } from '../app/src/views/timeline/lives.ts'
+import { FEW, LINE, ROW } from '../app/src/views/timeline/look.ts'
+import { lifespan } from '../app/src/data/words.ts'
 
 const f = buildFamily(JSON.parse(readFileSync(process.argv[2] ?? 'build/sample/data/site.json', 'utf8')))
 const all = [...f.people, ...f.beside], now = new Date().getFullYear(), { lives, lost } = allLives(f, now), at = new Map(lives.map((l) => [l.p.id, l])), bad = []
@@ -25,6 +27,12 @@ for (const [name, width, k] of [['1440', 1360, { dots: 11, gap: 4, least: 3 }], 
 }
 const fam = lives.map((l) => closeFamily(f, at, l.p.id).length).sort((a, b) => a - b), q = (n) => fam[Math.floor((fam.length - 1) * n)]
 console.log(`     close family: half have ${q(0.5)} or fewer, nine in ten ${q(0.9)}, the most ${q(1)}`)
+// Every row anybody's press can bring up, at three widths, by the estimate the page itself uses.
+for (const [name, width] of [['1440', 1250], ['1280', 1111], ['1024', 889]]) {
+  const { bars } = pack(lives, scaleFor(lives, width, now, [LINE.dots + 2, 2]), LINE), bar = new Map(bars.map((b) => [b.life, b])); let n = 0, off = 0, less = 0
+  for (const me of lives) for (const [only, some] of [[true, company(lives, me, FEW)], [false, closeFamily(f, at, me.p.id)]]) for (const k of [{ life: me, word: '', near: 0, only }, ...some]) { const q = beside(f, k, me.p, `${lifespan(k.life.p)}${k.word || k.life.p.living ? '' : ', Family story'}`, bar.get(k.life), width, ROW.gap, 'before'); n++; if (!q.fits) off++; if (!q.small) less++ }
+  ok(!off, `${name}: ${off} of ${n} rows of words run off the page, ${less} are a name alone`)
+}
 const first = opensOn(lives); ok(first, `it opens on somebody, alive with ${lives.filter((l) => first && together(first, l)).length} others`)
 for (const allow of ['On record', 'Probably', 'Family story']) { const c = chain(f, at, allow); console.log(`     chain, ${allow}: ${c.length} lives, back to ${c.at(-1)?.life.from}, shared ${c.slice(1).map((x) => x.shared).join(' ')}, ${c.map((x) => x.label[0]).join('')}`) }
 // The chain somebody wrote down from the records is the one we show. The family file has to agree with every step of it: each person is on the line, was born when

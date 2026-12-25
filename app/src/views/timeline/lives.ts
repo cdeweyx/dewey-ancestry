@@ -1,8 +1,8 @@
 // Whose lives overlapped, worked out from the family file. Nothing here draws anything, so the computer, the phone and the tests share it.
 import type { Family } from '../../data/family.ts'
-import { byBirth, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
+import { byBirth, firstName, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
 import type { Label, Person, When } from '../../data/types.ts'
-import { cap, kin as kinTo, lower, relationWord } from '../../data/words.ts'
+import { cap, kin as kinTo, lower, middleName, nameFor, relationWord } from '../../data/words.ts'
 
 /** How a line ends: at a year, in three dots because the file has no plain year, or at today. The dots show in somebody's own row. In the crowd every line is solid. */
 export type End = 'known' | 'dots' | 'today'
@@ -160,7 +160,24 @@ export function apart(f: Family, k: Kin, me: Person, first: string): string {
 export function rowWords(f: Family, k: Kin, me: Person, first: string, years: string): string[] {
   const p = k.life.p, who = !k.only ? k.word : p.id === 'you' ? '' : kinTo(f, p), rest = (k.word && apart(f, k, me, first)) || years
   const full = who && rest ? `${who}, ${lower(rest)}` : who || rest
-  return k.only ? [full, rest] : [full]
+  return [full, k.only ? rest : who || rest]
+}
+
+/** What a line or a row calls somebody. Conor is just "Conor", as in the Tree. */
+export const called = (f: Family, p: Person) => (p.id === 'you' && middleName(f)) || nameFor(f, p)
+/** The same name without its middle, for when there's no room: "Ann Bishop Merrow" is "Ann Merrow". Words for somebody nobody could name stay whole. */
+export function shorter(f: Family, p: Person): string {
+  const name = called(f, p), last = p.name.last && name.endsWith(` ${p.name.last}`) ? p.name.last : name.split(' ').at(-1)!, first = name.split(' ')[0]
+  return p.name.known && name.length > first.length + last.length + 1 ? `${first} ${last}` : name
+}
+/** About how wide a letter is, at the size of a name in a row, the picked name and the small words. */
+const WIDE = { name: 10.5, picked: 13.5, small: 7.4 }
+/** The words for a row and the side of the line they go on. With too little room the middle name goes first, and then the less important half of the small words, and last the rest of them. `whole` is all of it, for a screen reader. */
+export function beside(f: Family, k: Kin, me: Person, years: string, b: Pick<Bar, 'a' | 'z'>, w: number, gap: number, want: 'before' | 'after', size = 1) {
+  const long = (name: string, small: string) => (name.length * (k.word ? WIDE.name : WIDE.picked) + small.length * WIDE.small + 9) * size + gap
+  const words = rowWords(f, k, me, firstName(me) || called(f, me), years), ways = [...words, ''].flatMap((small) => [called(f, k.life.p), shorter(f, k.life.p)].map((name) => ({ name, small, long: long(name, small) })))
+  const way = ways.find((x) => b.a >= x.long || w - b.z >= x.long) ?? ways.at(-1)!
+  return { ...way, whole: [called(f, k.life.p), words[0]].filter(Boolean).join(', '), side: besideOf(b, w, way.long, want), fits: b.a >= way.long || w - b.z >= way.long }
 }
 
 // ---- Lives that reach back, one overlapping the next

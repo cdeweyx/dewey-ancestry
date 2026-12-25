@@ -118,7 +118,7 @@
 .v-timeline .tl-bad { display: grid; justify-items: center; gap: 12px; padding: 34vh 20px 0; text-align: center; font: 400 var(--dw-t-story)/1.32 var(--dw-serif); }
 
 @media (hover: hover) and (pointer: fine) {
-  .v-timeline .tl-who button:hover .dw-name, .v-timeline .tl-close-family button:hover b, .v-timeline .tl-chain button:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+  .v-timeline .tl-who button:hover .dw-name, .v-timeline .tl-close-family button:hover b, .v-timeline .tl-chain button:hover b { text-decoration: underline 1px; text-underline-offset: .2em; }
   .v-timeline .tl-head h2 button:hover, .v-timeline .tl-link:hover, .v-timeline .tl-how button:hover { text-decoration-color: currentColor; }
 }
 @media (prefers-reduced-motion: no-preference) { .v-timeline .tl:not(.tl-calm) .tl-lens { transition: translate var(--dw-lens-move) var(--dw-ease); } }

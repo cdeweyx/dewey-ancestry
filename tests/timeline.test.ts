@@ -7,7 +7,7 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, besideOf, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
+import { allLives, apart, beside, besideOf, called, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf } from '../app/src/ui/fit.ts'
@@ -97,7 +97,17 @@ test('a row says who somebody is: to the picked person in a family, and to Conor
   const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', '1910 to 2000, Family story')
   assert.deepEqual(closeFamily(f, at, 'Gran').map((k) => say(k)[0]), ['Father, 80 when Gran was born', 'Daughter, born when Gran was 50', 'Grandchild, born when Gran was 80'])
   const [old, you] = company(lives, at.get('Gran')!).map(say); assert.match(old[0], /’s .*, 80 when Gran was born$/); assert.equal(old[1], '80 when Gran was born', 'with no room it gives up who they are'); assert.equal(you[0], 'Born when Gran was 80')
-  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.deepEqual(say(me), ['1910 to 2000, Family story']); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000, Family story$/)
+  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.equal(say(me)[0], '1910 to 2000, Family story'); assert.equal(say(closeFamily(f, at, 'Gran')[0])[1], 'Father'); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000, Family story$/)
+})
+test('a long name gives up its middle before it gives up who somebody is, and Conor is one word', () => {
+  const { f, at } = three(), old = f.get('Old')!, me = { life: at.get('Old')!, word: '', near: 0, only: true }
+  old.name = { ...old.name, short: 'Obadiah Fairweather Merrow', first: 'Obadiah', last: 'Merrow' }
+  assert.equal(shorter(f, old), 'Obadiah Merrow'); assert.equal(shorter(f, f.get('Ma')!), 'Ma Merrow'); assert.ok(!called(f, f.get('you')!).includes(' '))
+  const at_ = (room: number) => beside(f, me, old, '1830 to 1920', { a: room, z: 1000 }, 1000, 20, 'before'), who = /grandfather, 1830 to 1920$/
+  const wide = at_(900); assert.equal(wide.name, 'Obadiah Fairweather Merrow'); assert.match(wide.small, who)
+  const less = at_(wide.long - 1); assert.equal(less.name, 'Obadiah Merrow'); assert.match(less.small, who); assert.ok(less.fits)
+  assert.deepEqual([at_(220).small, at_(220).fits], ['', true]); assert.match(at_(220).whole, /^Obadiah Fairweather Merrow, .*grandfather, 1830 to 1920$/)
+  const least = at_(320); assert.deepEqual([least.name, least.small, least.fits], ['Obadiah Merrow', '1830 to 1920', true])
 })
 test('it opens on whoever was alive with you and with somebody born the longest ago', () => {
   assert.equal(opensOn(three().lives)?.p.id, 'Gran'); assert.equal(opensOn([]), null)
