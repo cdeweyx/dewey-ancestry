@@ -76,6 +76,8 @@ test('a first visit asks for everything at once, only what its screen needs, and
   const { out } = await make({ parts: { flight } }), on = (who: string) => weigh(out, who).files.map((f: any) => path.basename(f[0]))
   const html = readFileSync(path.join(out, 'index.html'), 'utf8')
   assert.ok(html.indexOf('data-family') < html.indexOf('<script type="module"') && html.includes(`media="${PHONE}"`))
+  // The map's files wait in a template, which loads nothing by itself, and only an address with the map in it takes them out.
+  assert.ok(!html.replace(/<template data-map>.*?<\/template>/s, '').includes('parts/flight')); assert.ok(html.indexOf('</template>') < html.indexOf('<script type="module"'))
   assert.ok(on('phone').includes('small.webp') && !on('phone').includes('big.webp') && on('computer').includes('big.webp') && !on('computer').includes('small.webp'))
   assert.deepEqual(tooHeavy(out), [])
   assert.match(tooHeavy(out, { phone: 3, computer: 6000 }).join(), /first visit on a phone is \d+ KB, over the 3 KB/)

@@ -2,7 +2,7 @@ import type { ComponentChildren, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { kinWord, nameFor } from '../../data/words.ts'
+import { kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { truth } from '../../ui/person.tsx'
@@ -38,7 +38,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
         {look.pic ? <button data-pic={look.pic.id} aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture(pics, pics.indexOf(look.pic!))}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
-        {under.length > 0 && <figcaption class="dw-small">{c.small ? <Under says={under} /> : <>{tidy(under[0])}{under[1] && <Told means={under[1] === 'From the time' ? 'It shows the place back then. It isn’t a picture of the family.' : undefined}>{under[1]}</Told>}</>}</figcaption>}
+        {under.length > 0 && <figcaption class="dw-small">{c.small ? <Under says={under} /> : <>{tidy(under[0])}{under[1] && <Told means={under[1] === kindWord('From the time') ? NOT_OURS : undefined}>{under[1]}</Told>}</>}</figcaption>}
       </figure>}
       <Nearest {...c} stays={stays}>{all}</Nearest>
       {words && !words.chapter && <div><p class="dw-story">{tidy(words.text)}{words.label && words.label !== told && <Told>{words.label}</Told>}</p></div>}
