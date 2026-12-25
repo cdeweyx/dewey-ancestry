@@ -1,9 +1,13 @@
-import type { Label, Person, Spot } from './types.ts'
+import type { Label, Person, Spot, When } from './types.ts'
+import { dayOf, yearOf } from './words.ts'
 
 export interface Moment { year: number | null; when: string; text: string; label: Label; source: string }
 
 const VERB: Record<Spot['kind'], string> = { born: 'Born in', baptized: 'Baptized in', home: 'Lived in', journey: 'Traveled:', died: 'Died in', buried: 'Buried in' }
 const RANK: Record<string, number> = { born: 0, baptized: 1, home: 2, journey: 2, line: 2, died: 4, buried: 5 }
+
+/** "Born October 10 in Reston, Virginia." The year stands in its own column. A day in a church book is the baptism's. */
+const onDay = (verb: string, w: When | null, place = '') => { const day = w && dayOf(w), church = !!day && /^baptized/i.test(w!.text); return `${verb}${day && !church ? ` ${/ \d/.test(day) ? '' : 'in '}${day}` : ''}${place && ` in ${place}`}${church ? `, baptized ${/ \d/.test(day!) ? '' : 'in '}${day}` : ''}.` }
 
 /** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. */
 export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
@@ -20,14 +24,14 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
     const about = s.about ? 'about ' : ''
     // The same home in two records in a row is one stay, not two moments.
     if (row && last && s.kind === 'home' && last.kind === 'home' && last.name === s.name && last.year && s.year && last.label === s.label) { row.when = `${/^(about )?\d+/.exec(row.when)![0]} to ${s.until ?? s.year}`; last = s; continue }
-    const when = own ? own.text : s.year ? `${about}${s.year}${s.until && s.until !== s.year ? ` to ${s.until}` : ''}` : ''
-    row = { year: own?.year ?? s.year, when, text: `${VERB[s.kind]} ${s.name}.`, label: s.label ?? own?.label ?? tree, source: own?.source ?? '', rank: RANK[s.kind] }
+    const when = own ? yearOf(own) : s.year ? `${about}${s.year}${s.until && s.until !== s.year ? ` to ${s.until}` : ''}` : ''
+    row = { year: own?.year ?? s.year, when, text: own ? onDay(s.kind === 'born' ? 'Born' : 'Died', own, s.name) : `${VERB[s.kind]} ${s.name}.`, label: s.label ?? own?.label ?? tree, source: own?.source ?? '', rank: RANK[s.kind] }
     last = s
     rows.push(row)
   }
-  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: p.born.text, text: p.living ? 'Born.' : 'Born. We don’t know where.', label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
-  if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: p.died.text, text: 'Died. We don’t know where.', label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
-  for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? (/^Born\b/.test(l.text) && p.born ? p.born.text : String(l.year)) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
+  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: yearOf(p.born), text: `${onDay('Born', p.born)}${p.living ? '' : ' We don’t know where.'}`, label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
+  if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: yearOf(p.died), text: `${onDay('Died', p.died)} We don’t know where.`, label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
+  for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? ((w) => (w?.year === l.year ? yearOf(w!) : String(l.year)))(/^Born\b/.test(l.text) ? p.born : /^Died\b/.test(l.text) ? p.died : null) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
 
   const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year! || a.rank - b.rank)
   const seen = new Set<string>()
@@ -36,4 +40,36 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
     dated: dated.filter((r) => { const k = `${r.when}|${r.text}`; if (seen.has(k)) return false; seen.add(k); return true }).map(strip),
     undated: rows.filter((r) => r.year === null).map(strip),
   }
+}
+
+/** With no story and only a fact or two, the facts are the story: they read as a sentence under the name, with no heading over them.
+ *  Null when there's more to tell, or when one of them has a year the page doesn't already show beside the name. */
+export function shortLife(p: Person): Moment[] | null {
+  const { dated, undated } = lifeInOrder(p), all = [...dated, ...undated]
+  if (p.story || p.sections?.length || !all.length || all.length > 2) return null
+  if (dated.some((m) => !(/^Born\b/.test(m.text) && m.year === p.born?.year) && !(/^Died\b/.test(m.text) && m.year === p.died?.year))) return null
+  return all
+}
+
+/** The few dates a page opens with: the birth, the death, and up to two between them that a record speaks for. The rest is one press away. */
+export function fewDates(dated: Moment[]): Moment[] {
+  if (dated.length <= 4) return dated
+  const born = dated.find((m) => /^(Born|Baptized)\b/.test(m.text)), died = [...dated].reverse().find((m) => /^Died\b/.test(m.text))
+  const between = dated.filter((m) => m !== born && m !== died && !/^(Born|Baptized|Died|Buried)\b/.test(m.text))
+  const sure = between.filter((m) => m.label === 'On record'), from = sure.length > 1 ? sure : between, want = 4 - Number(!!born) - Number(!!died)
+  // Spread over the life, so it isn't two years in a row.
+  const mid = from.length <= want ? from : Array.from({ length: want }, (_, i) => from[Math.round((i * (from.length - 1)) / Math.max(1, want - 1))])
+  const keep = new Set([born, died, ...mid])
+  return dated.filter((m) => keep.has(m))
+}
+
+/** The start of a long story, up to the end of a sentence, and what's left of it. About sixty words is what somebody reads before deciding. */
+export function opening(text: string, most = 75, about = 45): [string, string] {
+  if (text.split(/\s+/).length <= most) return [text, '']
+  const parts = text.match(/[^.!?]+[.!?]+["”’)]*(\s+|$)|[^.!?]+$/g) ?? [text]
+  let n = 0, i = 0
+  while (i < parts.length && n < about) n += parts[i++].trim().split(/\s+/).length
+  // An initial or "St." isn't the end of a sentence.
+  while (i < parts.length && /(^|\s)(\p{Lu}|St|Mr|Mrs|Dr|Rev|Capt|no)\.\s*$/u.test(parts[i - 1])) i++
+  return [parts.slice(0, i).join('').trim(), parts.slice(i).join('').trim()]
 }

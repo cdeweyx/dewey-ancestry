@@ -12,7 +12,7 @@ import './styles/motion.css'
 import './styles/page.css'
 import './styles/design.css'
 import './styles/system.css'
-import './styles/find.css'
+import './styles/panel.css'
 
 const root = document.getElementById('root')!
 
@@ -22,7 +22,8 @@ async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }
   root.innerHTML = '<p class="boot">Opening the family…</p>'
   try {
-    const res = await fetch('data/site.json')
+    // The top of the page already asked for the first part, so this gets that same copy.
+    const res = await fetch(document.querySelector('link[data-family]')?.getAttribute('href') ?? 'data/site.json')
     if (!res.ok) throw new Error(String(res.status))
     const site = (await res.json()) as Site
     if (site.format !== 1 || !Array.isArray(site.people)) throw new Error('format')

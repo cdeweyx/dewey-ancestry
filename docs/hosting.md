@@ -36,6 +36,10 @@ The names, dates and places of everyone in the family file are in the hosted cop
 
 To try the door on this Mac first: `zsh host/local.sh <built site>`, then `node host/test.mjs http://localhost:8799 <password file>` and `node host/sweep.mjs <built site> http://localhost:8799 <password file>`. The test password is `~/.config/dewey-ancestry/test-password`.
 
+To look at the real address the way a person would: `node host/visit.mjs chromium|webkit computer|phone [slow]`. Its pictures go in `.context/tmp/look/online`, since they show the real family. `/sign-out` ends the visit on that device and clears what its browser kept.
+
+**A first visit** has a limit, in `tools/site/first-visit.mjs`: the pack stops when what a phone or a computer loads before Start here goes over it. `node tests/first-visit.mjs <built site>` times it on a slow phone.
+
 ## Undoing it
 
 Run these from `host/`:

@@ -5,12 +5,12 @@ import type { ViewProps } from '../view.ts'
 import '../../ui/columns.tsx'
 import { Down, fits, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
-import { lineOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
+import { hasAny, lineOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
 
 /** The family's story, top to bottom: a cover, then a few years, each with two or three pictures and a few words. */
 export default function Summary(props: ViewProps) {
-  const { f, base, heading, path, setPath, openPerson, openPicture, small, still } = props
+  const { f, base, heading, path, setPath, openPerson, openPicture, small, still, lit, person, inset } = props
   const [story, setStory] = useState(() => storyHere(base)), [bad, setBad] = useState(false), [tryNo, setTry] = useState(0)
   const page = useRef<HTMLDivElement>(null), [now, setNow] = useState<string | null>(null)
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function Summary(props: ViewProps) {
   }, [base, tryNo])
 
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of [...p.pictures, ...(p.sections ?? []).flatMap((s) => [...s.named.flatMap((n) => n.scan ?? []), ...(s.census?.pages ?? [])])]) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
-  const open = (p: StoryPicture) => { const x = whole.get(p.id); return x ? () => openPicture([x], 0) : null }
+  const open = (p: StoryPicture) => { const x = whole.get((!small && p.wide.page) || p.id) ?? whole.get(p.id); return x ? () => openPicture([x], 0) : null }
   const showing = path[0] === 'show', chapter = story?.chapters.find((c) => c.id === path[0]) ?? null
   const at = `#/summary${chapter ? `/${chapter.id}` : ''}`
 
@@ -29,7 +29,8 @@ export default function Summary(props: ViewProps) {
   const jump = (id: string, focus = false) => {
     const el = page.current?.querySelector<HTMLElement>(`[data-chapter="${id}"]`)
     if (!el) return
-    box().scrollTop += el.getBoundingClientRect().top - box().getBoundingClientRect().top - (small ? 0 : parseFloat(getComputedStyle(el).scrollMarginTop) || 0)
+    const to = small ? el.querySelector('h2')! : el // on a phone the room over the year is part of the chapter
+    box().scrollTop += to.getBoundingClientRect().top - box().getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)
     if (focus) el.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
   }
   // A link to a year starts there. Coming back finds the page where it was left, which the frame has already done by now.
@@ -65,14 +66,14 @@ export default function Summary(props: ViewProps) {
           <h1 class="dw-person" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
           {story?.opening && <p class="opening dw-story">{tidy(story.opening)}</p>}
           {story && !small && <button class="present dw-glass dw-name" onClick={present}>Full Screen</button>}
-          {bad && <div role="alert"><p>The story didn’t load.</p><button class="present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try again</button></div>}
+          {bad && <div role="alert"><p>The story didn’t load.</p><button class="present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try Again</button></div>}
           {!base && <p>The story isn’t here yet.</p>}
         </div>
         {!small && front}
       </header>
-      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
+      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} away={!!person || inset.right > 0} onGo={(id) => { setPath([id]); jump(id, true) }} />}
       {story?.chapters.map((c) => (
-        <section key={c.id} class={small ? 'chapter' : 'chapter dw-columns'} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
+        <section key={c.id} class={`chapter${small ? '' : ' dw-columns'}${lit && !hasAny(c, lineOf(f, c), lit) ? ' is-faded' : ''}`} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           <Head c={c} />
           <div class="shown">
             {c.screens.map((s, i) => <One key={i} s={s} small={small} title={i ? '' : c.title}
@@ -107,10 +108,10 @@ function One({ s, title, small, shot, words }: { s: Screen; title: string; small
 }
 
 /** The years up the right side, in one strip of glass. The pale lens sits on the one being read. */
-function Years({ all, now, onGo }: { all: Chapter[]; now: string | null; onGo(id: string): void }) {
+function Years({ all, now, away, onGo }: { all: Chapter[]; now: string | null; /** somebody's page, or a search, is over that side */ away: boolean; onGo(id: string): void }) {
   const i = all.findIndex((c) => c.id === now)
   return (
-    <nav class="years" aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
+    <nav class={`years${away ? ' is-away' : ''}`} inert={away || undefined} aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
       <ol class="dw-glass" data-on={i >= 0}>{all.map((c) => (
         <li key={c.id}><a href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
           onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onGo(c.id) }}>{c.year}</a></li>

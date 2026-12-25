@@ -25,7 +25,7 @@ const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:;
 const page = (note) => PAGE.replace('{{note}}', () => note)
 
 const answer = (status, body, headers = {}) => new Response(body, { status, headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers } })
-const signInPage = (status, note = '', headers = {}) => answer(status, page(note), { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_CSP, ...headers })
+const signInPage = (status, note = '', headers = {}) => answer(status, page(note), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'Content-Security-Policy': PAGE_CSP, ...headers })
 
 const bytes = (s) => new TextEncoder().encode(s)
 const unhex = (s) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16))
@@ -98,6 +98,12 @@ async function signIn(request, env) {
   return res
 }
 
+/** Ends the visit on this device and clears the copies its browser kept, for a shared computer. A link on another site can't do it. */
+function signOut(request) {
+  if (request.headers.get('Sec-Fetch-Site') === 'cross-site') return answer(303, null, { Location: '/' })
+  return answer(303, null, { Location: '/', 'Set-Cookie': '__Host-visit=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax', 'Clear-Site-Data': '"cache", "storage"' })
+}
+
 /** A file whose address changes with its contents can stay in this visitor's browser. Anything else is asked about each time. */
 const FIXED = /^\/(img\/[0-9a-f]{16}-|assets\/|parts\/\w+-[0-9a-f]{10}\/)/
 
@@ -107,6 +113,7 @@ export default {
       const url = new URL(request.url)
       if (url.protocol === 'http:' && !env.LOCAL) return answer(308, null, { Location: `https://${url.host}/` })
       if (!/^[a-f0-9]{64}$/.test(env.PASSWORD_PRINT ?? '') || [env.COOKIE_KEY, env.PASSWORD_KEY].some((k) => (k ?? '').length < 32)) return answer(503, 'Not open yet')
+      if (url.pathname === '/sign-out') return signOut(request)
       const reading = request.method === 'GET' || request.method === 'HEAD'
       if (!(await signedIn(request, env))) {
         if (request.method === 'POST' && url.pathname === '/sign-in') return await signIn(request, env)
@@ -119,6 +126,8 @@ export default {
       for (const [k, v] of Object.entries(HEADERS)) headers.set(k, v)
       headers.delete('Access-Control-Allow-Origin')
       headers.set('Cache-Control', file.status !== 200 && file.status !== 304 ? 'no-store' : FIXED.test(url.pathname) ? 'private, max-age=31536000, immutable' : 'private, no-cache')
+      // "no-transform" stops Cloudflare from adding its visitor-counting script to the page.
+      if ((headers.get('Content-Type') ?? '').startsWith('text/html')) headers.set('Cache-Control', 'private, no-cache, no-transform')
       return new Response(file.body, { status: file.status, headers })
     } catch {
       return answer(500, 'Something went wrong')

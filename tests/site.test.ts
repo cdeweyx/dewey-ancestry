@@ -10,13 +10,21 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, listPictures, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+// @ts-expect-error plain scripts
+import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
+// @ts-expect-error plain scripts
+import { split } from '../tools/site/split.mjs'
+import { nearestSea, seaIn } from '../app/src/views/sea.ts'
+import { addRest } from '../app/src/data/rest.ts'
+// @ts-expect-error plain scripts
+import { packChapters, readChapters } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
 import { buildFamily } from '../app/src/data/family.ts'
-import { lineOf, surenessOf } from '../app/src/views/summary/story.ts'
+import { hasAny, lineOf, surenessOf } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -24,7 +32,8 @@ const samples = path.resolve(import.meta.dirname, '../samples')
 const sample = () => JSON.parse(readFileSync(path.join(samples, 'family.json'), 'utf8'))
 const dist = path.join(box, 'dist')
 mkdirSync(dist)
-writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title>')
+writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title><script type="module" src="./a.js"></script>')
+writeFileSync(path.join(dist, 'a.js'), '1')
 const finds = path.join(box, 'finds')
 mkdirSync(path.join(finds, 'ready'), { recursive: true })
 for (const [n, c] of [['one', '#a33'], ['two', '#3a3'], ['three', '#33a']]) await sharp({ create: { width: 900, height: 700, channels: 3, background: c } }).withExif({ IFD0: { Copyright: 'camera-secret' } }).jpeg().toFile(path.join(finds, `ready/${n}.jpg`))
@@ -42,6 +51,37 @@ test('a label or a picture changes on the next build, and nothing is left behind
   assert.ok(!all(b.out).some((f) => f.includes(gone)))
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
   assert.deepEqual(pics(c).map((x: any) => x.id), ['two'])
+})
+test('a picture only one story uses keeps its mark, and a build that loses it stops', async () => {
+  const list = { items: [item('one'), item('two', { wall: false })] }, { site } = await make({ finds: list }), pics = site.people.find((p: any) => p.id === 'p2').pictures
+  assert.deepEqual(pics.map((x: any) => [x.id, x.wall]), [['one', undefined], ['two', false]]); assert.deepEqual(lostMark(site, list), [])
+  delete pics[1].wall; assert.deepEqual(lostMark(site, list), ['two'])
+})
+test('the family file comes in two parts, and together they’re the whole of it', async () => {
+  const { out, site } = await make({ finds: { items: [item('one'), item('two'), item('three', { wall: false })] } }), names = readdirSync(path.join(out, 'data'))
+  const read = (kind: string) => JSON.parse(readFileSync(path.join(out, 'data', names.find((n) => n.startsWith(`${kind}-`))!), 'utf8'))
+  const first = read('first'), rest = read('rest')
+  assert.equal(first.rest, `data/${names.find((n) => n.startsWith('rest-'))}`)
+  // The first part has every name, date, place and link, and nothing a page would say.
+  for (const [i, p] of site.people.entries()) for (const k of ['id', 'name', 'places', 'spouses', 'children', 'back', 'relation']) assert.deepEqual(first.people[i][k], p[k])
+  assert.ok(first.people.every((p: any) => !p.lines.length && !p.story && p.pictures.every((x: any) => x.face && x.sizes.length === 1 && !x.caption)))
+  assert.ok(first.people.find((p: any) => p.id === 'p2').pictures.length === 1)
+  delete first.rest; addRest(first, rest); assert.deepEqual(first, site)
+  assert.deepEqual(split(site).rest, rest)
+})
+test('a first visit asks for everything at once, only what its screen needs, and stops the build when it’s too heavy', async () => {
+  const parts = path.join(box, 'parts-first'), flight = path.join(parts, 'flight'); mkdirSync(flight, { recursive: true })
+  for (const [n, size] of [['flight.js', 10], ['both.bin', 2000], ['small.webp', 3000], ['big.webp', 90_000]] as const) writeFileSync(path.join(flight, n), 'x'.repeat(size))
+  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'both.bin', 'small.webp'], computer: ['flight.js', 'both.bin', 'big.webp'] }))
+  const { out } = await make({ parts: { flight } }), on = (who: string) => weigh(out, who).files.map((f: any) => path.basename(f[0]))
+  const html = readFileSync(path.join(out, 'index.html'), 'utf8')
+  assert.ok(html.indexOf('data-family') < html.indexOf('<script type="module"') && html.includes(`media="${PHONE}"`))
+  assert.ok(on('phone').includes('small.webp') && !on('phone').includes('big.webp') && on('computer').includes('big.webp') && !on('computer').includes('small.webp'))
+  assert.deepEqual(tooHeavy(out), [])
+  assert.match(tooHeavy(out, { phone: 3, computer: 6000 }).join(), /first visit on a phone is \d+ KB, over the 3 KB/)
+  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'gone.bin'], computer: ['flight.js'] }))
+  await assert.rejects(make({ parts: { flight } }), /gone\.bin at the start, and it isn't there/)
+  assert.throws(() => listFirst('<title>x</title>', { family: 'x' }), /no script/)
 })
 test('picture files say nothing: no names, no camera details', async () => {
   const { out } = await make({ finds: { items: [item('one')] } })
@@ -156,6 +196,8 @@ test('a chapter ends with the line down to today only when the story asks, and i
   const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
   assert.equal(surenessOf([step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record')]), 'Probably')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')
+  // A chapter stays bright while Find Someone has anybody from it: in its words or on its line.
+  const some: any = { screens: [{ words: 'So [Ann](a) sailed.' }, { words: 'Nobody.' }] }; assert.deepEqual([['a'], ['b'], ['z'], []].map((x) => hasAny(some, [step('b')] as any, new Set(x))), [true, true, false, false])
   await assert.rejects(told({ ...one, chapters: [{ ...one.chapters[0], line: 'p777' }] }), /p777/)
 })
 test('a crop goes with the words it is for, whatever the order, and a long line can be set in rows', async () => {
@@ -170,6 +212,7 @@ test('a crop goes with the words it is for, whatever the order, and a long line 
   // A line cut from a page shows more of the page on a computer, only when the page is a find in this copy too.
   const line = async (id: string) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { page: { id, look: [0, 0.2, 1, 0.5], mark: [0, 0.4, 1, 0.1] } } } })).text).chapters[0].screens[0].pic
   const more = await line('two'), alone = await line('nowhere'); assert.equal(more.id, 'one'); assert.deepEqual(more.wide.mark, [0, 0.4, 1, 0.2]); assert.equal(alone.wide.mark, undefined); assert.notDeepEqual(more.wide.sizes, alone.wide.sizes); assert.deepEqual(more.phone, alone.phone)
+  assert.deepEqual([more.wide.page, more.phone.page, alone.wide.page], ['two', undefined, undefined], 'pressing it opens the page it shows')
   // The row that's about somebody is marked in every cut that has all of it, and in none that's only that row.
   const marked = async (look: number[], mark: number[]) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look, mark } } })).text).chapters[0].screens[0].pic.wide.mark
   assert.deepEqual(await marked([0, 0.2, 1, 0.4], [0, 0.3, 1, 0.1]), [0, 0.25, 1, 0.25]); assert.equal(await marked([0, 0.3, 1, 0.1], [0, 0.3, 1, 0.1]), undefined); assert.equal(await marked([0, 0.5, 1, 0.4], [0, 0.3, 1, 0.1]), undefined)
@@ -354,4 +397,27 @@ test('nothing loads on a phone before the password, and a wrong one is slowed do
     assert.equal((await form(password)).status, 429)
     s.stopPhone(); await assert.rejects(get(url))
   } finally { s.close() }
+})
+
+test('a chapter is on the page of whoever it’s about, with its labels, and never says where a file is on this Mac', async () => {
+  const chapters = readChapters(path.join(samples, 'chapters')), { site, r } = await make({ chapters })
+  const [c] = site.chapters
+  assert.equal(r.chapters, 1); assert.deepEqual(c.about, ['p1', 'p194'], 'one mention isn’t being in the story')
+  assert.deepEqual(c.pictures.map((x: any) => [x.id, x.after]), [['page-p1-0', 1]], 'a picture that isn’t in this copy is left out')
+  assert.equal(c.paragraphs[0].how[1].url, 'https://example.org/census/1950'); assert.equal(c.paragraphs[0].how[0].url, undefined)
+  assert.doesNotMatch(JSON.stringify(site), /\/Users\/|status|"where"/)
+  assert.deepEqual((await make()).site.chapters, [], 'and with none finished, nobody’s page says a thing')
+})
+test('a chapter with something wrong in it stops the build', () => {
+  const [c] = readChapters(path.join(samples, 'chapters')), go = (x: any) => packChapters([x], { ids: new Set(['p1', 'p194']), pictures: new Set(), label: (l: string) => { if (l === 'Maybe') throw new Error('not a label'); return l }, warn: () => {} })
+  assert.throws(() => go({ ...c, title: 'One thing \u2014 another' }), /em dash/)
+  assert.throws(() => go({ ...c, teaser: 'It’s in /Users/somebody/file.jpg' }), /folder on this Mac/)
+  assert.throws(() => go({ ...c, slug: 'Not Plain' }), /short name/)
+  assert.throws(() => go({ ...c, paragraphs: [{ text: 'x', claims: [{ says: 'x', label: 'Maybe', source: '', people: [] }] }] }), /not a label/)
+  assert.deepEqual(go({ ...c, about: ['p194'] })[0].about, ['p194'], 'the file can say whose page it’s on')
+})
+test('the name’s strip comes from the coast: nearest to 60% sea, or the first free spot with none', () => {
+  const sea = [40, 90, 120, 255], land = [230, 215, 175, 255]
+  assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
+  assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })

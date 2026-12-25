@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nameFor, type Family, type Step as Kin } from '../../data/family.ts'
+import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
+import { firstName, fromTo, nameFor } from '../../data/words.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { fitOf } from '../../ui/fit.ts'
 import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
@@ -80,15 +81,14 @@ export function Note({ ink, caption, kind }: { ink?: string[]; caption?: string;
 /** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line. */
 export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[]; screens: Screen[]; at: string; onPerson(id: string): void }) {
   if (line.length < 2) return null
-  const sure = surenessOf(line, screens), whole = (p: Person) => nameFor(f, p), first = (p: Person) => (p.name.known || p.id === 'you' ? whole(p).split(' ')[0] : whole(p)), n = line.length
-  const says = `From ${first(line[0].person)} to ${first(line[n - 1].person)}`
+  const sure = surenessOf(line, screens), first = (p: Person) => firstName(p) || nameFor(f, p), says = fromTo(f, line[0].person)
   return (
     <div class="down">
       <p class="dw-small" aria-hidden="true">{says}</p>
       <ol role="list" aria-label={`${says}, parent to child`}>
         {line.map(({ person: p }) => (
           <li key={p.id}>
-            <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={whole(p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
+            <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={nameFor(f, p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
               {first(p)}</a>
           </li>
         ))}

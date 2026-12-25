@@ -131,7 +131,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
     const flat = (r) => (Array.isArray(r[0]) ? r[0] : r), all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
     const shape = async (r, widths, img_ = img, x_ = x, m_ = at.mark) => { const c = all(r) && x_.sizes ? { w: x_.width, h: x_.height, sizes: x_.sizes } : await cut(img_, r, widths, write); const mark = m_ && markIn(m_, r); return { ...c, ...(mark ? { mark } : {}), max: Math.min(c.w, x_.max ? Math.round(x_.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
-    const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: around ? await shape(at.page.look, WIDE, around, page, at.page.mark) : await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(flat(look), W, H)), PHONE) }
+    const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: around ? { ...await shape(at.page.look, WIDE, around, page, at.page.mark), page: page.id } : await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(flat(look), W, H)), PHONE) }
     made.set(key, p); return p
   }
   const kindOf = (s) => { const k = /^(ink|face|place)\b/.exec(str(s.kind))?.[1]; return k ?? (s.find ? (pics.get(s.find)?.kind === 'Record' ? 'ink' : 'place') : 'words') }

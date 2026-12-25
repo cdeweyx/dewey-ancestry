@@ -2,7 +2,7 @@ import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, PictureKind } from '../../data/types.ts'
 
 // The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
-export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number; /** the row that's about somebody, as shares of this cut: left, top, width, height */ mark?: [number, number, number, number] }
+export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number; /** the row that's about somebody, as shares of this cut: left, top, width, height */ mark?: [number, number, number, number]; /** the page this one is cut from, when that's what is shown */ page?: string }
 export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
 export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; words: string; ink?: string[]; label?: Label; /** how we know, for whoever presses the label */ source?: string }
 export interface Chapter { id: string; year: number; title: string; screens: Screen[]; /** who the line down to today starts with, when the story asks for one */ line?: string }
@@ -40,6 +40,9 @@ export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[] = []): 
   const said = [...line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? []), ...screens.flatMap((s) => s.label ?? [])]
   return said.reduce<Label | ''>((a, b) => (!a || RANK.indexOf(b) > RANK.indexOf(a) ? b : a), '')
 }
+
+/** Whether anybody Find Someone has found is in a chapter: named in its words, or on its line down to today. */
+export const hasAny = (c: Chapter, line: Kin[], lit: ReadonlySet<string>) => line.some((x) => lit.has(x.person.id)) || c.screens.some((s) => piecesOf(s.words).some((x) => typeof x !== 'string' && lit.has(x.id)))
 
 /** Words cut into plain text and names that open a page. */
 export const piecesOf = (t: string): (string | { name: string; id: string })[] =>
