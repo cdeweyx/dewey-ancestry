@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
+import { around, buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
 import { lifeInOrder } from '../app/src/data/life.ts'
 import { buildIndex, fold, matched, near, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
@@ -113,4 +113,21 @@ test('what you typed is marked, accents and all', () => {
   assert.deepEqual(matched('Mary Ann Voss', 'ann'), ['Mary ', 'Ann', ' Voss'])
   assert.deepEqual(matched('Ærlig Åse', 'as'), ['Ærlig ', 'Ås', 'e'])
   assert.deepEqual(matched('Mary', 'zz'), ['Mary'])
+})
+
+test('the family around somebody is named once each, and never guessed', () => {
+  const kinds = (id: string) => around(f, f.get(id)!)
+  assert.deepEqual(kinds('you').map((k) => k.say), ['Parent', 'Parent'])
+  const walt = kinds('p1')
+  assert.deepEqual(walt.map((k) => k.say), ['Father', 'Mother', 'With', 'Children'])
+  assert.equal(walt[3].who.length, 2)
+  assert.deepEqual(kinds('p9001').map((k) => k.say).at(-1), 'Brother or sister')
+  for (const p of f.shown) for (const k of around(f, p)) {
+    assert.ok(k.who.length > 0)
+    for (const w of k.who) { assert.ok(w.name && !/not known/i.test(w.name), `${p.id} ${k.say}`); assert.notEqual(w.person?.id, p.id) }
+  }
+  // One parent known: the other is there as the relation. Neither: one line for both.
+  const half = f.people.find((p) => (p.back ?? 0) > 1 && p.parents.filter((q) => q.id).length === 1)!, none = f.people.find((p) => (p.back ?? 0) > 1 && p.parents.every((q) => !q.id))!
+  assert.match(around(f, half).find((k) => !k.who[0].person)!.who[0].name, /great-grand|Grand/)
+  assert.deepEqual(around(f, none)[0], { say: 'Parents', who: [{ person: null, name: 'We don’t know' }] })
 })

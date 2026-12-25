@@ -58,6 +58,8 @@ function whereIn(face: HTMLImageElement, whole: HTMLImageElement): [number, numb
 }
 
 /** On its way, a picture is eight numbers on the screen: its left, top and width, then the four edges it's cut to, and the corners. */
+/** Prints have square corners and faces on the map are round, so the frame is asked. */
+const round = (e: Element, w: number) => { const c = getComputedStyle(e).borderTopLeftRadius, n = parseFloat(c) || 0; return c.endsWith('%') ? (w * n) / 100 : n }
 interface Spot { img: HTMLElement; at: number[] }
 function spotOf(p: Pic): Spot | null {
   const all = onPage(p.id); if (pressed && all.includes(pressed)) all.unshift(pressed)
@@ -67,7 +69,7 @@ function spotOf(p: Pic): Spot | null {
     const l = Math.max(r.left, port?.left ?? 0, 0), t = Math.max(r.top, port?.top ?? 0, 0), rt = Math.min(r.right, port?.right ?? innerWidth, innerWidth), bt = Math.min(r.bottom, port?.bottom ?? innerHeight, innerHeight)
     if (rt <= l || bt <= t || (rt - l) * (bt - t) < r.width * r.height * 0.4) continue
     const face = img.closest<HTMLElement>('.face')
-    if (face) { const whole = loaded(p.id), f = whole && whereIn(img, whole); if (!f) continue; const w = r.width / f[2]; return { img: face, at: [r.left - f[0] * w, r.top - f[1] * w * (p.height / p.width), w, l, t, rt, bt, r.width / 2] } }
+    if (face) { const whole = loaded(p.id), f = whole && whereIn(img, whole); if (!f) continue; const w = r.width / f[2]; return { img: face, at: [r.left - f[0] * w, r.top - f[1] * w * (p.height / p.width), w, l, t, rt, bt, round(face, r.width)] } }
     const s = getComputedStyle(img), [px, py] = s.objectPosition.split(' ').map((x) => parseFloat(x) / 100), kw = r.width / p.width, kh = r.height / p.height
     const k = s.objectFit === 'cover' ? Math.max(kw, kh) : Math.min(kw, kh)
     return { img, at: [r.left + (r.width - p.width * k) * (px || 0), r.top + (r.height - p.height * k) * (py || 0), p.width * k, l, t, rt, bt, parseFloat(s.borderTopLeftRadius) || 0] }

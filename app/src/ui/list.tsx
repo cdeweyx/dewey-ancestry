@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, isSolid, lifespan, mainPlace, mainSpot, sayPlace } from '../data/family.ts'
+import { isSolid, lifespan, mainPlace, mainSpot, nameFor, sayPlace } from '../data/family.ts'
 import { fold } from '../data/search.ts'
 import type { Person, Picture } from '../data/types.ts'
 import { FaceSlot, tidy, useFocusHere } from './bits.tsx'
@@ -19,14 +19,15 @@ export function ListView({ f, id, onOpen, onAll, onFly, onPicture, canFly }: { f
   const was = useRef(0)
   useLayoutEffect(() => { paper.current?.scrollTo(0, id ? 0 : was.current) }, [id])
   return (
-    <div class="paper" ref={paper} onScroll={(e) => { if (!id) was.current = e.currentTarget.scrollTop }}>
+    <div class={id ? 'paper reading d-paper' : 'paper'} ref={paper} onScroll={(e) => { if (!id) was.current = e.currentTarget.scrollTop }}>
       <nav class="paper-nav" aria-label="Pages">
-        {p ? <button class="btn dark" onClick={onAll}><Icon name="back" />Everyone</button> : <span class="paper-title">{f.site.title}</span>}
-        {canFly && <button class="btn dark" onClick={() => onFly(p ? p.id : null)}><Icon name="everyone" />From above</button>}
+        {id ? <button class="d-text" onClick={onAll}><span>Everyone</span></button> : <span class="paper-title">{f.site.title}</span>}
+        {canFly && p && <button class="d-text" onClick={() => onFly(p.id)}><span>See on the map</span></button>}
+        {canFly && !id && <button class="btn dark" onClick={() => onFly(null)}><Icon name="everyone" />From above</button>}
       </nav>
       <main id="main">
-        {id && !p ? <article class="page"><h2 ref={head} tabIndex={-1}>We can’t find that person</h2><p class="plain-say">The link may be old.</p></article>
-          : p ? <article class="page"><PersonHead f={f} p={p} heading={head} onPicture={onPicture} /><PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} /></article>
+        {id && !p ? <article class="page"><h1 ref={head} tabIndex={-1} class="d-title">We can’t find that person</h1><p class="d-read">The link may be old.</p></article>
+          : p ? <article class="page" key={p.id}><PersonHead page f={f} p={p} heading={head} onPicture={onPicture} /><PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} /></article>
           : <Everyone f={f} onOpen={onOpen} heading={head} />}
       </main>
     </div>
@@ -74,7 +75,7 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
       <p class="sr" role="status">{q.trim() ? `${found} found` : ''}</p>
       {!found && <div class="nobody"><p><b>Nobody here matches “{q.trim()}”</b></p><p>Old records spell names many ways. Try the first few letters, or a place.</p></div>}
       {groups.map(([name, ps]) => <section key={name} class="group">{name && <h2>{name} <small>{ps.length}</small></h2>}
-        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><FaceSlot p={p} /><span class="row-name"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? tidy(f.relation(p)) : lifespan(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? lifespan(p) : sayPlace(mainSpot(p)) ?? 'Place not known'}</span><small>{isSolid(p) ? (p.living ? '' : 'Every step has a source') : 'Family story'}</small></span></button></li>)}{!q.trim() && sort === 'close' && f.people.filter((c) => c.back !== null && ps[0]?.back === c.back + 1 && c.back < 3).flatMap((c) => c.parents.filter((x) => !x.id).map((x) => <li key={c.id + x.role} class="row-none"><FaceSlot /><span class="row-name"><b>{tidy(x.why ?? "We don't know").replace(/\.$/, '')}</b><small>{callThem(c)}’s {x.role}</small></span></li>))}</ul>
+        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><FaceSlot p={p} /><span class="row-name"><b>{nameFor(f, p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? tidy(f.relation(p)) : lifespan(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? lifespan(p) : sayPlace(mainSpot(p)) ?? 'Place not known'}</span><small>{isSolid(p) ? (p.living ? '' : 'Every step has a source') : 'Family story'}</small></span></button></li>)}{!q.trim() && sort === 'close' && f.people.filter((c) => c.back !== null && ps[0]?.back === c.back + 1 && c.back < 3).flatMap((c) => c.parents.filter((x) => !x.id).map((x) => <li key={c.id + x.role} class="row-none"><FaceSlot /><span class="row-name"><b>{tidy(x.why ?? "We don't know").replace(/\.$/, '')}</b><small>{nameFor(f, c)}’s {x.role}</small></span></li>))}</ul>
       </section>)}
     </div>
   )

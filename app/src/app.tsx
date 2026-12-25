@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from './data/family.ts'
-import { callThem, nearestOnMap, stopAt } from './data/family.ts'
+import { nameFor, nearestOnMap, stopAt } from './data/family.ts'
 import type { Person, Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
@@ -171,7 +171,7 @@ export function App({ f }: { f: Family }) {
     const at = nearestOnMap(f, p)
     if (!at) return x.home({ instant })
     const rel = f.relation(p)
-    return x.goTo(at.id, { instant, place: stopAt(at), ...(at.id === p.id ? {} : { also: `with ${callThem(p)}, ${rel.charAt(0).toLowerCase()}${rel.slice(1)}` }) })
+    return x.goTo(at.id, { instant, place: stopAt(at), ...(at.id === p.id ? {} : { also: `with ${nameFor(f, p)}, ${rel.charAt(0).toLowerCase()}${rel.slice(1)}` }) })
   }
 
   const first = useRef(true)
@@ -186,7 +186,7 @@ export function App({ f }: { f: Family }) {
     } else if (instant) fly((x) => x.home({ instant: true }))
     else fly((x) => x.select(null))
   }, [route.at, person?.id, state])
-  useEffect(() => { document.title = person ? `${callThem(person)}, ${f.site.title}` : list ? `Everyone, ${f.site.title}` : f.site.title }, [person?.id, list])
+  useEffect(() => { document.title = person ? `${nameFor(f, person)}, ${f.site.title}` : list ? `Everyone, ${f.site.title}` : f.site.title }, [person?.id, list])
 
   const open = (id: string) => go({ at: 'person', id })
   const home = () => { if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
@@ -259,7 +259,7 @@ export function App({ f }: { f: Family }) {
   const page = onPage ?? off.current
   const top = over ?? left.current, leaving = !over && !!left.current
   const covered = over?.is === 'picture' || list
-  const say = useMemo(() => (person && !list ? `${callThem(person)}. ${f.relation(person)}` : ''), [person, list])
+  const say = useMemo(() => (person && !list ? `${nameFor(f, person)}. ${f.relation(person)}` : ''), [person, list])
 
   return (
     <>
@@ -289,7 +289,7 @@ export function App({ f }: { f: Family }) {
           {state === 'ok' && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
-          ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={callThem(page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>
+          ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={nameFor(f, page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>
               <PersonBody f={f} p={page} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
             </Sheet>
           : <div class="center-say pane" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={home}>See everyone</button></div>)}

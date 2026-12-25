@@ -9,6 +9,7 @@ import './styles/motion.css'
 import './styles/page.css'
 import './styles/design.css'
 import './styles/find.css'
+import './styles/person.css'
 
 const root = document.getElementById('root')!
 

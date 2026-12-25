@@ -156,7 +156,7 @@ function trade(box: HTMLElement, old: NonNullable<typeof handed>) {
 /** At the side the panel is as tall as its words. Its edge moves to the new height instead of jumping there. */
 export function edge(box: HTMLElement, was: number) {
   const now = box.offsetHeight; if (isStill() || Math.abs(now - was) < 3 || matchMedia(LOW).matches) return
-  const most = Math.max(now, was), cut = (h: number) => `inset(0 0 ${most - h}px 0 round 1.75rem)`
+  const most = Math.max(now, was), cut = (h: number) => `inset(0 0 ${most - h}px 0 round 14px)`
   box.style.minHeight = `${most}px`
   const done = () => { box.style.minHeight = '' }, a = box.animate({ clipPath: [cut(was), cut(now)] }, { duration: CALM, easing: ARRIVE }); a.onfinish = done; a.oncancel = done
 }
@@ -201,7 +201,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id, leaving])
   return (
-    <section ref={box} inert={leaving || undefined} class={`sheet pane${inPlace ? ' in-place' : ''}${full ? ' full' : ''}`} data-g={small ? undefined : '30,.95,.62'} aria-label={label} data-way={way} {...on}>
+    <section ref={box} inert={leaving || undefined} class={`sheet d-paper${inPlace ? ' in-place' : ''}${full ? ' full' : ''}`} aria-label={label} data-way={way} {...on}>
       {small && <Grip full={full} go={go} />}
       <Fragment key={id}>
         <div class="sheet-head">{head}<button class="icon-btn sheet-x" onClick={onClose} aria-label={closeText}><Icon name="close" /></button></div>
