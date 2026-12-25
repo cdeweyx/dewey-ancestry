@@ -83,7 +83,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     for (const { a, m, at } of spots) {
       const now = age === null ? a.stays : during(a.stays, age, age + AGE - 1), n = now.length; if (!n) continue
       const big = lead.has(a), r = big ? scale * Math.min(LOOK.most, Math.max(LOOK.least, LOOK.grow * Math.sqrt(n))) : LOOK.dot
-      const px = !big ? 17 : a.first && age === null ? 32 : r > 45 * scale ? 28 : 23, name = big && at?.wrap ? a.name.split(/ (?=\S+$)/) : [a.name], [x, y] = at ? [at.x, at.y] : m
+      const px = !big ? 17 : a.first && age === null ? (home.k < 0.85 ? 28 : 32) : r > 45 * scale ? 28 : 23, name = big && at?.wrap ? a.name.split(/ (?=\S+$)/) : [a.name], [x, y] = at ? [at.x, at.y] : m
       // A name beside its circle in the whole map goes under it once the circle is small.
       const want = big && at?.side === 'l' && r < 50 ? 'b' : at?.side ?? files.atlas.sides?.[a.id]
       marks.push({ id: a.id, path: [a.id], name, count: big ? people(n) : '', n, say: markSay(f, a.name, false, now, a.stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * r, kind: big ? 'lead' : 'dot', look: big ? lookOf(f, files, a.id, undefined, true) : null, round: big ? lands.round[a.id] : undefined, w: Math.max(...name.map((t) => wide(t, px, 'Goudy')), big ? wide(people(n), 15, 'Hanken') : 0) + 2, h: big ? px * name.length + 19 : 18, under: big ? { w: wide(people(n), 15, 'Hanken'), h: 19 } : undefined, side: want ?? 'r', lean: (small && at?.lean) || 0, waits: !big && age === null && n < LOOK.few, dim: dims(lit, a.stays) })
@@ -91,9 +91,11 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     // A person's page covers the right of the map, so the place that opened it slides clear.
     const held = right && !open ? marks.find((m) => m.id === pressed.current) : undefined, by = held ? Math.max(0, held.x + held.d / 2 + 60 - (W - right)) : 0
     if (by) { cam.x -= by; for (const m of marks) m.x -= by }
+    // With a page open the map slides over, and a picture cut by the edge of the window would be a sliver with no name.
+    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > 4) : marks
     const ships = routes.flatMap((r, i): Ship[] => {
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
-      const l = (small && r.line.narrow) || r.line, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
+      const thin = (small && r.line.narrow) || r.line, drop = home.k < 0.85 ? 11 : 0, l = { ...thin, way: thin.way.map(([x, y]): [number, number] => [x, y + drop]) }, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
       const named = (t: number, dy = l.dy): Ship => {
         const p = along(way, t), half = wide(name, 19, 'Goudy') / 2 / Math.hypot(way[0][0][0] - way.at(-1)![3][0], way[0][0][1] - way.at(-1)![3][1]), p1 = along(way, Math.max(0, t - half)), q = along(way, Math.min(0.999, t + half)); let turn = (Math.atan2(p1[1] - q[1], p1[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
         return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
@@ -101,7 +103,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       return [named(l.t)]
     })
     const sea = files.atlas.sea
-    return place({ id: open === 'crossings' ? open : 'all', cam, marks, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : null)
+    return place({ id: open === 'crossings' ? open : 'all', cam, marks: seen, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : null)
   }
   /** Where every name goes, clear of the frame's own controls and of the words on the water. */
   function place(s: Scene, taken: Box | null): Scene {
@@ -110,7 +112,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean }))
     // A ship's name slides along its line until it's clear of the places that lead. One that would end up under a control isn't said.
     const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = [...blocked, ...pics.flatMap((q) => linesOf(q, first.get(q.id)!))]
-    const meets = (q: Ship) => said(q).some((a) => firm.some((b) => cross(a, b)) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
+    const wider = (b: Box): Box => [b[0] - 6, b[1] - 6, b[2] + 6, b[3] + 6]
+    const meets = (q: Ship) => said(q).some((a) => blocked.some((b) => cross(a, b)) || firm.some((b, i) => i >= blocked.length && cross(a, wider(b))) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
     const covered = (q: Ship) => said(q).some((a) => blocked.some((b) => cross(a, b)))
     s.ships = s.ships.map((q) => (meets(q) ? [...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))].find((x) => !meets(x)) ?? { ...q, unsaid: covered(q) } : q))
     // With no room to say which ship it is, a line on its own means nothing. Its page still has it.

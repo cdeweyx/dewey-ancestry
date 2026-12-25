@@ -11,12 +11,12 @@ import { PlaceRow } from './list.tsx'
 import { Shown } from './shown.tsx'
 import { byPart, cantPlace, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
 
-interface Common { f: Family; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
+interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
 /** How sure we are, after the words it's about. Pressed, it says what that means, the same as on a person's page. The space keeps the two apart when they're read aloud. */
-function Told({ children: label }: { children: Label }) {
+function Told({ children: label, means }: { children: string; /** for a kind of picture, which has no meaning of its own yet */ means?: string }) {
   const [on, set] = useState(false)
-  return <>{' '}<button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button>{on && <span class="pl-means">{tidy(MEANS[label])}</span>}</>
+  return <>{' '}<button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button>{on && <span class="pl-means">{tidy(means ?? MEANS[label as Label])}</span>}</>
 }
 
 /** One place, or one town in it: its picture, the nearest people, its story, and where the ones who left went. A phone and a computer have the same page. */
@@ -35,7 +35,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
         {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
-        {under.length > 0 && <figcaption class="dw-small">{tidy(under[0])}{under[1] && <><span class="pl-comma">, </span><span class="pl-kind">{tidy(under[1])}</span></>}</figcaption>}
+        {under.length > 0 && <figcaption class="dw-small">{tidy(under[0])}{under[1] && (c.small ? `, ${tidy(under[1])}` : <Told means={under[1] === 'From the time' ? 'It shows the place back then. It isn’t a picture of the family.' : undefined}>{under[1]}</Told>)}</figcaption>}
       </figure>}
       <Nearest {...c} stays={stays}>{all}</Nearest>
       {words && !words.chapter && <div><p class="dw-story">{tidy(words.text)}{words.label && words.label !== told && <Told>{words.label}</Told>}</p></div>}
@@ -128,7 +128,7 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
         const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
         const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t ? [{ path: p, name: t.name }] : [] })
         return <li key={x.person.id} class="dw-story">
-          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : ', '}{end && <Linked text={`${line ? upper(nextSay(x, there(end))) : nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
+          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? upper(nextSay(x, there(end))) : nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
           {(move?.label ?? line?.label) && <Told>{(move?.label ?? line!.label) as Label}</Told>}
         </li>
       })}</ul>
@@ -140,16 +140,21 @@ function calledIn(text: string, f: Family, p: Person): string {
   const full = tidy(nameFor(f, p)), first = tidy(firstName(p))
   return [full, `${first} ${full.split(' ').at(-1)}`, first].find((n) => n.trim() && text.includes(n)) ?? ''
 }
+/** The whole name, when somebody else here has the same first and last. */
+function twin(f: Family, stays: Stay[], p: Person): string | undefined {
+  const short = (q: Person) => `${firstName(q)} ${nameFor(f, q).split(' ').at(-1)}`
+  return stays.some((s) => s.person !== p && short(s.person) === short(p)) ? tidy(nameFor(f, p)) : undefined
+}
 const there = (a: Area) => inside(a.wide ? `somewhere in ${a.name}` : a.name)
 /** The family file's line, put after the name, so its first word loses its capital. */
 const wasBooked = (s: string) => s.replace(/^Booked/, 'was booked').replace(/^Sailed/, 'sailed')
 /** The first time a sentence names a place or a person with a page, the name opens it. */
-function Linked({ text, ways }: { text: string; ways: { name: string; go(): void }[] }) {
+function Linked({ text, ways }: { text: string; ways: { name: string; /** to say instead */ say?: string; go(): void }[] }) {
   let rest = text; const out: ComponentChildren[] = []
   for (;;) {
     const hit = ways.map((w) => ({ w, name: w.name, i: rest.indexOf(w.name) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0]
     if (!hit) break
-    out.push(rest.slice(0, hit.i), <button key={hit.name} class="pl-in dw-link" onClick={hit.w.go}>{hit.name}</button>)
+    out.push(rest.slice(0, hit.i), <button key={hit.name} class="pl-in dw-link" onClick={hit.w.go}>{hit.w.say ?? hit.name}</button>)
     rest = rest.slice(hit.i + hit.name.length); ways = ways.filter((w) => w !== hit.w)
   }
   return <>{out}{rest}</>

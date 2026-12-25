@@ -58,7 +58,7 @@ export default function PlacesView(v: ViewProps) {
 
   if (!files || !places) return <div class="dw pl" ref={root}><h1 class="pl-quiet" ref={heading} tabIndex={-1}>Places</h1>{slow && <p class="dw-story pl-empty" role="status">Opening…</p>}</div>
   // A window too narrow or too short for the whole map gets the list, in one column.
-  const map = !small && !!files.lands && places.areas.length > 0 && wide, common = { f, places, files, person, lit, heading: null, onPlace: go, onPerson: openPerson, onPicture: openPicture }
+  const map = !small && !!files.lands && places.areas.length > 0 && wide, common = { f, small, places, files, person, lit, heading: null, onPlace: go, onPerson: openPerson, onPicture: openPicture }
   const open = crossing ? <Crossings key="crossings" {...common} /> : lost ? <Somewhere key="somewhere" {...common} /> : area && <PlacePage key={page} {...common} area={area} part={part} />
   return (
     <div class={`dw pl${map ? ' has-map' : ''}`} ref={root} style={{ '--panel': `${side}px` } as CSSProperties}>

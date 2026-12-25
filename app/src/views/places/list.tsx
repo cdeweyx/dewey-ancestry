@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'preact'
 import { useMemo } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import { nameFor } from '../../data/words.ts'
@@ -47,6 +48,6 @@ export function List({ f, places, files, lit, onPlace }: Props) {
 
 /** One place as the picture row the Timeline uses too. */
 export function PlaceRow({ f, files, a, lit = null, onPlace }: { f: Family; files: Files; a: Area; lit?: ReadonlySet<string> | null; onPlace(id: string): void }) {
-  const { pic, land: big } = lookOf(f, files, a.id), land = files.lands?.row?.[a.id] ?? big
-  return <div class={`${pic ? '' : 'is-land'}${dims(lit, a.stays) ? ' is-dim' : ''}`} data-place={a.id}><PictureRow title={a.name} under={underSay(a)} pic={pic ?? (land && landPic(land))} onPress={() => onPlace(a.id)} /></div>
+  const { pic, shot, land: big } = lookOf(f, files, a.id), trim = (pic && !pic.whole && shot?.trim) || 0, land = files.lands?.row?.[a.id] ?? big
+  return <div class={`${pic ? '' : 'is-land'}${trim ? ' is-trimmed' : ''}${dims(lit, a.stays) ? ' is-dim' : ''}`} style={{ '--trim': trim } as CSSProperties} data-place={a.id}><PictureRow title={a.name} under={underSay(a)} pic={pic ?? (land && landPic(land))} onPress={() => onPlace(a.id)} /></div>
 }

@@ -64,7 +64,7 @@
 .v-places .pl-ways circle { fill: var(--dw-red); stroke: var(--cream); stroke-width: 1.6; }
 .v-places .pl .pl-ship { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .v-places .pl-ship > span { position: absolute; translate: -50% 0; top: calc(var(--dy) - 29px); padding: 12px 6px; }
-.v-places .pl-ship > span, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep); }
+.v-places .pl-ship > span, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
 .v-places .pl-ship small { margin-left: 4px; white-space: nowrap; font: 550 var(--dw-t-small)/20px var(--dw-sans); }
 .v-places .pl .pl-ship:focus-visible { outline: none; box-shadow: none; }
 .v-places .pl .pl-ship:focus-visible > span { outline: 2px solid var(--dw-wall-light); background: var(--dw-ink); }
@@ -98,6 +98,8 @@
 .v-places .pl-list > .pl-rows { display: grid; gap: 18px; margin-top: 28px; }
 .v-places .pl-rows .dw-pic-row { margin-bottom: 0; }
 .v-places .pl .is-land .dw-print > img { background: var(--sea); }
+/* The same cut along the bottom, without letting the picture out of its frame. */
+.v-places .is-trimmed .dw-print > img { transform: scale(calc(1 / (1 - var(--trim)))); transform-origin: 50% 0; clip-path: inset(0 calc(50% * var(--trim)) calc(100% * var(--trim))); }
 .v-places .pl-list > section { margin-top: var(--dw-7); }
 .v-places .pl-list > section > .dw-part { font-size: 1.75rem; }
 .v-places .pl-list .pl-lines { margin-top: var(--dw-2); }
@@ -128,8 +130,6 @@
 .v-places .pl-top .pl-shot { height: 208px; }
 .v-places .pl .pl-top > button:focus-visible { outline-offset: -4px; box-shadow: none; }
 .v-places .pl-top > figcaption { padding: 9px 36px 0; }
-.v-places .pl-kind { margin-left: 10px; color: var(--dw-ink); font-weight: 550; }
-.v-places .pl-comma { position: absolute; clip-path: inset(50%); }
 .v-places .pl-place > .pl-top + * { margin-top: 18px; }
 .v-places .pl :is(.pl-people, .pl-left, .pl-story, .pl-ships) > .dw-part { margin-bottom: var(--dw-3); }
 .v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
@@ -169,8 +169,6 @@
   .v-places .pl-place > .pl-top { margin: 13px -20px 0; }
   .v-places .pl-top .pl-shot { height: auto; aspect-ratio: 5 / 3; }
   .v-places .pl-top > figcaption { padding-inline: 20px; }
-  .v-places .pl-kind { margin-left: 0; color: inherit; font-weight: inherit; }
-  .v-places .pl-comma { position: static; clip-path: none; }
   /* A name and who they are share a line when they fit, and a name on its own line keeps its second line close. */
   .v-places .pl .pl-person { min-height: 44px; padding-block: 8px; }
   .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
