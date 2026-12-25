@@ -156,8 +156,8 @@ test('a big family folds by kind, and an unmarried couple is said by their child
   const small = fam(2), few = around(small, small.get('Dad')!)
   assert.deepEqual(few[0].map((r) => ('more' in r ? r.more : `${r.name}, ${r.role}`)), ['K0 Reed, Child', 'K1 Reed, Child', 'Mum Reed, K0’s mother'])
   const big = fam(9, 'K4'), many = around(big, big.get('Dad')!)[0]
-  assert.deepEqual(many.map((r) => ('more' in r ? r.more : r.name)), ['K4 Reed', '8 more children', 'Mum Reed'])
-  assert.deepEqual(around(big, big.get('K0')!)[0].map((r) => ('more' in r ? r.more : r.name)), ['Dad Reed', 'Mum Reed', '8 brothers and sisters'])
+  assert.deepEqual(many.map((r) => ('more' in r ? r.more : r.name)), ['K4 Reed', '8 More Children', 'Mum Reed'])
+  assert.deepEqual(around(big, big.get('K0')!)[0].map((r) => ('more' in r ? r.more : r.name)), ['Dad Reed', 'Mum Reed', '8 Brothers and Sisters'])
 })
 test('a name two people share is said in full, and one nobody knows is what we do know', () => {
   const twin = [...f.shared][0], both = f.shown.filter((p) => p.name.short === twin)

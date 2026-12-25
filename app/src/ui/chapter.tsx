@@ -27,7 +27,7 @@ export function ChapterBody({ f, c, p, onOpen, onPicture }: { f: Family; c: Chap
   const [on, set] = useState(false), pics = picturesIn(f, c), list = pics.map((x) => x.pic)
   const at = (n: number) => pics.filter((x) => x.after === n).map(({ pic }) => <figure key={pic.id}><Print pic={pic} says={false} whole onPress={() => onPicture(list, list.indexOf(pic))} /><figcaption class="dw-small">{tidy(pic.caption || pic.title)}</figcaption></figure>)
   const rows = c.about.flatMap((id) => f.get(id) ?? []).filter((x) => x !== p).map((x) => ({ person: x, name: nameFor(f, x), role: kin(f, x) }))
-  const people: Kin[] = rows.length > 6 ? [...rows.slice(0, 5), { more: `${rows.length - 5} more`, rows: rows.slice(5) }] : rows
+  const people: Kin[] = rows.length > 6 ? [...rows.slice(0, 5), { more: `${rows.length - 5} More`, rows: rows.slice(5) }] : rows
   return (
     <>
       <div class="chapter">

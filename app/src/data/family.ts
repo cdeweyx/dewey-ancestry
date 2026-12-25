@@ -220,7 +220,7 @@ function byWords(r: string): number {
 
 /** Somebody in the family around one person, and what they are to them. Nobody stands for somebody we know was there and can't name. */
 export interface Near { person: Person; name: string; role: string }
-/** One row, or a line that opens several: "7 brothers and sisters". */
+/** One row, or a line that opens several: "7 Brothers and Sisters". */
 export type Kin = Near | { more: string; rows: Near[] }
 const ORDER = ['father', 'mother', 'parent']
 /** With more rows than this, brothers, sisters and the other children wait behind one line each. */
@@ -238,14 +238,14 @@ export function around(f: Family, p: Person): Kin[][] {
   const sib = sibs.map((x) => row(x, { man: 'Brother', woman: 'Sister', '': 'Brother or sister' }[manOrWoman(f, x) ?? '']))
   const all = (r: string) => sib.every((x) => x.role === r)
   const many = up.length + sibs.length + p.spouses.length + kids.length > MANY
-  if (many && sib.length > 1) up.push({ more: `${sib.length} ${all('Brother') ? 'brothers' : all('Sister') ? 'sisters' : 'brothers and sisters'}`, rows: sib }); else up.push(...sib)
+  if (many && sib.length > 1) up.push({ more: `${sib.length} ${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: sib }); else up.push(...sib)
 
   // Conor's own line runs through one child, who always shows.
   const steps = f.line(p.id), next = steps[steps.length - 2]?.person
   const child = kids.map((k) => { const word = { man: 'Son', woman: 'Daughter', '': 'Child' }[manOrWoman(f, k) ?? '']; return row(k, k === next && k.id !== 'you' && k.back !== null && k.back < FAR ? `${word}, ${kin(f, k)}` : word) })
   const seen = !many || child.length < 3 ? child : child.filter((k) => k.person === next)
   const rest = child.filter((k) => !seen.includes(k))
-  const had: Kin[] = [...seen, ...(rest.length ? [{ more: `${rest.length} ${seen.length ? 'more ' : ''}children`, rows: rest }] : [])]
+  const had: Kin[] = [...seen, ...(rest.length ? [{ more: `${rest.length} ${seen.length ? 'More ' : ''}Children`, rows: rest }] : [])]
   // The tree pairs some couples only because they had a child, so nobody is a husband or a wife until a record or the family says so.
   // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
   const wed: Kin[] = [], other: Kin[] = []

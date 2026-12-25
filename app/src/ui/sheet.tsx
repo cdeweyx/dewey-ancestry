@@ -83,7 +83,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
     hush.current = e.timeStamp
     const v = e.type === 'pointercancel' ? 0 : s.pace.speed(e)[1], y = pos(), end = rest(false), close = live.current.shut
     if (v < -350) go(true, v)
-    else if (close && !leaving && (v > 350 ? y > end - 8 : y > end + Math.min(130, peek() * 0.3))) { slide(y, tall(), v, () => {}); close() } // already on its way while the address changes
+    else if (close && !leaving && (v > 350 ? y > end - 8 : y > end + (tall() - end) / 3)) { slide(y, tall(), v, () => {}); close() } // already on its way while the address changes
     else go(v <= 350 && y < end / 2, v)
   }
   // A pull that began on a button isn't a press of that button.

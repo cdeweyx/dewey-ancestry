@@ -12,7 +12,7 @@
 /* A finger needs 44px, and a phone's sheet comes up from the bottom. sheet.tsx has the same words for when. */
 @media (pointer: coarse), (max-width: 760px) { :root { --panel-row: 44px; } }
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
-  :root { --panel-pad: 20px; --panel-face: 92px; --find-near: 76px; }
+  :root { --panel-pad: 20px; --panel-face: 92px; --find-near: 84px; --panel-gap: 28px; }
 }
 
 /* ---- the glass */
@@ -36,12 +36,15 @@
 .who-face { flex: none; display: grid; justify-items: center; gap: var(--dw-1); margin-top: 20px; border-radius: 50%; }
 .who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); }
 
+/* What comes first belongs to the name. */
+.who + :is(.told, .tolds, .ink) { margin-top: -8px; }
+
 /* ---- what we say about them, and how we know */
 .tolds { display: grid; gap: var(--dw-3); }
 .told > p { max-width: none; } .told .dw-caption, .dates .dw-caption, .named .dw-caption { line-height: 1.3; }
 .how-is { position: relative; display: inline-flex; gap: .5em; margin-left: .35em; font-family: var(--dw-sans); line-height: 1.4; vertical-align: baseline; white-space: nowrap; color: var(--dw-ink-3); }
 .told > .how-is, .acts-of > .how-is { margin-left: 0; min-height: var(--panel-row); align-items: center; }
-button.how-is .dw-link { color: var(--dw-ink); }
+button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; }
 button.how-is::before, .more-of::before { content: ''; position: absolute; inset: -13px -6px; }
 .more-of { position: relative; font-family: var(--dw-sans); color: var(--dw-ink); }
 .how-says { display: grid; gap: var(--dw-2); padding-top: var(--dw-2); line-height: 1.45; animation: fade var(--dw-press); }
@@ -53,24 +56,30 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* ---- the people around them */
 .family { display: grid; gap: var(--dw-4); margin-block: -6px; }
 .row-of { display: flex; justify-content: space-between; align-items: center; gap: var(--dw-3); width: 100%; min-height: var(--panel-row); padding: 5px 0; color: inherit; }
-.row-of > span:first-child { min-width: 0; overflow-wrap: break-word; } .row-of .dw-small { margin-left: .5rem; white-space: nowrap; }
+/* When who they are doesn't fit after the name, it drops under it. */
+.row-of > span:first-child { min-width: 0; overflow-wrap: break-word; } .row-of > .is-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; } .row-of .dw-small { line-height: 1.25; }
 .row-of .dw-round { flex: none; --d: var(--panel-face-row); margin-block: -3px; }
 
 /* ---- the red line from them to Conor */
 .line-of h3 { font-weight: 400; margin: 0 0 var(--dw-1); }
 .line-of li { position: relative; padding-left: 30px; }
-.line-of li::before { content: ''; position: absolute; left: calc((var(--line-dot) - var(--line-wide)) / 2); top: 0; bottom: 0; width: var(--line-wide); background: var(--dw-red); }
-.line-of li:first-child::before { top: 50%; } .line-of li:last-child::before { bottom: 50%; }
+/* Each row draws its half of the way up and its half of the way down, so either can be broken where a step is only a family story. */
+.line-of { --told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px); --solid: linear-gradient(var(--dw-red), var(--dw-red)); --none: linear-gradient(transparent, transparent); }
+.line-of li { --up: var(--solid); --down: var(--solid); } .line-of .up-told { --up: var(--told); } .line-of .down-told { --down: var(--told); } .line-of li:first-child { --up: var(--none); } .line-of li:last-child { --down: var(--none); }
+.line-of li::before { content: ''; position: absolute; left: calc((var(--line-dot) - var(--line-wide)) / 2); top: 0; bottom: 0; width: var(--line-wide); background: var(--up) top / 100% 50% no-repeat, var(--down) bottom / 100% 50% no-repeat; }
 .line-of li::after { content: ''; position: absolute; left: 0; top: calc(50% - var(--line-dot) / 2); width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
-.line-of .is-more::after { display: none; }
+.line-of .is-more::after { background: #fcfdfb; border: 2px solid var(--dw-red); }
+@media (forced-colors: active) { .line-of li::before { background: CanvasText; } .line-of :is(.up-told, .down-told)::before { background: none; border-left: 2px dashed CanvasText; } }
 
 /* ---- pictures, in their real shape */
 .print-of { display: block; width: min(100%, var(--most, 100%)); text-align: left; }
 .print-of .dw-print > img { aspect-ratio: var(--shape); object-fit: contain; }
 .print-says { display: grid; gap: 2px; padding-top: var(--dw-2); }
+.ink .print-says { display: flex; flex-wrap: wrap; gap: 0 .6rem; } .ink .print-says > span { font: 400 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 /* Three side by side, all as tall as each other, filling the width. A small one stops at half its own pixels. */
 .prints { display: flex; align-items: flex-start; gap: var(--dw-3); }
 .prints li { flex: var(--shape) 1 10px; min-width: 0; max-width: calc(var(--px, 9999) * .5px + 10px); }
+.prints:not(.is-all) li:nth-child(n + 4) { display: none; }
 .prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 180px), 100%); }
 .pictures > .act { margin-top: var(--dw-1); }
 
@@ -110,9 +119,9 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find-x { position: absolute; right: 4px; top: 50%; translate: 0 -50%; border-radius: 50%; } .find:not(.is-open) .find-x { display: none; }
 .find-results { position: absolute; right: 0; top: calc(var(--panel-top) - var(--find-top)); width: var(--panel-wide); max-height: calc(100dvh - var(--panel-top) - var(--panel-foot)); box-sizing: border-box; padding: var(--dw-4); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--panel-round); background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); scrollbar-width: none; transition: opacity var(--dw-close); }
 .find:not(.is-open) .find-results { opacity: 0; pointer-events: none; }
-.find-results > .act { padding-inline: var(--dw-4); } .find-none { padding: var(--dw-2) var(--dw-4); overflow-wrap: anywhere; }
+.find-results > .act { padding-inline: var(--dw-4); } .find-none { margin: 0; padding: var(--dw-2) var(--dw-4); overflow-wrap: anywhere; }
 .found li { display: flex; justify-content: space-between; align-items: center; gap: var(--dw-3); min-height: 60px; padding: 8px var(--dw-4); border-radius: 16px; cursor: pointer; }
-.found li > span:first-child { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .found .dw-round { flex: none; --d: var(--find-face); }
+.found .when { white-space: nowrap; } .found li > span:first-child { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .found .dw-round { flex: none; --d: var(--find-face); }
 .found [aria-selected='true'] { background: rgb(21 34 56 / .06); }
 .found mark { background: none; color: inherit; text-decoration: underline 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .find-near { display: flex; justify-content: space-between; padding: var(--dw-2) 0; }
@@ -127,11 +136,11 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find.is-phone.is-here:not(.is-open) { opacity: 0; pointer-events: none; transition: opacity var(--dw-press); }
 .find.is-phone.is-here .find-field { position: relative; flex: none; height: 52px; margin: 8px 16px 10px; } .find.is-phone.is-here .find-open { right: auto; padding-left: 18px; }
 .find.is-phone.is-here input { font-size: max(16px, var(--dw-t-fact)); }
-.find.is-phone .find-results { position: static; width: auto; max-height: none; min-height: 0; flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; padding: max(var(--dw-4), env(safe-area-inset-top)) var(--dw-2) 0; border-radius: 0; background: none; box-shadow: none; }
-/* The best match is first for a screen reader, and drawn last, nearest the thumb. */
-.find.is-phone .found { display: flex; flex-direction: column-reverse; flex: none; } .find.is-phone .found li { padding-inline: 12px; }
-.find.is-phone .find-results > :is(.act, .find-none) { flex: none; align-self: flex-start; padding-inline: 12px; }
-.find.is-phone .find-near { flex: none; flex-wrap: wrap-reverse; justify-content: flex-start; row-gap: var(--dw-3); } .find.is-phone .find-near li { flex: 0 0 33.33%; }
+.find.is-phone .find-results { position: static; width: auto; max-height: none; min-height: 0; flex: 1; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 18px) var(--dw-2) 0; border-radius: 0; background: none; box-shadow: none; }
+.find.is-phone .found li { min-height: 64px; padding-inline: 12px; } .find.is-phone .found [aria-selected='true'] { background: none; } .find.is-phone .find-none { padding-inline: 12px; }
+.find.is-phone .find-results > .act { flex: none; align-self: flex-start; padding-inline: 12px; } .find.is-phone .find-results > .find-all { align-self: center; margin-top: auto; }
+/* Close family stands right over the field, three to a row, with the last row nearest the thumb. */
+.find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; } .find.is-phone .find-near .dw-small { display: none; }
 
 /* ---- everyone's name on one page */
 .every { position: fixed; inset: 0; z-index: 10; overflow-y: auto; color-scheme: light; }
@@ -144,7 +153,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 
 @media (hover: hover) and (pointer: fine) {
   button.how-is:hover .dw-link, .act:hover .dw-link, .more-of:hover { text-decoration-color: currentColor; }
-  .row-of:is(button):hover .dw-name, .every li button:hover .dw-name, .find-near button:hover .dw-caption { text-decoration: underline 1px; text-underline-offset: .2em; }
+  .row-of:is(button):hover .dw-name, .every li button:hover .dw-name, .find-near button:hover .dw-name { text-decoration: underline 1px; text-underline-offset: .2em; }
   .sheet-x:hover, .find-x:hover, .found li:hover { background: rgb(21 34 56 / .06); }
 }
 :is(.sheet, .find, .every) button { outline-offset: 0; } .row-of:focus-visible, .every li button:focus-visible { border-radius: 6px; }
@@ -153,8 +162,10 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .find:not(.is-phone) .find-field { transition: left var(--dw-open) var(--dw-ease); }
   .find-open:active, .who-face:active { scale: .96; }
   .find.is-open:not(.is-phone) .find-field { animation: find-grow var(--dw-open) var(--dw-ease) backwards; }
+  .find.is-phone.is-here.is-open .find-field { animation: find-widen var(--dw-open) var(--dw-ease) backwards; }
   .is-here:not(.is-phone).is-open .find-results { animation: find-drop var(--dw-close) var(--dw-ease) 60ms backwards; }
 }
+@keyframes find-widen { from { margin-left: calc(100% - 68px); } }
 @keyframes find-grow { from { left: calc(100% - var(--find-rest)); } }
 @keyframes find-drop { from { opacity: 0; transform: translateY(-8px); } }
 
@@ -167,6 +178,10 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .who { padding-right: 44px; user-select: none; -webkit-user-select: none; } .who-face { margin-top: 22px; }
   .sheet-bar { display: block; position: absolute; left: 50%; top: 9px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
   .sheet-dim { display: block; z-index: 2; pointer-events: auto; animation: fade var(--dw-close); transition: opacity var(--dw-close); } .sheet-dim.leaving { opacity: 0; pointer-events: none; }
+  .who h2 { margin-bottom: var(--dw-1); }
+  /* The pictures run off the edge, and a thumb pushes them along. */
+  .prints:not(.is-all) { margin-inline: calc(-1 * var(--panel-pad)); padding: 2px var(--panel-pad) var(--dw-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; } .prints::-webkit-scrollbar { display: none; }
+  .prints:not(.is-all) li:nth-child(n) { display: block; flex: none; width: min(calc(var(--shape) * 112px + 10px), 100%); }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
