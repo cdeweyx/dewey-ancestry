@@ -20,8 +20,9 @@ import { Sheet } from './ui/sheet.tsx'
 import { Show } from './ui/show.tsx'
 import { Viewer } from './ui/viewer.tsx'
 import { YearBar } from './ui/yearbar.tsx'
-import { Frame, leftAt, Switcher } from './views/frame.tsx'
-import { labelOf } from './views/names.ts'
+import { Frame } from './views/frame.tsx'
+import { labelOf, spotAt } from './views/names.ts'
+import { leftAt, Nav } from './views/switcher.tsx'
 
 type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number }
 type FlightState = 'loading' | 'ok' | 'bad'
@@ -222,6 +223,9 @@ export function App({ f }: { f: Family }) {
 
   const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id } : { at: 'person', id })
   const home = () => { if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
+  // The lit word: back to how this view opens, with nobody's page over it.
+  const [starts, setStarts] = useState(0)
+  const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   const picture = (l: Picture[], i: number) => setOver({ is: 'picture', list: l, i })
   // The title fades away instead of vanishing.
   const [lifting, setLifting] = useState(false)
@@ -305,13 +309,14 @@ export function App({ f }: { f: Family }) {
 
       {!away && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={retry} />}
 
+      {started && !showing && <Nav route={route} small={small} inert={shut} finding={over?.is === 'find'} onStart={toStart} />}
+
       {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
         {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
         {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>
-          <Switcher now="map" />
           {steps.length > 0 && !small && <nav class="dock" aria-label="Main"><button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button></nav>}
           {state === 'ok' && !(person && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
           {state === 'ok' && !(person && small) && !upright && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
@@ -327,7 +332,7 @@ export function App({ f }: { f: Family }) {
 
       {list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
 
-      {view && <Frame f={f} route={view} under={under.current} last={someone.current} small={small} still={s.still} inert={shut} room={room} lit={lit} onPicture={picture} />}
+      {view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onPicture={picture} />}
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {every && <Everyone f={f} id={every.id} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}

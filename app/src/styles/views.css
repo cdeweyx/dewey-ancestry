@@ -1,5 +1,20 @@
-/* The frame around the views beside the map: where things sit, and nothing about how they look. Each view's own look is in its folder. */
+/* The frame around the views: where things sit, and nothing about how they look. Each view's own look is in its folder. */
 .view { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .view-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.views { display: flex; flex-wrap: wrap; }
-.hud > .views { position: absolute; top: 0; left: 50%; translate: -50% 0; }
+/* A computer: the six names in the middle of the top. Find Someone is at its right, from panel.css. */
+.views, .pair, .row { position: fixed; z-index: 7; display: flex; }
+.views { top: 1rem; left: 50%; translate: -50% 0; }
+.pair { top: 4.5rem; left: 50%; translate: -50% 0; }
+.views a, .pair a, .row a { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+/* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  html:has(.row:not([hidden])) { --row: calc(4rem + env(safe-area-inset-bottom)); }
+  .row { left: 0; right: 0; bottom: 0; padding-right: 76px; /* the round Find button */ height: var(--row); padding-bottom: env(safe-area-inset-bottom); justify-content: space-between; }
+  .row[hidden] { display: none; }
+  .row nav { flex: 1; display: flex; justify-content: space-around; }
+  .pair { top: calc(.75rem + env(safe-area-inset-top)); right: .75rem; left: auto; translate: none; }
+  /* What stood at the bottom of the screen stands on the row instead. An open page goes on behind it, with room left at its end. */
+  html:has(.row:not([hidden])) { --foot: calc(var(--row) + .6rem); }
+  .row ~ main .years-bar.upright { bottom: var(--foot); } .row ~ main .hint { bottom: var(--foot); }
+  .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }
+}

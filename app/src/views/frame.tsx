@@ -7,34 +7,18 @@ import { came, go, href, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
 import { PersonBody, PersonHead } from '../ui/person.tsx'
 import { Sheet } from '../ui/sheet.tsx'
-import { isOld, loadView, shown } from './load.ts'
-import { labelOf, MAP, type ViewId } from './names.ts'
+import { isOld, loadView } from './load.ts'
+import { labelOf, type ViewId } from './names.ts'
 import type { View } from './view.ts'
 import '../styles/views.css'
 
 type At = Extract<Route, { at: 'view' }>
 
-/** Where each view was left, so switching back returns there, and how far down each of its pages was. For this visit only. */
-const places = new Map<ViewId | 'map', string>()
+/** How far down each page of a view was. For this visit only. */
 const depths = new Map<string, number>()
 const bare = (r: At): At => ({ ...r, person: null })
-export const leftAt = (r: Route) => {
-  if (r.at === 'view') places.set(r.view, href(bare(r)))
-  else if (r.at === 'above' || r.at === 'person') places.set('map', href(r))
-}
 
-/** One press from any view to any other. Real links, so they can be opened beside this one or copied. */
-export function Switcher({ now }: { now: ViewId | 'map' }) {
-  if (!shown.length) return null
-  const all: [ViewId | 'map', string][] = [['map', MAP], ...shown.map((id): [ViewId, string] => [id, labelOf(id)])]
-  return <nav class="views" aria-label="Views">{all.map(([id, label]) => {
-    const to = id === now ? undefined : places.get(id) ?? (id === 'map' ? '#/' : `#/${id}`)
-    return <a key={id} href={to ?? (id === 'map' ? '#/' : `#/${id}`)} aria-current={id === now ? 'page' : undefined}
-      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; came.pressing = to !== undefined && to !== location.hash }}>{label}</a>
-  })}</nav>
-}
-
-/** One view's mistake stays in that view. The switcher and everything else go on working. */
+/** One view's mistake stays in that view. Everything else goes on working. */
 class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { bad: boolean }> {
   state = { bad: false }
   componentDidCatch(e: unknown) { console.error('The view stopped:', e); this.setState({ bad: true }); this.props.onBad() }
@@ -42,13 +26,13 @@ class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { 
 }
 
 interface Props {
-  f: Family; route: At; under: Route | null; last: string | null; small: boolean; still: boolean; inert: boolean
+  f: Family; route: At; under: Route | null; last: string | null; start: number; small: boolean; still: boolean; inert: boolean
   /** What Find Someone takes, and who matches in it */ room: { right: number; bottom: number }; lit: ReadonlySet<string> | null
   onPicture(list: Picture[], i: number): void
 }
 
-/** A view, the switcher over it, and one person's page over both. The map is put away meanwhile. */
-export function Frame({ f, route, under, last, small, still, inert, room, lit, onPicture }: Props) {
+/** A view, and one person's page over it. The map is put away meanwhile. */
+export function Frame({ f, route, under, last, start, small, still, inert, room, lit, onPicture }: Props) {
   const id = route.view, here = href(bare(route)), box = useRef<HTMLDivElement>(null)
   const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
   const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
@@ -78,6 +62,10 @@ export function Frame({ f, route, under, last, small, still, inert, room, lit, o
     if (fresh || (moved && !came.byPress)) box.current!.scrollTop = depths.get(here) ?? 0
   }, [view, here])
 
+  // The lit word was pressed: back to the top. The view does the rest of its going back itself.
+  const began = useRef(start)
+  useEffect(() => { if (began.current === start) return; began.current = start; box.current!.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }) }, [start])
+
   useEffect(() => { document.documentElement.classList.add('on-paper'); return () => document.documentElement.classList.remove('on-paper') }, [])
   // The view's title gets the focus when it opens, unless its address came with somebody's page. Closing a page gives it back to what opened it.
   const opened = useRef<View | null>(null), withPage = useRef(false)
@@ -94,11 +82,10 @@ export function Frame({ f, route, under, last, small, still, inert, room, lit, o
   const base = f.site.views?.[id], Now = view
   return (
     <main class="view" id="main" data-view={id} inert={inert || undefined}>
-      <Switcher now={id} />
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} small={small} still={still} inset={inset} lit={lit}
+            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
