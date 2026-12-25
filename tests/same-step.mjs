@@ -95,6 +95,16 @@ soon('Next twice', async () => {
   await p.keyboard.press('Enter'); await p.waitForTimeout(300); const during = await on(); await p.waitForTimeout(1300); const after = await on(); await p.keyboard.press('Enter'); await p.waitForTimeout(1600)
   ok(during && after && await step(p) === middle, `Next with Enter, twice: the keyboard stays on it, and it's on step ${await step(p)}`)
 })
+// A computer's window at 200% is as narrow as a phone, so the phone's row is there. In Full Screen it isn't over the buttons.
+soon('Full Screen at 200%', async () => {
+  const p = await open(1440, 900); await p.locator('.su-present').click(); await p.waitForSelector('.su-keys'); 
+  // Chrome won't change the size of a window that's in full screen, so there the page is told it's zoomed.
+  if (engine === 'chromium') await (await p.context().newCDPSession(p)).send('Emulation.setDeviceMetricsOverride', { width: 720, height: 450, deviceScaleFactor: 2, mobile: false }); else await p.setViewportSize({ width: 720, height: 450 })
+  await p.waitForSelector('.row', { state: 'attached' }); await p.waitForTimeout(700)
+  const under = await p.evaluate(() => [...document.querySelectorAll('.su-keys button')].map((e) => { const r = e.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [e.getAttribute('aria-label'), e.contains(on)] })), row = await p.locator('.row').isVisible()
+  ok(under.length === 3 && under.every(([, free]) => free) && !row, `Full Screen at 200%: ${under.map(([n, free]) => `${n} ${free ? 'can be pressed' : 'is covered'}`).join(', ')}${row ? ', and the row is there' : ''}`)
+  const r = await p.locator('[aria-label="Leave Full Screen"]').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(700); ok(!(await p.locator('.su-keys').count()) && await p.locator('.row').isVisible(), 'and out of it the row is back'); await p.context().close()
+})
 soon('Next in Full Screen', async () => {
   const p = await open(1280, 720); await text(p, 34); await p.waitForTimeout(500); await p.locator('.su-present').click(); await p.waitForSelector('.su-keys'); await p.waitForTimeout(600); await p.keyboard.press('Home'); await p.waitForTimeout(200)
   const r = await p.evaluate(async () => { const v = document.querySelector('.v-summary'), next = document.querySelector('.su-keys [aria-label="Next"]'), far = []; let at = v.scrollTop; for (let i = 0; i < 400; i++) { next.click(); await new Promise((y) => setTimeout(y, 30)); if (v.scrollTop === at) break; far.push(v.scrollTop - at); at = v.scrollTop } const rooms = [...document.querySelectorAll('.su-room')].map((e) => e.offsetHeight); return { most: Math.max(...far), presses: far.length, tall: rooms.filter((x) => x > v.clientHeight + 2).length, end: v.scrollHeight - v.clientHeight - at, high: v.clientHeight } })
