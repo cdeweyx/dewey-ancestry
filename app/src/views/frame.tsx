@@ -6,6 +6,7 @@ import type { Inset } from '../flight/types.ts'
 import { came, go, href, shutChapter, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
 import { Page } from '../ui/page.tsx'
+import { useEnds } from './ends.ts'
 import { isOld, loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
 import type { View } from './view.ts'
@@ -69,8 +70,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
   // The page changes under the bar, which holds still.
   useLayoutEffect(() => { if (view) box.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 150 : 260, easing: 'ease-out' }) }, [view])
   // The fade over the end of a long page goes away at the end, so the last line can be read.
-  const ending = () => { const b = box.current; if (!b) return; b.toggleAttribute('data-end', b.scrollHeight - b.scrollTop - b.clientHeight < 8); b.toggleAttribute('data-moved', b.scrollTop > 4) }
-  useEffect(() => { ending(); const o = new ResizeObserver(ending); o.observe(box.current!); for (const c of box.current!.children) o.observe(c); return () => o.disconnect() }, [view, here])
+  const ending = useEnds(box, [view, here])
 
   useEffect(() => { document.documentElement.classList.add('on-paper'); return () => document.documentElement.classList.remove('on-paper') }, [])
   // The view's title gets the focus when it opens, unless its address came with somebody's page. Closing a page gives it back to what opened it.

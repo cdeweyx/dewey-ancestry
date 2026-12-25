@@ -263,9 +263,9 @@ export function App({ f: family }: { f: Family }) {
   const home = () => { if (above.current) { above.current = false; tellInset() } if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly(flyHome), 60) } else fly(flyHome) } // after the page has closed, or closing it would stop the flight home
   // The lit word: back to how this view opens, with nobody's page over it.
   const [starts, setStarts] = useState(0)
-  // On a phone a sheet dims what's behind it, the name and the choices too. The row stays bright, over the sheet.
-  const [sheet, setSheet] = useState(false), dim = small && (sheet || !!pageOn(route))
-  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && small && !!pageOn(route)) }, [small, route])
+  // On an upright phone a sheet dims what's behind it, the name and the choices too. Held sideways it stands beside the view, so nothing is dimmed. The row stays bright, over the sheet.
+  const [sheet, setSheet] = useState(false), dim = tall && (sheet || !!pageOn(route))
+  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && tall && !!pageOn(route)) }, [tall, route])
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   /** Start Here, or the lit word while the opening is still up. */
   const begin = () => { if (state === 'bad') retry(); flyIn.current = true; setCover('wanted') }
@@ -407,7 +407,7 @@ export function App({ f: family }: { f: Family }) {
       {!away && cover !== 'gone' && <Opening framed={switching} f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} ready={land0} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'everyone', id: null })} onRetry={retry} />}
 
       {/* On the opening the name is the big one, and it lands right where this one takes over. */}
-      {switching && !showing && !list && !every && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
+      {switching && !showing && !list && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
       {!showing && <Nav route={route} small={small} early={cover !== 'gone' && !away} dim={dim} inert={shut} finding={over?.is === 'find'} picture={over?.is === 'picture'} onStart={() => { if (cover === 'gone' || away) toStart(); else begin() }} />}
 
       {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
