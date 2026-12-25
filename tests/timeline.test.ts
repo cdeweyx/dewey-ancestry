@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
-import { cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
+import { cleanMoments, copyMoments, keepWhole, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, staysWhole, windowOn } from '../app/src/ui/fit.ts'
 import { frameFor, hadMoments, lastWord, loadMoments, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
@@ -51,6 +51,16 @@ test('a picture’s marked part goes with its moment, and never with a cut strip
   // The small picture in a phone's row looks at one spot, inside a cut strip too, or says its year when there's nothing to cut.
   const small = [0.1, 0.2, 0.5]
   assert.deepEqual([one({ small }), one({ small: false }), one(), one({ small, show: 'strip' }), one({ small }, { whole: true })].map((o) => o.small), [small, false, null, small, null])
+})
+test('a picture with a rule against cutting it is whole at every size, and a cut of one stops the copy', () => {
+  const rules = { rules: [{ id: 'x', rule: 'Don’t crop, circle or point to one face.' }] }, m = { id: 'a', year: 1900, title: 'A title', text: 'Some words.', picture: 'x' }
+  const f = three(), p = f.people.find((q) => q.id === 'Gran')!, was = p.pictures; p.pictures = [{ id: 'x', kind: 'Photo', width: 1200, height: 800, sizes: [], zoom: [0.1, 0.1, 0.2, 0.2], line: null, url: null }] as unknown as Picture[]
+  try {
+    const [plain, kept] = [[m], keepWhole([m], rules)].map((moments) => readMoments(f, { moments })[0]); assert.ok(!plain.pic!.whole)
+    assert.equal(kept.pic!.whole, true); assert.deepEqual([kept.pic!.zoom, kept.part, kept.phone, kept.mark, kept.small], [null, null, null, null, null]); assert.deepEqual(frameFor(kept.pic!), { ratio: 1.5, at: '50% 50%', cut: null })
+  } finally { p.pictures = was }
+  for (const more of [{ look: [0, 0, 1, 0.5] }, { phone: [[0, 0, 1, 0.5]] }, { small: [0, 0, 0.5] }]) assert.throws(() => keepWhole([{ ...m, ...more }], rules), /never be cut/)
+  assert.deepEqual(keepWhole([{ ...m, picture: 'y' }], rules), [{ ...m, picture: 'y' }]); assert.throws(() => keepWhole([m], {}), /no list of rules/)
 })
 test('a phone gets a source and a place in fewer words, and the full ones without them', () => {
   const f = three(), m = { id: 'a', year: 1900, title: 'A title', text: 'Some words.', place: 'A Town, A County, A State', source: 'A long book, 1900, page 12' }

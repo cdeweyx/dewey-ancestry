@@ -3,7 +3,7 @@ import type { Label, Person, Picture } from '../../data/types.ts'
 import type { Cut, Part } from '../../ui/fit.ts'
 
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw { id: string; year: number; title: string; text: string; label?: string | null; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; small?: Moment['small']; /** the parts above in files of their own, cut when the site was packed (tools/site/cuts.mjs) */ cuts?: (Cut & { use: 'look' | 'phone' | 'small' })[]; /** its source and its place in fewer words, for a phone */ short?: { from?: string; place?: string } }
+interface Raw { id: string; year: number; title: string; text: string; label?: string | null; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** its picture has a rule against cutting it, at any size */ whole?: boolean; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; small?: Moment['small']; /** the parts above in files of their own, cut when the site was packed (tools/site/cuts.mjs) */ cuts?: (Cut & { use: 'look' | 'phone' | 'small' })[]; /** its source and its place in fewer words, for a phone */ short?: { from?: string; place?: string } }
 /** The words in two pieces, so the label after them never starts a line alone: everything, and the last word. An initial stays with the name it belongs to. */
 export function lastWord(words: string): [string, string] {
   const s = words.replace(/ (?=\p{Lu}\.)/gu, '\u00a0'), at = Math.max(s.lastIndexOf(' '), s.lastIndexOf('-')) + 1
@@ -35,7 +35,7 @@ export function readMoments(f: Family, file: unknown, base = ''): Moment[] {
   const moments = (Array.isArray(d.moments) ? d.moments : []).flatMap((m): Moment[] => {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
-    const pic = allowed(looking(pics.get(m.picture ?? ''), m.look), m.show), cut: Pick<Raw, 'look' | 'phone' | 'mark'> = pic && !m.show && !pic.whole ? m : {}
+    const found = allowed(looking(pics.get(m.picture ?? ''), m.look), m.show), pic = found && m.whole ? { ...found, whole: true, line: null, zoom: null } : found, cut: Pick<Raw, 'look' | 'phone' | 'mark'> = pic && !m.show && !pic.whole ? m : {}
     return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, label: label(m.label), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
