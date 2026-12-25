@@ -127,7 +127,7 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels (`is-full`). Look at each one in a browser, and shrink any that look soft.
+**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
 
 **The row that matters** on a record gets a pale gold band behind the ink (`dw-mark`). It never covers the handwriting.
 
@@ -193,11 +193,11 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 
 ## The Summary and the Timeline
 
-Both are one long page on the same two columns, so going between them feels like turning a page (`dw-chapter`, `dw-held`).
+Both are one long page on the same two columns, so going between them feels like turning a page. They share `dw-columns`: `Columns` and `Print` in `ui/columns.tsx`.
 
 - **The left column** starts 112px in. It holds the big year (120px in the Summary, 72px in the Timeline) and the title at 27px. It stays put while that chapter's or moment's pictures go by, so nobody loses the year.
 - **The right column** starts 492px in and is 700px wide. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. In the Timeline nothing goes under a picture, since the title and the sentence already say what it is. In the Summary a caption is there only when it says something they don't.
-- **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 440px. They can reach their own full pixels here (`is-full`).
+- **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px, except the Summary's opening picture. They can reach their own full pixels here.
 - **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed.
 - **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. There's 92px between one moment and the next. Stories or Lives is the view's own choice, in the top middle.
 - **The Summary opens** on one family picture as wide as the column, with everybody's shoulders in it. Beside it are the title at 72px on two lines, the opening sentence, and Full Screen. The sentence doesn't count the stories, since that number changes. (Not Present: next to a row of years, that reads as today.) It ends on the red line of names, at 21px, from the oldest person down to Conor.
