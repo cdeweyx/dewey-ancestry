@@ -12,6 +12,8 @@ import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
 import { censusTitles, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
+import { noteIn, notesIn } from '../tools/site/shown.mjs'
+// @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
@@ -276,6 +278,13 @@ test('a photo in both files shows once, whatever its captions say, and so does a
   const once = ['face-b', 'lake', 'porch', 'more-a-1']
   assert.deepEqual(await ids('By the lake', 'On a porch'), once)
   assert.deepEqual(await ids('', ''), once); assert.deepEqual(await ids('Other words', ''), once)
+})
+test('a note to ourselves never gets onto a page', async () => {
+  for (const bad of ['For the Summary only, not the Artifacts wall ("wall": false).', 'Four more are only probable: p400 and p407.', 'See living-2 on the list.', 'It’s in ready/market-day.jpg now.', 'From finds.json, checked twice.', 'Set birth_name first.', 'It’s this Mac only for now.', 'Not on the allow-list yet.', 'TODO ask about the date', 'Born in undefined, Ohio']) assert.ok(noteIn(bad), bad)
+  for (const good of ['The copy of the will was false, and he said so.', 'He lived on Mill Lane, by the parts of the river that freeze.', 'Page 400 of the book, line 3.', 'p. 34 of Will Book 1', 'It was true.', 'A list of the living, 2 of them.', 'He held back the rent.', 'one-word-id.jpg']) assert.equal(noteIn(good), null, good)
+  assert.deepEqual(notesIn({ people: [{ id: 'p5', lines: [{ text: 'She and [Ada Merrow](p12) were there.', where: 'this Mac only', file: 'ready/a b.jpg' }] }] }, 'site.json'), [])
+  const family = sample(); family.people.find((p: any) => p.lines?.length).lines[0].text = 'Lived on the street, see p400 for more.'
+  await assert.rejects(pack({ family, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out: path.join(box, 'noted') }), /a person’s number, "p400"/)
 })
 test('a census page is titled with its own year', () => {
   const titles = (ids: string[], year: number, more = {}) => censusTitles(ids.map((id) => ({ id, ...more })), year).map(([, t]: [unknown, string]) => t)

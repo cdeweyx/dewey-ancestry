@@ -30,7 +30,7 @@ const looks = (p) => p.evaluate(() => {
   for (const e of document.querySelectorAll('button, a, input, summary')) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e)
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
-    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
+    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent.trim() || e.querySelector('img')?.alt || '').trim().slice(0, 40)
     if (!name) out.push('a button with no name')
     if (!e.closest('.sheet-scroll, .rows, .find-results, .menu, .page, .every') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
@@ -123,6 +123,11 @@ try {
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
+    if (at && w > 760) {
+      const held = () => n.evaluate(() => document.activeElement?.textContent), again = n.locator('[role=alert] button', { hasText: 'Try Again' })
+      await again.focus(); await n.keyboard.press('Enter'); await n.waitForTimeout(150); const during = await held(); await n.waitForFunction(() => /stopped/.test(document.querySelector('.center-say[role=alert]')?.textContent), null, { timeout: 60000 })
+      ok(during === 'Try Again' && await held() === 'Try Again' && tries === 6, `Try Again keeps the keyboard on it while it tries and after (${during}, ${await held()}, ${tries})`)
+    }
     if (at && w <= 760) { await n.keyboard.press('Escape'); await n.waitForTimeout(700) } // on a phone their page lies over what the map has to say
     await n.locator('[role=alert] button', { hasText: /everyone|as a list/i }).first().click(); await n.waitForTimeout(700); ok(/everyone|list/.test(await hash(n)), `the list opens without the map, from ${from}`)
     await n.context().close()

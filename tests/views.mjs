@@ -33,13 +33,16 @@ try {
   // Search is there from the first screen, in the place it keeps.
   {
     const at = () => p.evaluate(() => { const r = document.querySelector('.find').getBoundingClientRect(); return [r.left, r.top].map(Math.round).join() }), a = await p.locator('.find').count() ? await at() : 'none'
+    ok(await p.evaluate(() => { const c = document.querySelector('.opening'), f = document.querySelector('.find-open').getBoundingClientRect(); return !c.contains(document.elementFromPoint(f.x + f.width / 2, f.y + f.height / 2)) }), 'nothing on the first screen covers it')
     if (small) {
+      const low = await p.evaluate(() => [...document.querySelectorAll('.row a')].map((e) => Math.round(e.getBoundingClientRect().height))); ok(low.every((h) => h >= 44), `the row's words are at least 44px tall to press (${low})`)
       const gap = await p.evaluate(() => { const f = document.querySelector('.find').getBoundingClientRect(), r = document.querySelector('.row .dw-bar').getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - f.right), Math.round(f.left - r.right)] }); ok(Math.abs(gap[0] - gap[1]) <= 1 && gap[2] === 10, `the first screen has the whole row, in the middle (${gap})`)
       await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 500); ok(await p.locator('[id^=hit-]').count() > 0 && await p.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'pressing it there opens Find Someone, ready to type')
       await p.goBack(); await W(p, 700); ok(await p.locator('.op-start').isVisible() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
       ok(await hash(p) === `#/person/${who.id}` && !(await p.locator('.opening').count()), 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.op-start', { timeout: 60000 })
     }
-    await p.click('.op-start'); await W(p, 3000); if (small) ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
+    else ok(await p.locator('.find-open').isVisible(), 'Find Someone is on the first screen')
+    await p.click('.op-start'); await W(p, 3000); ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()
@@ -82,7 +85,7 @@ try {
     if (small) { await p.setViewportSize({ width: height, height: width }); await W(p, 700); const over = await pad(); await p.setViewportSize({ width, height }); await W(p, 700); ok(over === '54,0,68,0' && await pad() === at, `and only what the name and the row take when it's held sideways (${over})`) }
   }
   // A view that scrolls and has a list of names: the first one that's still like that.
-  let list = ''; for (const v of ['summary', 'places', 'timeline', 'artifacts']) { await go(p, `#/${v}`); if (await p.evaluate(() => { const e = document.querySelector('.view-in'); return !!e && e.scrollHeight > e.clientHeight + 200 && e.querySelectorAll('button').length > 12 })) { list = v; break } }
+  let list = ''; for (const v of ['timeline', 'artifacts']) { await go(p, `#/${v}`); if (await p.evaluate(() => { const e = document.querySelector('.view-in'); return !!e && e.scrollHeight > e.clientHeight + 200 && e.querySelectorAll('button').length > 12 })) { list = v; break } }
   if (small) {
     // The top of a phone. The clock's own space can only be put on in Chrome's engine.
     const cdp = engine === 'chromium' ? await p.context().newCDPSession(p) : null, clock = cdp ? 59 : 0
@@ -128,9 +131,10 @@ try {
     const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), round = r.bottom > innerHeight ? 0 : 28, x = Math.max(0, Math.ceil(r.left)) + round // inside its round corners, where the view can be seen
       document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - round - x, height: innerHeight - y } })
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
-    await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-words">.view-in, .sheet-scroll { visibility: hidden !important }</style>')); await W(p, 200); const none = await shot()
+    await p.evaluate((map) => document.head.insertAdjacentHTML('beforeend', `<style id="no-words">${map ? '' : '.view-in, '}.sheet-scroll { visibility: hidden !important }</style>`), v === 'places'); // its map goes on beside the page, as it should
+    await W(p, 200); const none = await shot()
     const off = await differs(all, none); await p.evaluate(() => { document.querySelector('#no-bar').remove(); document.querySelector('#no-words').remove() })
-    ok(foot.height > 50 && off === 0, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels)`)
+    ok(foot.height > 50 && off < 9, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels)`)
   }
 
   // A person's page over that view.

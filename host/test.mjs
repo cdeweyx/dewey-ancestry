@@ -35,6 +35,7 @@ ok('cookies are locked down', a.headers.getSetCookie().every((c) => /^__Host-/.t
 const visit = A[0], device = A[1]
 const inside = await get('/', { Cookie: A.join('; ') }); ok('signed in, the site answers', inside.status === 200, inside.status)
 ok('signed-in pages stay private', /^private/.test(inside.headers.get('cache-control')))
+ok('and no browser keeps the page, so Back after signing out can’t show it', /no-store/.test(inside.headers.get('cache-control')))
 { const h = await (await get('/', { Cookie: visit, Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' })).text(); ok('nothing added to our pages on the way', !/cloudflareinsights|beacon\.min/.test(h + html)) }
 const file = await get('/data/site.json', { Cookie: visit }); ok('signed in, a file answers', file.status === 200 && /^private/.test(file.headers.get('cache-control')), file.status)
 const tag = file.headers.get('etag')

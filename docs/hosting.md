@@ -17,11 +17,10 @@ A small program on Cloudflare (`host/src/worker.js`) runs before every file. Wit
 Only the folder `npm run build:hosted` makes, which is `site/hosted` in the data folder. It holds everything Conor has said yes to, living people included.
 
 - **Pictures, records and sections** go up only when they're marked `"where": "hosted too"`. Anything with a `hosting` field stays home, whatever its mark says.
-- **The maps, landings, record prints and first view** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
-- **The first view** has the nearest faces in it. When one of them is held back, the hosted copy needs a still of its own (below).
+- **The maps, landings, record prints and the opening's land** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
 - **The held-back list** is `site-content/held-back.json` in the data folder.
 
-`tools/site/verify.mjs` stops the build if something held back got in, and `host/check-folder.mjs` looks again by file, by look and by name.
+`tools/site/verify.mjs` stops the build if something held back got in, `tools/site/shown.mjs` stops it if a note to ourselves would show on a page, and `host/check-folder.mjs` looks again by file, by look and by name.
 
 The names, dates and places of everyone in the family file are in the hosted copy, living people included.
 
@@ -36,7 +35,7 @@ The names, dates and places of everyone in the family file are in the hosted cop
 
 To try the door on this Mac first: `zsh host/local.sh <built site>`, then `node host/test.mjs http://localhost:8799 <password file>` and `node host/sweep.mjs <built site> http://localhost:8799 <password file>`. The test password is `~/.config/dewey-ancestry/test-password`.
 
-To look at the real address the way a person would: `node host/visit.mjs chromium|webkit computer|phone [slow]`. Its pictures go in `.context/tmp/look/online`, since they show the real family. `/sign-out` ends the visit on that device and clears what its browser kept.
+To look at the real address the way a person would: `node host/visit.mjs chromium|webkit computer|phone [slow]`. Its pictures go in `.context/tmp/look/online`, since they show the real family. `/sign-out` ends the visit on that device and clears what its browser kept. The page itself is never kept, so Back can't show it again: `node host/back.mjs chromium|webkit` checks that.
 
 **A first visit** has a limit, in `tools/site/first-visit.mjs`: the pack stops when what a phone or a computer loads before Start here goes over it. `node tests/first-visit.mjs <built site>` times it on a slow phone.
 

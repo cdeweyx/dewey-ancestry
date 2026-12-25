@@ -12,6 +12,7 @@ import { DATA, REPO } from './data-folder.mjs'
 import { packChapters, readChapters } from './chapters.mjs'
 import { listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
+import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
 import { packStory } from './story.mjs'
 import { fingerprint, verify } from './verify.mjs'
@@ -39,7 +40,7 @@ export function cleanPerson(p) {
   const when = (w) => (w ? { year: w.year, about: !!w.about, text: str(w.text) || String(w.year), ...(w.label ? { label: label(w.label) } : {}), ...(w.source ? { source: str(w.source) } : {}) } : null)
   const line = (l) => ({ text: str(l.text), label: label(l.label), source: str(l.source), year: l.year ?? null })
   return {
-    id: p.id, living, back: p.back ?? null, relation: str(p.relation), parents, name, spouses: p.spouses ?? [], children: p.children ?? [], ...(p.own_name?.full ? { ownName: str(p.own_name.full) } : {}),
+    id: p.id, living, back: p.back ?? null, relation: str(p.relation), parents, name, spouses: p.spouses ?? [], children: p.children ?? [], ...(p.own_name?.full ? { ownName: str(p.own_name.short) || str(p.own_name.full) } : {}),
     born: when(p.born), died: when(p.died),
     places: (p.places ?? []).map((s) => ({ kind: s.kind, year: s.year ?? null, until: s.until ?? null, about: !!s.about, name: str(s.name), lat: s.lat ?? null, lon: s.lon ?? null, close: s.close ?? null, ...(s.label ? { label: label(s.label) } : {}) })),
     proof: p.proof ? { level: p.proof.level, weakest: str(p.proof.weakest) } : null,
@@ -352,6 +353,8 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
   const wrong = verify(tmp, { everyone, heldPrints, never: never.filter((f) => existsSync(f)), macOnly: [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f)), known })
   if (!list || existsSync(list)) { const heavy = tooHeavy(tmp); if (trying) heavy.forEach((x) => console.warn(x)); else wrong.push(...heavy) } else console.warn('The flight has no first.json, so its files wait for its code and nothing weighs the first visit')
+  wrong.push(...notesIn(site, 'site.json'))
+  for (const [id, at] of Object.entries(views)) for (const f of readdirSync(path.join(tmp, at)).filter((n) => n.endsWith('.json'))) wrong.push(...notesIn(read(path.join(tmp, at, f)), `${id}/${f}`))
   for (const id of lostMark(site, finds)) wrong.push(`A picture for one story only lost its mark: ${id}`)
   if (whole && !tree.ground) wrong.push(`The opening's land is missing, or isn't marked for hosting: wide.webp and tall.webp in parts/opening`)
   for (const id of needs) if (!views[id]) wrong.push(`${id} is switched on and its files are missing${own && existsSync(path.join(own, id)) ? ": they aren't marked for hosting" : ''}`)

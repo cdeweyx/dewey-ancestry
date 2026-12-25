@@ -32,7 +32,7 @@ async function start() {
     render(<App f={buildFamily(site)} />, root)
   } catch (e) {
     console.warn('The family did not open:', e)
-    root.innerHTML = '<div class="boot" role="alert"><p>The family didn’t open.</p><button class="btn main" id="again">Try again</button></div>'
+    root.innerHTML = '<div class="boot" role="alert"><p>The site didn’t open.</p><button class="btn main" id="again">Try Again</button></div>'
     document.getElementById('again')!.onclick = start
   }
 }
