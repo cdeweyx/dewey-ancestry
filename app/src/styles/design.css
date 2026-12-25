@@ -20,7 +20,10 @@
   --r-row: 6px; --r-btn: 8px; --r-panel: 14px;
   --d-ease: cubic-bezier(.2, .8, .2, 1);
   --d-quick: 140ms;
+  /* What dims the screen behind a panel. Plain paper needs far less than the map does. */
+  --scrim: rgb(10 24 31 / .38);
 }
+.on-paper { --scrim: rgb(10 24 31 / .16); }
 
 /* Two grounds, one set of names. Put one of these on the outermost element and use only the names below it. */
 .d-paper, .d-dark { color: var(--text); font: 450 var(--f-small)/1.45 var(--plain); }
@@ -29,16 +32,18 @@
   --text: #16211f; --text-2: #4b5653; --text-3: #626c69;
   --tone: #eef2f0; --tone-2: #e3e9e6;
   --rule: rgb(22 33 31 / .16);
+  --branch: #87918d;
   --mark: #a82e1c;
   --fill: #16211f; --fill-hover: #2b3835; --fill-press: #000; --on-fill: #fafbfa;
   --ring: #16211f;
   background: var(--ground); color-scheme: light;
 }
 .d-dark {
-  --ground: rgb(22 33 38 / .92);
+  --ground: rgb(22 33 38 / .97);
   --text: #f6f9f8; --text-2: #c3cdca; --text-3: #a3b0ad;
   --tone: rgb(246 249 248 / .08); --tone-2: rgb(246 249 248 / .14);
   --rule: rgb(246 249 248 / .16);
+  --branch: #7f8d8a;
   --mark: #ff8a70;
   --fill: #f6f9f8; --fill-hover: #fff; --fill-press: #d9e0de; --on-fill: #16211f;
   --ring: #f6f9f8;
@@ -57,6 +62,10 @@
 .d-small { font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-2); }
 .d-quiet { color: var(--text-3); }
 .d-year { font: 450 var(--f-small)/1.45 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text-2); text-align: right; white-space: nowrap; }
+
+.d-name.no-name { font-weight: 420; color: var(--text-3); }
+.years { display: grid; grid-template-columns: minmax(2rem, max-content) max-content minmax(2rem, max-content); column-gap: .32rem; justify-content: end; } .years .d-year { grid-row: 1; justify-self: end; } .years .born { grid-column: 1; } .years .to { grid-column: 2; } .years::before { content: 'to'; visibility: hidden; grid-area: 1 / 2; } .years .died { grid-column: 3; }
+.print { width: 2rem; height: 2rem; margin-block: -.4rem; align-self: center; object-fit: cover; }
 
 .d-btn, .d-text { display: inline-flex; align-items: center; min-height: 2.6rem; font: 600 var(--f-name)/1.2 var(--plain); cursor: pointer; text-decoration: none; }
 .d-btn { justify-content: center; padding: .5rem 1.15rem; border-radius: var(--r-btn); background: var(--fill); color: var(--on-fill); transition: background-color var(--d-quick), scale var(--d-quick) var(--d-ease); }
