@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 // @ts-ignore: a plain script
 import { landOf, layout, packed, zOf } from '../tools/opening/layout.mjs'
-import { build, GAP, runOf, SEA, STORY } from '../app/src/opening/scene.ts'
+import { BESIDE, build, GAP, runOf, SEA, STORY } from '../app/src/opening/scene.ts'
 import type { Row } from '../app/src/opening/scene.ts'
 
 // The made-up family. Set FAMILY to a family file to check that one: it only ever says how many are wrong, never who.
@@ -12,7 +12,7 @@ const by = new Map<string, any>(family.people.map((p: any) => [p.id, p]))
 const none = (wrong: unknown[], what: string) => assert.equal(wrong.length, 0, `${wrong.length} ${what}`)
 
 for (const shape of ['wide', 'tall'] as const) {
-  const rows = packed(layout(family, { shape })) as Row[], real = rows.filter((r) => !(r[6] & GAP))
+  const rows = packed(layout(family, { shape })) as Row[], real = rows.filter((r) => !(r[6] & (GAP | BESIDE)))
   test(`${shape}: everyone in the direct line is on the opening once`, () => {
     const want = family.people.filter((p: any) => p.back !== null && p.back !== undefined)
     assert.equal(real.length, want.length); assert.equal(new Set(real.map((r) => r[0])).size, want.length); assert.equal(rows[0][5], want.length)
@@ -22,6 +22,11 @@ for (const shape of ['wide', 'tall'] as const) {
     none(real.filter((r) => r[1] >= 0 && !linkOf(r)), 'lines with no parent link behind them')
     none(real.filter((r) => { if (r[1] < 0) return false; const l = linkOf(r); const story = l.label ? l.label === 'Family story' : (by.get(r[0]).proof?.level ?? 'solid') !== 'solid'; return story !== !!(r[6] & STORY) }), 'lines drawn as the wrong kind')
     none(rows.filter((r) => r[6] & GAP && by.get(rows[r[1]][0]).parents.filter((q: any) => q.id && by.has(q.id)).length !== 1), 'empty places where nobody is missing')
+  })
+  test(`${shape}: a brother or sister beside somebody has the same two parents`, () => {
+    const kin = new Map<string, any>((family.relatives ?? []).map((p: any) => [p.id, p])), beside = rows.filter((r) => r[6] & BESIDE)
+    assert.ok(beside.length > 0)
+    none(beside.filter((r) => { const both = (p: any) => (p?.parents ?? []).map((q: any) => q.id).filter(Boolean).sort().join(' '); return !kin.has(r[0]) || both(kin.get(r[0])) !== both(by.get(rows[r[1]][0])) }), 'people beside somebody who is not their brother or sister')
   })
   test(`${shape}: years and countries match the family file`, () => {
     none(real.filter((r) => r[2] > 4 && by.get(r[0]).born?.year && Math.abs(r[4] - zOf(by.get(r[0]).born.year)) > 0.01 && zOf(by.get(r[0]).born.year) > 16), 'people at the wrong year')
@@ -33,6 +38,6 @@ for (const shape of ['wide', 'tall'] as const) {
     assert.ok(run.length > 3); assert.equal(run[0], 0)
     run.slice(1).forEach((r, i) => { assert.equal(rows[r][1], run[i]); assert.ok(!(rows[r][6] & (STORY | GAP))) })
     const s = build(rows, shape, 1600, 900)
-    assert.equal(s.lines.length, rows.length - 1); assert.ok(s.lines.every((l) => l.at.every(Number.isFinite)))
+    assert.equal(s.lines.length, rows.filter((r) => !(r[6] & BESIDE)).length - 1); assert.ok(s.lines.every((l) => l.at.every(Number.isFinite)))
   })
 }

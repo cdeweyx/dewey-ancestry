@@ -228,7 +228,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
 
   // The opening's picture: everyone's place in it, worked out here so the screen only has to draw.
   const inland = await coast(parts?.flight)
-  const tree = { ...Object.fromEntries(['wide', 'tall'].map((shape) => [shape, packed(layout(family, { shape, inland }))])), ground: null }
+  const tree = { ...Object.fromEntries(['wide', 'tall'].map((shape) => [shape, packed(layout(family, { shape, inland, face: (id) => ready.some((x) => x.face && x.people.includes(id)) }))])), ground: null }
   const plates = parts?.opening
   if (!hosted && plates && ['wide', 'tall'].every((n) => existsSync(path.join(plates, `${n}.webp`)))) {
     tree.ground = {}

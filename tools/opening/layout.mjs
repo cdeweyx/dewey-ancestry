@@ -10,13 +10,15 @@ export const landOf = (la, lo) => (lo < -50 ? 0 : lo < 2.4 && la > 49 && la < 61
 const across = (l, la, lo) => { const [a, b, c, t, kx, kz, ox, oz] = LAND[l], X = (lo - b) * c * 111.3, Y = (la - a) * 111.3, r = (t * Math.PI) / 180, x = (X * Math.cos(r) - Y * Math.sin(r)) / kx + ox, z = (X * Math.sin(r) + Y * Math.cos(r)) / kz + oz; return l ? x : x + 7 * (1 - ss(6, 32, z)) }
 // Without the map's own coastline (the made-up family has no map), each country is a plain strip.
 const STRIP = [() => [-24, -3], () => [-3, 7], () => [12, 24]]
-// The closest family stands in even rows, wide enough apart for a face each.
+// The closest family stands near where the flight puts it, spread out enough for a face and a name each. They glide to the
+// flight's own spots when it takes over. `off` is how far each generation stands to the side of
+// the one below: on the outside of the family, then on the inside. `beside` is where a brother or sister goes.
 const NEAR = {
-  wide: { west: -26, you: -7.6, off: [[-6.4, 6.4], [-3.2, 3.2], [-1.5, 1.5]], z: [0, 5, 10, 12.4, 14.2] },
-  tall: { west: -16.5, you: -4.2, off: [[-6.8, 6.8], [-3.4, 3.4], [-1.5, 1.5]], z: [0, 5, 10, 12.4, 14.6] },
+  wide: { west: -26, you: -9.2, off: [[4.9, 4.9], [2.75, 2.75], [1.4, 1.4]], beside: [3.35, -3.95], z: [1.9, 5.3, 8.4, 12.4, 14.2] },
+  tall: { west: -18, you: -2.6, off: [[6.65, 6.65], [3.75, 3.33], [1.5, 1.5]], beside: [6.65, -6.4], z: [10, 10.6, 11.2, 12.4, 14.6] },
 }
 const B = 0.5
-export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } = {}) {
+export function layout(family, { shape = 'wide', inland = null, rounds = 6000, face = () => true } = {}) {
   const near = NEAR[shape]
   const P = family.people.filter((p) => p.back !== null && p.back !== undefined).sort((a, b) => a.back - b.back).map((raw) => ({ id: raw.id, g: raw.back, raw, up: [], kid: null }))
   const by = new Map(P.map((p) => [p.id, p])), again = []
@@ -46,8 +48,12 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } 
   }
   for (const p of [...P].reverse()) p.n = (p.gap ? 0 : 1) + p.up.reduce((s, a) => s + a.n, 0)
   P[0].x = near.you; P[0].fix = true
-  for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + near.off[p.g - 1][side(p)]; p.fix = true }
+  for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + near.off[p.g - 1][p.g < 2 || side(p) === side(p.kid) ? 0 : 1] * (side(p) ? 1 : -1); p.fix = true }
   for (const p of P) p.want = p.fix ? p.x : p.want ?? (p.kid.land === p.land ? p.kid.want : STRIP[p.land]()[0] + 3)
+
+  // Who stands four back in America keeps their place in the family more than their exact town, the same as in the flight.
+  P[0].u = 0.5
+  for (const p of P) if (p.kid) { p.u = p.kid.u + (side(p) ? 1 : -1) / 2 ** (p.g + 1); if (p.g === 4 && p.land === 0) p.want = near.you + (p.u - 0.5) * (shape === 'wide' ? 22 : 13) * 0.7 + (p.placed ? 0.3 * (p.want - near.you) : 0) }
 
   // ---- one order, left to right
   const mean = (p, here) => { let s = 0, n = 0; (function go(q) { if (here && q.land !== p.land) return; s += q.want; n++; q.up.forEach(go) })(p); return s / n }
@@ -109,8 +115,48 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } 
       }
     }
   }
-  return { people: P, again }
+  if (inland) {
+    // The same rule as the flight: nobody stands in the sea, so they slide along their own year to the nearest ground.
+    const mine = (l, x, z) => inland(x, z) > 0.16 && (x > (z < 30 ? 6.5 : 13) ? 2 : z > 30 && x > -6.6 ? 1 : 0) === l
+    for (const p of P) if (p.g > 3) for (let k = 0; k < 100; k++) { const x = [p.want - k * 0.125, p.want + k * 0.125].find((x) => mine(p.land, x, p.z)); if (x !== undefined) { p.want = x; break } if (k === 99) p.want = p.x }
+    // Whoever's parents are both overseas stands right above their own child, so the line runs straight up and out over the water.
+    for (const p of P) if (p.g > 3 && p.kid.land === p.land && p.up.length && p.up.every((a) => a.land !== p.land)) p.want = Math.max(p.want, p.kid.x + 0.5)
+    settle(P)
+  }
+
+  // Your brother or sister, and one for each of your parents: only somebody with the same two parents, and a picture.
+  const beside = []
+  for (const b of P.filter((p) => p.g < 2 && p.up.length === 2 && !p.up.some((a) => a.gap))) {
+    const r = (family.relatives ?? []).find((r) => !by.has(r.id) && face(r.id) && b.up.every((a) => (r.parents ?? []).some((q) => q.id === a.id)))
+    if (r) beside.push({ id: r.id, g: b.g, raw: r, kid: b, x: b.x + near.beside[b.g] * (b.g && b.side === 1 ? -1 : 1), z: near.z[b.g], n: 0, beside: true, land: 0 })
+  }
+  for (const p of P) p.face = p.kid && p.kid.land !== p.land && p.g <= 5 && face(p.id)
+  return { people: [...P, ...beside], again }
+}
+
+/** Everyone goes as close to their real spot as they can without their lines crossing one that they didn't cross before. */
+function settle(P) {
+  const S = 14, line = (p) => { const c = p.kid, m = (c.z + p.z) / 2, o = []; for (let i = 0; i <= S; i++) { const t = i / S, s = 1 - t, b0 = s ** 3, b1 = 3 * s * s * t, b2 = 3 * s * t * t, b3 = t ** 3; o.push((b0 + 0.9 * b1 + 0.1 * b2) * c.x + (0.1 * b1 + 0.9 * b2 + b3) * p.x, b0 * c.z + b1 * (c.z + (m - c.z) * 1.1) + b2 * (p.z + (m - p.z) * 1.1) + b3 * p.z) } return o }
+  const own = P.filter((p) => p.kid && p.kid.land === p.land && p.g > 3), turn = (a, b, c, d, e, f) => (c - a) * (f - b) - (d - b) * (e - a)
+  // How close two lines come where they share a year. Zero once they cross.
+  const gap = (p, q) => {
+    if (p === q || p.land !== q.land || q.z < p.kid.z || p.z < q.kid.z || p.kid === q.kid || p === q.kid || q === p.kid) return 9
+    const a = p.path, b = q.path; let near = 9
+    for (let i = 2; i < a.length; i += 2) for (let j = 2; j < b.length; j += 2) {
+      if (b[j + 1] < a[i - 1] || a[i + 1] < b[j - 1]) continue
+      if (turn(a[i - 2], a[i - 1], a[i], a[i + 1], b[j - 2], b[j - 1]) * turn(a[i - 2], a[i - 1], a[i], a[i + 1], b[j], b[j + 1]) < 0 && turn(b[j - 2], b[j - 1], b[j], b[j + 1], a[i - 2], a[i - 1]) * turn(b[j - 2], b[j - 1], b[j], b[j + 1], a[i], a[i + 1]) < 0) return 0
+      near = Math.min(near, Math.hypot(a[i] - b[j], a[i + 1] - b[j + 1]))
+    }
+    return near
+  }
+  for (const p of own) p.path = line(p)
+  const mine = new Map(P.map((p) => [p, own.filter((q) => q === p || q.kid === p)])), room = (v) => { let n = 0; for (const p of v) for (const q of own) { const g = gap(p, q); n += g === 0 ? 50 : g < 0.2 ? 1 : 0 } return n }
+  for (let k = 0; k < 3; k++) for (const p of P) {
+    if (p.fix || p.g < 4) continue
+    const v = mine.get(p), was = p.x, had = room(v)
+    for (const t of [1, 0.6, 0.3, 0.12]) { p.x = was + (p.want - was) * t; for (const q of v) q.path = line(q); if (Math.abs(p.x - was) < 0.02 || room(v) <= had) break; p.x = was; for (const q of v) q.path = line(q) }
+  }
 }
 
 /** The numbers the screen needs, small and with no names in them. Links point from a person to the one below them. */
-export const packed = ({ people }) => { const at = new Map(people.map((p, i) => [p, i])), r = (v, k = 1000) => Math.round(v * k) / k; return people.map((p) => [p.gap ? '' : p.id, p.kid ? at.get(p.kid) : -1, p.g, r(p.x), r(p.z), p.n, (p.story ? 1 : 0) | (p.gap ? 2 : 0) | (p.kid && p.kid.land !== p.land ? 4 : 0)]) }
+export const packed = ({ people }) => { const at = new Map(people.map((p, i) => [p, i])), r = (v, k = 1000) => Math.round(v * k) / k; return people.map((p) => [p.gap ? '' : p.id, p.kid ? at.get(p.kid) : -1, p.g, r(p.x), r(p.z), p.n, (p.story ? 1 : 0) | (p.gap ? 2 : 0) | (p.kid && p.kid.land !== p.land ? 4 : 0) | (p.beside ? 8 : 0) | (p.face ? 16 : 0)]) }

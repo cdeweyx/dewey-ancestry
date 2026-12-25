@@ -1,17 +1,25 @@
 /* The opening: the name over the real map. The water is one flat color, so the ground picture can end anywhere and the page carries on. */
-.opening.d-paper { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--water); --text-2: #33413e; transition: opacity .35s ease; }
-.opening.leaving { opacity: 0; pointer-events: none; }
-.op-ground, .op-lines, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.opening.d-paper { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: none; --text-2: #33413e; }
+.op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.op-ground { background: var(--water); }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
+.op-ties path { fill: none; stroke: var(--mark); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; }
 .op-year { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgb(22 33 31 / .22); }
 .op-year span { position: absolute; right: clamp(1rem, 2.4vw, 2.4rem); bottom: .25rem; font: 500 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
-.op-seat { --r: 40px; position: absolute; width: 0; height: 0; }
+.op-seat { position: absolute; width: 0; height: 0; }
 .op-seat img { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fafbfa, 2px 5px 12px rgb(6 14 18 / .34); }
-.op-seat.g0 { --r: 46px; } .op-seat.g1 { --r: 43px; } .op-seat.g3 { --r: 27px; }
-/* Names stand on the outside of each couple, so no face ever covers one. */
-.op-seat span { position: absolute; right: calc(var(--r) + .7rem); top: 0; translate: 0 -50%; white-space: nowrap; line-height: 1.15; font-weight: 600; text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 10px var(--halo); }
-.op-seat.right span { right: auto; left: calc(var(--r) + .7rem); }
-.op-seat.gap span { right: auto; left: 0; translate: -50% -100%; font-weight: 450; color: var(--text-2); }
+/* Names stand under their faces, or on the outside at the end of a row. No line goes there. */
+.op-seat span { position: absolute; left: 0; top: calc(var(--r) + .3rem); translate: -50% 0; white-space: nowrap; line-height: 1.1; font-weight: 600; text-align: center; text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 10px var(--halo); }
+.op-seat small { display: block; font: 500 var(--f-small)/1.1 var(--plain); color: var(--text-2); }
+.op-seat.left span { left: auto; right: calc(var(--r) + .7rem); top: 0; translate: 0 -50%; text-align: right; } .op-seat.right span { left: calc(var(--r) + .7rem); top: 0; translate: 0 -50%; text-align: left; }
+.op-seat.gap span { top: 0; translate: -50% -50%; font-weight: 450; color: var(--text-2); }
+.op-seat.g3 span { left: calc(var(--r) + .5rem); top: 0; translate: 0 -50%; }
+/* Start here: the words go first, then the ground gives way to the map, and the family lands last. */
+.opening.leaving { pointer-events: none; }
+.leaving .op-title { opacity: 0; transition: opacity .16s ease; }
+.leaving .op-ground, .leaving .op-lines { opacity: 0; transition: opacity .42s ease; }
+.leaving .op-seat { will-change: transform; } .leaving .op-seat span, .leaving .op-seat.g3 { opacity: 0; transition: opacity .2s ease; }
+.leaving .op-people, .leaving .op-ties { opacity: 0; transition: opacity .24s ease .64s; }
 .op-title { position: absolute; left: 64%; bottom: clamp(1.4rem, 4.4vh, 3rem); width: min(29vw, 56vh); }
 .op-title h1 { color: var(--text); margin: 0; } .op-title .d-wordmark { width: 100%; }
 .op-title p { margin: .8rem 0 0; }
@@ -21,8 +29,12 @@
 .opening[data-shape='tall'] .d-wordmark { width: min(100%, 22rem); }
 .opening[data-shape='tall'] .op-ways { gap: .3rem var(--s-5); margin-top: 1.1rem; } .opening[data-shape='tall'] .d-btn { width: 100%; }
 .opening[data-shape='tall'] .d-text { min-height: 44px; }
-.opening[data-shape='tall'] .op-year span { right: auto; left: 62%; font-size: .8rem; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
-.opening[data-shape='tall'] .op-seat { --r: 22px; } .opening[data-shape='tall'] .op-seat.g0 { --r: 27px; } .opening[data-shape='tall'] .op-seat.g1 { --r: 24px; } .opening[data-shape='tall'] .op-seat.g3 { --r: 17px; }
+.opening[data-shape='tall'] .op-year span { right: auto; left: .3rem; font-size: .75rem; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
 .opening[data-shape='tall'] .op-seat img { box-shadow: 0 0 0 2px #fafbfa, 1px 3px 7px rgb(6 14 18 / .34); }
-.opening[data-shape='tall'] .op-seat:not(.g0, .gap) span { left: 0; right: auto; top: calc(var(--r) + .2rem); translate: -50% 0; } .opening[data-shape='tall'] .op-seat span { font-size: .8rem; }
-@media (prefers-reduced-motion: reduce) { .opening { transition: none; } }
+.opening[data-shape='tall'] .op-seat span { font-size: .75rem; letter-spacing: -.01em; } .opening[data-shape='tall'] .op-seat small { font-size: .7rem; }
+.opening[data-shape='tall'] .op-seat:not(.gap, .g3) span { top: calc(var(--r) + .2rem); }
+.opening[data-shape='tall'] .op-seat.g3 span { left: calc(var(--r) + .3rem); } .opening[data-shape='tall'] .op-seat.g3:not(.last) span { left: auto; right: calc(var(--r) + .2rem); translate: 0 0; }
+@media (max-height: 800px) { .opening[data-shape='wide'] .op-title { width: min(27vw, 50vh); bottom: 1.6rem; } .opening[data-shape='wide'] .op-title p { margin-top: .6rem; } .opening[data-shape='wide'] .op-ways { margin-top: 1.1rem; } }
+/* A phone with the browser's own bars showing is short, so the name steps down and the family keeps its room. */
+@media (max-height: 745px) { .opening[data-shape='tall'] .d-wordmark { width: 14rem; } .opening[data-shape='tall'] .op-title p { margin-top: .5rem; } .opening[data-shape='tall'] .op-ways { margin-top: .8rem; } .opening[data-shape='tall'] .op-ways .d-btn { min-height: 2.75rem; } .opening[data-shape='tall'] .op-title { bottom: max(.7rem, env(safe-area-inset-bottom)); } .opening[data-shape='tall'] .op-seat span { font-size: .72rem; } }
+@media (prefers-reduced-motion: reduce) { .opening.leaving * { transition: none; } }

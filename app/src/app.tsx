@@ -17,7 +17,7 @@ import { PersonBody, PersonHead } from './ui/person.tsx'
 import { Sheet } from './ui/sheet.tsx'
 import { Show } from './ui/show.tsx'
 import { Viewer } from './ui/viewer.tsx'
-import { Opening } from './opening/opening.tsx'
+import { HAND, Opening } from './opening/opening.tsx'
 import { POSE } from './opening/scene.ts'
 import { YearBar } from './ui/yearbar.tsx'
 
@@ -83,8 +83,8 @@ export function App({ f }: { f: Family }) {
     const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
-    // While the title is up, the family stands above it.
-    if (!live.current.started) return flight.current?.setInset({ top: innerHeight * 0.05, right: 0, left: 0, bottom: innerHeight * (innerHeight > innerWidth ? 0.5 : 0.46) })
+    // While the title is up, the flight keeps the opening's own framing, so the two views line up when one takes over.
+    if (!live.current.started) return flight.current?.setInset({ top: 0, right: 0, left: 0, bottom: innerHeight * 2 * POSE[innerWidth < innerHeight ? 'tall' : 'wide'].up })
     const i = insets.current
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
@@ -216,9 +216,16 @@ export function App({ f }: { f: Family }) {
     if (cover !== 'fading') return
     setStarted(true)
     if (!history.state?.over) canvas.current?.focus({ preventScroll: true })
-    const t = setTimeout(() => { setCover('gone'); if (live.current.route.at === 'above') flight.current?.home() }, s.still ? 0 : 380)
+    if (live.current.route.at === 'above') flight.current?.home(s.still ? { instant: true } : {})
+    const t = setTimeout(() => setCover('gone'), s.still ? 0 : HAND)
     return () => clearTimeout(t)
   }, [cover])
+
+  /** Where the map has somebody's face right now. An empty place goes by the person below it. */
+  const where = (id: string, below: string) => {
+    const p = ((globalThis as any).__flight?.people as any[] | undefined)?.find((q) => (id ? q.id === id : q.gap && q.id.startsWith(`gap-${below}-`)))
+    return p && Number.isFinite(p.sx) ? { x: p.sx, y: p.sy - (p.r0 || p.sr || 0), r: p.r0 || p.sr || 0 } : null
+  }
 
   // ---- learning to fly: each hint goes away once you've done it
   const from = useRef<number | null>(null)
@@ -293,7 +300,7 @@ export function App({ f }: { f: Family }) {
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} onSettled={() => setQuiet(true)} onStart={() => setCover('wanted')} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} />}
+      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} onSettled={() => setQuiet(true)} onStart={() => setCover('wanted')} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
