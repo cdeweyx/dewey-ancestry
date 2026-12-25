@@ -23,7 +23,7 @@ export const srcset = (c: Cut) => c.sizes.map((s) => `${s.src} ${s.w}w`).join(',
 export const biggest = (c: Cut) => c.sizes[c.sizes.length - 1].src
 /** How a picture sits on a computer: a line of ink across the page, a big one across it, or beside its words. */
 export const shapeOf = (c: Cut) => (c.w / c.h >= 3 ? 'strip' : c.w / c.h >= 1.6 && c.max >= 1000 ? 'wide' : 'side')
-/** A few words on their own can be large. */
+/** A few words can be larger, but never as large as the chapter's title. */
 const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
@@ -49,7 +49,7 @@ export function Words({ f, text, at, onPerson, big, label, source }: { f: Family
   if (!text) return null
   return (
     <>
-      <p class={isFew(text) ? 'words few dw-person' : big ? 'words big dw-part' : 'words dw-story'}>
+      <p class={big || isFew(text) ? 'words big dw-part' : 'words dw-story'}>
         {piecesOf(tidy(text)).map((x) => typeof x === 'string' ? x : !onPerson || !f.get(x.id) ? x.name
           : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
         {label && <>{' '}{onPerson && source ? <button class="sure dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</>}
@@ -71,14 +71,16 @@ export function Note({ caption, kind }: { caption?: string; kind?: string }) {
 /** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line, which is paler further back. */
 export function Down({ f, line, at, onPerson }: { f: Family; line: Kin[]; at: string; onPerson(id: string): void }) {
   if (line.length < 2) return null
-  const sure = surenessOf(line), whole = (p: Person) => nameFor(f, p), n = line.length
+  const sure = surenessOf(line), whole = (p: Person) => nameFor(f, p), first = (p: Person) => (p.name.known || p.id === 'you' ? whole(p).split(' ')[0] : whole(p)), n = line.length
+  const says = `From ${first(line[0].person)} to ${first(line[n - 1].person)}`
   return (
     <div class="down">
-      <ol aria-label={`From ${whole(line[0].person)} to ${whole(line[n - 1].person)}, parent to child`}>
+      <p class="dw-small" aria-hidden="true">{says}</p>
+      <ol aria-label={`${says}, parent to child`}>
         {line.map(({ person: p }, i) => (
           <li key={p.id} style={{ '--near': `${Math.round(35 + 65 * i / (n - 1))}%` }}>
             <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={whole(p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
-              {!i || !p.name.known ? whole(p) : whole(p).split(' ')[0]}</a>
+              {i ? first(p) : whole(p)}</a>
           </li>
         ))}
       </ol>

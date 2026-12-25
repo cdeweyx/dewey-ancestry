@@ -55,9 +55,8 @@
 .v-summary .screen.hold { margin-top: var(--dw-7); }
 .v-summary .under { display: grid; gap: var(--dw-4); padding-top: var(--dw-5); }
 .v-summary .is-words .under { padding-top: 0; gap: var(--dw-4); }
-/* Most pictures share the page with their words. The words end level with the picture. */
-.v-summary .screen.is-side { display: flex; column-gap: var(--dw-7); align-items: flex-end; }
-.v-summary .screen.is-side.flip { flex-direction: row-reverse; }
+/* Most pictures share the page with their words, which start level with the top of the picture. */
+.v-summary .screen.is-side { display: flex; column-gap: var(--dw-7); align-items: flex-start; }
 .v-summary .is-side .seen { flex: 0 1 auto; max-width: 64%; }
 .v-summary .is-side .shot { width: min(64cqw, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
 .v-summary .is-side .under { flex: 1; min-width: 0; padding: 0; }
@@ -95,7 +94,7 @@
 /* With nobody in it, the first picture runs up behind the name and the two choices, and fades into the wall there. */
 .v-summary [data-small='true'] .cover[data-faces='false']:has(.shot)::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(var(--dw-wall-mid), transparent); }
 .v-summary [data-small='true'] :is(.of-cover, .cover-words) { padding: var(--dw-3) var(--side) 0; }
-.v-summary [data-small='true'] .cover-words { padding-top: var(--dw-5); gap: var(--dw-2); }
+.v-summary [data-small='true'] .cover-words { padding-top: var(--dw-5); gap: var(--dw-3); }
 .v-summary [data-small='true'] .cover:not(:has(.shot)) .cover-words { padding-top: 120px; min-height: 0; }
 .v-summary [data-small='true'] h1 { font-size: 2rem; }
 /* On its side there's no height to stack them, so the words go beside the picture. */

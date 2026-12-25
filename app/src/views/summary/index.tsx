@@ -64,7 +64,7 @@ export default function Summary(props: ViewProps) {
       {story?.chapters.map((c) => (
         <section key={c.id} class="chapter" data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           <Head c={c} small={small} />
-          {c.screens.map((s, i) => <One key={i} s={s} small={small} flip={!small && turns(c, i)} title={i ? '' : c.title}
+          {c.screens.map((s, i) => <One key={i} s={s} small={small} title={i ? '' : c.title}
             shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
             words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} label={s.label} source={s.source} />} />)}
           <Down f={f} line={lineOf(f, c)} at={at} onPerson={openPerson} />
@@ -78,16 +78,13 @@ export default function Summary(props: ViewProps) {
 
 const Head = ({ c, small }: { c: Chapter; small: boolean }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year dw-year">{c.year}</span>{' '}<span class={small ? 'title dw-part' : 'title dw-person'}>{tidy(c.title)}</span></h2>
 
-/** Every second picture beside its words takes the other side. A narrow portrait stays left, so its words never end up across the page from it. */
-const turns = (c: Chapter, i: number) => { const side = (s: Screen) => !!s.pic && shapeOf(s.pic.wide) === 'side' && s.pic.wide.w >= s.pic.wide.h; return side(c.screens[i]) && c.screens.slice(0, i).filter(side).length % 2 === 1 }
-
 /** The title already says it when a chapter is named after the line of ink under it. */
 const said = (a: string, b: string) => { const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return bare(a) === bare(b) }
 
-function One({ s, title, small, flip, shot, words }: { s: Screen; title: string; small: boolean; flip: boolean; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
+function One({ s, title, small, shot, words }: { s: Screen; title: string; small: boolean; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
   const c = s.pic && (small ? s.pic.phone : s.pic.wide)
   return (
-    <div class={`screen is-${c ? shapeOf(c) : 'words'}${s.hold ? ' hold' : ''}${flip ? ' flip' : ''}`}>
+    <div class={`screen is-${c ? shapeOf(c) : 'words'}${s.hold ? ' hold' : ''}`}>
       {s.pic && <div class="seen">{shot}<Note caption={s.caption} kind={s.pic.kind} /></div>}
       <div class="under">
         <Ink lines={s.ink?.filter((x) => !said(x, title))} />

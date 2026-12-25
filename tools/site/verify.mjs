@@ -37,7 +37,7 @@ const storyCuts = (dir, site) => {
 }
 
 /** `known` is everybody an earlier build showed, as id to fingerprints, so somebody who's been taken out can't leave a trace behind. */
-export function verify(dir, { everyone, macOnly = [], heldPrints = [], openingOk = true, known = {} }) {
+export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [], openingOk = true, known = {} }) {
   const wrong = []
   const all = files(dir)
   const site = JSON.parse(readFileSync(path.join(dir, 'data/site.json'), 'utf8'))
@@ -65,6 +65,11 @@ export function verify(dir, { everyone, macOnly = [], heldPrints = [], openingOk
   if (site.hosted) for (const src of macOnly) {
     const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
     if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
+  }
+  // The uncovered original of a picture that's shown covered, or the whole page behind a cut-down one: not here under any name.
+  if (never.length) {
+    const sums = new Set(never.map((f) => createHash('sha256').update(readFileSync(f)).digest('hex'))), short = new Set([...sums].map((h) => h.slice(0, 16)))
+    for (const f of all) if (short.has(path.basename(f).slice(0, 16)) || (/\.(jpe?g|png|webp|avif|tiff?|pdf)$/i.test(f) && sums.has(createHash('sha256').update(readFileSync(f)).digest('hex')))) wrong.push(`An original that must never be shown is in the site: ${path.relative(dir, f)}`)
   }
   const parts = existsSync(path.join(dir, 'parts')) ? readdirSync(path.join(dir, 'parts')) : []
   if (site.hosted) {
