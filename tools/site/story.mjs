@@ -9,6 +9,7 @@ import sharp from 'sharp'
 const LABELS = ['On record', 'Probably', 'Family story', "We don't know"]
 const WIDE = [720, 1440, 2200], PHONE = [480, 860, 1290]
 export const MOST_WORDS = 40
+const GAP = .015 // the white between two rows of a line set in rows, as a share of its width
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 /** Words as they read, without the marks around a linked name. */
 export const plain = (t) => str(t).replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
@@ -65,10 +66,24 @@ export function phonePart([x, y, w, h], W, H) {
   return [x, top, Math.min(w, (tall * H * (tall < 1 ? 2.2 : 6)) / W), tall]
 }
 
-async function cut(img, [x, y, w, h], widths, write) {
+async function cut(img, part, widths, write) {
+  if (Array.isArray(part[0])) return stack(img, part, widths, write)
+  const [x, y, w, h] = part
   const W = img.info.width, H = img.info.height
   const left = Math.round(x * W), top = Math.round(y * H), width = Math.max(1, Math.min(W - left, Math.round(w * W))), height = Math.max(1, Math.min(H - top, Math.round(h * H)))
   const c = await write(await sharp(img.data).extract({ left, top, width, height }).png().toBuffer(), widths)
+  return { w: c.width, h: c.height, sizes: c.sizes }
+}
+/** A line too long for a phone, cut between its words and set in rows. White shows between the pieces, so it never looks like one piece of the page. */
+async function stack(img, rows, widths, write) {
+  const W = img.info.width, H = img.info.height, width = Math.round(Math.max(...rows.map((r) => r[2])) * W), gap = Math.max(2, Math.round(width * GAP))
+  let top = 0
+  const pieces = []
+  for (const [x, y, w, h] of rows) {
+    const left = Math.round(x * W), up = Math.round(y * H), box = { left, top: up, width: Math.min(W - left, Math.round(w * W), width), height: Math.min(H - up, Math.round(h * H)) }
+    pieces.push({ input: await sharp(img.data).extract(box).png().toBuffer(), left: 0, top }); top += box.height + gap
+  }
+  const c = await write(await sharp({ create: { width, height: top - gap, channels: 3, background: '#fff' } }).composite(pieces).png().toBuffer(), widths)
   return { w: c.width, h: c.height, sizes: c.sizes }
 }
 
@@ -99,11 +114,11 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     const mark = createHash('sha256').update(file).digest('hex').slice(0, 12), said = looks[key] ?? {}, old = !!said.of && said.of !== mark
     if (old) warn(`The picture for ${key} has changed since its crop was picked. Look again (it's ${mark} now)`)
     const at = old ? {} : said
-    for (const k of ['look', 'phone']) if (at[k] && !inside(at[k])) throw new Error(`The ${k} for ${key} isn't inside the picture`)
+    for (const k of ['look', 'phone']) if (at[k] && !(Array.isArray(at[k][0]) ? k === 'phone' && at[k].every(inside) : inside(at[k]))) throw new Error(`The ${k} for ${key} isn't inside the picture`)
     if (x.whole && (at.look || at.phone)) throw new Error(`${id} may only be shown whole`)
     const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
     const all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
-    const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); return { ...c, max: Math.min(c.w, x.max ? Math.round(x.max * r[2]) : Infinity) } }
+    const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); return { ...c, max: Math.min(c.w, x.max ? Math.round(x.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
     const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(look, W, H)), PHONE) }
     made.set(key, p); return p
   }
@@ -113,6 +128,14 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
   const lines = (t, where) => words(t, where).split(/\s+\/\s+/).filter(Boolean)
 
   for (const s of (story.chapters ?? []).flatMap((c) => c.screens ?? [])) for (const id of [...(s.people ?? []), ...(s.hosted?.people ?? [])]) if (!byId.has(id)) throw new Error(`The story lists somebody who isn't in the family file (${id})`)
+  // Which crop a screen gets. One that says what it's `for` goes with the words that say it, so moving two screens round never swaps their pictures.
+  const cropFor = (s, nth, where) => {
+    const said = `${str(s.ink_words)} ${plain(s.words)}`, mine = Object.keys(looks).filter((k) => k === s.find || k.startsWith(`${s.find}#`)), named = mine.find((k) => looks[k].for && said.includes(looks[k].for))
+    if (named) return named
+    const next = nth > 1 && looks[`${s.find}#${nth}`] ? `${s.find}#${nth}` : s.find
+    if (!looks[next]?.for) return next
+    warn(`${where} shows a page with crops for other words. It's shown without one`); return `${s.find}#none`
+  }
   const chapters = [], used = new Map(), times = new Map()
   for (const c of story.chapters ?? []) {
     if (!Number.isInteger(c.year)) throw new Error('A chapter has no year')
@@ -123,11 +146,11 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     for (const [i, raw] of (c.screens ?? []).entries()) {
       const where = `Screen ${i + 1} of ${c.year}`
       const s = screenFor(raw, hosted, where), kind = kindOf(s)
-      const nth = s.find ? (times.get(s.find) ?? 0) + 1 : 0, key = nth > 1 ? `${s.find}#${nth}` : s.find
+      const nth = s.find ? (times.get(s.find) ?? 0) + 1 : 0, key = s.find ? cropFor(s, nth, where) : null
       if (s.find) times.set(s.find, nth)
       // The same page twice is one picture held, unless somebody picked another part of it for this screen.
-      const same = !!last && (s.hold === true || /held/.test(str(s.kind)) || (!!s.find && s.find === last.find)) && (s.find ?? null) === (last.find ?? null), hold = same && !(nth > 1 && looks[key])
-      const p = s.find && !hold ? await picture(s.find, where, kind, nth > 1 && looks[key] ? key : s.find) : null
+      const same = !!last && (s.hold === true || /held/.test(str(s.kind)) || (!!s.find && s.find === last.find)) && (s.find ?? null) === (last.find ?? null), hold = same && key === last.key
+      const p = s.find && !hold ? await picture(s.find, where, kind, key) : null
       const label = str(s.label).replace('’', "'")
       if (label && !LABELS.includes(label)) throw new Error(`${where}: "${label}" isn't one of the four labels`)
       if (count(s.words) > MOST_WORDS) warn(`${where} has ${count(s.words)} words. ${MOST_WORDS} is the most`)
@@ -136,7 +159,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
       // A record's own words go under its picture. Without the picture they'd have nothing to stand under.
       const ink = !hosted || s.find ? lines(s.ink_words, where) : []
       if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p, kind) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}), ...(str(s.source) ? { source: words(s.source, `The source of ${where}`) } : {}) })
-      last = { find: s.find ?? null, kind }
+      last = { find: s.find ?? null, kind, key }
     }
     if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens, ...(c.line ? { line: c.line } : {}) })
   }

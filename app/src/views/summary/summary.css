@@ -1,5 +1,4 @@
 /* The Summary, from the values in system.css. This first block is the room around them. */
-@import '../../styles/system.css';
 .v-summary {
   --wide: 65rem;                                   /* the widest a picture's column gets */
   --side: max(7.5rem, calc((100vw - var(--wide)) / 2)); /* room for the years on the left, and the same on the right */
@@ -63,10 +62,13 @@
 
 /* ---- how a chapter's people lead to the family now. The line between the names is the family's red, paler further back */
 .v-summary .down { padding-top: var(--dw-7); }
+.v-summary .down > p:first-child { padding-bottom: var(--dw-1); }
 .v-summary .down ol { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .v-summary .down li { display: flex; align-items: center; }
+/* The rows sit close, so it reads as one line that wraps. What's pressed is still 44px tall. */
+.v-summary .down a::after { content: ''; position: absolute; inset: -6px 0; }
 .v-summary .down li:not(:last-child)::after { content: ''; width: 1.5rem; height: 2px; margin-inline: var(--dw-3); border-radius: 1px; background: color-mix(in srgb, var(--dw-red) var(--near), var(--dw-wall)); }
-.v-summary .down a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--dw-ink); text-decoration: none; }
+.v-summary .down a { position: relative; display: inline-flex; align-items: center; min-width: 44px; min-height: 32px; color: var(--dw-ink); text-decoration: none; }
 @media (hover: hover) { .v-summary .down a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; } }
 
 /* ---- the years */
