@@ -80,6 +80,11 @@
 .v-timeline .tl-sheet.tl-covered > .dw-dim { opacity: 1; }
 .v-timeline .tl-grip { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 36px; height: 5px; border-radius: 99px; background: var(--dw-line); }
 .v-timeline .tl-close { position: absolute; z-index: 1; top: 14px; right: 16px; border-radius: 50%; }
+/* The × ends 58 down. Once the title is up there, nothing in the words shows above 60, and the year stands beside the ×. */
+.v-timeline .tl-inner { --tl-from: 0px; --tl-to: 0px; scroll-padding-top: 80px; mask-image: linear-gradient(transparent var(--tl-from), #000 var(--tl-to) var(--tl-low, 100%), transparent var(--tl-out, 100%)); }
+.v-timeline .tl-sheet[data-past] .tl-inner { --tl-from: 60px; --tl-to: 76px; }
+.v-timeline .tl-at { position: absolute; z-index: 1; top: 14px; left: 20px; height: 44px; display: grid; align-content: center; font-size: min(var(--dw-t-part), 40px); font-variant-numeric: lining-nums; opacity: 0; pointer-events: none; transition: opacity var(--dw-press); }
+.v-timeline .tl-sheet[data-past] .tl-at { opacity: 1; }
 .v-timeline .tl-sheet .tl-lead { padding-right: 52px; }
 .v-timeline .tl-sheet h2 { margin-right: -52px; line-height: 1.08; }
 .v-timeline .tl-sheet figure { margin-top: 18px; }
@@ -93,7 +98,7 @@
   .v-timeline .tl-sheet { --panel-top: 10px; --tl-under: 0px; inset: var(--panel-top) var(--panel-side) var(--panel-foot) auto; width: var(--panel-wide); max-height: none; border-radius: 28px; }
   .v-timeline .tl-sheet .dw-year { font-size: min(2.59rem, 72px); }
   .v-timeline .tl-inner { padding-block: 20px 28px; }
-  .v-timeline .tl-sheet:not([data-end]) .tl-inner { mask-image: linear-gradient(to top, transparent 4px, #000 52px); }
+  .v-timeline .tl-sheet:not([data-end]) .tl-inner { --tl-low: calc(100% - 52px); --tl-out: calc(100% - 4px); }
   .v-timeline .tl-sheet::after, .v-timeline .tl-grip { display: none; }
   .v-timeline .tl-dim, .v-timeline .tl-sheet > .dw-dim { background: none; }
 }

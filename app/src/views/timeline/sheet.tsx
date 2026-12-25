@@ -5,8 +5,8 @@ import { Icon } from '../../ui/icons.tsx'
 
 const slid = (y: number) => `translate3d(0,${y}px,0)`
 /** One moment on a phone: a sheet over the rows, as tall as what it says. A pull down from its top closes it, and so do the ×, Back and Escape. */
-export function MomentSheet({ label, leaving, covered, onClose, children }: { label: string; /** closed, and on its way out */ leaving: boolean; /** somebody's page is open over it */ covered: boolean; onClose(): void; children: ComponentChildren }) {
-  const box = useRef<HTMLElement>(null), inner = useRef<HTMLDivElement>(null), run = useRef<Moving | null>(null), held = useRef(0), speed = useRef(0)
+export function MomentSheet({ label, year, leaving, covered, onClose, children }: { label: string; year: number; /** closed, and on its way out */ leaving: boolean; /** somebody's page is open over it */ covered: boolean; onClose(): void; children: ComponentChildren }) {
+  const box = useRef<HTMLElement>(null), shut = useRef<HTMLButtonElement>(null), inner = useRef<HTMLDivElement>(null), run = useRef<Moving | null>(null), held = useRef(0), speed = useRef(0)
   const g = useRef<{ id: number; x: number; y: number; from: number; moved: boolean; pace: Pace } | null>(null), hush = useRef(0)
   const pos = () => run.current?.now().x[0] ?? held.current, tall = () => Math.max(box.current!.offsetHeight, innerHeight - box.current!.offsetTop) // held sideways it ends above the row, and goes all the way down
   const put = (y: number) => { held.current = y; box.current!.style.transform = y ? slid(y) : '' }
@@ -22,7 +22,12 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
     return () => { run.current?.stop() }
   }, [])
   // The words fade out before the row at the bottom, until the last of them is up.
-  const look = () => { const e = inner.current; if (e) box.current!.toggleAttribute('data-end', e.scrollHeight - e.scrollTop - e.clientHeight < 8) }
+  // The × holds still, so once the title gets up to it the words fade out below it instead of going under it, and the year stays beside it.
+  const look = () => {
+    const e = inner.current, title = e?.querySelector('h2'); if (!e || !title) return
+    box.current!.toggleAttribute('data-end', e.scrollHeight - e.scrollTop - e.clientHeight < 8)
+    box.current!.toggleAttribute('data-past', e.scrollTop > 0 && title.getBoundingClientRect().top < shut.current!.getBoundingClientRect().bottom + 4)
+  }
   useLayoutEffect(() => { look(); const o = new ResizeObserver(look); o.observe(inner.current!); for (const c of inner.current!.children) o.observe(c); return () => o.disconnect() }, [])
   useLayoutEffect(() => {
     if (!leaving) return
@@ -64,9 +69,10 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
     <>
       <div class={`dw-dim tl-dim${leaving || covered ? ' tl-gone' : ''}`} aria-hidden="true" onClick={onClose} />
       <section ref={box} class={`dw-sheet is-beside tl-sheet${covered ? ' tl-covered' : ''}${leaving ? ' is-leaving' : ''}`} aria-label={label} inert={leaving || covered || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <button ref={shut} class="tl-close dw-glass dw-tap" aria-label="Close and Go Back to the Timeline" onClick={onClose}><Icon name="close" /></button>
+        <p class="tl-at dw-part" aria-hidden="true">{year}</p>
         <div class="tl-inner" ref={inner} onScroll={look}>
           <i class="tl-grip" aria-hidden="true" />
-          <button class="tl-close dw-glass dw-tap" aria-label="Close and Go Back to the Timeline" onClick={onClose}><Icon name="close" /></button>
           {children}
         </div>
         <i class="dw-dim" aria-hidden="true" />
