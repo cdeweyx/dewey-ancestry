@@ -143,15 +143,15 @@ export function buildKin(f: Family): Kin {
   const read = new Set<Person>(), reading: ReadingGroup[] = []
   const say = (title: string, list: (Person | null | undefined)[]) => { const people = [...new Set(list)].filter((p): p is Person => !!p && !read.has(p)); for (const p of people) read.add(p); if (people.length) reading.push({ title, people }) }
   const homes = (l: Person[]) => l.flatMap((p) => [p, ...partners(p), ...f.children(p.id).flatMap((k) => [k, ...partners(k), ...f.children(k.id)])])
-  say(middleName(f), [root]); say('Brothers and sisters', homes(siblings(root)))
+  say(middleName(f), [root]); say('Brothers and Sisters', homes(siblings(root)))
   const last = slots.at(-1)!.back
   const words = (n: number) => generation(f, n)
   for (let n = 1; n <= last; n++) {
     const row = slots.filter((s) => s.back === n && !s.again)
     say(words(n), row.map((s) => s.person))
-    say(`${words(n)}: their brothers and sisters`, row.flatMap((s) => [...partners(s.person), ...homes(siblings(s.person))]))
+    say(`${words(n)}: Their Brothers and Sisters`, row.flatMap((s) => [...partners(s.person), ...homes(siblings(s.person))]))
   }
-  say('Also in the family', all)
+  say('Also in the Family', all)
 
   const byKey = new Map(slots.map((s) => [s.key, s]))
   return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : kinWord(f, p)), backTo, reading }
