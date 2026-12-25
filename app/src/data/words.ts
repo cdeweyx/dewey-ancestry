@@ -17,7 +17,7 @@ export const own = (name: string) => `${name}’s`
 const DAY = /(?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{1,2})?/
 /** A year, with the word that belongs to it: "about 1650", "after 1920". Never the plain year when the file only knows a side of it. */
 export function yearOf(w: When): string {
-  const said = w.text.replace(/^baptized /i, '').replace(new RegExp(`${DAY.source},? `, 'g'), '').trim()
+  const said = w.text.replace(/^(baptized |by (?=about ))/i, '').replace(new RegExp(`${DAY.source},? `, 'g'), '').trim()
   return /\d{3}/.test(said) ? said : `${w.about ? 'about ' : ''}${w.year}`
 }
 /** The day, when the file has one: "October 10". It goes in the list of dates, beside its year. */
@@ -30,7 +30,9 @@ export function lifespan(p: Person): string {
 }
 /** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. Nothing for anybody living, or as close as a grandparent, an aunt or a cousin: the family knows those dates. */
 const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
-export const sureOfYears = (p: Person): Label | null => p.living || p.near ? null : LESS[Math.max(...[p.born, p.died].map((w) => (w?.label ? LESS.indexOf(w.label) : -1)))] ?? null
+/** "By about 1590" is a guess in its own words already, so it doesn't get "Probably" too. */
+const guess = (w: When) => /^by about /i.test(w.text)
+export const sureOfYears = (p: Person): Label | null => p.living || p.near ? null : LESS[Math.max(...[p.born, p.died].map((w) => (w?.label && !guess(w) ? LESS.indexOf(w.label) : -1)))] ?? null
 /** Somebody's years with how sure we are of them, wherever a page or a card says so. "Probably" goes first, where it's clear what's probable: "Probably 1912 to 2009".
  *  Any other label follows, small: "1822 to 1896" and "Family story". Faces, lists and search have `lifespan`, the years alone. */
 export function yearsOf(p: Person): { years: string; label: string } {
@@ -96,8 +98,10 @@ export const kinInside = (f: Family, p: Person) => { const k = kin(f, p); return
 /** "From Christoffer to Conor", over the red line. */
 export const fromTo = (f: Pick<Family, 'get'>, p: Person) => `From ${firstName(p) || 'here'} to ${middleName(f)}`
 export const ledTo = (f: Pick<Family, 'get'>) => `Everyone who led to ${middleName(f)}`
-/** Over one generation in a list: "Conor’s grandparents", "Conor’s 8th great-grandparents". */
-export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)} ${relationWord(back, 'parent')}s`
+/** A relation as a heading: "2nd Great-Grandparent". */
+export const heading = (t: string) => t.replace(/(^|[ -])\p{Ll}/gu, (x) => x.toUpperCase())
+/** The heading over one generation: "Conor’s Grandparents", "Conor’s 8th Great-Grandparents". */
+export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)} ${heading(relationWord(back, 'parent'))}s`
 
 /** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
 export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kinWord(f, p) : '')
@@ -122,3 +126,7 @@ export function nameFor(f: Family, p: Person): string {
 }
 /** A photo kept with somebody that's of somebody else, where the caption says so first: "This isn't Walter". */
 export const notThem = (x: { caption?: string }) => /^This isn['’]t /.test(x.caption ?? '')
+/** Where a record is kept, after what it is. Nothing when that's only a note to ourselves, and a printed book is a thing, not a place. */
+export const keptAt = (held?: string) => (!held || /^(not held$|printed book(;|, not opened$))/i.test(held) ? '' : /^printed book$/i.test(held) ? held : `Kept at: ${held}`)
+/** A period at the end when there's none, inside a closing quote. */
+export const oneStop = (t: string) => t.trim().replace(/(?<![.!?…]|[.!?…][”"’')]+)([”"]*)$/, '.$1')
