@@ -34,6 +34,10 @@ test('a line is solid only between years somebody was surely living, and every o
   assert.deepEqual(line('Bo'), [1850, 1880, 'dots', 'dots']); assert.deepEqual(line('Cy'), [1800, 1800, 'known', 'dots'])
   assert.deepEqual(line('Di'), [1702, 1702, 'dots', 'dots']); assert.deepEqual(line('Ed'), [1640, 1640, 'dots', 'dots']); assert.equal(lost.length, 0)
 })
+test('a year with a word beside it ends its line in dots, and the line stays as long', () => {
+  const b = buildFamily({ format: 1, people: ['On record', 'Probably', 'Family story', null].map((label, i) => { const p = make(`p${i}`, { born: '1800', died: '1870' }); if (label) p.born!.label = p.died!.label = label as 'Probably'; return p }), relatives: [] } as unknown as Site)
+  assert.deepEqual(allLives(b, NOW).lives.sort((x, y) => x.p.id.localeCompare(y.p.id)).map((l) => [l.from, l.to, l.start, l.end]), ['known', 'dots', 'dots', 'known'].map((e) => [1800, 1870, e, e]))
+})
 test('a living person’s line is always solid, and their age carries no doubt from a label', () => {
   const { f, at } = family({ you: { born: '1990', living: true, back: 0, from: [['Ma', 'mother']] }, Ma: { born: 'about 1960', living: true }, Sib: { living: true } })
   for (const l of at.values()) assert.deepEqual([l.start, l.end, l.guess], ['known', 'today', false], l.p.id)
@@ -87,11 +91,12 @@ test('moments come oldest first, and a picture or a person this family doesn’t
   const back = readMoments(f, { moments: [m('c', 1990, { chain: 'Probably', title: '{Lives} lives back to {year}' })] }, at)
   assert.equal(back[0].title, 'Three lives back to 1830'); assert.equal(back[0].label, 'Probably', 'how sure it is, said once for all of it'); assert.deepEqual(back[0].chain!.map((l) => l.shared), [0, 10, 10])
 })
-test('a big page shows the family’s own piece on a computer, and a page of print keeps its whole lines', () => {
-  const cut = [{ w: 1000, src: 'cut.webp' }], page = { kind: 'Record', width: 3000, height: 2200, zoom: [0.05, 0.6, 0.4, 0.06], line: { wide: cut, square: cut } } as unknown as Picture
-  assert.deepEqual([frameFor(page, false).cut, frameFor(page, false).ratio], [cut, 2])
-  assert.equal(frameFor({ ...page, zoom: [0.01, 0.4, 0.98, 0.04] }, false).cut, null, 'its lines run the whole width')
-  assert.equal(frameFor({ ...page, line: { wide: [{ w: 500, src: 'soft.webp' }], square: cut } }, false).cut, null, 'that cut would be soft')
+test('a picture’s marked part goes with its moment, and never with a cut strip or a picture that has to stay whole', () => {
+  const { f, at } = three(), p = f.people.find((q) => q.id === 'Gran')!, was = p.pictures, look = [0.1, 0.1, 0.5, 0.2], x = { id: 'x', kind: 'Record', width: 3000, height: 1000, sizes: [], zoom: null, line: null, url: null }
+  const one = (more = {}, pic = {}) => { p.pictures = [{ ...x, ...pic }] as unknown as Picture[]; try { return readMoments(f, { moments: [{ id: 'a', year: 1900, title: 'A title', text: 'Some words.', picture: 'x', look, phone: [look], mark: [0, 0.5], ...more }] }, at)[0] } finally { p.pictures = was } }
+  assert.deepEqual([one().part, one().phone, one().mark], [look, [look], [0, 0.5]])
+  for (const o of [one({ show: 'strip' }), one({}, { whole: true })]) { assert.ok(o.pic); assert.deepEqual([o.part, o.phone, o.mark], [null, null, null]) }
+  assert.equal(one({ look: undefined }).mark, null, 'a mark is a place in the part')
 })
 
 test('a name goes beside its line, on the side with the room', () => {
@@ -132,18 +137,20 @@ test('a caption names what the picture shows, and leaves out what only backs up 
   assert.equal(pictured('Marriage record 12, and Ann’s death notice, 1909'), 'Marriage record 12')
   assert.equal(pictured('Ship list no. 3, 1868. The year is from the port’s own list'), 'Ship list no. 3, 1868')
   assert.equal(pictured('Town history, 1875, pages 3, 4 and 28'), 'Town history, 1875, pages 3, 4 and 28')
+  assert.equal(pictured('1920 census. Town directory no. 3, 1931', 1931), 'Town directory no. 3, 1931', 'the record from that year')
+  assert.equal(pictured('Ship book no. 3, page 19. 1900 census, Oslo', 1870), 'Ship book no. 3, page 19'); assert.equal(pictured('1870 and 1880 censuses, Ohio', 1870), '1870 census, Ohio')
 })
 
 test('a picture that may not be cut is always shown whole', () => {
   const x = (width: number, height: number, more = {}) => ({ width, height, kind: 'Record', zoom: null, ...more }) as unknown as Picture
-  for (const small of [true, false]) { const w = frameFor(x(2000, 3000, { whole: true }), small); assert.equal(w.ratio, 2 / 3); assert.equal(w.cut, null) }
-  assert.equal(frameFor(x(3000, 400), false).how, 'strip'); assert.equal(frameFor(x(300, 435), false).how, 'small')
-  assert.equal(frameFor(x(2000, 3000, { zoom: [0, 0.95, 1, 0.05] }), false).at, '50% 100%')
+  { const w = frameFor(x(2000, 3000, { whole: true })); assert.equal(w.ratio, 2 / 3); assert.equal(w.cut, null) }
+  assert.equal(frameFor(x(300, 435)).ratio, 300 / 435, 'a small print is whole')
+  assert.equal(frameFor(x(2000, 3000, { zoom: [0, 0.95, 1, 0.05] })).at, '50% 100%')
   // A marked block of rows is about all that shows, so nobody else's rows stand beside the words.
-  for (const small of [true, false]) { const w = frameFor(x(1000, 2400, { zoom: [0.05, 0.8, 0.6, 0.14] }), small), tall = 1000 / 2400 / w.ratio, top = Number(/ (\d+)%/.exec(w.at)![1]) / 100 * (1 - tall); assert.ok(top <= 0.8 && top + tall >= 0.94 && tall < 0.2, `${top} ${tall}`) }
-  assert.equal(frameFor(x(1700, 1000, { zoom: [0.6, 0.7, 0.3, 0.2] }), false).ratio, 1.7, 'a page that fits is shown whole')
-  assert.equal(frameFor(x(3000, 750), true).ratio, 4, 'a strip that isn’t too thin keeps its last column on a phone')
-  assert.equal(frameFor(x(3000, 200, { zoom: [0.5, 0, 0.2, 1] }), true).at, '63% 50%', 'a long strip on a phone opens at its own part'); assert.equal(frameFor(x(3000, 200), true).at, '0% 50%')
+  { const w = frameFor(x(1000, 2400, { zoom: [0.05, 0.8, 0.6, 0.14] })), tall = 1000 / 2400 / w.ratio, top = Number(/ (\d+)%/.exec(w.at)![1]) / 100 * (1 - tall); assert.ok(top <= 0.8 && top + tall >= 0.94 && tall < 0.2, `${top} ${tall}`) }
+  assert.equal(frameFor(x(1700, 1000, { zoom: [0.6, 0.7, 0.3, 0.2] })).ratio, 1.7, 'a page that fits is shown whole')
+  assert.equal(frameFor(x(3000, 750)).ratio, 4, 'a strip that isn’t too thin keeps its last column on a phone')
+  assert.equal(frameFor(x(3000, 200, { zoom: [0.5, 0, 0.2, 1] })).at, '63% 50%', 'a long strip on a phone opens at its own part'); assert.equal(frameFor(x(3000, 200)).at, '0% 50%')
 })
 
 // ---- What never goes on screen, on a made-up family with made-up records
@@ -211,6 +218,12 @@ test('where to look on a big page comes from the shared marks, and only for the 
   const of = createHash('sha256').update(readFileSync(path.join(data, 'finds/ready/page.jpg'))).digest('hex').slice(0, 12), marks = path.join(finished, 'summary-looks.json'), look = [0.1, 0.8, 0.6, 0.14]
   const go = (more: object) => { put([said('p', { picture: 'page' })]); writeFileSync(marks, JSON.stringify({ page: { look, of, ...more } })); return copyMoments(data).moments.find((m: any) => m.id === 'p').look }
   assert.deepEqual(go({}), look); assert.equal(go({ of: 'somebodyelse' }), undefined); assert.equal(go({ look: [0, 0, 1, 1] }), undefined); assert.equal(go({ look: [0, 2, 1, 1] }), undefined)
+  // This page's own marks win. A phone's part can come in a few pieces, and a mark on the whole scan is told from the top of the part.
+  const own = path.join(data, 'parts/views/timeline-cuts.json'), mine = [0, 0, 1, 0.5], two = [[0, 0, 0.5, 0.1], [0.5, 0, 0.5, 0.1]]
+  writeFileSync(marks, JSON.stringify({ page: { look, phone: look, mark: [0.1, 0.835, 0.6, 0.035], of } })); writeFileSync(own, JSON.stringify({ page: { look: mine, phone: two, mark: [0, 0, 1, 0.1], of } }))
+  const got = () => { const m: any = copyMoments(data).moments.find((m: any) => m.id === 'p'); return [m.look, m.phone, m.mark] }
+  assert.deepEqual(got(), [mine, two, [0, 0.2]]); writeFileSync(own, JSON.stringify({ page: { phone: [0, 0, 1, 1], of } })); assert.deepEqual(got(), [look, [[0, 0, 1, 1]], [0.25, 0.25]])
+  writeFileSync(own, JSON.stringify({ page: { look: mine, of: 'somebodyelse' } })); assert.deepEqual(got(), [look, [look], [0.25, 0.25]], 'made on another scan'); rmSync(own)
   rmSync(marks)
 })
 

@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { lifespan } from '../../data/family.ts'
 import { nameFor } from '../../data/words.ts'
 import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
-import type { Label, Person } from '../../data/types.ts'
+import type { Label, Person, Picture as Pic } from '../../data/types.ts'
+import { Columns, Print } from '../../ui/columns.tsx'
+import { partOf } from '../../ui/fit.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
 import { Chain, HowWeKnow } from './chain.tsx'
@@ -38,7 +40,7 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
   useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
   return (
     <>
-      <ol class="tl-stories" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
+      <ol class="tl-stories dw-columns-room" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
       <Years jumps={hundreds.map((y) => ({ year: y, say: String(y) }))} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
     </>
   )
@@ -86,36 +88,38 @@ const twins = (moments: Moment[], f: Props['f'], p: Person) => (!p.living || !!p
 const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
-/** One moment. The year leads on a phone, and the picture leads on a computer. */
+/** One moment. On a computer the year, the title and the people hold still beside the picture and the words. On a phone it all goes down one edge. */
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
   const [short, setShort] = useState(false), t = short && m.other ? m.other : m, turn = m.other && (short ? m : m.other)
   const [why, setWhy] = useState(false)
-  const w = m.pic && frameFor(m.pic, small), x = m.pic && w?.cut ? { ...m.pic, sizes: w.cut } : m.pic
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
+  const lead = <>
+    <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
+    <h2 class="dw-part" ref={heading} tabIndex={-1}>{tidy(t.title)}</h2>
+  </>
+  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{twins(moments, f, p) && <span class="dw-small">{lifespan(p)}</span>}</span><Round p={p} /></button></li>)}</ul>
   const seen = <>
     {t.chain && <Chain f={f} lives={t.chain} openPerson={openPerson} />}
-    {m.pic && x && w && <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(m.pic.max ? { maxWidth: `${m.pic.max}px` } : {}) }}>
-      <button class="dw-print" data-pic={m.pic.id} onClick={see}><Picture pic={x} alt={altFor(m.pic)} width={small ? '92vw' : w.how === 'strip' ? '92vw' : w.how === 'small' ? '320px' : '58vw'} class="tl-pic" /></button>
-      <figcaption>{tidy(m.from) || picName(m.pic)}</figcaption>
-    </figure>}
+    {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}
   </>
+  const more = <>
+    <p class="dw-story">{tidy(t.text)} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</p>
+    {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
+    {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
+  </>
+  return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
+    : <article><Columns left={<>{lead}{who}</>}>{seen}<div class="tl-more">{more}</div></Columns></article>
+}
+/** A moment's picture on a phone, across the sheet, with what it is under it. A line too long for a phone comes in a few parts, one under the other. */
+function Shot({ m, pic, onOpen }: { m: Moment; pic: Pic; onOpen(): void }) {
+  const w = frameFor(pic), alt = altFor(pic)
   return (
-    <article class={`tl-one ${w ? `tl-${w.how}` : m.chain ? 'tl-wide' : 'tl-words'}`}>
-      {!small && seen}
-      <div class="tl-say">
-        <div class="tl-lead">
-          <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
-          <h2 ref={heading} tabIndex={-1}>{tidy(t.title)}</h2>
-        </div>
-        {small && seen}
-        <div class="tl-more">
-          <p class="dw-story">{tidy(t.text)} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</p>
-          {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
-          {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
-          {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{twins(moments, f, p) && <span class="dw-small">{lifespan(p)}</span>}</span><Round p={p} /></button></li>)}</ul>}
-        </div>
-      </div>
-    </article>
+    <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(pic.max ? { maxWidth: `${pic.max}px` } : {}) }}>
+      <button class="dw-print" data-pic={pic.id} onClick={onOpen}>{m.phone
+        ? m.phone.map((p, i) => <span key={i} class="dw-columns-shown" style={{ ...partOf(p), '--dw-ratio': (pic.width * p[2]) / (pic.height * p[3]) }}><Picture pic={pic} alt={i ? '' : alt} width={`${Math.round(92 / p[2])}vw`} class="dw-columns-part" /></span>)
+        : <Picture pic={w.cut ? { ...pic, sizes: w.cut } : pic} alt={alt} width="92vw" class="tl-pic" />}</button>
+      <figcaption>{tidy(m.from) || picName(pic)}</figcaption>
+    </figure>
   )
 }
 /** How sure we are, at the end of the words. A press says what that means. */

@@ -1,14 +1,14 @@
 /* The timeline. Colors, type and spacing are the system's (styles/system.css), and what this view adds is in the first rule. */
 .v-timeline .tl {
   --tl-pale: color-mix(in srgb, var(--dw-line) 46%, var(--dw-wall)); --tl-alive: var(--dw-ink-3); --tl-picked: var(--dw-ink);
-  --tl-side: clamp(48px, 6.6vw, 136px); --tl-top: 104px; --tl-foot: 112px; --tl-between: clamp(96px, 16vh, 168px); --tl-gap: clamp(36px, 4.2vw, 72px);
+  --tl-side: clamp(48px, 6.6vw, 136px); --tl-top: 104px; --tl-foot: 112px;
   position: relative; min-height: 100%;
 }
 .v-timeline .tl-link { display: inline-flex; align-items: center; min-height: 44px; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 
 /* The page fades into the wall under the clock and the name at the top, and under the bar at the bottom. */
 .v-timeline .tl::before, .v-timeline .tl:not(.tl-full)::after { content: ''; position: fixed; z-index: 2; left: 0; right: 0; pointer-events: none; }
-.v-timeline .tl::before { top: 0; height: 116px; background: linear-gradient(var(--dw-wall-mid) 68%, transparent); }
+.v-timeline .tl::before { top: 0; height: 124px; background: linear-gradient(var(--dw-wall-mid) 66%, transparent); }
 .v-timeline .tl:not(.tl-full)::after { bottom: 0; height: 140px; background: linear-gradient(transparent, var(--dw-wall-edge)); }
 
 /* The two pieces of glass. They step aside while somebody's page is open. */
@@ -20,47 +20,38 @@
 .v-timeline [data-none] .tl-lens { opacity: 0; }
 .v-timeline .tl-away { opacity: 0; }
 
-/* Stories */
-.v-timeline .tl-stories { display: grid; gap: var(--tl-between); padding: var(--tl-top) calc(var(--tl-side) + 24px) calc(var(--tl-foot) + 20vh) var(--tl-side); max-width: 1680px; margin-inline: auto; }
-.v-timeline .tl-stories > li { scroll-margin-top: var(--tl-top); }
-.v-timeline .tl-one { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--tl-gap); align-items: center; }
-.v-timeline .tl-one figure { min-width: 0; width: 100%; }
-.v-timeline .tl-one figure button { width: 100%; }
-.v-timeline .tl-one .tl-pic { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; object-position: var(--at); }
-.v-timeline .tl-one span.tl-pic { display: grid; place-items: center; color: var(--dw-ink-2); }
-.v-timeline .tl-one figcaption { margin-top: 12px; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
-.v-timeline .tl-one h2 { font: 400 var(--dw-t-person)/1.08 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
-.v-timeline .tl-more { margin-top: 18px; text-wrap: pretty; }
+/* Stories. On a computer they're the two columns the Summary has too (styles/columns.css), with a smaller year and the people under the title. */
+.v-timeline .tl-stories { --dw-columns-top: 150px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 92px; padding-block: 150px calc(var(--tl-foot) + 30vh); }
+.v-timeline .tl-stories > li { scroll-margin-top: 150px; }
+.v-timeline .tl-stories .dw-year { margin: 9px 0 0 -6px; font-size: 4.235rem; }
+.v-timeline .tl-stories h2 { max-width: 320px; margin-top: 4px; }
+.v-timeline h2 { overflow-wrap: break-word; }
+.v-timeline .tl-stories .tl-who { margin-top: 22px; }
+.v-timeline .tl-stories .tl-who button { min-height: 30px; }
+.v-timeline .tl-stories .tl-who button:has(.dw-round) { min-height: 34px; }
+/* The words follow a picture closely. With no picture they start level with the year. */
+.v-timeline .tl-stories .dw-story { max-width: 620px; line-height: 1.364; }
+.v-timeline .tl-stories :is(.dw-print, .tl-chain) + .tl-more { margin-top: 16px; }
+.v-timeline .tl-stories .tl-more { max-width: 620px; }
+.v-timeline .tl-sheet figure button { width: 100%; }
+.v-timeline .tl-sheet .dw-columns-shown + .dw-columns-shown { margin-top: 4px; }
+.v-timeline .tl-pic { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; object-position: var(--at); }
+.v-timeline span.tl-pic { display: grid; place-items: center; color: var(--dw-ink-2); }
+.v-timeline figcaption { margin-top: 12px; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 /* How sure it is, at the end of the words. A press says what that means. */
 .v-timeline .tl-sure button { position: relative; margin-left: .35em; white-space: nowrap; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.v-timeline .tl-stories .tl-sure button { font-weight: 400; color: var(--dw-ink-3); }
 .v-timeline .tl-sure button::before { content: ''; position: absolute; inset: -13px -10px; }
 .v-timeline .tl-means { display: block; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 .v-timeline .tl-means:not(:empty) { margin-top: 8px; }
 .v-timeline .tl li { transition: opacity var(--dw-press); }
 .v-timeline .tl li.tl-faded { opacity: .4; }
 .v-timeline .tl-whom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
-/* On a computer a face is big enough to know somebody by, in front of the name. */
-.v-timeline .tl-stories .tl-who { gap: 12px 30px; }
-.v-timeline .tl-stories .tl-whom { display: grid; }
-.v-timeline .tl-stories .tl-who .dw-round { --d: 72px; order: -1; }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
-/* The reasons open under the words, so the year beside a chain stays where it was. */
-.v-timeline .tl-one:has(.tl-chain) { align-items: start; }
 .v-timeline .tl-how { display: grid; gap: 12px; margin-top: 12px; font: 450 var(--dw-t-small)/1.45 var(--dw-sans); color: var(--dw-ink-2); }
 .v-timeline .tl-how button { position: relative; font: 550 var(--dw-t-small)/1.45 var(--dw-sans); color: var(--dw-ink); text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .v-timeline .tl-how button::before { content: ''; position: absolute; inset: -12px -6px; }
-/* A long strip of ink runs the whole width. Under it, and in a row with no picture, the year is on the left with the words wide and low beside it. */
-.v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 44px; }
-.v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); column-gap: var(--tl-gap); }
-.v-timeline :is(.tl-strip, .tl-words) .tl-more { margin-top: -6px; }
-.v-timeline :is(.tl-strip, .tl-words) .dw-story { max-width: 44rem; }
-/* With no picture it's a short beat between two big ones, so the rows around it come closer. */
-.v-timeline .tl-stories .tl-words .tl-who { margin-top: 12px; }
-.v-timeline .tl-stories .tl-words .tl-who .dw-round { --d: 48px; }
-.v-timeline .tl-stories > li:has(.tl-words) { margin-block: calc(var(--tl-between) * -.25); }
-/* A small print stands beside its words, so the words keep the same edge all the way down. */
-.v-timeline .tl-small figure { width: 340px; justify-self: end; }
 
 /* Lives that reach back: the names beside the lines, or over them on a phone. --mid is where the line sits in its row. */
 .v-timeline .tl-chain { --mid: 50%; }
@@ -114,10 +105,8 @@
 .v-timeline .tl-sheet { z-index: 6; inset: auto 0 -48px; max-height: calc(100dvh - 34px - env(safe-area-inset-top)); padding-bottom: calc(var(--row, 92px) + 66px); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
 .v-timeline .tl-grip { position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 36px; height: 5px; border-radius: 99px; background: var(--dw-line); }
 .v-timeline .tl-close { position: absolute; z-index: 1; top: 14px; right: 16px; border-radius: 50%; }
-.v-timeline .tl-sheet .tl-one { grid-template-columns: minmax(0, 1fr); }
-.v-timeline .tl-sheet .tl-say { display: block; }
 .v-timeline .tl-sheet .tl-lead { padding-right: 52px; }
-.v-timeline .tl-sheet h2 { font-size: var(--dw-t-part); margin-right: -52px; }
+.v-timeline .tl-sheet h2 { margin-right: -52px; line-height: 1.08; }
 .v-timeline .tl-sheet :is(figure, .tl-chain) { margin-top: 18px; }
 .v-timeline .tl-sheet .tl-more { margin-top: 18px; }
 .v-timeline .tl-sheet .tl-who { display: grid; }

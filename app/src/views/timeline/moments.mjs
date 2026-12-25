@@ -1,6 +1,6 @@
 // Puts the moments that passed their second read where the site picks them up: parts/views/timeline/moments.json in the data folder.
 //   node app/src/views/timeline/moments.mjs [another data folder]
-// It reads stories/finished in the data folder and nothing else, and copies only what the page shows. Then it looks through the last hosted build, and only when no
+// The words come from stories/finished in the data folder and nowhere else, and it copies only what the page shows. Then it looks through the last hosted build, and only when no
 // picture that stays on this Mac is in there does it mark the folder for hosting. It prints ids and counts, never a word of a moment.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,8 +10,11 @@ import { DATA } from '../../../../tools/site/data-folder.mjs'
 const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], HOSTED = 'hosted too'
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 
-/** A caption says only what the picture shows, and a source lists what it shows first. The rest backs up the words. */
-export const pictured = (source) => source.replace(/(?:, and |\. The ).*$/s, '')
+/** A caption says only what the picture shows. A source lists records one after another, so it's the one from the moment's year, or the first. The rest backs up the words. */
+export function pictured(source, year) {
+  const all = source.split(/(?<=[a-z]{3}|\d)\. (?=[A-Z\d])/), one = all.find((s) => new RegExp(`\\b${year}\\b`).test(s)) ?? all[0]
+  return one.replace(/, and .*$/s, '').replace(/^(\d{4}) and (\d{4}) censuses/, (_, a, b) => `${b === String(year) ? b : a} census`).replace(/\.$/, '')
+}
 /** How a moment's picture may be shown, from the writer's note. A note about showing or linking that isn't one of these stops the copy, so a rule can't be missed. */
 export function ruleIn(note) {
   const s = String(note ?? '').replace(/\u2019/g, "'")
@@ -43,7 +46,7 @@ export function cleanMoments(list, people, pictures) {
     let show = null
     try { show = ruleIn(m.note) } catch (e) { bad(e.message) }
     if (show === 'words' && m.picture) bad('it has a picture, and its note says never to show one')
-    return { id: m.id, year: m.year, date: m.date ?? '', title: m.title, text: m.text, people: m.people ?? [], label: m.label ?? null, picture: m.picture ?? null, place: m.place ?? '', ...(m.picture ? { source: pictured(String(m.source ?? '')) } : {}), ...(show ? { show } : {}) }
+    return { id: m.id, year: m.year, date: m.date ?? '', title: m.title, text: m.text, people: m.people ?? [], label: m.label ?? null, picture: m.picture ?? null, place: m.place ?? '', ...(m.picture ? { source: pictured(String(m.source ?? ''), m.year) } : {}), ...(show ? { show } : {}) }
   })
   if (wrong.length) throw new Error(`\n- ${wrong.join('\n- ')}`)
   return moments
@@ -61,13 +64,17 @@ export function heldBackIn(site, finds, findsFolder) {
   })
 }
 
-/** Where to look on a big page, marked once for every view in stories/finished/summary-looks.json. A mark counts only for the very scan it was made on. */
-export function looksFor(moments, looks, pictures, findsFolder) {
+const isPart = (x) => Array.isArray(x) && x.length === 4 && x.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && x[2] > 0 && x[3] > 0
+/** Which part of a scan the words are about, what a phone shows of it (one part, or a few under each other), and the lines that matter most. The marks every view shares are in
+ *  stories/finished/summary-looks.json. This page's own are in parts/views/timeline-cuts.json, in the same shape, and win. A mark counts only for the very scan it was made on. */
+export function looksFor(moments, looks, cuts, pictures, findsFolder) {
   return moments.map((m) => {
-    const x = looks?.[m.picture], f = m.picture && pictures.get(m.picture)?.file, ok = Array.isArray(x?.look) && x.look.length === 4 && x.look.every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
-    if (!ok || !f || !x.of || (x.look[2] === 1 && x.look[3] === 1)) return m
-    const scan = path.join(findsFolder, f)
-    return existsSync(scan) && createHash('sha256').update(readFileSync(scan)).digest('hex').startsWith(x.of) ? { ...m, look: x.look } : m
+    const f = m.picture && pictures.get(m.picture)?.file, all = [cuts?.[m.picture], looks?.[m.picture]].filter((x) => x?.of), scan = f && path.join(findsFolder, f)
+    if (!f || !all.length || !existsSync(scan)) return m
+    const hash = createHash('sha256').update(readFileSync(scan)).digest('hex'), [a, b] = [0, 1].map((i) => (all[i] && hash.startsWith(all[i].of) ? all[i] : {}))
+    const look = [a.look, b.look].find(isPart), phone = [a.phone, b.phone].map((x) => (isPart(x) ? [x] : x)).find((x) => Array.isArray(x) && x.length && x.every(isPart)), k = [a.mark, b.mark].find(isPart)
+    const mark = look && k && [(k[1] - look[1]) / look[3], k[3] / look[3]].map((n) => +n.toFixed(4))
+    return { ...m, ...(look && (look[2] < 1 || look[3] < 1) ? { look } : {}), ...(phone ? { phone } : {}), ...(mark && mark[0] >= -0.01 && mark[0] + mark[1] <= 1.01 ? { mark: [Math.max(0, mark[0]), mark[1]] } : {}) }
   })
 }
 
@@ -107,8 +114,8 @@ export function copyMoments(data) {
   if (!existsSync(from)) throw new Error('there is no stories/finished in the data folder')
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
-  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json'), marks = path.join(from, 'summary-looks.json')
-  const moments = [...looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, pictures, path.join(data, 'finds')), ...(existsSync(chains) ? [chainMoment(read(chains), people, pictures)] : [])]
+  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json'), marks = path.join(from, 'summary-looks.json'), cuts = path.join(data, 'parts/views/timeline-cuts.json')
+  const moments = [...looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), ...(existsSync(chains) ? [chainMoment(read(chains), people, pictures)] : [])]
   if (!moments.length) throw new Error('there are no moments in it')
   const out = path.join(data, 'parts/views/timeline'), to = path.join(out, 'moments.json'), mark = path.join(out, 'hosted-ok')
   mkdirSync(out, { recursive: true, mode: 0o700 }); rmSync(mark, { force: true })

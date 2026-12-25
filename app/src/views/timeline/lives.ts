@@ -18,7 +18,8 @@ export interface Life {
 /** Three dots after a death this recent would run past today, so the line ends at the year the family gave. */
 export const RECENT = 5
 
-export const unsure = (w: When | null) => !w || w.about || w.label === 'Family story' || w.label === "We don't know" || /[a-z]/i.test(w.text)
+/** A date with a word beside it (Probably, Family story) is one no record gives. One with no word is on record. */
+export const unsure = (w: When | null) => !w || w.about || (!!w.label && w.label !== 'On record') || /[a-z]/i.test(w.text)
 const says = (w: When | null, word: string) => !!w && new RegExp(`\\b${word}\\b`, 'i').test(w.text)
 
 /** Years this person was surely living, apart from their own birth and death: a home, a journey, a baptism, a child's birth. */
