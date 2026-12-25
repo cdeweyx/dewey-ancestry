@@ -1,49 +1,59 @@
-// One visit on the real address, as a person would: node visit.mjs chromium|webkit computer|phone [slow]. The password comes from its file and is never printed.
+// One visit on the real address, as a person would: node host/visit.mjs chromium|webkit computer|phone [slow]. The password comes from its file and is never printed.
+// Its pictures hold family data, so delete them afterwards. It prints ids, sizes and times only.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import * as pw from 'playwright'
-const [, , eng, kind, slow] = process.argv, phone = kind === 'phone', U = 'https://ancestry.conordewey.com/', tag = `${eng}-${kind}${slow ? '-slow' : ''}`
 const LOOK = '.context/tmp/look/online/'; mkdirSync(LOOK, { recursive: true }) // pictures of the real family, so never anywhere git looks
-const word = readFileSync(homedir() + '/.config/dewey-ancestry/site-password', 'utf8').trim()
-const b = await pw[eng].launch(eng === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
-const ok = (yes, what) => console.log(yes ? 'pass' : 'FAIL', tag, what), said = [], net = []
+const [, , eng, kind, slow] = process.argv, phone = kind === 'phone', U = process.env.AT ?? 'https://ancestry.conordewey.com/', tag = `${eng}-${kind}${slow ? '-slow' : ''}`
+const word = readFileSync(process.env.WORD ?? homedir() + '/.config/dewey-ancestry/site-password', 'utf8').trim()
+const b = await pw[eng].launch(eng === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'], ignoreDefaultArgs: ['--disable-back-forward-cache'] } : {}) // a real Chrome keeps whole pages for Back, so this one has to
+const ok = (yes, what) => console.log(yes ? 'pass' : 'FAIL', tag, what), said = [], net = [], step = async (what, f) => { doing = what; try { await f() } catch (e) { ok(false, `${what}: ${e.message.split('\n')[0].slice(0, 170)}`); await shot('x-' + what.replace(/\W+/g, '-')).catch(() => {}) } }
+const c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone })
+await c.addInitScript(() => addEventListener('pageshow', (e) => { window.__kept = e.persisted }))
+const p = await c.newPage(); p.setDefaultTimeout(slow ? 100000 : 25000)
+let bytes = 0, reqs = 0, open = 0; const W = (n) => p.waitForTimeout(n), shot = (n) => p.screenshot({ path: `${LOOK}${tag}-${n}.jpg`, type: 'jpeg', quality: 72 }), hash = () => p.evaluate(() => location.hash), go = async (h, n = 1500) => { await p.evaluate((x) => { location.hash = x }, h); await W(n) }
+let doing = 'the door'; p.on('pageerror', (e) => said.push(`[${doing}, ${p.url().replace(U, '/')}] ${e.message.slice(0, 120)} ${(e.stack ?? '').split('\n').slice(1, 5).map((l) => l.trim().replace(/https:\/\/[^/]*\//, '')).join(' < ')}`)); p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && said.push(m.text().slice(0, 160)))
+p.on('request', (r) => { open++; if (!r.url().startsWith(U) && !/^(data|blob|about):/.test(r.url())) net.push('outside ' + r.url().slice(0, 80)) })
+p.on('response', (r) => r.status() >= 400 && r.url() !== U && !r.url().endsWith('/sign-in') && net.push(`${r.status()} ${new URL(r.url()).pathname}`)); p.on('requestfailed', (r) => { open--; if (!/cancel|abort/i.test(r.failure()?.errorText ?? '')) net.push(`failed ${new URL(r.url()).pathname} ${r.failure()?.errorText}`) })
+p.on('requestfinished', async (r) => { open--; reqs++; const s = await r.sizes().catch(() => null); if (s) bytes += s.responseBodySize + s.responseHeadersSize })
+if (slow) { const s = await c.newCDPSession(p); await s.send('Network.enable'); await s.send('Network.emulateNetworkConditions', { offline: false, latency: phone ? 150 : 40, downloadThroughput: (phone ? 1.6e6 : 1e7) / 8, uploadThroughput: 7.5e5 / 8 }) }
+const MB = () => +(bytes / 1e6).toFixed(2), START = '.op-start:not([tabindex="-1"])'
+// Up to the third upload people land on an opening page and press Start Here. After it, the password leads straight to the Overview, which is the map.
+// LANDS=overview or LANDS=opening says which one it has to be. Without it, either will do, and the run says which it saw.
+const HUD = '.hud:not([inert])', landed = () => p.waitForSelector(`${START}, ${HUD}`), opening = async () => (await p.locator(START).count()) > 0
+const enter = async () => { await landed(); if (await opening()) await p.click(START); await p.waitForSelector('.opening', { state: 'detached' }); await p.waitForSelector(HUD) }
+/** From pressing Open to: the name and the button, a button that works with the picture behind it, and everything settled. */
+const load = async (does, name) => { bytes = reqs = open = 0; const t = Date.now(), s = () => +((Date.now() - t) / 1000).toFixed(1); await does()
+  await p.waitForSelector('.op-start, .hud', { state: 'attached' }); const words = s(); await landed(); await p.waitForFunction(() => [...document.querySelectorAll('.op-land img')].some((i) => i.complete && i.naturalWidth) || (!document.querySelector('.opening') && document.querySelector('.hud') && document.querySelector('canvas')?.width > 0)); const works = s(), at = MB()
+  if (slow) await shot('1-early'); for (let n = 0; n < 4 && Date.now() - t < 90000;) { await W(250); n = open <= 0 ? n + 1 : 0 }
+  console.log('TIME', tag, name, JSON.stringify({ words, works, MB: at, settled: s(), allMB: MB(), reqs })) }
 try {
-  const c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, ...(eng === 'webkit' && phone ? { isMobile: true } : {}) })
-  let bytes = 0, reqs = 0
-  const open = async () => {
-    const p = await c.newPage(); p.setDefaultTimeout(slow ? 100000 : 30000)
-    p.on('pageerror', (e) => said.push(e.message.slice(0, 160))); p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && said.push(m.text().slice(0, 160)))
-    p.on('request', (r) => { if (!r.url().startsWith(U) && !/^(data|blob|about):/.test(r.url())) net.push('outside ' + r.url().slice(0, 80)) }); p.on('response', (r) => r.status() >= 400 && r.url() !== U && !r.url().endsWith('/sign-in') && net.push(`${r.status()} ${new URL(r.url()).pathname}`))
-    p.on('requestfinished', async (r) => { reqs++; const s = await r.sizes().catch(() => null); if (s) bytes += s.responseBodySize + s.responseHeadersSize })
-    if (slow) { const s = await c.newCDPSession(p); await s.send('Network.enable'); await s.send('Network.emulateNetworkConditions', { offline: false, latency: phone ? 150 : 40, downloadThroughput: (phone ? 1.6e6 : 1e7) / 8, uploadThroughput: 7.5e5 / 8 }) }
-    return p
+  await p.goto(U); await W(300); await shot('0-door')
+  if (process.env.WRONG) { /* only when asked: 20 wrong tries an hour shuts the door to every new device, and that's real people too */ await p.fill('#p', 'not the word'); await p.click('button'); await p.waitForFunction(() => document.querySelector('#note')?.textContent.length > 5); ok(true, 'a wrong password says so') }
+  await load(async () => { await p.fill('#p', word); await p.click('button') }, 'first visit'); await shot('1-landing'); { const on = (await opening()) ? 'opening' : 'overview'; if (process.env.LANDS) ok(on === process.env.LANDS, `the password leads to the ${on}`); else console.log('info', tag, `the password leads to the ${on}`) }
+  if (slow) { const t = Date.now(), one = await opening(); await enter(); console.log('TIME', tag, `${one ? 'Start Here to the map' : 'already on the map'} ${((Date.now() - t) / 1000).toFixed(1)} s, ${MB()} MB in all`); await load(() => p.reload(), 'reload') } else {
+    const site = await p.evaluate(async () => { const s = await (await fetch('data/site.json')).json(), w = s.people.filter((x) => x.id !== 'you' && !x.living && x.pictures?.length); return { id: (w.find((x) => x.pictures.some((y) => y.kind === 'Photo') && x.pictures.length > 1) ?? w[0]).id, first: w[0].name.first, names: [...new Set(s.people.map((x) => x.name.short).filter((n) => n && n.length > 7))] } })
+    await step('the map', async () => { await enter(); await W(3500); await shot('2-map'); ok(await p.evaluate(() => !!document.querySelector('canvas')), 'the map is up') })
+    await step('Find Someone', async () => { if (await p.locator('.find-open:visible').count()) await p.click('.find-open'); else await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(site.first); await W(600); const n = await p.locator('.find [role=option]').count(); ok(n > 0, `Find Someone lists ${n}`); await shot('3-find'); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2, .page h2, .sheet h1'); await W(2500); ok(/person/.test(await hash()), 'and opens a person') })
+    await step('a person', async () => { await go(`#/person/${site.id}`, 4000); await shot('4-person'); const pics = await p.evaluate(() => [...document.querySelectorAll('.sheet img, .page img')].map((i) => [i.complete, i.naturalWidth])); ok(await p.locator('.sheet, .page').count() && pics.some((x) => x[1]), `a person's page shows ${pics.filter((x) => x[1]).length} pictures`) })
+    const view = async (v, label, h1 = `.view[data-view=${v}]`) => step(label, async () => { await go(`#/${v}`, 0); await p.waitForSelector(h1); await W(2500); await shot(`5-${v}`); const x = await p.evaluate((s) => { const e = document.querySelector(s), im = [...e.querySelectorAll('img')].filter((i) => { const r = i.getBoundingClientRect(); return r.width && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0 }); return { words: e.innerText.length, on: im.length, blank: im.filter((i) => !i.naturalWidth).length } }, h1); ok(x.words > 20 && !x.blank, `${label} opens (${x.on} pictures on screen, ${x.blank} blank)`) })
+    await view('tree', 'Tree'); await view('timeline', 'Timeline'); await view('artifacts', 'Artifacts'); await view('places', 'Places'); await view('summary', 'Summary')
+    await step('a whole record page', async () => { const id = await p.evaluate(async () => { const s = await (await fetch('data/site.json')).json(); return Object.keys((await (await fetch(s.views.artifacts + 'index.json')).json()).pages)[0] }); await go(`#/artifacts/${id}`, 3500); await shot('6-page'); const big = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.ar-open img')].map((i) => i.naturalWidth))); ok(big > 500, `a whole record page opens (${big} px wide, ${id})`); await p.goBack(); await W(800) })
+    // A link straight to a view, as somebody would open one they were sent: nothing of the map's should load.
+    for (const v of ['timeline', 'summary']) await step(`a link to ${v}`, async () => { const got = [], hear = (r) => got.push(new URL(r.url()).pathname); await p.goto('about:blank'); p.on('request', hear); bytes = 0; await p.goto(`${U}#/${v}`); await p.waitForSelector(`.view[data-view=${v}]`); await W(4000); p.off('request', hear); const map = got.filter((x) => /parts\/flight/.test(x)); ok(got.length > 3 && !map.length, `a link straight to ${v} loads none of the map's files (${got.length} asked for, ${map.length} of the map's ${[...new Set(map)].slice(0, 3).join(' ')})`) })
+    await step('reload', async () => { await go('#/tree'); await p.reload(); await p.waitForSelector('.view[data-view=tree]'); ok(true, 'a reload stays on the Tree') })
+    await step('second visit', async () => { await p.goto('about:blank'); await load(() => p.goto(U), 'second visit') })
+    await step('control', async () => { const u = await p.evaluate(() => document.querySelector('link[data-family]')?.href), q = await c.newPage(), t = Date.now(), r = await q.goto(u); const from = await q.evaluate(() => performance.getEntriesByType('navigation')[0]?.transferSize); console.log('info', tag, `before signing out, the family file opens in a new tab: ${r.status()}, ${from === 0 ? 'from the kept copy' : `${from} bytes sent`}`); await q.close(); await p.bringToFront(); await p.goto(U + 'icon.svg'); await p.goBack(); await W(800); console.log('info', tag, `and Back brings a whole kept page: ${await p.evaluate(() => window.__kept)}`); await landed() })
+    // Sign out as a person does, then press Back until there's nowhere left, and Forward.
+    await step('sign out', async () => {
+      await enter(); await go(`#/person/${site.id}`, 2500); await go('#/everyone', 1200); const before = await p.evaluate((n) => n.filter((x) => document.body.innerText.includes(x)).length, site.names)
+      const kept = await p.evaluate(async () => { const u = [...document.querySelectorAll('link[data-family]')].map((l) => l.href)[0] ?? 'data/site.json'; return u }), pic = await p.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).find((n) => /\/img\/.*webp/.test(n))); await p.locator('a[href="/sign-out"]').scrollIntoViewIfNeeded(); await p.locator('a[href="/sign-out"]').click(); await p.waitForSelector('#p'); await W(500); await shot('7-signed-out'); ok(before > 5 && await p.locator('#p').isVisible(), 'Sign Out leads to the password page')
+      const family = async () => p.evaluate((n) => ({ names: n.filter((x) => document.body.innerText.includes(x)).length, pics: [...document.images].filter((i) => i.naturalWidth).length, app: !!document.querySelector('.opening, .hud, .view, .sheet, canvas'), door: !!document.querySelector('#p'), kept: window.__kept }), site.names)
+      const left = await p.evaluate(async () => ({ store: Object.keys(localStorage).filter((k) => k !== 'dewey-settings').length + sessionStorage.length, caches: (await self.caches?.keys?.())?.length ?? 0, dbs: (await indexedDB.databases?.())?.length ?? 0 })); ok(!left.store && !left.caches && !left.dbs, `nothing left in the browser's storage ${JSON.stringify(left)}`)
+      // The family file and a picture had been kept for a year. In a new tab, a kept copy would open without asking the site.
+      const q = await c.newPage(); for (const [what, u] of [['family file', kept], ['picture', pic]]) { const r = await q.goto(new URL(u, U).href).catch(() => null), body = await r?.text().catch(() => ''); ok(r?.status() === 401 && !r.fromServiceWorker() && !site.names.some((n) => body.includes(n)), `the kept ${what} is gone (${r?.status()})`) } await q.close(); await p.bringToFront()
+      for (let i = 1; i <= 4; i++) { await p.goBack({ waitUntil: 'commit', timeout: 6000 }).catch(() => null); const now = await family().catch(() => null); if (i === 1) await shot('8-back-at-once'); await W(2000); const x = await family(), at = p.url().replace(U, '/'); if (i === 1) await shot('8-back'); if (at === 'about:blank') { console.log('info', tag, `Back ${i}: before the site`); break } ok(!x.names && !x.app && x.door && !now?.names && !now?.app, `Back ${i} shows only the password page ${JSON.stringify(x)}${JSON.stringify(x) === JSON.stringify(now) ? '' : ` at first ${JSON.stringify(now)}`}`) }
+      await p.goForward({ timeout: 6000 }).catch(() => null); await W(1000); const y = await family(); ok(!y.names && !y.app, 'and Forward too') })
   }
-  const shot = (p, n) => p.screenshot({ path: `${LOOK}${tag}-${n}.jpg`, type: 'jpeg', quality: 72 })
-  const p = await open(); await p.goto(U); await p.waitForTimeout(300); await shot(p, '0-door')
-  if (!slow) { await p.fill('#p', 'not the word'); await p.click('button'); await p.waitForFunction(() => document.querySelector('#note')?.textContent.length > 5); await shot(p, '0-wrong'); ok(true, 'a wrong password says so') }
-  const load = async (go) => {
-    bytes = reqs = 0; const t = Date.now(); await go()
-    await p.waitForSelector('.op-start'); const words = Date.now() - t
-    await p.waitForFunction(() => [...document.images].some((i) => i.complete && i.naturalWidth > 200) || document.querySelector('.first-view')).catch(() => {}); const picture = Date.now() - t
-    if (slow) await shot(p, '1-early')
-    await p.waitForSelector('.sky[data-state=ok]', { state: 'attached' }); const ready = Date.now() - t; await p.waitForTimeout(400); return { words, picture, ready, MB: +(bytes / 1e6).toFixed(2), reqs }
-  }
-  const first = await load(async () => { await p.fill('#p', word); await p.click('button') }); console.log('TIME', tag, 'first', JSON.stringify(first)); await shot(p, '1-opening')
-  if (slow) { const again = await load(() => p.reload()); console.log('TIME', tag, 'second', JSON.stringify(again)) } else {
-    await p.click('.op-start'); await p.waitForSelector('.hud'); await p.waitForTimeout(4500); await shot(p, '2-map')
-    const site = await p.evaluate(async () => { const s = await (await fetch('data/site.json')).json(); const w = s.people.filter((x) => x.id !== 'you' && !x.living); return { photo: w.find((x) => x.pictures.some((y) => y.kind === 'Photo') && x.pictures.length > 1)?.id, record: w.find((x) => x.pictures.length && x.pictures.every((y) => y.kind === 'Record'))?.id, name: w.find((x) => x.pictures.length > 1)?.name.first } })
-    const person = async (id, n) => {
-      await p.evaluate((x) => { location.hash = `#/person/${x}` }, id); await p.waitForTimeout(3500); if (phone && await p.locator('.sheet .grip').count()) { await p.locator('.sheet .grip').click(); await p.waitForTimeout(700) } await shot(p, n)
-      const pic = p.locator('.sheet .pics button').first(); if (!(await pic.count())) return ok(false, `${n}: no picture button`)
-      await pic.click(); await p.waitForSelector('.viewer img.ok'); await p.waitForTimeout(500); await shot(p, n + '-open'); ok(true, `${n} opens`)
-      await p.goBack(); await p.waitForTimeout(700); ok(!(await p.locator('.viewer').count()) && (await p.evaluate(() => location.hash)).includes(id), `Back from ${n} returns to the person`)
-    }
-    await person(site.photo, '3-person'); await person(site.record, '4-record')
-    await p.goBack(); await p.waitForTimeout(1500); ok((await p.evaluate(() => location.hash)).includes(site.photo), 'Back again returns to the person before')
-    await p.locator('button:visible', { hasText: /Find/ }).or(p.locator('[aria-label="Find someone"]:visible')).first().click().catch(() => p.keyboard.press('/')); await p.waitForSelector('.find'); await p.keyboard.type(site.name); await p.waitForTimeout(600); const n = await p.locator('.find [role=option]').count(); ok(n > 0, `search finds ${n}`); await shot(p, '5-search')
-    await p.locator('.find [role=option]').first().click(); await p.waitForTimeout(1500); ok(/person/.test(await p.evaluate(() => location.hash)), 'a search result opens')
-    await p.evaluate(() => { location.hash = '#/' }); await p.waitForTimeout(500)
-    const again = await load(async () => { await p.goto('about:blank'); await p.goto(U) }).catch((e) => ({ note: e.message.slice(0, 80) })); console.log('TIME', tag, 'second', JSON.stringify(again)); await shot(p, '6-second')
-  }
-  ok(!said.length, `no errors ${[...new Set(said)].slice(0, 4).join(' | ')}`); ok(!net.length, `nothing refused or loaded from outside ${[...new Set(net)].slice(0, 5).join(' | ')}`)
-} catch (e) { console.log('FAIL', tag, 'stopped:', e.message.split('\n')[0].slice(0, 200)) } finally { await b.close() }
+  ok(!said.length, `no errors ${[...new Set(said)].slice(0, 4).join(' | ')}`); const lost = [...new Set(net)].filter((x) => !(!slow && /^401 /.test(x))); ok(!lost.length, `nothing missing, refused or loaded from outside ${lost.slice(0, 5).join(' | ')}`); console.log('info', tag, `refused after signing out: ${net.length - net.filter((x) => !/^401/.test(x)).length}`)
+} catch (e) { console.log('FAIL', tag, 'stopped:', e.message.split('\n')[0].slice(0, 200)); await shot('x-stopped').catch(() => {}) } finally { await b.close() }

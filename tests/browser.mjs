@@ -20,8 +20,7 @@ const fresh = async (o = {}) => {
   p.on('request', (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) p.outside.push(r.url()) })
   return p
 }
-const ready = (p) => p.waitForSelector('.op-start, .hud', { timeout: 45000 })
-const start = async (p) => { await ready(p); if (await p.locator('.op-start').count()) await p.click('.op-start'); await p.waitForSelector('.hud') }
+const ready = (p) => p.waitForSelector('.hud', { timeout: 45000 })
 const hash = (p) => p.evaluate(() => location.hash)
 /** Words cut off, buttons too small to hit or off the edge, and anything wider than the screen. */
 const looks = (p) => p.evaluate(() => {
@@ -41,7 +40,7 @@ const looks = (p) => p.evaluate(() => {
 })
 /** Whether land is on screen: the picture under the labels and panels has many colors, and a blank canvas has about one. */
 const drawn = async (p) => {
-  const hide = await p.addStyleTag({ content: '.hud, .opening, .skip, .flight-labels, .first-view { visibility: hidden !important } .hud *, .opening * { visibility: hidden !important }' })
+  const hide = await p.addStyleTag({ content: '.hud, .first, .skip, .flight-labels { visibility: hidden !important } .hud *, .first * { visibility: hidden !important }' })
   const { data } = await sharp(await p.screenshot()).removeAlpha().resize(40, 40, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true })
   await hide.evaluate((x) => x.remove())
   const seen = new Set(); for (let i = 0; i < data.length; i += 3) seen.add(`${data[i] >> 3},${data[i + 1] >> 3},${data[i + 2] >> 3}`)
@@ -51,7 +50,7 @@ const tidy = async (p, where) => { const l = await looks(p); ok(!l.length, `${wh
 
 try {
   const p = await fresh()
-  await p.goto(url); await ready(p); await tidy(p, 'the opening'); await start(p); await p.waitForTimeout(2500); await tidy(p, 'the first view')
+  await p.goto(url); await ready(p); await tidy(p, 'the first frame'); ok(await p.evaluate(() => ['.name', '.find', '.years-bar, .row'].every((q) => document.querySelector(q)?.getClientRects().length) && !/start here/i.test(document.body.innerText)), 'a visit starts on the Overview, with its controls there and nothing to press first'); await p.waitForTimeout(2500); await tidy(p, 'the first view')
 
   await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
   ok(await p.locator('.find [role=option]').count(), 'finding someone by first name')
@@ -94,7 +93,7 @@ try {
 
   // Nothing but the keyboard, with less motion.
   const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/everyone/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers everyone’s names') // Safari skips links unless its own setting is on
-  await start(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
+  await ready(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
   const at = await k.evaluate(() => { const e = document.activeElement; return `${e?.tagName} ${e?.className} ${location.hash}` }); ok(/^H2/.test(at), `the page that opens has the focus (${at})`); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
   // A page taller than the panel keeps its name at the top. At the end, nothing with words in it is under the fade.
   const tall = P.find((x) => x.story && x.pictures.length > 1 && x.lines.length > 3) ?? P[1]; await k.setViewportSize({ width: 1280, height: 620 }); await k.evaluate((id) => { location.hash = `#/person/${id}` }, tall.id); await k.waitForTimeout(1200)
@@ -104,7 +103,7 @@ try {
   ok(!k.said.length, `no errors with less motion${k.said.length ? `: ${k.said[0]}` : ''}`); await k.context().close()
 
   // The biggest letters.
-  const big = await fresh(); await big.goto(url); await big.evaluate(() => { for (const x of Object.keys(localStorage)) localStorage.removeItem(x) }); await start(big)
+  const big = await fresh(); await big.goto(url); await big.evaluate(() => { for (const x of Object.keys(localStorage)) localStorage.removeItem(x) }); await ready(big)
   await big.addStyleTag({ content: 'html{font-size:142%!important}' }); await big.waitForTimeout(400); await tidy(big, 'the first view in the largest type')
   await big.evaluate((x) => { location.hash = `#/person/${x}` }, odd['the longest name'].id); await big.waitForTimeout(1800); await tidy(big, 'the longest name in the largest type'); await big.context().close()
 
@@ -120,7 +119,7 @@ try {
     const n = await fresh(); let tries = 0
     await n.route(/data\/first-[^/]*\.json/, async (r) => { const x = await (await r.fetch()).json(); await r.fulfill({ json: { ...x, parts: { ...x.parts, flight: 'parts/blank/flight.js' } } }) }); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
     await n.goto(url + at); await n.waitForSelector('[role=alert]', { timeout: 60000 }).catch(() => {})
-    const from = at ? 'a person’s link' : 'the opening'
+    const from = at ? 'a person’s link' : 'the front'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
     if (at && w > 760) {
@@ -139,16 +138,16 @@ try {
       let left = 1; const real = HTMLCanvasElement.prototype.getContext; window.__asked = 0
       HTMLCanvasElement.prototype.getContext = function (t, ...a) { const c = real.call(this, t, ...a); if (t === 'webgl2' && c) { window.__asked++; if (left-- > 0) c.getExtension('WEBGL_lose_context').loseContext() } return c }
     })
-    await g.goto(url + at); if (!at) await start(g)
+    await g.goto(url + at); if (!at) await ready(g)
     const back = await g.waitForFunction(() => window.__asked > 1 && window.__flight?.gx && !window.__flight.gx()[0].isContextLost(), null, { timeout: 45000 }).then(() => true, () => false)
     await g.waitForTimeout(3000); const n = await drawn(g)
-    ok(back && n > 60, `the map comes back after losing its graphics, from ${at ? 'a person’s link' : 'the opening'} (${n} colors)`); await g.context().close()
+    ok(back && n > 60, `the map comes back after losing its graphics, from ${at ? 'a person’s link' : 'the front'} (${n} colors)`); await g.context().close()
   }
 
   // On the hosted copy a visit ends. The next thing it asks for brings the password page, once.
   const d = await fresh(); let shut = false, loads = 0; d.on('framenavigated', (x) => { if (x === d.mainFrame()) loads++ })
   await d.route('**/*', (r) => (!shut ? r.continue() : r.fulfill({ status: 401, contentType: 'text/html', body: '<title>Password</title>' })))
-  await d.goto(url); await start(d); loads = 0; shut = true; await d.evaluate(() => fetch('data/site.json').catch(() => {})); await d.waitForTimeout(2500)
+  await d.goto(url); await ready(d); loads = 0; shut = true; await d.evaluate(() => fetch('data/site.json').catch(() => {})); await d.waitForTimeout(2500)
   ok(await d.title() === 'Password' && loads === 1, `an ended visit goes to the password page, once (${loads})`); await d.context().close()
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)

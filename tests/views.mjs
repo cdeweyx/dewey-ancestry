@@ -29,20 +29,20 @@ try {
   const off = await fresh(); await off.goto(`${url}#/tree`); await W(off, 1500)
   if (!(await off.locator('.views, .row').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
 
-  const p = await fresh(); await p.goto(on); await p.waitForSelector('.op-start', { timeout: 60000 })
+  const p = await fresh(); await p.goto(on); await p.waitForSelector('.hud', { timeout: 60000 })
   // Search is there from the first screen, in the place it keeps.
   {
     const at = () => p.evaluate(() => { const r = document.querySelector('.find').getBoundingClientRect(); return [r.left, r.top].map(Math.round).join() }), a = await p.locator('.find').count() ? await at() : 'none'
-    ok(await p.evaluate(() => { const c = document.querySelector('.opening'), f = document.querySelector('.find-open').getBoundingClientRect(); return !c.contains(document.elementFromPoint(f.x + f.width / 2, f.y + f.height / 2)) }), 'nothing on the first screen covers it')
+    ok(await p.evaluate(() => { const f = document.querySelector('.find-open'), r = f.getBoundingClientRect(); return f.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }), 'nothing on the first screen covers it')
     if (small) {
       const low = await p.evaluate(() => [...document.querySelectorAll('.row a')].map((e) => Math.round(e.getBoundingClientRect().height))); ok(low.every((h) => h >= 44), `the row's words are at least 44px tall to press (${low})`)
       const gap = await p.evaluate(() => { const f = document.querySelector('.find').getBoundingClientRect(), r = document.querySelector('.row .dw-bar').getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - f.right), Math.round(f.left - r.right)] }); ok(Math.abs(gap[0] - gap[1]) <= 1 && gap[2] === 10, `the first screen has the whole row, in the middle (${gap})`)
       await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 500); ok(await p.locator('[id^=hit-]').count() > 0 && await p.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'pressing it there opens Find Someone, ready to type')
-      await p.goBack(); await W(p, 700); ok(await p.locator('.op-start').isVisible() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
-      ok(await hash(p) === `#/person/${who.id}` && !(await p.locator('.opening').count()), 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.op-start', { timeout: 60000 })
+      await p.goBack(); await W(p, 700); ok(await p.locator('.sky:not(.covered)').count() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
+      ok(await hash(p) === `#/person/${who.id}`, 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.hud', { timeout: 60000 })
     }
     else ok(await p.locator('.find-open').isVisible(), 'Find Someone is on the first screen')
-    await p.click('.op-start'); await W(p, 3000); ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
+    await W(p, 3000); ok(await at() === a, `and it doesn’t move when the map comes in (${a} ${await at()})`)
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()

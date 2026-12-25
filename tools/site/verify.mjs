@@ -59,7 +59,7 @@ export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [
 
   // Pictures nothing points to
   const used = new Set([...site.people, ...site.relatives].flatMap((p) => [...p.pictures, ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])])].flatMap((x) => [...x.sizes, ...(x.face ?? []), ...(x.line?.square ?? []), ...(x.line?.wide ?? []), ...(x.line?.strip ?? [])].map((s) => path.basename(s.src))))
-    .concat(Object.values(site.tree?.ground ?? {}).map((s) => path.basename(s)), storyCuts(dir, site)))
+    .concat((site.stills ?? []).map((s) => path.basename(s)), storyCuts(dir, site)))
   for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
 
   if (site.hosted) for (const src of macOnly) {

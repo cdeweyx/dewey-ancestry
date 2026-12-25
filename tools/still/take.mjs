@@ -1,0 +1,42 @@
+// Takes the stills of the Overview, which the site shows until the map is here: node tools/still/take.mjs <site url> <out folder>
+// One for each kind of screen, with the land, the lines, the faces and the names as the map draws them there, and without the page's
+// own controls, which are there from the start. Beside them goes stills.json: which screens each is for, how it lies at the sizes in
+// between, and who is where in it, so a press finds them. Take them again when the map, a face or a name of the closest family changes.
+// The pictures hold the family's faces, so the folder never goes in git. It prints sizes and counts only.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { chromium } from 'playwright'
+import sharp from 'sharp'
+import { KINDS } from './kinds.mjs'
+
+const [url, out] = process.argv.slice(2)
+if (!url || !out) throw new Error('node tools/still/take.mjs <site url> <out folder>')
+const HIDE = '.hud, .name, .views, .row, .pair, .find, .skip, .sky::before { visibility: hidden !important }'
+
+mkdirSync(out, { recursive: true })
+const site = await (await fetch(new URL('data/site.json', url))).json(), known = new Map(site.people.map((p) => [p.id, p]))
+const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), all = []
+try {
+  for (const k of KINDS) {
+    const c = await b.newContext({ viewport: { width: k.sizes[0][0], height: k.sizes[0][1] }, deviceScaleFactor: k.dpr, hasTouch: k.who === 'phone' || k.name === 'tablet', reducedMotion: 'reduce' }), p = await c.newPage()
+    await p.goto(url); await p.waitForSelector('.sky.drawn[data-state=ok]', { state: 'attached', timeout: 60000 })
+    /** Home, with every sharper piece of the map in, and nothing moving any more. */
+    const settle = async () => {
+      await p.evaluate(() => document.querySelector('.name').click())
+      await p.waitForFunction(() => { const x = window.__flight, now = [x.cam.x, x.cam.z, x.cam.d, ...x.people.filter((q) => q.core).flatMap((q) => [q.sx, q.sy, q.sr, q.la ?? 0])].map((n) => n.toFixed(2)).join(), l = x.lag(); const same = now === window.__was && !l.jobs && !l.toCome; window.__was = now; window.__same = same ? (window.__same ?? 0) + 1 : 0; return window.__same > 8 }, null, { polling: 120, timeout: 40000 })
+      return p.evaluate(() => window.still.sums.seen(window.__flight.proj))
+    }
+    const ground = await settle()
+    const people = await p.evaluate(() => window.__flight.people.filter((q) => q.on && q.rc && !q.gap).flatMap((q) => { const W = innerWidth, H = innerHeight, box = (l, t, r, b) => [q.id, l / W, t / H, r / W, b / H].map((x) => (typeof x === 'number' ? +x.toFixed(4) : x)); return [...(q.fc ? [box(q.sx - q.r0, q.sy - 2 * q.r0, q.sx + q.r0, q.sy)] : []), box(...q.rc)] }))
+    // The map paints the glass under the page's controls itself, so they're out of the page for the picture, and only for that.
+    await p.addStyleTag({ content: HIDE }); await p.evaluate(() => { for (const e of document.querySelectorAll('[data-g]')) { e.dataset.was = e.dataset.g; e.removeAttribute('data-g') } }); await p.waitForTimeout(400)
+    const shot = await p.screenshot(), file = `${k.name}.webp`, made = await sharp(shot).removeAlpha().webp({ quality: k.q, effort: 6, smartSubsample: true }).toFile(path.join(out, file))
+    await p.evaluate(() => { for (const e of document.querySelectorAll('[data-was]')) { e.dataset.g = e.dataset.was; e.removeAttribute('data-was') } })
+    const at = []
+    for (const [w, h] of k.sizes) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300); const g = await settle(); at.push([w, h, ...(await p.evaluate(([g, s]) => { const { by, back, even } = window.still.sums; return even(by(g, back(s))) }, [g, ground])).map((x) => +x.toFixed(6))]) }
+    const ids = [...new Set(people.map((x) => x[0]))], faces = Object.fromEntries(ids.flatMap((id) => { const f = known.get(id)?.pictures.find((x) => x.face)?.face[0]; return f ? [[id, path.basename(f.src)]] : [] })), names = Object.fromEntries(ids.flatMap((id) => (known.has(id) ? [[id, known.get(id).name.short]] : [])))
+    all.push({ file, who: k.who, media: k.media, ground: ground.map((x) => +x.toPrecision(9)), at, people: people.filter((x) => known.has(x[0])), faces, names })
+    console.log(`${k.name}: ${made.width}x${made.height}, ${Math.round(made.size / 1024)} KB, ${ids.length} people, ${at.length} sizes`); await c.close()
+  }
+  writeFileSync(path.join(out, 'stills.json'), JSON.stringify(all))
+} finally { await b.close() }
