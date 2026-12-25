@@ -33,7 +33,7 @@ const moved = (p, dx, dy, k = 1) => ({ ...p, scale: p.scale * k, x: (p.x - dx) *
 async function whole() {
   const S = 2, art = await paint({
     from, W: ALL.w, H: ALL.h, S, pieces: [moved(PIECES.america, ALL.x, ALL.y), moved(PIECES.europe, ALL.x, ALL.y)], side: (x, y) => (x + ALL.x < meet(y + ALL.y) ? 0 : 1),
-    // Nobody lived north of the lakes or east of Norway. The ocean between the pieces is a wide, dim haze that's gone by the open water, where the map says it's shortened.
+    // Nobody lived north of the lakes or east of Norway. The ocean between the pieces is a wide, dim haze that's gone by the open water.
     haze: (x, y, lat, lon, q) => { const far = q ? Math.max(smooth(9.5, 14.6, lon), smooth(65, 70, lat) * 0.92) : smooth(47.5, 53, lat) * 0.92, d = (x + ALL.x - meet(y + ALL.y)) / 36; return 1 - (1 - far) * (1 - 0.6 * Math.exp(-d * d) * (1 - smooth(560, 700, y + ALL.y))) },
   })
   return keep('map', art, ALL, [1440, 2160, 3240, 4320], 72)

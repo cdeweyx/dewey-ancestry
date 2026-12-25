@@ -10,7 +10,7 @@ import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Spa
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Gap, Shown, Under } from './shown.tsx'
-import { aboard, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotParts, stayYears, underSay, yearsSay } from './say.ts'
+import { aboard, afterName, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotParts, stayYears, underSay, yearsSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -135,7 +135,7 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
         // A sentence that already says probably doesn't need the word again after it.
         const label = move?.label ?? line?.label, sure = label === 'Probably' && /\bprobably\b/i.test(move?.words ?? '') ? null : label
         return <li key={x.person.id} class="dw-story">
-          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? `${firstName(x.person)}${x.next?.kind === 'died' ? '' : ' was'} ` : ''}${nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
+          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${afterName(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? `${firstName(x.person)}${x.next?.kind === 'died' ? '' : ' was'} ` : ''}${nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
           {sure && <Told>{sure}</Told>}
         </li>
       })}</ul>
@@ -153,8 +153,6 @@ function twin(f: Family, stays: Stay[], p: Person): string | undefined {
   return stays.some((s) => s.person !== p && short(s.person) === short(p)) ? tidy(nameFor(f, p)) : undefined
 }
 const there = (a: Area) => inside(a.wide ? `somewhere in ${a.name}` : a.name)
-/** The family file's line, put after the name, so its first word loses its capital. */
-const wasBooked = (s: string) => s.replace(/^(Booked|Listed)/, (w) => `was ${w.toLowerCase()}`).replace(/^Sailed/, 'sailed')
 /** The first time a sentence names a place or a person with a page, the name opens it. */
 function Linked({ text, ways }: { text: string; ways: { name: string; /** to say instead */ say?: string; go(): void }[] }) {
   let rest = text; const out: ComponentChildren[] = []

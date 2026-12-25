@@ -62,10 +62,20 @@ export const linesOf = (q: Dot, side: Side): Box[] => {
   const a = side === 'r' ? x0 : side === 'l' ? x1 - u.w : (x0 + x1 - u.w) / 2
   return [[x0, y0, x1, y1 - u.h], [a, y1 - u.h, a + u.w, y1]]
 }
-/** How far the map slides left so a page at the right cuts none of these, each its left and right edge: just enough to leave some room beside the furthest one it can show. It never slides so far that another one goes off the left. */
-export function slideFor(own: [number, number][], edge: number, air = 16): number {
-  const room = Math.min(...own.map((o) => o[0])) - air
-  return Math.max(0, ...own.map((o) => o[1] + air - edge).filter((by) => by <= room))
+/** A spot on the paper that has to show, and the screen it needs on every side of it. */
+export interface Own { x: number; y: number; /** left, top, right, bottom */ needs: Box }
+/** The far north is under this much solid haze, so the picture's top can come down that far and nobody sees an edge. */
+const HAZE = 36
+/** Where the map goes so a page beside it covers none of somebody's own places. It moves only as far as it has to, and zooms out only when moving isn't enough. The picture keeps covering the window's left, top and bottom. Its right side ends in the same haze as the wall. */
+export function fitFor(own: Own[], room: Box, home: Cam, H: number, map: Sheet): Cam {
+  if (!own.length) return home
+  const least = Math.min(home.k, (H - HAZE) / map.h), axis = (q: Own, i: 0 | 1) => (i ? q.y : q.x)
+  let k = home.k
+  for (const i of [0, 1] as const) for (const a of own) for (const b of own) { const far = axis(a, i) - axis(b, i); if (far > 0) k = Math.min(k, (room[i + 2] - room[i] - a.needs[i + 2] - b.needs[i]) / far) }
+  k = Math.max(least, k)
+  // It zooms about the middle of the room, then moves just enough. When even that can't show them all, the ones to the west and north stay.
+  const put = (i: 0 | 1) => { const was = i ? home.y : home.x, mid = (room[i] + room[i + 2]) / 2, rest = mid - ((mid - was) / home.k) * k; return Math.max(Math.min(rest, ...own.map((q) => room[i + 2] - q.needs[i + 2] - axis(q, i) * k)), ...own.map((q) => room[i] + q.needs[i] - axis(q, i) * k)) }
+  return { k, x: Math.min(put(0), -map.x * k), y: clamp(put(1), H - (map.y + map.h) * k, HAZE - map.y * k) }
 }
 export const LEAN = 24
 /** How far a name under its picture leans, when a small step to the left is all it takes to clear a control, or a small step to the right to start `edge` from the window's. */
@@ -81,7 +91,7 @@ const APART = 6
 const airy = (b: Box): Box => [b[0] - AIR, b[1], b[2] + AIR, b[3]]
 export const cross = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 /** A round picture is only in the way inside its circle, so a name can sit close by its shoulder. */
-const roundOf = (q: Pick<Dot, 'x' | 'y' | 'r'>): Box[] => [[q.x - q.r, q.y - q.r * 0.6, q.x + q.r, q.y + q.r * 0.6], [q.x - q.r * 0.7, q.y - q.r, q.x + q.r * 0.7, q.y + q.r]]
+export const roundOf = (q: Pick<Dot, 'x' | 'y' | 'r'>): Box[] => [[q.x - q.r, q.y - q.r * 0.6, q.x + q.r, q.y + q.r * 0.6], [q.x - q.r * 0.7, q.y - q.r, q.x + q.r * 0.7, q.y + q.r]]
 /** Decides where each name goes, so that no two touch and none runs off the screen or under a control. The places that lead go first, then the bigger ones, and a smaller place that would touch one of those waits. `lines` are words already on the map, which only the smaller names keep off. */
 export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Box[] = []): Map<string, Side> {
   const out = new Map<string, Side>(), taken = [...blocked], names: Box[] = [], marks: Box[] = [], big = (a: Dot, b: Dot) => b.n - a.n, pics = dots.filter((q) => q.lead).sort(big)

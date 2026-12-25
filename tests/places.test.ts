@@ -5,8 +5,8 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
-import { type Dot, lay, leanFor, slideFor } from '../app/src/views/places/lay.ts'
-import { aboard, cantPlace, leaving, nearest, nextSay, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { type Dot, fitFor, lay, leanFor, type Own, whole } from '../app/src/views/places/lay.ts'
+import { aboard, afterName, cantPlace, leaving, nearest, nextSay, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 import { offered } from '../app/src/data/search.ts'
 // @ts-expect-error a plain script
 import { ashore, shipsAshore } from '../tools/places/water.mjs'
@@ -173,6 +173,11 @@ test('a ship names whoever Conor comes from, and says how many more there were',
   assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here')]), ['dan,eve', ''])
   assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here'), p('fay', null, 'dan')]), ['dan', '2 More People'])
 })
+test('a ship’s line reads on after a name', () => {
+  assert.equal(afterName('Had a ticket to Boston on the sailing ship Swift.'), 'had a ticket to Boston on the sailing ship Swift.')
+  assert.equal(afterName('Listed to sail on the Swift.'), 'was listed to sail on the Swift.')
+  assert.equal(afterName('Sailed on the Swift with Hannah.'), 'sailed on the Swift with Hannah.')
+})
 test('years on their own wait for the place’s page when there’s a longer run', () => {
   assert.equal(yearsSay([[1500, 1671], [1760, 1760]]), '1500 to 1671 and 1760')
   assert.equal(yearsSay([[1671, 1695], [1780, 1782], [2007, 2009]]), '1671 to 1695, 1780 to 1782 and 2007 to 2009')
@@ -202,12 +207,22 @@ test('no ship’s line crosses land, in any size of window', () => {
   assert.deepEqual(shipsAshore(ship({ way: round }), land), []); assert.equal(shipsAshore(ship({ way: round, narrow: { way: straight } }), land).length, 1)
   assert.equal(shipsAshore(ship({ way: round, drop: -40 }), land).length, 1)
 })
-test('the map slides just far enough for somebody’s own places, and never loses one to do it', () => {
-  assert.equal(slideFor([[100, 200], [300, 400]], 900), 0)
-  assert.equal(slideFor([[700, 890]], 900), 6)
-  assert.equal(slideFor([[400, 500], [900, 1000]], 900), 116)
-  // The far one would take the near one off the left, so the map stays for the one between.
-  assert.equal(slideFor([[60, 120], [850, 910], [1200, 1300]], 900), 26)
+test('beside a page, the map moves until all of somebody’s places show, and zooms out only when it must', () => {
+  const map = { x: -360, y: -230, w: 2160, h: 1360 }, spot = (x: number, y: number, r = 20): Own => ({ x, y, needs: [r, r, r, r] })
+  for (const [W, H] of [[1440, 900], [1280, 800], [1366, 768], [1180, 820], [1194, 834], [1152, 640], [1920, 1080]]) {
+    const home = whole(W, H, map), room: [number, number, number, number] = [0, 88, W - 532, H - 96]
+    const at = (...own: Own[]) => { const c = fitFor(own, room, home, H, map); for (const q of own) { const x = q.x * c.k + c.x, y = q.y * c.k + c.y; assert.ok(x - 20 >= -0.01 && x + 20 <= room[2] + 0.01 && y - 20 >= room[1] - 0.01 && y + 20 <= room[3] + 0.01, `${W} by ${H}: ${q.x} is at ${x}, ${y}`) } return c }
+    assert.deepEqual(fitFor([], room, home, H, map), home)
+    // One place that already shows moves nothing. One under the page only slides over.
+    assert.deepEqual(at(spot(500, 400)), home)
+    assert.equal(at(spot(1280, 300)).k, home.k)
+    // A life on both sides of the ocean, and the way between.
+    const far = at(spot(270, 280), spot(780, 200), spot(1290, 340)); assert.ok(far.k <= home.k)
+    assert.ok(far.x + map.x * far.k <= 0.01 && far.y + map.y * far.k <= 36.01 && far.y + (map.y + map.h) * far.k >= H - 0.01, `${W} by ${H} shows an edge`)
+  }
+  // A window too tall to zoom out that far keeps the picture whole, and the places to the west.
+  const tall = fitFor([spot(270, 280), spot(1290, 340)], [0, 88, 620, 1000], whole(1152, 1090, map), 1090, map)
+  assert.ok(tall.y + (map.y + map.h) * tall.k >= 1090 - 0.01 && 270 * tall.k + tall.x >= 19.99)
 })
 test('a small dot right against a bigger one waits, and a name keeps clear of a picture', () => {
   const dot = (id: string, x: number, y: number, n: number, more: Partial<Dot> = {}): Dot => ({ id, lead: false, n, x, y, r: 5, w: 60, h: 20, ...more })

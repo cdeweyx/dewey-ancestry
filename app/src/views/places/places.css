@@ -68,11 +68,9 @@
 .v-places .pl .pl-ship { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 0 6px; pointer-events: none; }
 /* Two ships on one line are two words to press, each with its own page. */
 .v-places .pl .pl-ship button { display: inline-block; padding: 12px 0; color: inherit; font: inherit; text-shadow: inherit; pointer-events: auto; }
-.v-places .pl-ship, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
+.v-places .pl-ship { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
 .v-places .pl-ship small { margin-left: 4px; white-space: nowrap; font: 550 var(--dw-t-small)/20px var(--dw-sans); }
 .v-places .pl .pl-ship button:focus-visible { outline: 2px solid var(--dw-wall-light); outline-offset: -8px; box-shadow: none; background: linear-gradient(var(--dw-ink) 0 0) 0 50% / 100% calc(100% - 16px) no-repeat; }
-.v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
-.v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
 
 .v-places .pl-ages { position: absolute; z-index: 3; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; border: 0; margin: 0; animation: places-in 150ms both; }
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -248,7 +246,7 @@
 }
 @media (forced-colors: active) {
   .v-places .pl-mark > i { background: CanvasText; }
-  .v-places :is(.pl-name, .pl-ship, .pl-sea, .pl-lost) { background: Canvas; color: CanvasText; text-shadow: none; }
+  .v-places :is(.pl-name, .pl-ship, .pl-lost) { background: Canvas; color: CanvasText; text-shadow: none; }
   .v-places .pl-ages input:checked + span { outline: 2px solid Highlight; }
 }
 /* A computer with no room for the map gets the list, in one column. */
