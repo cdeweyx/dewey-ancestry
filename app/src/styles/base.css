@@ -2,6 +2,7 @@
 @font-face { font-family: Hanken; font-weight: 400 700; font-display: block; src: url('/fonts/hanken.woff2') format('woff2'); }
 
 :root {
+  --water: #a9c3c0; /* the sea in the opening's picture, and the color a visit starts on */
   --cream: #fbf5e9;
   --cream-2: #e2dccd;
   --ink: #1b1f1e;
@@ -34,7 +35,7 @@ html[data-text='1'] { font-size: 122%; }
 html[data-text='2'] { font-size: 142%; }
 html[data-show='true'] { font-size: clamp(18px, 1.25vw + 4px, 52px); }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { background: #8fb0be; color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: var(--water); color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 #root { height: 100%; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }

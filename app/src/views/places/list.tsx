@@ -1,0 +1,52 @@
+import type { CSSProperties } from 'preact'
+import { useMemo } from 'preact/hooks'
+import type { Family } from '../../data/family.ts'
+import { nameFor } from '../../data/words.ts'
+import { AMERICA, type Area, inTurn, type Places, slug } from './count.ts'
+import type { Files } from './files.ts'
+import { landPic, Shown, Under } from './shown.tsx'
+import { PictureRow } from '../../ui/picture-row.tsx'
+import { dims, held, lookOf, shotParts, underSay, yearsSay } from './say.ts'
+
+interface Props { f: Family; places: Places; files: Files; /** who matches what's typed in Find Someone */ lit: ReadonlySet<string> | null; onPlace(id: string): void }
+
+/** The phone's Places: the biggest one edge to edge, the others as picture rows from the oldest, then every other place by country. There's no map to drag. */
+export function List({ f, places, files, lit, onPlace }: Props) {
+  const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead, look = first && lookOf(f, files, first.id), says = look ? shotParts(look) : []
+  const rest = useMemo(() => {
+    const by = new Map<string, Area[]>()
+    for (const a of places.areas) if (!lead.includes(a)) by.set(a.country, [...(by.get(a.country) ?? []), a])
+    // A country with nothing listed inside it would only say its own name twice, so those share one part at the end.
+    const own = [...by].filter(([country, l]) => l.length === 1 && l[0].name === country).map(([, l]) => l[0])
+    if (own.length > 1) { for (const a of own) by.delete(a.country); by.set('', own) }
+    return [...by].map(([country, list]): [string, Area[]] => [country, list.sort((a, b) => Number(a.wide) - Number(b.wide) || a.name.localeCompare(b.name))]).sort((a, b) => Number(!a[0]) - Number(!b[0]) || Number(b[0] === AMERICA) - Number(a[0] === AMERICA) || b[1].length - a[1].length || a[0].localeCompare(b[0]))
+  }, [places])
+  return (
+    <div class="pl-list">
+      {!places.areas.length && <p class="dw-story pl-empty">There are no places here yet.</p>}
+      {first && <button class={`pl-first${dims(lit, first.stays) ? ' is-dim' : ''}`} data-place={first.id} onClick={() => onPlace(first.id)}>
+        <Shown look={look!} name={first.name} width="(max-width: 960px) 130vw, 720px" plain list />
+        <span class="pl-first-say">{says.length > 0 && <span class="dw-small"><Under says={says} /></span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{held(underSay(first))}</span></span>
+      </button>}
+      <ul class="pl-rows" role="list">
+        {others.map((a) => <li key={a.id}><PlaceRow f={f} files={files} a={a} lit={lit} onPlace={onPlace} /></li>)}
+        {(files.atlas.voyages.length > 0) && <li><button class="pl-line" data-place="crossings" onClick={() => onPlace('crossings')}><span class="dw-name">The Crossings</span></button></li>}
+      </ul>
+      {rest.map(([country, list]) => (
+        <section key={country} aria-labelledby={`pl-in-${slug(country)}`}>
+          <h2 class="dw-part" id={`pl-in-${slug(country)}`}>{country || 'Elsewhere'}</h2>
+          <ul class="pl-lines" role="list">{list.map((a) => {
+            const one = a.stays.length === 1 ? a.stays[0].person : null, name = a.wide && country ? `Somewhere in ${a.name}` : a.name
+            return <li key={a.id}><button class={`pl-line${dims(lit, a.stays) ? ' is-dim' : ''}`} data-place={a.id} onClick={() => onPlace(a.id)}><span class="dw-name">{name}</span> <span class="dw-small">{one ? nameFor(f, one) : held(yearsSay(a.runs))}</span></button></li>
+          })}</ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** One place as the picture row the Timeline uses too. */
+export function PlaceRow({ f, files, a, lit = null, onPlace }: { f: Family; files: Files; a: Area; lit?: ReadonlySet<string> | null; onPlace(id: string): void }) {
+  const { pic, shot, land: big } = lookOf(f, files, a.id), trim = (pic && !pic.whole && shot?.trim) || 0, land = files.lands?.row?.[a.id] ?? big
+  return <div class={`${pic ? '' : 'is-land'}${trim ? ' is-trimmed' : ''}${dims(lit, a.stays) ? ' is-dim' : ''}`} style={{ '--trim': trim } as CSSProperties} data-place={a.id}><PictureRow title={a.name} under={held(underSay(a))} pic={pic ?? (land && landPic(land))} onPress={() => onPlace(a.id)} /></div>
+}

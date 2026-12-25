@@ -15,12 +15,13 @@ import './styles/system.css'
 import './styles/panel.css'
 
 const root = document.getElementById('root')!
+const FIRST = '<div class="opening first dw"><div class="op-haze"></div><p class="first-say" role="status">Opening the family…</p></div>'
 
 watchTheDoor()
 openViews(shown)
 async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }
-  root.innerHTML = '<p class="boot">Opening the family…</p>'
+  if (!root.querySelector('.first')) root.innerHTML = FIRST // the page already has it, unless this is another try
   try {
     // The top of the page already asked for the first part, so this gets that same copy.
     const res = await fetch(document.querySelector('link[data-family]')?.getAttribute('href') ?? 'data/site.json', { mode: 'no-cors', credentials: 'include' }) // the same way the page listed it, or Safari loads it twice

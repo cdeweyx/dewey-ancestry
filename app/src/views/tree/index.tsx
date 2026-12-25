@@ -6,7 +6,8 @@ import type { ViewProps } from '../view.ts'
 import { fanLayout } from './fan.ts'
 import { buildKin } from './kin.ts'
 import { placeFor, treeLayout, type Room } from './layout.ts'
-import { phoneLayout, type PhoneScene } from './phone.ts'
+import { cutRows, phoneLayout, type PhoneScene } from './phone.ts'
+import { look } from './look.ts'
 import type { Node, Scene } from './scene.ts'
 import { Stage, type Hooks } from './stage.ts'
 import './tree.css'
@@ -24,7 +25,7 @@ const LEAST = { width: 980, height: 620 }
 
 export default function Tree({ f, path, setPath, start, person, openPerson, inset, lit, small, still, heading }: ViewProps) {
   const kin = useMemo(() => buildKin(f), [f]), fan = path[0] === 'fan', asked = fan ? undefined : kin.slot(path[0]), here = asked && asked !== kin.you ? asked.key : null
-  const host = useRef<HTMLDivElement>(null), row = useRef<HTMLElement>(null), stage = useRef<Stage | null>(null)
+  const host = useRef<HTMLDivElement>(null), row = useRef<HTMLElement>(null), head = useRef<HTMLElement>(null), stage = useRef<Stage | null>(null)
   const [size, setSize] = useState<{ w: number; h: number; row: number; clock: number } | null>(null)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   /** Where the tree went to show whoever's page is open. Undefined when it hasn't gone anywhere: then the address says where it is. */
@@ -101,7 +102,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     const s = stage.current; if (!s || !scene || !size) return
     const d = drawn.current, cut = !!d && (d.w !== size.w || d.h !== size.h || d.small !== small); drawn.current = { w: size.w, h: size.h, small }
     s.still = still; if (!d && arrived) s.quick = true; arrived = true
-    s.tip = tip.current
+    s.tip = tip.current; s.ends = { top: head.current!.offsetHeight, foot: head.current!.offsetWidth }
     s.show(scene, { picked: (fan ? card?.id : null) ?? person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(card?.id ?? (slides ? undefined : person))?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
   }, [scene, person, inset, lit, still, card])
   useEffect(() => { if (start) stage.current?.back() }, [start])
@@ -123,21 +124,30 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     const v = host.current!.closest<HTMLElement>('.view'); if (!sideways || !v) return
     v.style.setProperty('--head-gone', '8px'); v.style.setProperty('--head-clear', '48px'); return () => { v.style.removeProperty('--head-gone'); v.style.removeProperty('--head-clear') }
   }, [sideways])
-  useEffect(() => {
+  // Whoever the fade at the top would cut on the first screen waits, and comes in as the page starts to move
+  const waits = useRef<{ s: Scene; h: number; gone: number; who: ReadonlySet<string> } | null>(null)
+  const arrive = () => {
+    const b = box(), s = now.current as PhoneScene | null, st = stage.current; if (!b || !st) return
+    if (!s?.walk) { waits.current = null; return st.wait(NOBODY, 1) }
+    const gone = head.current!.offsetHeight, h = b.clientHeight, w = waits.current; if (w?.s !== s || w.h !== h || w.gone !== gone) waits.current = { s, h, gone, who: cutRows(s, floor(b) + gone + look.waits.clear) }
+    st.wait(waits.current!.who, Math.min(1, Math.max(0, (floor(b) - b.scrollTop) / look.waits.over)))
+  }
+  useLayoutEffect(() => {
     const b = box(); if (!ready || !b) return
     const s = now.current as PhoneScene, who = focus ? s.nodes.find((n) => n.key === focus) : null
     b.scrollTop = lead === undefined && left.has(at) ? floor(b) - left.get(at)! : who ? who.y - b.clientHeight * 0.55 : floor(b)
-    const on = () => { left.set(at, floor(b) - b.scrollTop); const y = (now.current as PhoneScene | null)?.you ?? 0; setAway(y - b.scrollTop > b.clientHeight - 40) }, stop = () => { cancelAnimationFrame(gliding.current); b.style.scrollSnapType = '' }
+    const on = () => { arrive(); left.set(at, floor(b) - b.scrollTop); const y = (now.current as PhoneScene | null)?.you ?? 0; setAway(y - b.scrollTop > b.clientHeight - 40) }, stop = () => { cancelAnimationFrame(gliding.current); b.style.scrollSnapType = '' }
     on(); b.addEventListener('scroll', on, { passive: true }); b.addEventListener('touchstart', stop, { passive: true }); b.addEventListener('wheel', stop, { passive: true })
     return () => { stop(); b.removeEventListener('scroll', on); b.removeEventListener('touchstart', stop); b.removeEventListener('wheel', stop) }
   }, [ready])
+  useLayoutEffect(arrive, [scene, size])
   useEffect(() => { const b = box(); if (start && ready && b) requestAnimationFrame(() => glide(floor(b))) }, [start])
 
   const conor = kin.you.person, face = faceOf(conor), cardFace = card && faceOf(card)
   return (
     <>
       <h1 ref={heading} tabIndex={-1} class="tree-title">{fan ? 'Fan' : 'Tree'}</h1>
-      <i ref={row} class="tree-room" aria-hidden="true" />
+      <i ref={row} class="tree-room" aria-hidden="true" /><i ref={head} class="tree-head" aria-hidden="true" />
       <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
       {phone && <div class={`tree-rests${sideways ? ' is-sideways' : ''}`} aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
       {phone && <div class={`dw-wall tree-foot${away && !person ? ' is-on' : ''}`} aria-hidden="true" />}
@@ -153,7 +163,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   )
 }
 /** A page that's closing gives the room back at once, so the family comes back with it. */
-const NOTHING = { right: 0, bottom: 0 }
+const NOTHING = { right: 0, bottom: 0 }, NOBODY: ReadonlySet<string> = new Set()
 /** On a phone turned sideways, the room at the right for the card. */
 const BESIDE = 300
 /** Where a press is about to take the tree, in the moment before the page opens. */
