@@ -1,0 +1,112 @@
+/* The look DESIGN.md describes, as values and pieces. Everything here starts with dw-. No screen loads it yet:
+   a screen moves over whole, and design.css goes when the last one has. 1rem is 17px. */
+@font-face { font-family: Goudy; font-weight: 400; font-display: swap; src: url('/fonts/goudy.woff2') format('woff2'); }
+
+:root {
+  --dw-wall: #e9eef2; --dw-wall-light: #f6f9fb; --dw-wall-mid: #eff3f6; --dw-wall-edge: #e2e8ed;
+  --dw-ink: #152238; --dw-ink-2: #3d4963; --dw-ink-3: #4a556d;
+  --dw-line: #93a0b1; --dw-red: #a82e1c;
+  --dw-lens: #1b322d; --dw-lens-pale: #d6dfe7;
+  --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12;
+
+  --dw-serif: Goudy, 'Goudy Old Style', Georgia, serif;
+  --dw-sans: Hanken, system-ui, sans-serif;
+  --dw-t-person: 2.35rem;  /* 40px */
+  --dw-t-part: 1.59rem;    /* 27 */
+  --dw-t-story: 1.294rem;  /* 22 */
+  --dw-t-name: 1.235rem;   /* 21 */
+  --dw-t-caption: 1.176rem;/* 20 */
+  --dw-t-fact: 1rem;       /* 17 */
+  --dw-t-small: .8824rem;  /* 15 */
+
+  --dw-1: 4px; --dw-2: 8px; --dw-3: 12px; --dw-4: 18px; --dw-5: 26px; --dw-6: 36px; --dw-7: 48px; --dw-8: 80px;
+
+  --dw-glass: rgb(252 253 251 / .8);
+  --dw-glass-read: rgb(252 253 251 / .92);
+  --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
+  --dw-glass-fall: 1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18);
+
+  --dw-ease: cubic-bezier(.22, 1, .36, 1);
+  --dw-press: 150ms; --dw-lens-move: 360ms; --dw-open: 460ms; --dw-close: 260ms;
+}
+
+.dw { color: var(--dw-ink); font: 400 var(--dw-t-fact)/1.4 var(--dw-sans); }
+.dw-wall { background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)) fixed; }
+
+/* Words */
+.dw-person, .dw-part, .dw-story, .dw-name, .dw-caption { font-family: var(--dw-serif); font-weight: 400; font-synthesis: none; color: var(--dw-ink); text-wrap: balance; }
+.dw-person { font-size: var(--dw-t-person); line-height: 1.05; }
+.dw-part { font-size: var(--dw-t-part); line-height: 1.15; }
+.dw-story { font-size: var(--dw-t-story); line-height: 1.32; max-width: 34em; text-wrap: pretty; }
+.dw-name { font-size: var(--dw-t-name); line-height: 1.15; }
+.dw-caption { font-size: var(--dw-t-caption); line-height: 1.05; }
+.dw-fact { font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
+.dw-small { font-size: var(--dw-t-small); color: var(--dw-ink-2); }
+.dw-quiet { color: var(--dw-ink-3); }
+
+/* Glass. Over the live map the map draws it, from data-g, and the fill here goes clear (.dw-drawn on <html>). */
+.dw-glass { border: 0; border-radius: 999px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+.dw-glass.is-read { background: var(--dw-glass-read); }
+.dw-drawn .dw-glass[data-g] { background: none; box-shadow: none; }
+@media (prefers-reduced-transparency: reduce) { .dw-glass, .dw-glass.is-read { background: #fbfcfb; } }
+@media (forced-colors: active) { .dw-glass { border: 1px solid; } }
+
+/* The six views, along the bottom. Set --x and --w on the bar to the chosen word's left edge and width. */
+.dw-bar { position: relative; display: inline-flex; height: 54px; padding: 5px; }
+.dw-bar > a, .dw-bar > button { position: relative; display: grid; place-items: center; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color var(--dw-press); }
+.dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: var(--dw-lens); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 3px rgb(10 30 25 / .4); }
+.dw-bar > [aria-current], .dw-bar > [aria-pressed='true'] { color: #fff; }
+/* A view's own choices, along the top: the same bar, smaller, with a pale lens. */
+.dw-bar.is-choice { height: 46px; }
+.dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 18px; font-size: 1.118rem; color: var(--dw-ink); }
+.dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: inset 0 0 0 .75px rgb(21 34 56 / .08); }
+
+.dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
+.dw-find.is-open { width: 500px; background: var(--dw-glass-read); }
+
+.dw-side { position: fixed; top: 88px; right: 32px; width: 500px; max-height: calc(100dvh - 112px); box-sizing: border-box; padding: 36px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+
+/* A person's picture. Set --d to its size, and --own to the picture's own dark color as "r g b". */
+.dw-round { --d: 80px; --own: 70 66 62; position: relative; display: inline-block; width: var(--d); height: var(--d); box-sizing: border-box; padding: max(1.25px, calc(var(--d) * .013)); border-radius: 50%; background: linear-gradient(155deg, #f3dfae, #d3b373 50%, #b8955a); box-shadow: 0 1.5px 2px rgb(21 34 56 / .22), calc(var(--d) * .04) calc(var(--d) * .1) calc(var(--d) * .14) rgb(var(--own) / .45); }
+.dw-round > img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.dw-round::before, .dw-round::after { content: ''; position: absolute; inset: max(1.25px, calc(var(--d) * .013)); border-radius: 50%; pointer-events: none; }
+.dw-round::before { background: radial-gradient(ellipse 34% 14% at 58% 97%, rgb(255 255 255 / .42), transparent), radial-gradient(circle at 50% 52%, transparent 70%, rgb(11 24 40 / .34)); }
+.dw-round::after { inset: 4.8%; background: conic-gradient(from 292deg, transparent, rgb(255 255 255 / .6) 14deg 46deg, transparent 60deg); mask: radial-gradient(closest-side, transparent 95%, #000 97%); }
+.dw-round.is-small { --d: 34px; }
+.dw-round.is-small::before, .dw-round.is-small::after { display: none; }
+
+/* A photo or a record: its real shape, a white edge, one shadow. */
+.dw-print { display: block; box-sizing: border-box; padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
+.dw-print > img { display: block; width: 100%; height: auto; }
+
+/* Phone parts: the card above the row, a person's sheet, and the picture row Places and the Timeline share. */
+.dw-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
+.dw-card .dw-round { --d: 64px; }
+.dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: rgb(252 253 251 / .95); }
+.dw-dim { position: fixed; inset: 0; background: rgb(21 34 56 / .34); }
+.dw-tap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer; }
+.dw-pic-row { display: grid; grid-template-columns: 106px 1fr; gap: 18px; align-items: center; min-height: 84px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
+.dw-pic-row .dw-print, .dw-pic-row .dw-print > img { width: 106px; height: 84px; }
+.dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
+@media (max-width: 700px) {
+  .dw { --dw-t-person: 1.824rem; --dw-t-part: 1.47rem; --dw-t-story: 1.235rem; }
+  .dw-bar { height: 52px; }
+  .dw-bar > a, .dw-bar > button { flex: 1 0 auto; padding: 0 clamp(7px, 2.6vw, 11px); font-size: clamp(1.118rem, 5.2vw, 1.176rem); }
+  .dw-bar.is-choice { height: 44px; padding: 4px; }
+  .dw-bar.is-choice > .dw-lens { inset-block: 4px; }
+  .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 11px; font-size: 1.059rem; }
+  .dw-find.is-round { justify-content: center; width: 52px; height: 52px; padding: 0; }
+}
+
+.dw-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.dw :focus-visible { outline: 2px solid var(--dw-ink); outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 255 255 / .85); }
+
+@media (hover: hover) {
+  .dw-link:hover { text-decoration-color: currentColor; }
+  .dw-find:hover, .dw-bar > :is(a, button):not([aria-current], [aria-pressed='true']):hover { color: #000; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dw-bar > .dw-lens { transition: translate var(--dw-lens-move) var(--dw-ease), width var(--dw-lens-move) var(--dw-ease); }
+  .dw-find, .dw-round, .dw-print { transition: scale var(--dw-press) ease-out; }
+  .dw-find:active, .dw-round:active, .dw-print:active { scale: .96; }
+}
