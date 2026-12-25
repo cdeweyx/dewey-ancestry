@@ -9,7 +9,9 @@ const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWE
 const STORY = 'merrow-harbour' // the Summary uses it, and here nothing else may
 const only = (j) => { const mark = (all) => { for (const p of Array.isArray(all) ? all : Object.values(all ?? {})) for (const x of p.pictures ?? []) if (x.id === STORY) x.wall = false }; mark(j.people); mark(j.relatives); return j }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
-const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: small, deviceScaleFactor: 2, ...more })).newPage(); await lend(p, only); p.setDefaultTimeout(9000); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
+// The made-up places have no pictures, so one is lent a story with two.
+const TOLD = { places: { 'new-england': { text: 'Drawn for this test.', label: null, chapter: { title: 'Two Pages', paragraphs: ['The first.', 'The second.'], pictures: [{ find: 'lent-0', caption: 'One.', after: 1 }, { find: 'lent-1', caption: 'Another.', after: 2 }] } } }, moves: [], crossings: null }
+const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: small, deviceScaleFactor: 2, ...more })).newPage(); await lend(p, only); await p.route(/view_places[^/]*\/words\.json/, (r) => r.fulfill({ json: TOLD })); p.setDefaultTimeout(9000); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
 const go = async (p, to, ms = 1100) => { await p.evaluate((h) => { location.hash = h }, to); await W(p, ms) }
 const shut = (p) => p.waitForFunction(() => !document.querySelector('.ar-open'), null, { timeout: 3000 }).then(() => true, () => false)
 const big = (p) => p.evaluate(() => { const r = document.querySelector('.ar-room .ar-stage > .ar-win, .ar-room .ar-ink')?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.4 && r.top < innerHeight * 0.7 && r.bottom > 40 })
@@ -39,10 +41,10 @@ try {
   ok(p.got.some((u) => /assets\/over-/.test(u)), 'which comes with the first press')
   await opens(p, 'the Summary, a picture only it uses', `button[data-pic="${STORY}"]`, true)
   await go(p, `#/artifacts/${STORY}`); ok(!await p.locator('.ar-open').count() && !await p.locator(`.ar-wall [data-id="${STORY}"]`).count(), 'and that one isn’t in Artifacts, on the wall or by its address')
-  await go(p, '#/timeline'); if (small) { const row = p.locator('.v-timeline button[data-pic], .v-timeline .tl-rows button, .v-timeline li button').first(); await row.click().catch(() => {}); await W(p, 900) }
-  if (await p.locator('.v-timeline button[data-pic]').count()) await opens(p, 'the Timeline', '.v-timeline button[data-pic]', await p.evaluate(() => new Set([...document.querySelectorAll('.v-timeline button[data-pic]')].map((e) => e.dataset.pic)).size > 1))
-  const places = await p.evaluate(async () => { location.hash = '#/places'; await new Promise((r) => setTimeout(r, 1500)); return [...document.querySelectorAll('.v-places [data-place]')].map((e) => e.dataset.place) })
-  for (const x of places) { await go(p, `#/places/${x.split('/').map(encodeURIComponent).join('/')}`, 900); if (await p.locator('.v-places button[data-pic]').count()) { await opens(p, 'Places', '.v-places button[data-pic]', await p.evaluate(() => new Set([...document.querySelectorAll('.v-places button[data-pic]')].map((e) => e.dataset.pic)).size > 1)); break } }
+  await go(p, '#/timeline', 1500); const story = '.v-timeline button[data-pic]'
+  if (small) for (let i = 0; i < 12 && !await p.locator(story).count(); i++) { if (/timeline\/./.test(await hash(p))) { await p.goBack(); await W(p, 700) } await p.locator('.v-timeline .dw-pic-row').nth(i).click(); await W(p, 1000) }
+  await opens(p, 'the Timeline', story, true)
+  await go(p, '#/places/new-england', 1500); await p.locator('.v-places .pl-more', { hasText: 'Read On' }).click(); await W(p, 400); await opens(p, 'Places', '.v-places .pl-story button[data-pic]', true)
   for (const [where, to] of [['the Tree', '#/tree?person=p1'], ['Everyone', '#/everyone/p1'], ['the plain list', '#/list/p1'], ['a chapter', '#/tree?person=p1&chapter=the-bet'], ['Artifacts, somebody’s page', '#/artifacts?person=p2']]) { await go(p, to, 1300); const all = p.locator('.sheet .print-of'); if (await all.count()) await opens(p, where, '.sheet .print-of', where !== 'a chapter' || await all.count() > 1); else ok(false, `${where}: there’s a picture to press`) }
   await go(p, '#/tree?person=p1', 1300); await opens(p, 'a round face', '.sheet .who-face', true)
   // Somebody in the picture: their page opens where that picture was opened.

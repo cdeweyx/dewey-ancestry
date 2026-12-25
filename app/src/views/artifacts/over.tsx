@@ -50,9 +50,11 @@ export default function Over({ f, list, start, made, base, small, still, leaving
     // On a phone it grows out of a window that's as tall as the picture, so it has to show whole.
     glass: (y) => { const b = place(y), c = b?.cut; return b && c && c.w > b.w - 3 && c.h > b.h - 3 ? new DOMRect(b.x, b.y, b.w, b.h) : null },
   }
+  // A sheet it was opened from has dimmed the page already, and once is enough.
+  const [dimmed] = useState(() => [...document.querySelectorAll('.dw-dim')].some((e) => !e.closest('.v-artifacts, .leaving, .is-leaving')))
   // Nothing in it may be opened, so there's nothing to show.
   useLayoutEffect(() => { if (!x) { if (leaving) onGone(); else onClose() } }, [x, leaving])
   // The one on the page is gone while this one is open, so there are never two of it.
   useLayoutEffect(() => { const e = x && out(x).filter((e) => placeOf(e, x)).flatMap((e) => e.querySelector('img') ?? []); e?.forEach((i) => { i.style.visibility = 'hidden' }); return () => e?.forEach((i) => { i.style.visibility = '' }) }, [x])
-  return x ? <div class={`v-artifacts ar-room dw${high ? ' is-high' : ''}`}><Open home={home} f={f} list={all} x={x} made={made} base={base} small={small} still={still} under={false} leaving={leaving} onGo={setId} onClose={onClose} onGone={onGone} openPerson={openPerson} /></div> : null
+  return x ? <div class={`v-artifacts ar-room dw${high ? ' is-high' : ''}${dimmed ? ' is-dimmed' : ''}`}><Open home={home} f={f} list={all} x={x} made={made} base={base} small={small} still={still} under={false} leaving={leaving} onGo={setId} onClose={onClose} onGone={onGone} openPerson={openPerson} /></div> : null
 }

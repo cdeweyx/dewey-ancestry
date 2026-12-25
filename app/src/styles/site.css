@@ -122,6 +122,8 @@ input::placeholder { color: var(--cream-2); opacity: 1; } input::-webkit-search-
 .show-keys { display: flex; align-items: center; gap: var(--s-2); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
 /* ---- the list: paper, dark ink, nothing moving */
+/* Somebody's page opens over the plain list, not behind it. */
+.hud.over-paper { z-index: 11; }
 .paper { position: fixed; inset: 0; z-index: 10; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #faf5ea; color: var(--ink); color-scheme: light; --cream: #1b1f1e; --cream-2: #4d514b; --line: #1b1f1e26; --thread: #b3402c; --slate: 250 245 234; --wash: #1b1f1e0f; --wash-2: #1b1f1e1a; --wash-3: #1b1f1e29; --focus: #a8431f; --face-edge: 0 0 0 2px #fff; --face-fall: 2px 3px 8px -1px rgb(27 31 30 / .4); --sheet-of-paper: 0 0 0 1px rgb(27 31 30 / .14), 2px 4px 12px -4px rgb(27 31 30 / .4); }
 .paper-nav { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: max(var(--s-3), env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) var(--s-3) max(1.25rem, env(safe-area-inset-left)); background: #faf5ea; border-bottom: 1px solid var(--line); }
 .paper-title { font: 400 var(--d-xs)/1 var(--dw-serif); }
