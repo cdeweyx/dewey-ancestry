@@ -109,7 +109,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       <h1 ref={heading} tabIndex={-1} class="tree-title">{fan ? 'Fan' : 'Tree'}</h1>
       <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
       {phone && <div class="tree-rests" aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
-      {phone && <button type="button" class={`dw dw-glass is-read tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
+      {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
       {slides && card && <button type="button" class="dw dw-glass is-read dw-card tree-card" onClick={() => openPerson(card.id)}>

@@ -27,7 +27,7 @@ const faceFile = (p: Person) => p.pictures.find((x) => x.face)
 export const isStory = (s: Slot) => s.child?.person.parents.find((q) => q.id === s.person.id)?.label === 'Family story'
 export const hasFace = (p: Person) => !!faceFile(p)
 /** How big somebody's picture may be: never past half its own pixels, so a small one gets a smaller circle. Too small to see is no picture. */
-export const faceSize = (p: Person, r: number) => { const f = faceFile(p); if (!f) return 0; const most = Math.min(Math.max(...f.face!.map((x) => x.w)) / 4, (f.max ?? 9999) / 2); return most < 12 ? 0 : Math.min(r, most) }
+export const faceSize = (p: Person, r: number) => { const f = faceFile(p); if (!f) return 0; return Math.min(r, (f.max ?? 9999) / 2) }
 
 /** Brothers and sisters: the ones both parents had, and the ones only the parent on the left or the right had. */
 function brood3(kin: Kin, s: Slot) {

@@ -108,9 +108,10 @@ test('a parent nobody knows is no word, no dot and no gap', () => {
   assert.ok(link?.is === 'family' && link.parents.length === 1)
   if (link.kids.length === 1) assert.ok(Math.abs(kid.x - parent.x) < 1.5, 'the one we know stands right over their child')
 })
-test('a small picture gets a smaller circle, and one too small to see is only a name', () => {
+test('every face in a row is the same size, however small its photo is, and nobody passes the widest their owner allows', () => {
   const p = (w: number) => ({ pictures: [pic(w)] }) as Person
-  assert.equal(faceSize(p(400), 40), 40); assert.equal(faceSize({ pictures: [] } as unknown as Person, 40), 0); assert.ok(faceSize(p(90), 40) > 0)
+  assert.equal(faceSize(p(400), 40), 40); assert.equal(faceSize({ pictures: [] } as unknown as Person, 40), 0); assert.equal(faceSize(p(48), 40), 40)
+  const kept = { pictures: [{ ...pic(400), max: 60 }] } as Person; assert.equal(faceSize(kept, 40), 30)
 })
 test('a step that’s only a family story is a broken line, on every size', () => {
   const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))

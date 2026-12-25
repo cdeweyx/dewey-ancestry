@@ -3,13 +3,13 @@ import { NAME, PLAIN } from './widths.ts'
 
 /** The colors are system.css's, as numbers a canvas can mix. */
 export const look = {
-  wall: '#eff3f6', ink: '#152238', ink2: '#3d4963', line: '#93a0b1', red: '#a82e1c', 
+  wall: '#eff3f6', ink: '#152238', ink2: '#3d4963', line: '#93a0b1', red: '#a82e1c',
   nameFont: 'Goudy, "Goudy Old Style", Georgia, serif', plainFont: 'Hanken, system-ui, sans-serif',
   dot: '#f2c14e', rim: '#7a4a12',
-  /** in the fan, one for each grandparent's side we know, and one for a parent who holds two of them */
+  /** in the fan, system.css's --dw-fan-1, 2 and 3, one for each side we know, and --dw-fan-12 for a parent who holds two of them */
   sides: ['#b3c8d8', '#c3d3b5', '#e6d3ac', '#e6d0c2'], both: '#bccdc6',
-  /** a step we only have a family story for, on the lit way through the fan */
-  redStory: '#c9776a',
+  /** a step we only have a family story for, on the lit way through the fan: how wide each red stripe is, and each space */
+  stripe: 5,
 
   // ---- the opening tree, from the bottom up. Conor is row 0
   faces: [45, 40, 34, 28], names: [24, 21, 21, 21], tight: 19, lead: 0.98, relation: 15, relationLead: 19,
@@ -28,7 +28,7 @@ export const look = {
   // ---- the way down to Conor: how far apart, and half a picture, for a short one and a long one
   step: [46, 33] as const, stepFace: [19, 14] as const, stepName: 20, long: 4, fold: 7,
   // ---- the bare branches
-  twigGap: [4, 14] as const, twigUp: 8, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3.4, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [7, 6],  dimmed: 0.62,
+  twigGap: [4, 14] as const, twigUp: 8, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3.4, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.62,
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
   phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 120, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
