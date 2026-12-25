@@ -11,5 +11,5 @@ export function Years({ p }: { p: Person }) {
     const { word, year } = parts(t), say = [alone ? at : '', word].filter(Boolean).join(' ')
     return <span class={`d-year ${at}`}>{say && <span class="d-quiet">{say} </span>}{year}</span>
   }
-  return <span class="years">{b && cell(b, 'born', !d)}{b && d && <span class="d-year d-quiet to">to</span>}{d && cell(d, 'died', !b)}</span>
+  return <span class="d-years">{b && cell(b, 'born', !d)}{b && d && <span class="d-year d-quiet to">to</span>}{d && cell(d, 'died', !b)}</span>
 }
