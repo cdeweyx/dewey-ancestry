@@ -7,7 +7,7 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, beside, besideOf, called, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
+import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf } from '../app/src/ui/fit.ts'
@@ -94,10 +94,12 @@ test('the few beside somebody are the first born and the last born, then whoever
   assert.deepEqual(few.map((k) => apart(g.f, k, g.f.get('Kit')!, 'Kit')), ['30 when Kit was born', 'Born when Kit was 50'])
 })
 test('a row says who somebody is: to the picked person in a family, and to Conor among people alive at the same time', () => {
-  const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', '1910 to 2000, Family story')
+  const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', apartFrom('1910 to 2000', 'Family story'))
   assert.deepEqual(closeFamily(f, at, 'Gran').map((k) => say(k)[0]), ['Father, 80 when Gran was born', 'Daughter, born when Gran was 50', 'Grandchild, born when Gran was 80'])
   const [old, you] = company(lives, at.get('Gran')!).map(say); assert.match(old[0], /’s .*, 80 when Gran was born$/); assert.equal(old[1], '80 when Gran was born', 'with no room it gives up who they are'); assert.equal(you[0], 'Born when Gran was 80')
-  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.equal(say(me)[0], '1910 to 2000, Family story'); assert.equal(say(closeFamily(f, at, 'Gran')[0])[1], 'Father'); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000, Family story$/)
+  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.equal(say(me)[0], '1910 to 2000\u2002\u2002Family story'); assert.equal(say(closeFamily(f, at, 'Gran')[0])[1], 'Father'); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000\u2002\u2002Family story$/)
+  // How sure we are never follows a comma on the page. A screen reader still gets the pause.
+  const sure = { ...me, only: true }; assert.match(rowWords(f, sure, gran, 'Gran', 'Probably 1910 to 2000')[0], /[^,]\u2002\u2002Probably 1910 to 2000$/); assert.match(beside(f, sure, gran, apartFrom('1910 to 2000', 'Family story'), { a: 900, z: 950 }, 1000, 20, 'before').whole, /1910 to 2000, Family story$/)
 })
 test('a long name gives up its middle before it gives up who somebody is, and Conor is one word', () => {
   const { f, at } = three(), old = f.get('Old')!, me = { life: at.get('Old')!, word: '', near: 0, only: true }

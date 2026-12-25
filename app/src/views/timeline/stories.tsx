@@ -7,6 +7,7 @@ import { partOf } from '../../ui/fit.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
 import { Chain, HowWeKnow } from './chain.tsx'
+import { apartFrom } from './lives.ts'
 import { frameFor, lastWord, type Moment } from './moments.ts'
 import { Years } from './choice.tsx'
 import { MomentSheet } from './sheet.tsx'
@@ -89,7 +90,7 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
 /** While somebody is being looked for, the moments they aren't in step back. */
 const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
 /** The year is said once: here, or where the picture would be. */
-const under = (m: Moment) => [m.pic ? m.year : '', m.place || (m.label !== 'On record' && m.label)].filter(Boolean).join(', ')
+const under = (m: Moment) => apartFrom([m.pic ? m.year : '', m.place].filter(Boolean).join(', '), m.place || m.label === 'On record' ? '' : m.label ?? '')
 const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
@@ -110,7 +111,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   const more = <>
     <p class="dw-story">{rest}<span class="tl-last">{last} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
     {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
-    {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
+    {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(apartFrom(turn.title, turn.label ?? ''))}</span></button>}
   </>
   return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
     : <article><Columns left={<>{lead}{who}</>}>{seen}<div class="tl-more">{more}</div></Columns></article>

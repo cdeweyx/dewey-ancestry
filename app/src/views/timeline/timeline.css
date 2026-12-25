@@ -1,7 +1,7 @@
 /* The timeline. Colors, type and spacing are the system's (styles/system.css), and what this view adds is in the first rule. */
 .v-timeline .tl {
   --tl-pale: color-mix(in srgb, var(--dw-line) 46%, var(--dw-wall)); --tl-alive: var(--dw-ink-3); --tl-picked: var(--dw-ink);
-  --tl-side: clamp(48px, 6.6vw, 136px); --tl-top: 104px; --tl-foot: 112px;
+  --tl-side: clamp(48px, 6.6vw, 136px);
   position: relative; min-height: 100%;
 }
 .v-timeline .tl-link { display: inline-flex; align-items: center; min-height: 44px; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
@@ -17,9 +17,9 @@
 .v-timeline .tl-away { opacity: 0; }
 
 /* Stories. On a computer they're the two columns the Summary has too (styles/columns.css), with a smaller year and the people under the title. */
-.v-timeline .tl-stories { --dw-columns-top: 150px; display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 150px calc(var(--tl-foot) + 30vh); }
+.v-timeline .tl-stories { --dw-columns-top: calc(var(--dw-page-top) + 62px); display: grid; grid-template-columns: minmax(0, 1fr); padding-block: var(--dw-columns-top) calc(var(--edge-of-bar) + 30vh); }
 /* The space after a moment is its own, so some moment is always at the middle of the screen. */
-.v-timeline .tl-stories > li { scroll-margin-top: 150px; }
+.v-timeline .tl-stories > li { scroll-margin-top: var(--dw-columns-top); }
 .v-timeline .tl-stories > li:not(:last-child) { padding-bottom: 92px; }
 .v-timeline .tl-stories .dw-year { margin: 9px 0 0 -6px; font-size: 4.235rem; }
 .v-timeline .tl-stories h2 { max-width: 320px; margin-top: 4px; }
@@ -70,7 +70,7 @@
 
 /* Lives */
 .v-timeline .tl-full { height: 100%; min-height: 520px; }
-.v-timeline .tl-lives { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 92px var(--tl-side) 100px; }
+.v-timeline .tl-lives { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--dw-page-top) var(--tl-side) calc(var(--edge-of-bar) + 20px); }
 .v-timeline .tl-head { display: flex; align-items: center; justify-content: space-between; gap: 26px; min-height: 44px; margin-bottom: 18px; }
 .v-timeline .tl-head h2 { font: 400 var(--dw-t-part)/1.15 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); }
 .v-timeline .tl-head h2 button { min-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
@@ -96,14 +96,14 @@
 @keyframes timeline-band { from { opacity: 0; } }
 
 /* A phone: rows, and one moment at a time. The frame's name and its two choices sit over the top. */
-.v-timeline .tl-rows { padding: calc(92px + env(safe-area-inset-top)) 20px 26px; }
+.v-timeline .tl-rows { padding: var(--dw-page-top) 20px 26px; }
 /* The sheet is over the frame's own fades and under a person's page, which is at 3 with its dimming at 1. While a page is open the frame dims the rows, and the sheet dims itself. */
 .v-timeline .tl-rows li + li { margin-top: 18px; }
 .v-timeline .tl-dim { z-index: 1; animation: timeline-in var(--dw-close) var(--dw-ease); transition: opacity var(--dw-close); }
 .v-timeline .tl-dim.tl-gone { opacity: 0; pointer-events: none; }
 /* It goes on below the screen, so pulling it up past its top never shows its end. */
 .v-timeline .tl-sheet { --tl-under: 48px; z-index: 1; inset: auto 0 calc(-1 * var(--tl-under)); max-height: calc(100dvh - 34px - env(safe-area-inset-top)); display: flex; padding: 0; overflow: hidden; background: var(--sheet-end, var(--dw-glass-read)); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
-.v-timeline .tl-inner { isolation: isolate; container-type: inline-size; position: relative; flex: 1; min-width: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 34px 20px calc(var(--row, 92px) + 66px); }
+.v-timeline .tl-inner { isolation: isolate; container-type: inline-size; position: relative; flex: 1; min-width: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 34px 20px calc(var(--foot, 84px) + var(--tl-under) + 14px); }
 .v-timeline .tl-sheet::after { content: ''; position: absolute; inset: 0 0 var(--tl-under); pointer-events: none; background: inherit; mask-image: var(--under-bar); transition: opacity .2s; }
 .v-timeline .tl-sheet[data-end]::after { opacity: 0; }
 .v-timeline .tl-sheet > .dw-dim { position: absolute; z-index: 2; pointer-events: none; opacity: 0; transition: opacity var(--dw-close); }

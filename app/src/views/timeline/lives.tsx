@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lifespan, type Family } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
-import { sayYears } from '../../data/words.ts'
+import { yearsOf as saidYears } from '../../data/words.ts'
 import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
-import { beside, called, centuries, closeFamily, company, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
+import { apartFrom, beside, called, centuries, closeFamily, company, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
 import { FEW, LINE, REACH, ROW, ROW_MOST, SCALE_TOP, STRIP, THICK } from './look.ts'
 
 interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person' | 'still' | 'lit'> { lives: Life[]; at: Map<string, Life>; id: string; /** their close family has risen out of the crowd */ risen: boolean }
@@ -12,7 +12,7 @@ type Row = Kin
 
 const plainYears = (p: Person) => (p.living && !p.born ? '' : lifespan(p))
 /** Somebody's years, and how sure we are of them when no record gives them: "Probably 1822 to 1896". Never how sure on a living person. */
-const yearsOf = (p: Person) => (p.living ? '' : sayYears(p)) || plainYears(p)
+const yearsOf = (p: Person) => { const { years, label } = saidYears(p); return (p.living ? '' : apartFrom(years, label)) || plainYears(p) }
 /** The path to somebody in this half of the view. */
 export const livesPath = (id: string, risen = false) => ['lives', id, ...(risen ? ['family'] : [])]
 
@@ -76,7 +76,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(bars[now].life.p.id) }
   }
 
-  const text = (i: number) => { const p = bars[i].life.p; return `${called(f, p)}, ${yearsOf(p) || 'living'}` }
+  const text = (i: number) => { const p = bars[i].life.p; return `${called(f, p)}, ${yearsOf(p).replace(/\u2002+/g, ', ') || 'living'}` }
 
   return (
     <div class="tl-lives">

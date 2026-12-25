@@ -157,9 +157,11 @@ export function apart(f: Family, k: Kin, me: Person, first: string): string {
 }
 
 /** The small words after a name in a row, the fullest first: who they are, then how far apart they were from the picked person. People who are there for being alive at the same time all say who they are to Conor, so one list never means two people by "great-grandfather". */
+/** How sure we are never follows a comma: it stands a little apart, as on a person's page. */
+export const apartFrom = (words: string, label: string) => [words, label].filter(Boolean).join('\u2002\u2002')
 export function rowWords(f: Family, k: Kin, me: Person, first: string, years: string): string[] {
   const p = k.life.p, who = !k.only ? k.word : p.id === 'you' ? '' : kinTo(f, p), rest = (k.word && apart(f, k, me, first)) || years
-  const full = who && rest ? `${who}, ${lower(rest)}` : who || rest
+  const full = !who || !rest ? who || rest : rest.startsWith('Probably') ? apartFrom(who, rest) : `${who}, ${lower(rest)}`
   return [full, k.only ? rest : who || rest]
 }
 
@@ -177,7 +179,7 @@ export function beside(f: Family, k: Kin, me: Person, years: string, b: Pick<Bar
   const long = (name: string, small: string) => (name.length * (k.word ? WIDE.name : WIDE.picked) + small.length * WIDE.small + 9) * size + gap
   const words = rowWords(f, k, me, firstName(me) || called(f, me), years), ways = [...words, ''].flatMap((small) => [called(f, k.life.p), shorter(f, k.life.p)].map((name) => ({ name, small, long: long(name, small) })))
   const way = ways.find((x) => b.a >= x.long || w - b.z >= x.long) ?? ways.at(-1)!
-  return { ...way, whole: [called(f, k.life.p), words[0]].filter(Boolean).join(', '), side: besideOf(b, w, way.long, want), fits: b.a >= way.long || w - b.z >= way.long }
+  return { ...way, whole: [called(f, k.life.p), words[0]].filter(Boolean).join(', ').replace(/\u2002+/g, ', '), side: besideOf(b, w, way.long, want), fits: b.a >= way.long || w - b.z >= way.long }
 }
 
 // ---- Lives that reach back, one overlapping the next
