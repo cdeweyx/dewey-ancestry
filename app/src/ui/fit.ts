@@ -1,5 +1,7 @@
 /** One part of a picture, 0 to 1: left, top, width, height. */
 export type Part = [number, number, number, number]
+/** One part of a scan in a file of its own, made when the site was packed: which part, its size in the scan's pixels, and its files. */
+export interface Cut { at: Part; w: number; h: number; sizes: { w: number; src: string }[] }
 /** Whether a word stays in one piece: a short one with a hyphen, like "Ninety-eight". A long one, or "great-grandmother", may still break. */
 export const staysWhole = (word: string) => /[\p{L}\d]-[\p{L}\d]/u.test(word) && word.length <= 20 && !/^great-/i.test(word)
 const FULL = 690, TALL = 400

@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, childOf, lifespan, mainSpot, sayPlace } from '../data/family.ts'
-import { buildIndex, type Hit, matched, nearest, search } from '../data/search.ts'
+import { buildIndex, type Hit, matched, nearest, offered, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
 import { callThem, cap, firstName, kinWord, lower, nameFor } from '../data/words.ts'
 import type { Inset } from '../flight/types.ts'
+import type { Offer } from '../views/view.ts'
 import { isStill, SHUT, STILL } from '../motion.ts'
 import { Round, faceOf, tidy } from './bits.tsx'
 import { Icon } from './icons.tsx'
@@ -32,8 +33,8 @@ function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; w
  * Find Someone: one glass button in the same place on every view. On a computer it grows into a field at the top right, and the page stays as
  * it is behind it. On a phone it takes the screen, with the field on the keyboard and the best match at the top.
  */
-export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryone, onLit, onInset }: {
-  f: Family; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; /** Nothing on Everyone itself */ onEveryone: (() => void) | null
+export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, onOffer, onEveryone, onLit, onInset }: {
+  f: Family; /** What the view that's showing has besides people */ offers: Offer[] | null; onOffer(o: Offer): void; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; /** Nothing on Everyone itself */ onEveryone: (() => void) | null
   /** Everybody who matches, so a view can keep them bright, or null when nobody is being looked for */ onLit(ids: ReadonlySet<string> | null): void
   /** The room it takes at the right, the same way an open page says so */ onInset(i: Partial<Inset>): void
 }) {
@@ -49,11 +50,12 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
 
   const near = useMemo(() => closest(f, small), [f, small])
   const hits = useMemo(() => (typed ? search(index, typed, Infinity) : []), [index, typed])
-  const guess = useMemo(() => (typed && !hits.length ? nearest(index, typed) : null), [hits])
+  const spots = useMemo(() => offered(offers, typed), [offers, typed])
+  const guess = useMemo(() => (typed && !hits.length && !spots.length ? nearest(index, typed) : null), [hits, spots])
   const rows = hits.length ? hits.slice(0, all ? MOST : FEW) : guess ? search(index, guess, 3) : []
-  const names = rows.map((h) => (h.whole ? h.person.name.full : nameFor(f, h.person))), at = Math.min(on, rows.length - 1), picked = rows[at]?.person
+  const names = rows.map((h) => (h.whole ? h.person.name.full : nameFor(f, h.person))), total = spots.length + rows.length, at = Math.min(on, total - 1), spot = spots[at], picked = rows[at - spots.length]?.person, chosen = spot ? `spot-${spot.id}` : picked && `hit-${picked.id}`
   useEffect(() => onLit(open && hits.length ? new Set(hits.map((h) => h.person.id)) : null), [hits, open])
-  useEffect(() => { if (picked) document.getElementById(`hit-${picked.id}`)?.scrollIntoView({ block: 'nearest' }) }, [at, typed])
+  useEffect(() => { if (chosen) document.getElementById(chosen)?.scrollIntoView({ block: 'nearest' }) }, [at, typed])
   useEffect(() => { onInset(open && !small && box.current ? { right: Math.round(innerWidth - box.current.offsetLeft), bottom: 0 } : { right: 0, bottom: 0 }) }, [open, small])
 
   // A press anywhere else closes it, and still does what it was for.
@@ -72,8 +74,8 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
 
   const type = (v: string) => { setQ(v); setOn(0); setAll(false) }
   const key = (e: KeyboardEvent) => {
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { e.preventDefault(); setOn((at + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length) }
-    else if (e.key === 'Enter' && picked && !e.isComposing) { e.preventDefault(); onPick(picked.id) }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && total) { e.preventDefault(); setOn((at + (e.key === 'ArrowDown' ? 1 : total - 1)) % total) }
+    else if (e.key === 'Enter' && chosen && !e.isComposing) { e.preventDefault(); if (spot) onOffer(spot); else onPick(picked!.id) }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
   }
   const everyone = onEveryone && <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
@@ -82,23 +84,25 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
       onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
       <div class="find-field dw-glass is-read">
         <button class="find-open" ref={button} onClick={() => { input.current?.focus({ preventScroll: true }); onOpen() }} aria-label="Find Someone" aria-keyshortcuts="/ Meta+K" aria-expanded={open} tabIndex={open ? -1 : 0}><Icon name="find" /><span>Find Someone</span></button>
-        <input ref={input} type="search" value={q} tabIndex={open ? 0 : -1} aria-hidden={!open || undefined} placeholder="Name, place or year" aria-label="Find someone by name, place or year" role="combobox" list={undefined} aria-expanded={rows.length > 0} aria-controls="found" aria-autocomplete="list" aria-activedescendant={open && picked ? `hit-${picked.id}` : undefined}
+        <input ref={input} type="search" value={q} tabIndex={open ? 0 : -1} aria-hidden={!open || undefined} placeholder="Name, place or year" aria-label="Find someone by name, place or year" role="combobox" list={undefined} aria-expanded={total > 0} aria-controls="found" aria-autocomplete="list" aria-activedescendant={open && chosen ? chosen : undefined}
           autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck={false} enterkeyhint="search" onInput={(e) => type(e.currentTarget.value)} onKeyDown={key} />
         <button class="find-x dw-tap" onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}><Icon name="close" /></button>
       </div>
       {here && <div class="find-results">
-        <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nothing found' : ''}</p>
+        <p class="sr" role="status">{typed ? [spots.map((o) => o.name).join(', '), hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : spots.length ? '' : 'Nothing found'].filter(Boolean).join('. ') : ''}</p>
         {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span></button></li>)}</ul>}
-        {typed && !hits.length && <p class="find-none dw-name">Nothing found for “{typed}”.</p>}
-        {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
+        {typed && !hits.length && !spots.length && <p class="find-none dw-name">Nothing found for “{typed}”.</p>}
+        {total > 0 && <ul class="found" id="found" role="listbox" aria-label={spots.length ? 'Places and people' : 'People'} ref={list}>{spots.map((o, i) => (
+          <li key={o.id} id={`spot-${o.id}`} role="option" aria-selected={i === at} aria-label={[o.name, o.under].filter(Boolean).join(', ')} onClick={() => onOffer(o)}><span><span class="dw-name">{matched(tidy(o.name), typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{o.under}</span></span></li>
+        ))}{rows.map((h, i) => {
           const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
           return (
-            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, say.who, say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
+            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i + spots.length === at} aria-label={[[name, say.who, say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
               <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{say.who}{say.who && say.when && ', '}<span class="when">{say.when}</span>{say.why && `${say.who || say.when ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
             </li>
           )
         })}</ul>}
-        {hits.length > rows.length && !all ? <button class="act dw-fact" onClick={() => { setAll(true); input.current?.focus({ preventScroll: true }) }}><span class="dw-link">See All {hits.length}</span></button> : !hits.length && everyone}
+        {hits.length > rows.length && !all ? <button class="act dw-fact" onClick={() => { setAll(true); input.current?.focus({ preventScroll: true }) }}><span class="dw-link">See All {hits.length}</span></button> : !hits.length && !spots.length && everyone}
       </div>}
     </div>
   )

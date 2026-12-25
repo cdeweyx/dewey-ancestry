@@ -65,12 +65,13 @@
 .v-places .pl-ways .pl-way-edge { stroke: var(--cream); stroke-width: 5.6; stroke-opacity: .8; }
 .v-places .pl-ways .is-probably path { stroke-dasharray: 9 7; }
 .v-places .pl-ways circle { fill: var(--dw-red); stroke: var(--cream); stroke-width: 1.6; }
-.v-places .pl .pl-ship { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.v-places .pl-ship > span { display: block; padding: 12px 6px; }
-.v-places .pl-ship > span, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
+.v-places .pl .pl-ship { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 0 6px; pointer-events: none; }
+/* Two ships on one line are two words to press, each with its own page. */
+.v-places .pl .pl-ship button { display: inline-block; padding: 12px 0; color: inherit; font: inherit; text-shadow: inherit; pointer-events: auto; }
+.v-places .pl-ship, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
 .v-places .pl-ship small { margin-left: 4px; white-space: nowrap; font: 550 var(--dw-t-small)/20px var(--dw-sans); }
-.v-places .pl .pl-ship:focus-visible { outline: none; box-shadow: none; }
-.v-places .pl .pl-ship:focus-visible > span { outline: 2px solid var(--dw-wall-light); background: var(--dw-ink); }
+.v-places .pl .pl-ship button:focus-visible { outline: 2px solid var(--dw-wall-light); outline-offset: -8px; box-shadow: none; background: linear-gradient(var(--dw-ink) 0 0) 0 50% / 100% calc(100% - 16px) no-repeat; }
+.v-places .pl-ship button[aria-current] > span { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 .v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
 .v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
 
@@ -87,10 +88,10 @@
 .v-places .pl-lost > span { padding-bottom: 1px; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
 
 /* Somebody is being looked for, and nobody here matches. */
-.v-places .is-dim { opacity: .45; }
+.v-places .is-dim { opacity: .35; }
 /* A picture fades to paper, so the map and the ships never show through it. */
 .v-places .pl-mark.is-lead.is-dim { opacity: 1; }
-.v-places .pl-mark.is-lead.is-dim > .pl-name, .v-places .is-dim > .pl-round > span > img { opacity: .45; }
+.v-places .pl-mark.is-lead.is-dim > .pl-name, .v-places .is-dim > .pl-round > span > img { opacity: .35; }
 .v-places .is-dim > .pl-round > span { background: var(--cream); }
 
 /* ---- the phone's list */
@@ -117,11 +118,13 @@
 .v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: var(--panel-side); bottom: var(--panel-foot); width: var(--panel); border-radius: 28px; }
 .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
 .v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { mask: linear-gradient(black calc(100% - 60px), transparent); }
-.v-places .pl .pl-close { position: absolute; z-index: 2; top: 16px; right: 10px; }
+.v-places .pl .pl-close { position: absolute; z-index: 2; top: 12px; right: 12px; }
 .v-places .pl-close:not(.dw-glass) { border-radius: 50%; }
-.v-places .pl-close > svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.v-places .pl-close > svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 /* Partway down, the name stays at the top. */
 .v-places .pl .pl-past { position: absolute; z-index: 1; inset: 0 0 auto; padding: 24px 72px 48px 36px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 27px 27px 0 0; background: var(--panel-fill); mask: linear-gradient(black calc(100% - 40px), color-mix(in srgb, black 97%, transparent) calc(100% - 32px), color-mix(in srgb, black 86%, transparent) calc(100% - 24px), color-mix(in srgb, black 60%, transparent) calc(100% - 16px), color-mix(in srgb, black 22%, transparent) calc(100% - 8px), transparent); opacity: 0; pointer-events: none; transition: opacity 150ms; }
+/* On a computer it's solid until 16px under the name, so no row is cut in two right under it. */
+.v-places .pl-sheet:not(.dw-sheet) > .pl-past { mask: linear-gradient(black calc(100% - 32px), color-mix(in srgb, black 86%, transparent) calc(100% - 24px), color-mix(in srgb, black 50%, transparent) calc(100% - 16px), color-mix(in srgb, black 14%, transparent) calc(100% - 8px), transparent); }
 .v-places .pl-sheet { --panel-fill: var(--sheet-end, var(--dw-glass-read)); }
 .v-places .pl-sheet.is-past > .pl-past { opacity: 1; }
 .v-places .pl-place { padding: 0 36px; }
@@ -136,12 +139,19 @@
 .v-places .has-map .pl-top:not(:has(button)) + * { margin-top: 32px; }
 .v-places .pl .pl-top > button { display: block; width: 100%; }
 .v-places .pl-top .pl-shot { height: 208px; }
+.v-places .pl .pl-ink { display: block; width: 100%; height: auto; background: var(--sea); }
+.v-places .pl .pl-ink.is-short { aspect-ratio: 2.9; object-fit: cover; object-position: var(--at); }
+.v-places .pl-crossings > .pl-top { margin-top: 16px; }
+.v-places .pl-crossings > .pl-story { margin-top: 14px; }
+.v-places .pl-crossings > .pl-ships { margin-top: 20px; }
+.v-places .pl-place > .pl-people + .pl-more { margin-top: 12px; }
+.v-places .pl .pl-to-ship { display: inline-grid; align-items: center; min-height: 44px; margin-block: -8px; font: inherit; }
 .v-places .pl .pl-top > button:focus-visible { outline-offset: -4px; box-shadow: none; }
 .v-places .pl-top > figcaption { padding: 9px 36px 0; }
 .v-places .pl-place > .pl-top + * { margin-top: 18px; }
 .v-places .pl :is(.pl-people, .pl-left, .pl-story, .pl-ships) > .dw-part { margin-bottom: var(--dw-3); }
 .v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
-.v-places .pl .pl-person[aria-current] { background: var(--dw-lens-pale); box-shadow: -10px 0 0 var(--dw-lens-pale), 10px 0 0 var(--dw-lens-pale); }
+.v-places .pl-person[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
 .v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
@@ -227,12 +237,12 @@
   .v-places .pl-close:not(.dw-glass):hover { background: color-mix(in srgb, var(--dw-ink) 6%, transparent); }
   .v-places .pl-person:hover .dw-name, .v-places .pl-line:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
   .v-places .pl-mark:hover .pl-name > b { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
-  .v-places .pl-ship:hover > span { background: linear-gradient(currentColor, currentColor) 50% calc(100% - 11px) / calc(100% - 12px) 1px no-repeat; }
+  .v-places .pl-ship button:hover > span { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
   .v-places .pl-mark:hover > .pl-round { scale: 1.04; }
 }
 @media (forced-colors: active) {
   .v-places .pl-mark > i { background: CanvasText; }
-  .v-places :is(.pl-name, .pl-ship > span, .pl-sea, .pl-lost) { background: Canvas; color: CanvasText; text-shadow: none; }
+  .v-places :is(.pl-name, .pl-ship, .pl-sea, .pl-lost) { background: Canvas; color: CanvasText; text-shadow: none; }
   .v-places .pl-ages input:checked + span { outline: 2px solid Highlight; }
 }
 /* A computer with no room for the map gets the list, in one column. */

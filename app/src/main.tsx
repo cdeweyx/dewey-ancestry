@@ -19,6 +19,7 @@ const FIRST = '<div class="opening first dw"><div class="op-haze"></div><p class
 
 watchTheDoor()
 openViews(shown)
+let tried = false
 async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }
   if (!root.querySelector('.first')) root.innerHTML = FIRST // the page already has it, unless this is another try
@@ -33,7 +34,8 @@ async function start() {
   } catch (e) {
     console.warn('The family did not open:', e)
     root.innerHTML = '<div class="boot" role="alert"><p>The family didn’t open.</p><button class="btn main" id="again">Try again</button></div>'
-    document.getElementById('again')!.onclick = start
+    const again = document.getElementById('again')!; again.onclick = start
+    if (tried) again.focus(); tried = true // whoever just pressed it is still on it
   }
 }
 start()

@@ -35,7 +35,7 @@ export function project(p: Pose, W: number, H: number, x: number, z: number, y =
 export const yearAt = (shape: ShapeName, W: number, H: number, year: number) => project(poseOf(shape, H), W, H, 0, (2010 - year) * 0.1165, 0.03).y
 
 /** One line, from the person below to the parent above. `near` is somebody close enough to have a face. */
-export interface Line { row: number; w: number; /** How wide the map draws the same line. The one that runs starts out thinner here, so it can thicken. */ full: number; story: boolean; near: boolean; at: Float32Array }
+export interface Line { row: number; w: number; /** How wide the map draws the same line. The one that runs starts out thinner here, so it can thicken. */ full: number; story: boolean; near: boolean; /** It starts at one of the closest family, so that end travels with them */ held: boolean; at: Float32Array }
 /** `run` is the one line that thickens: its points, how far along each one is, and how wide it ends up there. */
 export interface Scene { lines: Line[]; spots: { x: number; y: number }[]; scale: number; run: { rows: number[]; at: number[]; far: number[]; w: number[] } }
 const N = 24
@@ -95,6 +95,28 @@ export function tie(rows: Row[], i: number, at: Spot[], shape: ShapeName, unit: 
   return d
 }
 
+/** On a wide screen the thick line passes two people very close together before it sets out over the ocean. It goes through them in one curve, with no corner at either. */
+function soften(trail: number[], lines: Line[]) {
+  const on = trail.map((r) => lines.find((l) => l.row === r)?.at), first = on.findIndex((_, k) => k > 0 && !lines.find((l) => l.row === trail[k])!.near)
+  for (let k = first; k > 0 && k < Math.min(first + 2, on.length - 1); k++) {
+    const a = on[k]!, z = on[k + 1]!, end = N * 2, X = [a[0], a[end]], Y = [a[1], a[end + 1]], far = Math.hypot(X[1] - X[0], Y[1] - Y[0])
+    const way = (x: number, y: number) => { const d = Math.hypot(x, y) || 1; return [(x / d) * far * 0.7, (y / d) * far * 0.7] }
+    // Into the next piece the way that piece goes, and out of the last one the way it came.
+    const out = k + 1 < first + 2 && k + 1 < on.length - 1 ? way(z[end] - X[0], z[end + 1] - Y[0]) : way(z[12] - X[1], z[13] - Y[1])
+    const into = k === first ? way(X[1] - X[0], (Y[1] - Y[0]) * 0.35) : way(X[1] - on[k - 1]![0], Y[1] - on[k - 1]![1])
+    for (let j = 0; j <= N; j++) {
+      const t = j / N, s = 1 - t, h0 = s * s * (1 + 2 * t), h1 = t * s * s, h2 = t * t * (3 - 2 * t), h3 = -t * t * s
+      a[j * 2] = h0 * X[0] + h1 * into[0] + h2 * X[1] + h3 * out[0]; a[j * 2 + 1] = h0 * Y[0] + h1 * into[1] + h2 * Y[1] + h3 * out[1]
+    }
+  }
+}
+/** A line that starts at one of the closest family, for wherever they are right now. The far end stays, and the rest follows softly. */
+export function stretch(l: Line, from: Spot, to: Spot) {
+  const dx = to.x - from.x, dy = to.y - from.y; let d = ''
+  for (let j = 0; j <= N; j++) { const s = 1 - j / N, k = s * s * (3 - 2 * s); d += `${j ? 'L' : 'M'}${(l.at[j * 2] + dx * k).toFixed(1)} ${(l.at[j * 2 + 1] + dy * k).toFixed(1)}` }
+  return d
+}
+
 export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scene {
   const pose = poseOf(shape, H), unit = unitOf(shape, W, H), scale = shape === 'wide' ? unit : 0.7 * unit, clear = (UNDER[shape][0] + UNDER[shape][1]) * unit
   const high = rowsOf(shape, H, unit)
@@ -123,8 +145,9 @@ export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scen
       }
     }
     const wide = (0.75 + 0.27 * Math.sqrt(p[5])) * Math.min(1.35, Math.max(0.6, k)), w = (part: number) => Math.max(0.9, wide * part) * scale
-    lines.push({ row: i, near, story: !!(p[6] & STORY), w: w(trail.includes(i) ? 0.55 : 1), full: w(1), at })
+    lines.push({ row: i, near, held: p[2] === 3, story: !!(p[6] & STORY), w: w(trail.includes(i) ? 0.55 : 1), full: w(1), at })
   })
+  if (shape === 'wide') soften(trail, lines)
   lines.sort((a, b) => a.w - b.w)
   const run: Scene['run'] = { rows: trail, at: [], far: [], w: [] }
   trail.slice(1).forEach((r, n, all) => {
@@ -145,9 +168,9 @@ const solids = (g: CanvasRenderingContext2D, s: Scene, lines: Line[], look: Look
   g.strokeStyle = look.edge; for (const l of lines) { g.lineWidth = l[w] + 2.4 * s.scale; trace(g, l.at); g.stroke() }
   g.strokeStyle = look.line; for (const l of lines) { g.lineWidth = l[w]; trace(g, l.at); g.stroke() }
 }
-/** Everybody behind the closest family, drawn once. The closest family's own lines are separate, since they travel with the faces. */
+/** Everybody farther back, drawn once. Lines that touch the closest family are separate, since they travel with the faces. */
 export function draw(g: CanvasRenderingContext2D, s: Scene, look: Look) {
-  const lines = s.lines.filter((l) => !l.near)
+  const lines = s.lines.filter((l) => !l.near && !l.held)
   g.lineCap = 'round'; g.lineJoin = 'round'
   // Family stories are thin and broken. What's proven is solid, with a paper edge that lifts it off the map.
   g.strokeStyle = look.line
@@ -156,7 +179,7 @@ export function draw(g: CanvasRenderingContext2D, s: Scene, look: Look) {
   solids(g, s, lines.filter((l) => !l.story), look, 'w')
 }
 /** Under the thick line, the same line as wide as the map has it. The map has no thick line, so this is what's left when it goes. */
-export const match = (g: CanvasRenderingContext2D, s: Scene, look: Look) => solids(g, s, s.lines.filter((l) => !l.near && s.run.rows.includes(l.row)), look, 'full')
+export const match = (g: CanvasRenderingContext2D, s: Scene, look: Look) => solids(g, s, s.lines.filter((l) => !l.near && !l.held && s.run.rows.includes(l.row)), look, 'full')
 
 /** The line that thickens, between two points of its way, 0 to 1. Each frame only adds the piece that's new, so nothing is ever redrawn. */
 export function run(g: CanvasRenderingContext2D, s: Scene, from: number, to: number, look: Look) {
