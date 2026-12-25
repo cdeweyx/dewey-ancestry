@@ -18,7 +18,7 @@ import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 // @ts-expect-error plain scripts
-import { packChapters, readChapters } from '../tools/site/chapters.mjs'
+import { packChapters, readChapters, titled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
@@ -368,3 +368,6 @@ test('a record that was already joined shows its own lines, each the full width,
   assert.deepEqual((await joinLines(page, { across: 1600, lines: [{ box: [0, 0, 800, 80], who: { p1: [0, 0.4], p2: [0.4, 0.6] } }] }, out)).rows, { p1: [0, 0.4], p2: [0.4, 0.6] }, 'two lines whose letters touch stay together')
 })
 
+test('a chapter’s title is in title case, however its file has it', () => {
+  assert.deepEqual(['The crossings', 'The cook at Oakdale', 'The farms around Øystad', 'How we got here', 'Four lives'].map(titled), ['The Crossings', 'The Cook at Oakdale', 'The Farms Around Øystad', 'How We Got Here', 'Four Lives'])
+})

@@ -169,6 +169,14 @@ try {
     ok(hunt.cols === cols && hunt.clear >= 16 && then.y === hunt.y && moved === hunt.y && then.left === hunt.left, `and for search, and a page opened from it moves nothing (${JSON.stringify([hunt, then])})`); await g.keyboard.press('Escape'); await W(g, 600)
   }
   if (!touch) await g.setViewportSize({ width, height })
+  // The × has clear space around it at every width and size of type: 12px from the portrait, and nothing of the name under it.
+  if (small && height > width) {
+    const near = [], face = site.people.find((x) => x.pictures.some((q) => q.face) && x.id !== 'you'); await go(g, `#/everyone/${face.id}`, 1200)
+    for (const w of [320, 360, 390, 430]) for (const px of ['', '20px', '24px', '34px']) { await g.setViewportSize({ width: w, height }); await g.evaluate((x) => { document.documentElement.style.fontSize = x }, px); await W(g, 120)
+      const gap = await g.evaluate(() => { const x = document.querySelector('.every .sheet-x').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.querySelector('.every .sheet h2')); const far = (r) => Math.max(r.left - x.right, x.left - r.right, r.top - x.bottom, x.top - r.bottom); return [far(document.querySelector('.every .who-face .dw-round').getBoundingClientRect()), Math.min(...[...t.getClientRects()].map(far))].map(Math.round) })
+      if (gap[0] < 12 || gap[1] < 4) near.push(`${w} ${px}: ${gap}`) }
+    await g.evaluate(() => { document.documentElement.style.fontSize = '' }); await g.setViewportSize({ width, height }); ok(!near.length, `the × has clear space beside a portrait and a name (${near.join(' | ')})`)
+  }
   // A page that would stop just short of the line it can reach goes all the way, so no sliver of what's under it shows.
   if (small && height > width) {
     await go(g, `#/everyone/${who.id}`, 1200); const tops = []
