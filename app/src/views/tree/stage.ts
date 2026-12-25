@@ -1,6 +1,5 @@
 // Draws a scene, and moves it. The lines are on a canvas. Every person is a real button over it, so a keyboard, a screen reader and a finger all find the same thing.
 // Where somebody goes is the layout's business. This only gets them there, from wherever they are and at whatever speed they already have.
-import type { Person } from '../../data/types.ts'
 import { Pace, resist } from '../../motion.ts'
 import { nameBox, pressBox, type Box } from './box.ts'
 import { pieceAt, skyOver, type FanScene } from './fan.ts'
@@ -20,7 +19,7 @@ export interface Hooks {
   point(n: Node | null): void
   /** nowhere in particular was pressed */
   empty(): void
-  face(p: Person): { src: string; srcset: string } | null
+  face(n: Node): { src: string; srcset: string } | null
 }
 export interface Show {
   /** whose line down to Conor is lit */
@@ -58,6 +57,10 @@ const tag = (name: string, cls: string, text?: string) => { const e = document.c
 export class Stage {
   private canvas = document.createElement('canvas')
   private layer = tag('div', 'tree-layer')
+  /** Everybody the fan has no room to name. Nothing is drawn for them: they're here for a keyboard and a screen reader, and come once the fan is still. */
+  private quiet = tag('div', 'tree-layer')
+  private unnamed = new Map<string, HTMLButtonElement>()
+  private lost: string | null = null
   private ctx = this.canvas.getContext('2d')
   private bodies = new Map<string, Body>()
   private lines = new Map<string, Line>()
@@ -82,7 +85,7 @@ export class Stage {
   constructor(host: HTMLElement, hooks: Hooks) {
     this.host = host; this.hooks = hooks
     this.canvas.className = 'tree-lines'; this.canvas.setAttribute('aria-hidden', 'true')
-    host.append(this.canvas, this.layer)
+    host.append(this.canvas, this.layer, this.quiet)
     const on = { signal: this.gone.signal }
     // A lost drawing comes back by itself. The names and faces were never part of it, so the family can still be opened meanwhile.
     this.canvas.addEventListener('contextlost', () => { this.ctx = null }, on)
@@ -142,6 +145,7 @@ export class Stage {
     this.dim.to = lit || picked ? 1 : 0; this.soft.to = (lit && base > 0) || picked ? 1 : 0; this.fan.to = scene.mode === 'fan' ? 1 : 0
     if (cut) { this.seek.set(this.seek.to); this.dim.set(this.dim.to); this.soft.set(this.soft.to); this.fan.set(this.fan.to); this.ways = this.ways.filter((w) => w.run.to); for (const w of this.ways) w.run.set(1) }
 
+    if (scene.mode !== 'fan') this.clear()
     this.size()
     if (grew) this.scroller()?.scrollBy({ top: grew, behavior: 'instant' })
     this.aim(cut || first)
@@ -152,7 +156,7 @@ export class Stage {
   private scroller() { return this.host.closest<HTMLElement>('.view-in') }
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
   private aim(cut: boolean) {
-    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = (w - s.width * z) / 2
+    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = this.opts.slide ? 0 : (w - s.width * z) / 2 // sideways, the phone's wheel leaves room for the card at the right
     const lit = inset.right && !this.opts.scrolls ? s.nodes.filter((n) => n.label && (this.onWay.size ? this.onWay : this.wanted).has(n.key)) : []
     if (lit.length) {
       const boxes = lit.map((n) => pressBox(n)), free = w - inset.right
@@ -161,9 +165,17 @@ export class Stage {
       if (lo + x < 20) x = Math.min(rest, Math.max(x, Math.min(20 - lo, free - 24 - me.x1 * z))) // a line wider than what's left: whoever was pressed comes first
     }
     this.home = { x, y: 0, z }
-    const c = this.cam, still = this.scene!.mode === 'fan' && c.z.to > z * 1.02 && !cut
+    const c = this.cam, still = this.scene!.mode === 'fan' && c.z.to > z * 1.02 && !cut && !this.hidden()
     if (still) return // somebody who's come closer stays there
     if (cut) { c.x.set(x); c.y.set(0); c.z.set(z) } else { c.x.to = x; c.y.to = 0; c.z.to = z }
+  }
+
+  /** Whether whoever was just pressed or found is out of sight, or behind the open page. */
+  private seen: string | null = null
+  private hidden() {
+    const id = this.opts.picked; if (id === this.seen) return false; this.seen = id; if (!id) return false
+    const n = this.scene!.nodes.find((q) => q.id === id), c = this.cam; if (!n) return false
+    const x = n.x * c.z.to + c.x.to, y = n.y * c.z.to + c.y.to; return x < 40 || x > this.host.clientWidth - this.opts.inset.right - 40 || y < 90 || y > this.host.clientHeight - 90
   }
 
   // ---- people
@@ -171,7 +183,7 @@ export class Stage {
     const s = this.scene!, z = this.cam.z.to, order: HTMLElement[] = [], focused = document.activeElement
     const list = s.nodes.filter((n) => n.label && n.from <= Math.max(1, z) * 1.001 && this.near(n)).sort((a, b) => this.rank(a) - this.rank(b) || a.x - b.x)
     const keep = new Set(list.map((n) => n.key)); let i = 0
-    for (const [, b] of this.bodies) if (b.el && !keep.has(b.key) && !b.leaving) { b.el.remove(); b.el = b.face = b.words = null; b.shown = '' }
+    for (const [, b] of this.bodies) if (b.el && !keep.has(b.key) && !b.leaving) { if (b.el === focused) this.lost = b.key; b.el.remove(); b.el = b.face = b.words = null; b.shown = '' }
     for (const n of list) { const b = this.bodies.get(n.key)!; this.dress(b, arrive && !this.still ? i++ : -1); order.push(b.el!); const o = s.over.find((q) => q.root === n.key); if (o) order.push(this.dressOver(o)) }
     for (const [k, el] of this.overs) if (!s.over.some((o) => o.root === k)) { el.remove(); this.overs.delete(k) }
     let next = this.layer.firstElementChild
@@ -179,7 +191,7 @@ export class Stage {
     if (focused instanceof HTMLElement && focused !== document.activeElement && this.layer.contains(focused)) focused.focus({ preventScroll: true })
   }
   /** Conor first, then up a row at a time. Moved up, whoever it's moved to, their parents, and so on, then the way down. */
-  private rank(n: Node) { const s = this.scene!, base = this.bodies.get(s.focus)!.node; if (s.mode === 'fan') return (n.slot?.back ?? 0.5) * 10; return n.label!.at === 'right' ? 5000 + n.y : base.y - n.y + (n.y > base.y ? 2000 : 0) }
+  private rank(n: Node) { const s = this.scene!, base = this.bodies.get(s.focus)!.node; if (s.mode === 'fan') return (n.slot?.back ?? 0.5) * 10; if (n === base) return -1; const up = Math.round((base.y - n.y) / 40) * 40; return n.label!.at === 'right' ? 5000 + n.y : up < 0 ? 2000 - up : up }
   private near(n: Node) { if (this.scene!.mode !== 'fan' || !this.zoomed) return true; const z = this.cam.z.to, x = n.x * z + this.cam.x.to, y = n.y * z + this.cam.y.to, w = this.host.clientWidth, h = this.host.clientHeight; return x > -w * 0.3 && x < w * 1.3 && y > -h * 0.3 && y < h * 1.3 }
 
   private dress(b: Body, nth: number) {
@@ -194,7 +206,7 @@ export class Stage {
     el.style.cssText = `left:${(box.x0 - n.x).toFixed(1)}px;top:${(box.y0 - n.y).toFixed(1)}px;width:${(box.x1 - box.x0).toFixed(1)}px;height:${(box.y1 - box.y0).toFixed(1)}px;--ox:${(n.x - box.x0).toFixed(1)}px;--oy:${(n.y - box.y0).toFixed(1)}px`
     // the picture stays the same picture, whatever size it's going to
     if (n.kind === 'face') {
-      const pic = n.id && this.hooks.face(this.person(n)!)
+      const pic = n.id && this.hooks.face(n)
       if (!b.face && pic) { b.face = tag('span', 'dw-round tree-face'); const img = tag('img', '') as HTMLImageElement; img.alt = ''; img.draggable = false; img.decoding = 'async'; img.sizes = `${Math.ceil(n.r * 2)}px`; img.srcset = pic.srcset; img.src = pic.src; this.mind(img, b); b.face.append(img); el.prepend(b.face) }
       b.face?.style.setProperty('--d', `${(n.r * 2).toFixed(1)}px`); b.face?.classList.toggle('is-small', n.r < 25)
     } else if (b.face) { const f = b.face; b.face = null; f.classList.add('is-going'); setTimeout(() => f.remove(), 220) }
@@ -209,7 +221,18 @@ export class Stage {
     if (nth >= 0) { el.classList.add('is-arriving'); el.style.setProperty('--wait', `${Math.round(Math.min(nth * look.move.each, 0.9) * 1000)}ms`) } else if (!fresh) { el.classList.remove('is-arriving'); w.classList.add('is-new'); old?.classList.add('is-going'); if (old) setTimeout(() => old.remove(), 220) }
     if (nth < 0 && old && fresh) old.remove()
   }
-  private person(n: Node) { return n.slot?.person ?? (n as Node & { person?: Person }).person ?? null }
+  private fill() {
+    const s = this.scene; if (s?.mode !== 'fan') return
+    const list = s.nodes.filter((n) => n.wedge && n.slot).sort((a, b) => a.slot!.back - b.slot!.back || a.wedge!.a0 - b.wedge!.a0)
+    for (const n of list) {
+      const named = this.bodies.get(n.key)?.el; let el = this.unnamed.get(n.key)
+      if (named) { if (el) { if (el === document.activeElement) named.focus({ preventScroll: true }); el.remove(); this.unnamed.delete(n.key) } if (this.lost === n.key) this.lost = null; continue }
+      if (!el) { el = tag('button', 'tree-quiet') as HTMLButtonElement; el.type = 'button'; el.tabIndex = -1; el.dataset.key = n.key; el.setAttribute('aria-label', this.hooks.say(n)); this.unnamed.set(n.key, el); this.quiet.append(el) }
+      const { a0, a1, r0, r1 } = n.wedge!, a = (a0 + a1) / 2, m = (r0 + r1) / 2, at = `${((s as FanScene).cx - Math.cos(a) * m).toFixed(1)}px,${((s as FanScene).cy - Math.sin(a) * m).toFixed(1)}px`; if (el.dataset.at !== at) { el.dataset.at = at; el.style.transform = `translate(${at})` }
+      if (this.lost === n.key) { this.lost = null; el.focus({ preventScroll: true }) }
+    }
+  }
+  private clear() { for (const el of this.unnamed.values()) el.remove(); this.unnamed.clear() }
   /** A picture that doesn't come is asked for twice more. After that it's a name with no picture, and still opens. */
   private mind(img: HTMLImageElement, b: Body) { let tries = 0; const { src, srcset } = img; img.onerror = () => { if (++tries > 2 || !img.isConnected) { b.face?.classList.add('is-lost'); return } setTimeout(() => { img.srcset = ''; img.src = ''; img.srcset = srcset; img.src = src }, 800 * tries) } }
 
@@ -249,9 +272,9 @@ export class Stage {
     const c = this.cam; let seen = false
     if (!this.held) for (const s of [c.x, c.y]) if (s.step(slide, 0.05)) { busy = true; seen = true }
     if (!this.held && c.z.step(slide, 0.0005)) { busy = true; seen = true }
-    if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false) }
+    if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.quiet.style.transform = this.layer.style.transform; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false) }
     this.draw(); this.hang()
-    if (busy || this.held) this.frame = requestAnimationFrame(this.turn); else this.asleep = true
+    if (busy || this.held) this.frame = requestAnimationFrame(this.turn); else { this.asleep = true; this.fill() }
   }
   private step(b: Body, k: Tick) {
     let on = false
@@ -378,7 +401,7 @@ export class Stage {
       else { const b = this.bounds(c.z.to); c.x.set(Math.min(b.x1, Math.max(b.x0, c.x.x - e.deltaX))); c.y.set(Math.min(b.y1, Math.max(b.y0, c.y.x - e.deltaY))); this.dirty = true; this.wake() }
     }, { ...on, passive: false })
     h.addEventListener('click', (e) => {
-      const el = (e.target as Element).closest<HTMLElement>('.tree-p, .tree-over'), s = this.scene; if (!s) return
+      const el = (e.target as Element).closest<HTMLElement>('.tree-p, .tree-over, .tree-quiet'), s = this.scene; if (!s) return
       if (moved || (this.opts.slide && !el)) { moved = false; e.preventDefault(); return }
       const o = el?.dataset.root && s.over.find((x) => x.root === el.dataset.root); if (o) return this.hooks.over(o)
       const n = el?.dataset.key && this.bodies.get(el.dataset.key)?.node; if (n) return this.hooks.press(n)
@@ -386,7 +409,7 @@ export class Stage {
     }, on)
     const point = (e: Event) => { const el = (e.target as Element).closest?.<HTMLElement>('.tree-p, .tree-over'), k = el?.dataset.root ?? el?.dataset.key ?? null; this.warm(k && this.scene?.over.some((o) => o.root === k) ? k : null) }
     h.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') point(e) }, on); h.addEventListener('pointerleave', () => { this.warm(null); if (!this.opts.slide) this.point(null) }, on)
-    h.addEventListener('focusin', (e) => { point(e); const el = e.target as HTMLElement; if (this.scene?.mode === 'fan' && !this.opts.slide && el.matches(':focus-visible')) this.point(this.bodies.get(el.dataset.key ?? '')?.node ?? null); this.reveal(el) }, on); h.addEventListener('focusout', () => { this.warm(null); if (!this.opts.slide) this.point(null) }, on)
+    h.addEventListener('focusin', (e) => { point(e); const el = e.target as HTMLElement; if (this.scene?.mode === 'fan' && el.matches(':focus-visible')) { const n = this.bodies.get(el.dataset.key ?? '')?.node ?? null; if (this.opts.slide) this.opts.slide(n); else this.point(n) } this.reveal(el) }, on); h.addEventListener('focusout', () => { this.warm(null); if (!this.opts.slide) this.point(null) }, on)
     h.addEventListener('keydown', (e) => this.key(e), on)
   }
   pieceUnder(p: { x: number; y: number }, near = false) { const c = this.cam; return pieceAt(this.scene as FanScene, (p.x - c.x.x) / c.z.x, (p.y - c.y.x) / c.z.x, near) }
@@ -400,7 +423,9 @@ export class Stage {
   private edges(): Box { const s = this.scene!; if (this.edgeOf?.s !== s && s.mode === 'fan') { const f = s as FanScene; this.edgeOf = { s, b: { x0: f.cx - f.far, x1: f.cx + f.far, y0: f.cy - f.far, y1: f.cy + (f.wheel ? f.far : look.conor + 40) } } } if (this.edgeOf?.s !== s) { const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; for (const n of s.nodes) { const q = pressBox(n, 0); b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.y0 = Math.min(b.y0, q.y0); b.y1 = Math.max(b.y1, q.y1) } this.edgeOf = { s, b } } return this.edgeOf.b }
   /** Comes closer, or goes back, around one spot. */
   closer(by: number, p = { x: (this.host.clientWidth - this.opts.inset.right) / 2, y: this.host.clientHeight / 2 }, now = false) {
-    const c = this.cam, z = Math.min(this.scene?.zoom ?? 2.5, Math.max(this.home.z, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
+    // Close enough is when the ring under the fingers is about half the screen. Any closer and there's only one color.
+    const c = this.cam, ring = this.scene?.mode === 'fan' && by > 1 ? this.pieceUnder(p, true)?.wedge ?? { r0: 0, r1: look.conor * 2 } : null, most = ring ? Math.max(c.z.to, Math.min(this.scene!.zoom ?? 2.5, (this.host.clientHeight * 0.5) / (ring.r1 - ring.r0))) : this.scene?.zoom ?? 2.5
+    const z = Math.min(most, Math.max(this.home.z, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
     if (now || this.still) { c.x.set(x); c.y.set(y); c.z.set(z) } else { c.x.to = x; c.y.to = y; c.z.to = z }
     this.dirty = true; this.wake()
   }
@@ -413,12 +438,19 @@ export class Stage {
     const c = this.cam, w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, x = b.to.x * c.z.to + c.x.to, y = b.to.y * c.z.to + c.y.to; if (x > 80 && x < w - 80 && y > 120 && y < h - 120) return
     const q = this.bounds(c.z.to); c.x.to = Math.min(q.x1, Math.max(q.x0, w / 2 - b.to.x * c.z.to)); c.y.to = Math.min(q.y1, Math.max(q.y0, h / 2 - b.to.y * c.z.to)); this.wake()
   }
+  /** In the fan, up is a parent, down is the child, and left and right go around the ring. */
+  private around(e: KeyboardEvent, n: Node, [dx, dy]: number[]) {
+    const s = n.slot!, ring = () => this.scene!.nodes.filter((q) => q.wedge && q.slot?.back === s.back).sort((a, b) => a.wedge!.a0 - b.wedge!.a0), to = dy < 0 || !s.child ? (dx > 0 ? s.right ?? s.left : dy > 0 ? null : s.left ?? s.right) : dy > 0 ? s.child : (() => { const all = ring(); return all[all.findIndex((q) => q.key === n.key) + dx]?.slot ?? null })()
+    e.preventDefault(); if (!to) return
+    this.fill(); (this.bodies.get(to.key)?.el ?? this.unnamed.get(to.key))?.focus({ preventScroll: true })
+  }
   /** Arrows go to whoever stands that way. */
   private key(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return
     if (e.key === '+' || e.key === '=') return this.closer(1.4); if (e.key === '-') return this.closer(1 / 1.4); if (e.key === '0') return this.back()
     const way = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, number[]>)[e.key], k = (e.target as HTMLElement).dataset?.key ?? (e.target as HTMLElement).dataset?.root; if (!way || !k) return
     const me = this.bodies.get(k); if (!me) return
+    if (this.scene?.mode === 'fan' && me.node.slot) return this.around(e, me.node, way)
     let best: Body | null = null, least = Infinity
     for (const b of this.bodies.values()) { if (b === me || !b.el || b.leaving) continue; const dx = b.to.x - me.to.x, dy = b.to.y - me.to.y, on = dx * way[0] + dy * way[1], side = Math.abs(dx * way[1]) + Math.abs(dy * way[0]); if (on < 8 || (way[0] && side > 60)) continue; const far = on * (way[1] ? 1.6 : 1) + side * (way[1] ? 1 : 3); if (far < least) { least = far; best = b } }
     if (best) { e.preventDefault(); best.el!.focus({ preventScroll: !this.opts.scrolls }) }

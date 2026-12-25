@@ -18,12 +18,14 @@ const left = new Map<string, number>()
 let arrived = false
 /** The years of a life, the way they read after a comma. Nothing at all when we don't know any. */
 const years = (p: Person) => { const s = lifespan(p); return s === 'Dates not known' ? '' : s.replace(/^(About|Before|After|Between|Around|Born|Died|Living)\b/, (w) => w.toLowerCase()) }
+/** Their face, in every size there is. */
+const faceOf = (p: Person) => { const face = picturesOf(p).find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null }
 /** The drawing keeps its shape down to this size, and past it the whole thing gets smaller. */
 const LEAST = { width: 980, height: 620 }
 
 export default function Tree({ f, path, setPath, start, person, openPerson, inset, lit, small, still, heading }: ViewProps) {
   const kin = useMemo(() => buildKin(f), [f]), fan = path[0] === 'fan', asked = fan ? undefined : kin.slot(path[0]), here = asked && asked !== kin.you ? asked.key : null
-  const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null)
+  const host = useRef<HTMLDivElement>(null), row = useRef<HTMLElement>(null), stage = useRef<Stage | null>(null)
   const [size, setSize] = useState<{ w: number; h: number; row: number } | null>(null)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   /** Where the tree went to show whoever's page is open. Undefined when it hasn't gone anywhere: then the address says where it is. */
@@ -31,7 +33,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   const focus = lead === undefined ? here : lead, at = path.join('/')
 
   useLayoutEffect(() => {
-    const el = host.current!, box = el.closest<HTMLElement>('.view-in')!, read = () => setSize({ w: box.clientWidth, h: box.clientHeight, row: parseFloat(getComputedStyle(box).paddingBottom) || 0 }), see = new ResizeObserver(read)
+    const el = host.current!, box = el.closest<HTMLElement>('.view-in')!, read = () => setSize({ w: box.clientWidth, h: box.clientHeight, row: row.current!.offsetHeight }), see = new ResizeObserver(read)
     read(); see.observe(box); return () => see.disconnect()
   }, [])
 
@@ -71,12 +73,12 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
     empty() {},
     point(n) { setCard(n?.slot ? n.slot.person : null) },
-    face(p) { const face = picturesOf(p).find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null },
+    face(n) { const p = f.get(n.id!); return p ? faceOf(p) : null },
   }
 
   // ---- the drawing
   useLayoutEffect(() => {
-    const h = hooks, s = new Stage(host.current!, { press: (n) => h.current.press(n), over: (o) => h.current.over(o), say: (n) => h.current.say(n), sayOver: (o) => h.current.sayOver(o), empty: () => h.current.empty(), point: (n) => h.current.point(n), face: (p) => h.current.face(p) })
+    const h = hooks, s = new Stage(host.current!, { press: (n) => h.current.press(n), over: (o) => h.current.over(o), say: (n) => h.current.say(n), sayOver: (o) => h.current.sayOver(o), empty: () => h.current.empty(), point: (n) => h.current.point(n), face: (n) => h.current.face(n) })
     stage.current = s; if (import.meta.env.DEV || location.search.includes('views')) (window as unknown as { treeStage: Stage }).treeStage = s
     return () => { s.destroy(); stage.current = null }
   }, [])
@@ -110,17 +112,18 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   }, [ready])
   useEffect(() => { const b = box(); if (start && ready && b) requestAnimationFrame(() => glide(floor(b))) }, [start])
 
-  const conor = kin.you.person, face = hooks.current.face(conor), cardFace = card && hooks.current.face(card), said = card && yearsOf(card), born = card && said ? (said.years.startsWith('Probably') ? said.years : years(card)) : '', sure = card?.proof?.level === 'family story' ? 'Family story' : said?.label || null
+  const conor = kin.you.person, face = faceOf(conor), cardFace = card && faceOf(card), said = card && yearsOf(card), born = card && said ? (said.years.startsWith('Probably') ? said.years : years(card)) : '', sure = card?.proof?.level === 'family story' ? 'Family story' : said?.label || null
   return (
     <>
       <h1 ref={heading} tabIndex={-1} class="tree-title">{fan ? 'Fan' : 'Tree'}</h1>
+      <i ref={row} class="tree-room" aria-hidden="true" />
       <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
       {phone && <div class="tree-rests" aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
       {phone && <div class={`dw-wall tree-foot${away ? ' is-on' : ''}`} aria-hidden="true" />}
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
-      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), born].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
+      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), born.replace(/^P(?=robably)/, 'p')].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
         {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
         <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><small>{[born, sure].filter(Boolean).join(', ')}</small></span>

@@ -3,13 +3,19 @@
 .v-tree:has(.tree-host) { overflow: hidden; }
 .v-tree:has(.tree-host.is-tall) { overflow: hidden auto; scroll-snap-type: y proximity; position: relative; }
 .v-tree:has(.is-wheel) { padding-bottom: 0; }
-.v-tree .tree-host { position: relative; height: 100%; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.v-tree .tree-host.is-tall { touch-action: pan-y; }
+.v-tree .tree-host { position: relative; height: 100%; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Names are drawn to fit, so a phone set to larger text gets it on the card and the page. Two fingers make all of it bigger. */
+.v-tree .tree-host.is-tall { touch-action: pan-y pinch-zoom; }
+.v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
+.v-tree .tree-room { position: absolute; width: 0; height: var(--row, 0px); visibility: hidden; }
 /* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
 .v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), transparent calc(var(--row, 0px) + 92px)); }
 .v-tree .tree-foot.is-on { opacity: 1; }
 .v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
+
+/* Everybody in the fan with no room for a name: nothing to see until a keyboard gets there. */
+.v-tree .tree-quiet { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: none; }
 
 /* A person: a button the size of their name and picture, moved by where they stand. */
 .v-tree .tree-p { position: absolute; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--dw-ink); opacity: var(--a, 1); cursor: pointer; font: 400 21px/1 var(--dw-serif); font-synthesis: none; -webkit-tap-highlight-color: transparent; }
@@ -20,7 +26,7 @@
 .v-tree .tree-line { display: block; font-size: var(--s); line-height: .98; }
 .v-tree .is-plain .tree-line { font-family: var(--dw-sans); font-weight: 450; color: var(--dw-ink-2); }
 .v-tree .tree-sub { display: block; white-space: pre-line; font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
-.v-tree .tree-then { position: absolute; left: calc(100% + 12px); top: calc(var(--s) * .98 - 17px); font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
+.v-tree .tree-then { white-space: nowrap; position: absolute; left: calc(100% + 12px); top: calc(var(--s) * .98 - 17px); font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
 .v-tree .at-right { display: flex; align-items: baseline; gap: 10px; width: auto; translate: 0 -50%; text-align: left; }
 .v-tree .at-right .tree-then { position: static; }
 .v-tree .is-link .tree-line { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
