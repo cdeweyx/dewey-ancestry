@@ -22,7 +22,7 @@ import { Spring, tick } from '../app/src/views/tree/spring.ts'
 import { cleanPerson } from '../tools/site/pack.mjs'
 
 const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.meta.url), 'utf8'))
-const siteOf = (people: Person[], relatives: Person[]) => ({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, show: [], parts: { flight: null, landing: null } }) as Site
+const siteOf = (people: Person[], relatives: Person[]) => ({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, parts: { flight: null, landing: null } }) as Site
 const pic = (w: number, label = 'On record') => ({ id: 'x', label, face: [{ w, src: '' }] }) as unknown as Picture
 const fit = (p: unknown): Person => { const q = cleanPerson(p) as Person; return { ...q, pictures: q.back !== null && q.back > 0 && q.back < 4 ? [pic(400)] : [] } }
 const merrows = buildFamily(siteOf(raw.people.map(fit), raw.relatives.map(fit)))

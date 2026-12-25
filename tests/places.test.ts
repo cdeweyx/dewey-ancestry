@@ -13,7 +13,7 @@ import { cleanPerson } from '../tools/site/pack.mjs'
 const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'))
 const raw = read('../samples/family.json'), sampleAtlas: Atlas = read('../samples/views/places/atlas.json')
 const fit = (p: unknown): Person => ({ ...cleanPerson(p), pictures: [] })
-const merrows = buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, show: [], parts: { flight: null, landing: null } } as Site)
+const merrows = buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, parts: { flight: null, landing: null } } as Site)
 
 const spot = (kind: Spot['kind'], year: number | null, name: string, close: Spot['close'] = 'town', lat: number | null = 10, lon: number | null = 20): Spot => ({ kind, year, until: null, about: false, name, close, lat, lon })
 const person = (id: string, ...places: Spot[]) => ({ id, places, born: null } as unknown as Person)

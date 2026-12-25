@@ -3,12 +3,9 @@ import type { Label, Person, Picture as Pic } from '../data/types.ts'
 import { kindWord } from '../data/words.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
-const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
 /** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. */
 export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{“])'(?=\p{L})(?!(?:tis|twas|em|til|round)\b)/giu, '$1‘').replace(/'/g, '’')
 
-/** The four truth labels, always in words. The mark in front is only a second way to see the same thing. */
-export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MARK[label]}`}><i aria-hidden="true" />{tidy(label)}</span>
 
 /** What each label means, for when somebody presses one. */
 export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
@@ -64,15 +61,4 @@ export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
     return () => { if (was?.isConnected && (document.activeElement === document.body || !document.activeElement)) was.focus({ preventScroll: true }) }
   }, [key, on])
   return ref
-}
-
-/** Keeps Tab inside an open window that covers everything else. */
-export function trapTab(e: KeyboardEvent) {
-  if (e.key !== 'Tab') return
-  const box = e.currentTarget as HTMLElement
-  const all = [...box.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input,select,[tabindex="0"]')].filter((x) => x.offsetParent !== null)
-  if (!all.length) return
-  const first = all[0], last = all[all.length - 1]
-  if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus() }
-  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
 }

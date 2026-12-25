@@ -117,7 +117,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
       run.current?.stop(); run.current = null
       if (gone.current) return
       if (!live.current.quit?.()) { handed = { y: from && from.y, at: performance.now(), nodes: [...e.querySelectorAll(':scope > .sheet-scroll')], top, high: e.offsetHeight }; return }
-      if (!home || document.documentElement.dataset.show === 'true') return
+      if (!home) return
       // Only a picture of itself by then: the same one, put back under everything for its way out.
       queueMicrotask(() => {
         if (!home.isConnected) return

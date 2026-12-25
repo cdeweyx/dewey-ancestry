@@ -310,14 +310,12 @@ test('a section stays in one place in one life, and a hosted build leaves it out
   const count = { ...section, id: 'count', year: 1902, title: 'Nine people', named: [], why: '', census: { year: 1902, label: 'Probably', text: 'It counted nine.', why: 'Same street.', missing: '', source: 'A ledger', pages: [{ id: 'count-a', file: 'ready/one.jpg' }] } }
   const bare = { ...section, id: 'bare', year: 1903, title: 'One person', named: [{ id: 'two', name: 'Two', year: 1903, age: '', text: '' }], census: null }
   const list = { items: [], sections: [section, count, bare] }
-  const show = [{ title: 'x', text: 'y', go: { to: 'picture', id: who, picture: 'one' } }, { title: 'x', text: 'y', go: { to: 'home' } }]
-  const go = async (hosted: boolean) => { const out = path.join(box, `section-${hosted}`); await pack({ family, finds: list, show, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, hosted }); return JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) }
+  const go = async (hosted: boolean) => { const out = path.join(box, `section-${hosted}`); await pack({ family, finds: list, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, hosted }); return JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) }
   const mac = await go(false), p = mac.people.find((x: any) => x.id === who)
   assert.equal(p.sections[0].named[0].name, 'One')
   assert.deepEqual(p.sections[1].named, []); assert.equal(p.sections[1].census.pages.length, 1)
   assert.equal(p.sections[2].named[0].scan, null)
   assert.ok(!p.pictures.some((x: any) => x.id === 'one'))
-  assert.equal(mac.show.length, 1)
   assert.ok(!JSON.stringify(await go(true)).includes('ledger'))
 })
 
