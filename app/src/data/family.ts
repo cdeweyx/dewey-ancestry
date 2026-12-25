@@ -1,5 +1,6 @@
 import type { Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
+import { callsThemWed } from './wed.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
@@ -131,9 +132,12 @@ function parentsIn(site: Site) {
   }
   return r
 }
-/** From how the family file speaks of them: as somebody's father or mother, or as an uncle, a sister. Null when it never says. */
+/** What a record that joins somebody to a parent calls them, on their own line of it: `"Ada", Daughter, 12`. */
+const calledIn = (p: Person) => { const first = p.name.known ? p.name.first.toLowerCase() : ''; return first ? p.parents.flatMap((q) => (q.says ?? '').split(' / ')).filter((l) => /"([^"]*)"/.exec(l)?.[1].toLowerCase().includes(first)).map((l) => /",\s*(son|daughter)\b/i.exec(l)?.[1] ?? '').join(' ') : '' }
+/** From how the family file speaks of them: as somebody's father or mother, as an uncle, a sister, or as a son in a census. Null when it never says. */
 export function manOrWoman(f: Pick<Family, 'site'>, p: Person): 'man' | 'woman' | null {
-  const { mothers, fathers } = parentsIn(f.site), r = p.relation.split(/, | of /)[0]
+  if (p.id === 'you') return 'man' // everybody else is somebody's relation in the file, and Conor is who they're related to
+  const { mothers, fathers } = parentsIn(f.site), r = `${p.relation.split(/, | of /)[0]} ${calledIn(p)}`
   if (fathers.has(p.id) || /father|uncle|brother|nephew|\bson\b/i.test(r)) return 'man'
   return mothers.has(p.id) || /mother|aunt|sister|niece|daughter/i.test(r) ? 'woman' : null
 }
@@ -148,7 +152,7 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
     const both = f.children(p.id).filter((k) => k.parents.some((q) => q.id === id)).length
-    out.set(s.name.last, saysMarried(p, s) || saysMarried(s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
+    out.set(s.name.last, saysMarried(f, p, s) || saysMarried(f, s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
   }
   for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
   return [...out].map(([last, say]) => ({ last, say }))
@@ -163,8 +167,15 @@ export function childOf(f: Family, p: Person): string {
 }
 /** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
 export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
-/** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
-export function saysMarried(a: Person, b: Person): boolean { return (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) || [...a.lines, ...(a.story ? [a.story] : [])].some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n))) }
+const firsts = new WeakMap<Site, Set<string>>()
+/** The tree pairs some couples only because they had a child. "Married" needs a line that says so: the word itself with the other
+ *  one's name, or "his wife" or "her husband" with it, when the line is about the two of them. */
+export function saysMarried(f: Pick<Family, 'site'>, a: Person, b: Person): boolean {
+  if (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) return true
+  const all = firsts.get(f.site) ?? firsts.set(f.site, new Set([...f.site.people, ...(f.site.relatives ?? [])].map((p) => p.name.first).filter(Boolean))).get(f.site)!
+  const can = (who: 'a' | 'b', word: 'his' | 'her') => manOrWoman(f, who === 'a' ? a : b) !== (word === 'his' ? 'woman' : 'man')
+  return [...a.lines, ...(a.story ? [a.story] : [])].some((l) => (/\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n))) || callsThemWed(l.text, a.name, b.name, (w) => all.has(w), can))
+}
 
 /** For somebody who isn't on the map: the closest person who is. */
 export function nearestOnMap(f: Family, p: Person): Person | null {
@@ -274,7 +285,7 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
   const wed: Kin[] = [], other: Kin[] = [], beside = new Map<Person, Kin[]>()
   for (const w of p.spouses.flatMap((id) => f.get(id) ?? [])) {
-    if (saysMarried(p, w) || saysMarried(w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Spouse' }[manOrWoman(f, w) ?? ''])); continue }
+    if (saysMarried(f, p, w) || saysMarried(f, w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Spouse' }[manOrWoman(f, w) ?? ''])); continue }
     const both = [...seen, ...folded].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
     const is = as === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, w) ?? ''] : as
     if (!both) { other.push(row(w, `With ${first}`)); continue }

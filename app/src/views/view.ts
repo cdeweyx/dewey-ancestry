@@ -10,7 +10,7 @@ export interface ViewProps {
   /** What comes after the view's name in the address: #/timeline/1880 is ['1880']. Check it, since anybody can type one. */
   path: string[]
   /** Changes that part of the address. A place somebody would go Back to is a new step. A small change, like a filter, replaces the step it's on. */
-  setPath(path: string[], how?: 'step' | 'replace'): void
+  setPath(path: string[], how?: 'step' | 'replace', /** null closes somebody's page on the way, too */ person?: null): void
   /** Goes up by one when somebody presses the lit word: go back to how the view opens. The frame has already cleared the path and scrolled to the top. */
   start: number
   /** Whose page is open over the view now, so it can mark them */

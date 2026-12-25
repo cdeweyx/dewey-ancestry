@@ -31,7 +31,7 @@ export default function PlacesView(v: ViewProps) {
     if (stays?.length === 1) return openPerson(stays[0].person.id)
     opener.current = { el: document.activeElement as HTMLElement | null, to: to.join('/') }
     direct.current = !page && to.length > 0
-    setPath(to)
+    setPath(to, 'step', person ? null : undefined) // whoever's page is open makes way
   }
   /** Closing a sheet steps back to the list it came from. One that came with the address, or after another, just closes. */
   const direct = useRef(false), closing = useRef('')

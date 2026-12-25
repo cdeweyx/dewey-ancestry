@@ -1,5 +1,7 @@
 /** One part of a picture, 0 to 1: left, top, width, height. */
 export type Part = [number, number, number, number]
+/** Whether a word stays in one piece: a short one with a hyphen, like "Ninety-eight". A long one, or "great-grandmother", may still break. */
+export const staysWhole = (word: string) => /[\p{L}\d]-[\p{L}\d]/u.test(word) && word.length <= 20 && !/^great-/i.test(word)
 const FULL = 690, TALL = 400
 /** How wide a print is in the right column of two (`Columns`), from what's shown of it in its own pixels and the widest it may be. One that can't come close to filling the
  *  column gets half of it, so a page has only two widths. `width` is the picture alone, without its white edge. */

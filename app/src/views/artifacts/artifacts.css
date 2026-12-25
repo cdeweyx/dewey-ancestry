@@ -1,5 +1,6 @@
 .v-artifacts h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.v-artifacts button { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+/* Said softly, so a shared button keeps its own type. */
+.v-artifacts :where(button) { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
 
 /* ---- the wall. Its right edge leaves room for the years */
 .v-artifacts .ar-wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: var(--dw-page-top) 140px; }
@@ -8,21 +9,24 @@
 /* Tab never leaves a picture under the controls. */
 .v-artifacts .ar-hung button { scroll-margin-block: var(--head-clear) calc(var(--edge-of-bar) + 72px); display: block; width: 100%; padding: 0; border: 0; background: none; }
 .v-artifacts .ar-stack { flex: none; }
-.v-artifacts .ar-stack-top { display: flex; align-items: flex-end; box-sizing: border-box; padding-bottom: 16px; }
 .v-artifacts .ar-shelf { display: flex; align-items: flex-end; margin-bottom: 9px; }
 .v-artifacts .ar-shelf .dw-print { flex: none; }
 .v-artifacts .ar-glass-in { display: block; width: 100%; height: 100%; overflow: hidden; background: var(--dw-wall-edge); }
 .v-artifacts .ar-glass-in img { display: block; max-width: none; }
 .v-artifacts .ar-hung .dw-caption { display: block; overflow-wrap: break-word; }
 .v-artifacts .ar-hung .dw-small { display: block; line-height: 1.35; margin-top: 2px; }
+/* A doubt goes to the next line whole. */
+.v-artifacts .ar-sure { display: inline-block; }
+.v-artifacts .ar-measure { line-height: 1.35; }
 .v-artifacts .ar-hung { transition: opacity var(--dw-press); }
 .v-artifacts .ar-hung.is-dim { opacity: .3; }
 .v-artifacts .ar-hung button:focus-visible { outline: none; box-shadow: none; }
 .v-artifacts .ar-hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
 .v-artifacts .ar-no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-small); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
 
-.v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; transform: translateX(-50%); }
-.v-artifacts .ar-years { position: fixed; z-index: 1; right: 24px; top: 50%; transform: translateY(-50%); display: grid; width: 62px; padding: 5px; box-sizing: border-box; }
+.v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; translate: -50% 0; }
+.v-artifacts .ar-choices button::before { content: ''; position: absolute; inset: -5px 0; }
+.v-artifacts .ar-years { position: fixed; z-index: 1; right: 32px; top: 50%; transform: translateY(-50%); display: grid; width: 62px; padding: 5px; box-sizing: border-box; }
 .v-artifacts .ar-years button { height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; font-weight: 400; font-size: var(--dw-t-caption); line-height: 1; font-family: var(--dw-serif); text-align: center; color: var(--dw-ink); transition: background-color var(--dw-press); }
 .v-artifacts .ar-years .is-word { font-size: var(--dw-t-fact); }
 .v-artifacts .ar-years button[aria-current] { background: var(--dw-lens-pale); }
@@ -53,12 +57,16 @@
 .v-artifacts .ar-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* One frame for everything: the picture on the left, its top level with the words, and the arrows where the bar was. So nothing jumps from one to the next. */
-.v-artifacts .is-wide { --card: clamp(300px, 34.8vw, 500px); }
+.v-artifacts .is-wide { --card: clamp(300px, 39.0625vw, 500px); }
 .v-artifacts .is-wide .ar-shown { position: fixed; inset: var(--dw-page-top) calc(var(--card) + 64px) 96px 32px; }
 .v-artifacts .is-wide .ar-words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
 .v-artifacts .is-wide .ar-words h2 { padding-right: 36px; }
 .v-artifacts .is-wide .ar-close { position: fixed; top: calc(var(--dw-page-top) + 12px); right: 44px; border-radius: 50%; background: none; }
 .v-artifacts .is-wide .ar-band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }
+
+/* The shared ink as it looks over this wall, but solid: Safari doesn't blur what's behind it, so the wall's words could be read through it. */
+.v-artifacts .is-wide > .dw-over { background: #2b374b; backdrop-filter: none; }
+.v-artifacts .is-wide .ar-turns .dw-glass { background: var(--dw-glass-read); }
 
 /* ---- the words */
 .v-artifacts .ar-words h2 { outline: none; box-shadow: none; }
@@ -84,6 +92,8 @@
 .v-artifacts .ar-flying.is-print { outline: 5px solid white; }
 .v-artifacts .ar-flying img { display: block; width: auto; height: 100%; max-width: none; }
 .v-artifacts .is-small.is-under { z-index: 0; }
+/* That page dims everything under it by itself. */
+.v-artifacts .is-small.is-under > .dw-dim { opacity: 0 !important; }
 .v-artifacts .is-small { --ink: 268px; --least: 120px; --across: 400vw; overflow: hidden; }
 .v-artifacts .ar-leaf { position: fixed; inset: max(64px, calc(env(safe-area-inset-top) + 20px)) 0 -4rem; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
 .v-artifacts .ar-leaf .ar-scroll::-webkit-scrollbar { display: none; }
@@ -97,8 +107,7 @@
 .v-artifacts .ar-leaf header.ar-words { padding-right: 62px; min-height: 44px; margin-bottom: 14px; }
 .v-artifacts .ar-leaf .ar-shown { flex: none; }
 .v-artifacts .is-small .ar-stage { width: calc(100% - 30px); height: min(var(--tall), 58dvh); margin: 0 15px; }
-.v-artifacts .is-small .ar-close { position: absolute; top: 14px; right: 16px; }
-.v-artifacts .is-small .is-who { flex-direction: column; }
+.v-artifacts .is-small .ar-close { position: absolute; z-index: 2; top: 14px; right: 16px; }
 .v-artifacts .ar-leaf .ar-turns { position: static; justify-content: space-between; margin: 26px 0 0; }
 .v-artifacts .ar-ink { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .v-artifacts .ar-ink::-webkit-scrollbar { display: none; }
@@ -120,11 +129,11 @@
 /* Turned sideways, the ink fills the screen, and the words are a push away. */
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
   .v-artifacts .ar-wall { margin-inline: calc(20px + env(safe-area-inset-left)) calc(100px + env(safe-area-inset-right)); }
-  .v-artifacts .is-small { --ink: calc(100dvh - var(--row, 0px)); --least: 220px; --across: 9999vw; }
+  .v-artifacts .is-small { --row: 0px; --ink: 100dvh; --least: 220px; --across: 9999vw; }
   .v-artifacts .ar-leaf { inset: 0; border-radius: 0; }
   .v-artifacts .ar-leaf .ar-scroll { padding: 0 0 calc(var(--row, 0px) + 26px); }
   .v-artifacts .ar-leaf .ar-shown { order: -1; display: grid; align-content: center; min-height: var(--ink); margin-bottom: 18px; }
-  .v-artifacts .is-small .ar-stage { width: 100%; height: var(--ink); margin: 0; }
+  .v-artifacts .is-small .ar-stage { width: 100%; height: calc(100dvh - 24px); margin: 12px 0; }
   .v-artifacts .ar-rail, .v-artifacts .ar-grab { display: none; }
   .v-artifacts .ar-leaf::before { display: none; }
   .v-artifacts .ar-leaf::after { mask-image: none; inset: auto 0 0; height: var(--row, 0px); }

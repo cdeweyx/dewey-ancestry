@@ -81,6 +81,14 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
 
   // A page that was opened from here closes with a step back. One that came with the address just closes.
   const close = () => { if (came.byPress && under?.at === 'view' && href(under) === here) history.back(); else go(bare(route), true) }
+  // Somewhere else in the view with that page closed, as one press. Its own step goes away first, so Back never opens it again.
+  const onWay = useRef(false)
+  const leave = (path: string[], replace: boolean) => {
+    if (onWay.current) return // pressed twice
+    const to = { ...bare(route), path }
+    if (!(route.person && came.byPress && under?.at === 'view' && href(under) === here)) return go(to, replace)
+    onWay.current = true; addEventListener('hashchange', () => { onWay.current = false; go(to, replace) }, { once: true }); history.back()
+  }
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) { if (route.chapter) shutChapter(route, under); else close() } }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
@@ -93,20 +101,20 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
     <main class="view dw dw-wall" id="main" data-view={id} inert={inert || undefined}>
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
-          <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
+          <Now f={f} path={route.path} setPath={(path, how = 'step', who) => (who === null ? leave(path, how === 'replace') : go({ ...route, path }, how === 'replace'))} person={route.person} last={last}
             openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet} offer={onOffer}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
         {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try Again</button></div>}
       </div>
-      <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter(route, under))} onClose={close} onInset={takes} />
+      <PersonOver f={f} id={route.person} from={route.path.at(-1)} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter(route, under))} onClose={close} onInset={takes} />
     </main>
   )
 }
 
 /** The same page a person has on the map. It stays a moment after it's closed, so it can be seen leaving. */
-function PersonOver({ f, id, chapter, small, onOpen, onClose, onChapter, onPicture, onInset }: { f: Family; id: string | null; chapter?: string; small: boolean; onOpen(id: string): void; onClose(): void; onChapter(slug: string | null): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
+function PersonOver({ f, id, from, chapter, small, onOpen, onClose, onChapter, onPicture, onInset }: { f: Family; id: string | null; /** The picture that's open under it, by the address */ from?: string; chapter?: string; small: boolean; onOpen(id: string): void; onClose(): void; onChapter(slug: string | null): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
   const p = id ? f.get(id) : undefined
   const [leaving, setLeaving] = useState<Person | null>(null)
   const was = useRef<Person | undefined>(undefined)
@@ -118,5 +126,5 @@ function PersonOver({ f, id, chapter, small, onOpen, onClose, onChapter, onPictu
   const page = p ?? leaving
   if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={onClose}>Close</button></div>
   if (!page) return null
-  return <Page f={f} p={page} chapter={chapter} leaving={!p} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={onInset} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
+  return <Page f={f} p={page} from={from} chapter={chapter} leaving={!p} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={onInset} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
 }
