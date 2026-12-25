@@ -7,10 +7,11 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
+import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, inOrder, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, windowOn } from '../app/src/ui/fit.ts'
+import { CLEAR, EDGE, slideBy, yearCut } from '../app/src/views/timeline/slide.ts'
 import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -110,6 +111,25 @@ test('a long name gives up its middle before it gives up who somebody is, and Co
   const less = at_(wide.long - 1); assert.equal(less.name, 'Obadiah Merrow'); assert.match(less.small, who); assert.ok(less.fits)
   assert.deepEqual([at_(220).small, at_(220).fits], ['', true]); assert.match(at_(220).whole, /^Obadiah Fairweather Merrow, .*grandfather, 1830 to 1920$/)
   const least = at_(320); assert.deepEqual([least.name, least.small, least.fits], ['Obadiah Merrow', '1830 to 1920', true])
+})
+test('when one row has no room for whose relative somebody is, every row can leave it out', () => {
+  const { f, at } = three(), old = f.get('Old')!, me = { life: at.get('Old')!, word: '', near: 0, only: true }, row = (bare: boolean, room = 900) => beside(f, me, old, '1830 to 1920', { a: room, z: 1000 }, 1000, 20, 'before', 1, bare)
+  assert.match(row(false).small, /’s .*grandfather, 1830/); assert.match(row(true).small, /^[^’]*grandfather, 1830/i); assert.equal(row(true).whole, row(false).whole, 'a screen reader still hears whose')
+  assert.ok(row(false).full && !row(false, row(false).long - 40).full && row(true).long < row(false).long)
+})
+test('whoever has no dates comes after the brothers and sisters who do', () => {
+  const k = (id: string, from: number, near: number, guess = false) => ({ life: { p: { id }, from, to: from + 1, guess } as any, word: '', near })
+  const say = (l: ReturnType<typeof k>[]) => inOrder(l).map((r) => r.life.p.id).join(' ')
+  assert.equal(say([k('me', 1797, 0), k('dad', 1756, 1), k('lost', 1779, 1.3, true), k('lost2', 1779, 1.3, true), k('bro', 1782, 1.3), k('sis', 1788, 1.3), k('kid', 1845, 1.2)]), 'dad bro sis lost lost2 me kid')
+  assert.equal(say([k('me', 1797, 0), k('lost', 1779, 1.3, true)]), 'lost me'); assert.equal(say([k('me', 1797, 0), k('lost', 1825, 1.2, true)]), 'me lost')
+})
+test('Lives makes room for a page: the person and every name first, then the last line, and never past the edge of the screen', () => {
+  const r = (left: number, a: number, z: number) => ({ left, right: a - 20, a, z }), dad = r(300, 700, 900), me = r(420, 800, 940), kid = r(500, 900, 1102), free = 908
+  assert.equal(slideBy([dad, me, kid], me, free), 1102 + CLEAR - free, 'on until the last line is clear')
+  assert.equal(slideBy([r(100, 400, 500)], undefined, free), 0, 'nothing in the way, nothing moves'); assert.equal(slideBy([], undefined, free), 0)
+  assert.equal(slideBy([r(120, 600, 700), me, kid], me, free), 120 - EDGE, 'the first name stops it')
+  assert.equal(slideBy([r(40, 600, 700), me, kid], me, free), 940 + CLEAR - free, 'but the person is always clear')
+  assert.ok(yearCut(900, 20, free) && yearCut(30, 20, free) && !yearCut(855, 20, free))
 })
 test('it opens on whoever was alive with you and with somebody born the longest ago', () => {
   assert.equal(opensOn(three().lives)?.p.id, 'Gran'); assert.equal(opensOn([]), null)

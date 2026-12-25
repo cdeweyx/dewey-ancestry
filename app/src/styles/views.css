@@ -89,5 +89,5 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
   [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
 }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }
-/* On its side a view's sheet stands beside the view: it goes up past the two choices, which wait until it's closed, and the name isn't dimmed. */
-@media (max-height: 480px) and (min-width: 561px) { html:has(.dw-sheet:not(.is-leaving)) nav.pair { visibility: hidden; } .name.is-dim::after { content: none; } }
+/* On its side a view's sheet can stand beside the view (`is-beside`): it goes up past the two choices, which wait until it's closed, and the name isn't dimmed. */
+@media (max-height: 480px) and (min-width: 561px) { html:has(.dw-sheet.is-beside:not(.is-leaving)) nav.pair { visibility: hidden; } html:has(.dw-sheet.is-beside) .name.is-dim::after { content: none; } }

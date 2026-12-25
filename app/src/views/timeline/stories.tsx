@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { apart, nameFor } from '../../data/words.ts'
+import { lifespan } from '../../data/family.ts'
+import { kinWord, nameFor } from '../../data/words.ts'
 import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
-import type { Label, Picture as Pic } from '../../data/types.ts'
+import type { Label, Person, Picture as Pic } from '../../data/types.ts'
 import { Columns, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
@@ -105,7 +106,9 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
     <h2 class="dw-part" ref={heading} tabIndex={-1}>{tidy(t.title)}</h2>
   </>
-  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(f, p) && <span class="dw-small">{apart(f, p)}</span>}</span><Round p={p} /></button></li>)}</ul>
+  // Years stand beside a name only when somebody else in the same story has it too.
+  const apart = (p: Person) => (m.people.some((q) => q !== p && nameFor(f, q) === nameFor(f, p)) ? lifespan(p) || kinWord(f, p) : '')
+  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(p) && <span class="dw-small">{apart(p)}</span>}</span><Round p={p} /></button></li>)}</ul>
   const seen = <>
     {t.chain && <Chain f={f} lives={t.chain} openPerson={openPerson} />}
     {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}

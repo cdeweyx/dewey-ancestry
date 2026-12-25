@@ -6,8 +6,8 @@
 }
 .v-timeline .tl-link { display: inline-flex; align-items: center; min-height: 44px; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); font-variant-numeric: lining-nums; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 
-/* The two pieces of glass. They step aside while somebody's page is open. */
-.v-timeline .tl-two { position: fixed; z-index: 3; top: 26px; left: 50%; translate: -50% 0; transition: opacity var(--dw-press); }
+/* The two pieces of glass. The years step aside while somebody's page is open over them. */
+.v-timeline .tl-two { position: fixed; z-index: 3; top: 26px; left: 50%; translate: -50% 0; }
 .v-timeline .tl-two button::before { content: ''; position: absolute; inset: -5px 0; }
 .v-timeline .tl-years { position: fixed; z-index: 3; right: 32px; top: 50%; translate: 0 -50%; display: grid; width: 62px; padding: 5px; transition: opacity var(--dw-press); }
 .v-timeline .tl-years button { position: relative; height: 44px; font: 400 1.118rem/1 var(--dw-serif); font-variant-numeric: lining-nums; text-align: center; }
@@ -70,11 +70,15 @@
 
 /* Lives */
 .v-timeline .tl-full { height: 100%; min-height: 520px; }
-.v-timeline .tl-lives { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--dw-page-top) var(--tl-side) calc(var(--edge-of-bar) + 20px); }
+.v-timeline .tl-lives { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: calc(var(--dw-page-top) + 16px) var(--tl-side) calc(var(--edge-of-bar) + 20px) max(7.78%, 50% - 608px); }
 .v-timeline .tl-head { display: flex; align-items: center; justify-content: space-between; gap: 26px; min-height: 44px; margin-bottom: 18px; }
 .v-timeline .tl-head h2 { font: 400 var(--dw-t-part)/1.15 var(--dw-serif); font-variant-numeric: lining-nums; letter-spacing: 0; color: var(--dw-ink); }
 .v-timeline .tl-head h2 button { min-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .v-timeline .tl-stage { position: relative; min-height: 0; }
+/* All of it goes left together while somebody's page is open: slide.ts. What the page's edge or the screen's would cut fades out. */
+.v-timeline .tl-slide { position: absolute; inset: 0; }
+.v-timeline :is(.tl-scale span, .tl-link, .tl-others, .tl-close-family li) { transition: opacity 150ms; }
+.v-timeline .tl-lives .tl-cut { opacity: 0; }
 /* The drawing reads its three colors from here. */
 .v-timeline .tl-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--tl-picked); outline-color: var(--tl-alive); border: 0 solid var(--tl-pale); touch-action: manipulation; }
 .v-timeline .tl-stage .tl-hit { cursor: pointer; }
