@@ -156,11 +156,12 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find.is-phone.is-here .find-field { position: relative; flex: none; height: 52px; margin: 8px 16px 10px; } .find.is-phone.is-here .find-open { right: auto; padding-left: 18px; }
 .find.is-phone.is-here input { font-size: max(16px, var(--dw-t-fact)); }
 .find.is-phone .find-results { position: static; width: auto; max-height: none; min-height: 0; flex: 1; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 18px) var(--dw-2) 0; border-radius: 0; background: none; box-shadow: none; }
+.find.is-phone .find-results:has(.found) { padding-bottom: 28px; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .find.is-phone .found li { min-height: 64px; padding-inline: 12px; } .find.is-phone .found [aria-selected='true'] { background: none; } .find.is-phone .find-none { padding-inline: 12px; }
 .find.is-phone .find-results > .act { flex: none; align-self: flex-start; padding-inline: 12px; } .find.is-phone .find-results > .find-all { align-self: center; margin-top: auto; }
 .find.is-phone.is-short { --find-near: 56px; }
 /* Close family stands right over the field, three to a row, with the last row nearest the thumb. */
-.find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; }
+.find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; } .find.is-phone .find-near .dw-name { padding-inline: 5px; /* apart at double-size type */ }
 
 /* What stands behind the open search would show through its glass. */
 .dock { transition: opacity var(--dw-close); } .hud:has(~ .find.is-open:not(.is-phone)) :is(.dock, .years-bar) { opacity: 0; pointer-events: none; }
@@ -171,8 +172,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .every-in h1 { font-weight: 400; letter-spacing: 0; margin: 0 0 var(--dw-5); }
 /* Each generation at the left, and its names in up to three columns. A name has its line under it, and a face stands left of the two, in the space between the columns. */
 .every-in section { display: grid; grid-template-columns: 14.7rem minmax(0, 1fr); column-gap: 8px; margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: .5px; }
-.every-in ul { --face: 40px; max-width: calc(58.24rem + 16px); columns: 17rem 3; column-gap: 8px; } .every-in li { break-inside: avoid; }
-.every-in li button { position: relative; display: grid; align-content: start; width: calc(100% + 8px); min-height: 3.353rem; /* 57 */ padding: 5px 0 5px calc(var(--face) + 12px); }
+.every-in ul { --face: 40px; max-width: calc(58.24rem + 28px); columns: 17rem 3; column-gap: 14px; /* a line never runs closer than 12px to the next column's face */ } .every-in li { break-inside: avoid; }
+.every-in li button { position: relative; display: grid; align-content: start; width: calc(100% + 2px); min-height: 3.353rem; /* 57 */ padding: 5px 0 5px calc(var(--face) + 12px); }
 .every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
 .every-in .dw-round { --d: var(--face); position: absolute; left: 0; top: calc((3.353rem - var(--face)) / 2); }
 /* Without the room for both, the generation goes over its names, and a face stands at the end of its row. */
@@ -213,7 +214,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   [data-dim] :is(.view, .hud) > .sheet { --panel-end: #000; } [data-dim] :is(.view, .hud) > .sheet-dim { background: none; }
   .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
   .sheet-x { top: 14px; right: 16px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
-  .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 34px; /* 12 under the × */ }
+  .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 36px; /* 12 under the × */ }
   .sheet.is-past .sheet-scroll { --to: calc(62px + var(--name-high, 30px)); }
   .sheet-scroll > :not(.who) ~ :is(.family, .pictures, .life, .line-of) { margin-top: -5px; }
   .sheet-bar { display: block; position: absolute; left: 50%; top: 9px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }

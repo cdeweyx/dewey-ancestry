@@ -25,7 +25,7 @@ const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; why: string } {
   const p = h.person
   const why = h.also ? cap(h.also) : h.why || (twin ? childOf(f, p) : '') || (!years(p) || !p.name.last ? childOf(f, p) || sayPlace(mainSpot(p)) || '' : '')
-  return { who: tidy(kinWord(f, p)), when: lower(years(p)), why: tidy(why) }
+  const who = tidy(kinWord(f, p)); return { who, when: who ? lower(years(p)) : years(p), why: tidy(why) }
 }
 
 /**

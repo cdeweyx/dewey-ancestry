@@ -214,7 +214,7 @@ try {
   ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
 
   // A page says how sure we are of somebody's years the same way Lives does, even when a line under it gives the same years on record.
-  { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && !x.near).slice(0, 3).map((x) => x.id)
+  { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && x.back > 2).slice(0, 3).map((x) => x.id)
     const told = (id) => { const p = site.people.find((x) => x.id === id); return { text: `Lived from ${p.born.year} to ${p.died.year}.`, label: 'On record', source: 'A page' } }
     await d.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), x = await res.json(); for (const id of whose) { const p = Array.isArray(x.people) ? x.people.find((y) => y.id === id) : x.people[id]; if (p?.born) p.born.label = 'Probably'; if (p?.lines) p.lines.unshift(told(id)) } await r.fulfill({ response: res, json: x }) })
     await d.goto(`${on}#/timeline`); await d.waitForSelector('.view h1'); const said = []; for (const id of whose) { await go(d, `#/timeline?person=${id}`, 900); said.push(await d.locator('.sheet .years').innerText()) }
