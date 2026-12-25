@@ -1,27 +1,22 @@
 // Makes the whole pages behind the records, for the Artifacts view, into parts/views/artifacts in the data folder.
 //   node tools/artifacts/whole-pages.mjs --look <folder>   copies to look at first, one file a page, and what each is for
 //   node tools/artifacts/whole-pages.mjs                   the real ones, only for pages somebody has looked at and passed
-// A page goes in when finds/whole-pages.json says it's ready, its picture may go in the hosted copy, and its id is in
-// parts/views/artifacts-passed.json, which is written by hand after looking. Nothing from 1950 on goes in, since somebody on it may
+// A page goes in when finds/whole-pages.json says it's ready, its picture may go in the hosted copy, and it's in
+// parts/views/artifacts-passed.json with the first 12 characters of its page's sha256, written by hand after looking. Nothing from 1950 on goes in, since somebody on it may
 // be living (app/src/views/artifacts/private.ts). It prints ids and sizes only.
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
 import { DATA } from '../site/data-folder.mjs'
-import { wholeIsOpen } from '../../app/src/views/artifacts/private.ts'
+import { goesOnline, MOST_BYTES, pageOf, whichPages } from './which-pages.mjs'
 
 sharp.concurrency(2)
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), F = path.join(DATA, 'finds')
-const finds = new Map(read(path.join(F, 'finds.json')).items.map((x) => [x.id, x]))
+const finds = read(path.join(F, 'finds.json')).items
 const PASSED = path.join(DATA, 'parts/views/artifacts-passed.json')
-const list = read(path.join(F, 'whole-pages.json')).items.filter((x) => {
-  const y = finds.get(x.id)
-  return wholeIsOpen(y?.year) && x.status === 'ready' && !x.alreadyWhole && y?.where === 'hosted too' && !y.hosting && !x.hosting && !/on this Mac/i.test(x.rights ?? '')
-})
+const list = whichPages(finds, read(path.join(F, 'whole-pages.json')).items)
 const lookAt = process.argv.includes('--look') ? process.argv[process.argv.indexOf('--look') + 1] : null
-/** The page the picture was cut from is the one most of its lines are on. */
-const pageOf = (x) => x.pages[(x.lines[0]?.page ?? 1) - 1]
 
 const gray = async (s, w, h) => s.removeAlpha().greyscale().resize(w, h, { fit: 'fill' }).blur(0.6).raw().toBuffer()
 /** How alike two small gray pictures are where one lies on the other, from 0 to 1. Brighter or stronger ink doesn't matter. */
@@ -66,26 +61,41 @@ if (lookAt) {
 } else {
   const passed = existsSync(PASSED) ? read(PASSED) : {}, out = path.join(DATA, 'parts/views/artifacts'), tmp = `${out}.next`
   rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true })
-  const index = {}, made = new Map()
-  for (const x of list.filter((y) => passed[y.id])) {
-    const p = pageOf(x), file = path.join(DATA, p.file)
-    if (!made.has(p.file)) {
-      const src = readFileSync(file), hash = createHash('sha256').update(src).digest('hex').slice(0, 12), sizes = []
-      const { width, height } = (await sharp(src, { limitInputPixels: false }).rotate().toBuffer({ resolveWithObject: true })).info
-      for (const w of [1000, 2000, 3200]) { const real = Math.min(w, width), name = `${hash}-${real}.webp`; await sharp(src, { limitInputPixels: false }).rotate().resize({ width: real }).webp({ quality: 74 }).toFile(path.join(tmp, name)); sizes.push({ w: real, src: name }); if (real === width) break }
-      const look = await sharp(src, { limitInputPixels: false }).rotate().resize({ width: Math.min(width, 2400) }).removeAlpha().greyscale().png().toBuffer()
-      made.set(p.file, { width, height, sizes, look: { data: look, width, height } })
+  const index = {}, made = new Map(), sum = (b) => createHash('sha256').update(b).digest('hex').slice(0, 12)
+  // Lining a picture up with its page is slow, so what was worked out last time stands for as long as both files are the same.
+  const NOTES = path.join(DATA, 'parts/views/artifacts-worked-out.json'), was = existsSync(NOTES) ? read(NOTES) : {}, notes = {}
+  const make = async (p) => {
+    const src = readFileSync(path.join(DATA, p.file)), hash = sum(src), open = () => sharp(src, { limitInputPixels: false }).rotate(), sizes = []
+    const { width, height } = was[hash] ?? (await open().toBuffer({ resolveWithObject: true })).info
+    notes[hash] = { width, height }
+    for (const w of [1000, 2000, 3200]) {
+      const real = Math.min(w, width), name = `${hash}-${real}.webp`, had = path.join(out, name)
+      if (existsSync(had)) copyFileSync(had, path.join(tmp, name)); else await open().resize({ width: real }).webp({ quality: 74 }).toFile(path.join(tmp, name))
+      if (statSync(path.join(tmp, name)).size > MOST_BYTES) throw new Error(`${name} is over ${MOST_BYTES / 1024 / 1024} MB`)
+      sizes.push({ w: real, src: name }); if (real === width) break
     }
-    const page = made.get(p.file), lines = x.lines.filter((l) => x.pages[(l.page ?? 1) - 1] === p).map((l) => l.box.map((v) => +v.toFixed(5)))
-    // Pictures pieced together from several lines have no one place on the page, and those fade from one to the other instead.
-    const all = lines.length > 1 ? [[Math.min(...lines.map((l) => l[0])), Math.min(...lines.map((l) => l[1])), Math.max(...lines.map((l) => l[0] + l[2])), Math.max(...lines.map((l) => l[1] + l[3]))]].map(([a, b, c, d]) => [a, b, c - a, d - b]) : []
-    const got = await whereIs(made.get(p.file).look, [...lines, ...all], path.join(F, x.shown)), sure = got.score > 0.8
-    index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: sure ? got.box.map((v) => +v.toFixed(5)) : null, lines }
-    console.log(x.id, `${page.width}x${page.height}`, lines.length, sure ? 'found' : 'NOT found', got.score.toFixed(2))
+    return { hash, width, height, sizes, look: async () => ({ width, height, data: await open().resize({ width: Math.min(width, 2400) }).removeAlpha().greyscale().png().toBuffer() }) }
   }
-  const starts = path.join(DATA, 'parts/views/artifacts-starts.json') // where the family's words start on each strip, written by hand after looking
-  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: existsSync(starts) ? read(starts) : {} }))
-  const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out)
-  if (existsSync(path.join(old, 'hosted-ok'))) console.log('The last one was marked for hosting. Look at this one and mark it again.')
-  rmSync(old, { recursive: true, force: true }); console.log(`${Object.keys(index).length} records, ${made.size} pages`)
+  const one = async (x) => {
+    const p = pageOf(x); if (!made.has(p.file)) made.set(p.file, make(p))
+    const page = await made.get(p.file)
+    if (passed[x.id] !== page.hash) { console.log(x.id, 'left out: its page has changed since somebody looked at it'); return }
+    const lines = x.lines.filter((l) => x.pages[(l.page ?? 1) - 1] === p).map((l) => l.box.map((v) => +v.toFixed(5)))
+    // Pictures pieced together from several lines may have no one place on the page, and those fade from one to the other instead.
+    const all = lines.length > 1 ? [[Math.min(...lines.map((l) => l[0])), Math.min(...lines.map((l) => l[1])), Math.max(...lines.map((l) => l[0] + l[2])), Math.max(...lines.map((l) => l[1] + l[3]))]].map(([a, b, c, d]) => [a, b, c - a, d - b]) : []
+    const shown = path.join(F, x.shown), key = `${page.hash} ${sum(readFileSync(shown))}`
+    if (!(key in was)) { const got = await whereIs(await page.look(), [...lines, ...all], shown); was[key] = got.score > 0.8 ? got.box.map((v) => +v.toFixed(5)) : null; console.log(x.id, was[key] ? 'found on its page' : 'has no one place on its page', got.score.toFixed(2)) }
+    notes[key] = was[key]
+    index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: was[key], lines }
+  }
+  const todo = list.filter((x) => passed[x.id]); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()) }))
+  const STARTS = path.join(DATA, 'parts/views/artifacts-starts.json'), online = new Set(finds.filter(goesOnline).map((x) => x.id)) // where the family's words start on each strip, written by hand after looking
+  const starts = Object.fromEntries(Object.entries(existsSync(STARTS) ? read(STARTS) : {}).filter(([id]) => online.has(id)))
+  // A page nothing points at any more doesn't go.
+  const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
+  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts })); writeFileSync(NOTES, JSON.stringify(notes))
+  // Everything in here goes online by which-pages.mjs, and Conor's lead said yes to that. So it's marked, and the hosted copy takes it.
+  writeFileSync(path.join(tmp, 'hosted-ok'), '')
+  const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out); rmSync(old, { recursive: true, force: true })
+  console.log(`${Object.keys(index).length} records, ${used.size} files, marked for hosting. Not looked at yet: ${list.filter((x) => !passed[x.id]).map((x) => x.id).join(' ') || 'none'}`)
 }
