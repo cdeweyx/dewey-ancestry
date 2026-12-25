@@ -8,31 +8,6 @@
   --ease: var(--arrive);
 }
 
-/* ---- the sheet */
-.sheet { animation: in-right var(--calm) var(--arrive) both; }
-@keyframes in-right { from { opacity: 0; transform: translateX(20px) } }
-.sheet.leaving { pointer-events: none; animation: none; }
-.sheet-was { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; pointer-events: none; transform-origin: 50% 25%; }
-.sheet-was .sheet-x { visibility: hidden; } /* the new one is already there, in the same place */
-.sheet > .sheet-head > .who, .sheet > .sheet-scroll > * { transform-origin: 50% 25%; }
-
-.from-ground > .acts { padding: 0 var(--s-5) var(--s-3); } /* as it was down there, so nothing in it moves while it fades */
-@media (max-width: 760px) { .from-ground > .acts { padding: 0 1.25rem var(--s-3); } .from-ground > .acts .btn { width: 100%; } }
-/* The name is there first, and the words under it come in as soon as they're known. */
-.ground-sheet > .acts, .ground-sheet > .sheet-scroll { animation: fade 180ms var(--arrive) both; }
-/* Down at the town the same button says something else: its color changes over, and doesn't switch. */
-.ground-sheet .acts .btn { transition: background-color .2s var(--arrive), color .2s var(--arrive), opacity .2s var(--arrive), scale var(--quick) var(--arrive); }
-
-/* On a phone it's always its full height and only slides, so nothing inside is laid out again while it moves. sheet.tsx has the same numbers. */
-@media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
-  .sheet, .sheet.full { height: calc(92dvh + 4rem); bottom: -4rem; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); transition: none; animation: none; will-change: transform; }
-  .sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); }
-  .sheet.full { transform: none; }
-  .sheet:not(.full) .sheet-scroll { touch-action: none; }
-  .sheet .sheet-scroll { flex: 1; min-height: 0; }
-  .sheet-head { user-select: none; -webkit-user-select: none; } /* a pull with a mouse isn't a selection */
-}
-
 /* ---- a picture, from its place on the page and back there */
 /* The map stays until the picture covers it, and shows again while one is pulled down. */
 .sky.covered { visibility: hidden; transition: visibility 0s .25s; }
@@ -76,7 +51,7 @@ html[data-show='true'] .viewer { animation: fade var(--calm) var(--arrive) both;
 @media (max-width: 760px) { .going { left: var(--edge); right: auto; top: calc(var(--top) + 3.5rem); max-width: calc(100vw - 2 * var(--edge)); white-space: normal; } }
 
 /* ---- with less motion: a short fade, and nothing moves */
-html[data-still='true'] :is(.sheet, .going, .reads, .viewer, .viewer-say) { animation-name: fade !important; animation-duration: 120ms !important; animation-delay: 0s !important; }
-html[data-still='true'] :is(.sheet.in-place, .ground-sheet, .leaving) { animation: none !important; }
+html[data-still='true'] :is(.going, .reads, .viewer, .viewer-say) { animation-name: fade !important; animation-duration: 120ms !important; animation-delay: 0s !important; }
+html[data-still='true'] :is(.leaving) { animation: none !important; }
 html[data-still='true'] .viewer:not(html[data-show='true'] .viewer) { animation: none !important; }
 html[data-still='true'] .viewer-light { transition: none !important; }

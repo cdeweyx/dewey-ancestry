@@ -1,0 +1,24 @@
+{
+ "madeUp": true,
+ "slug": "the-bet",
+ "title": "The bet on Tremont Street",
+ "years": "1942 to 1980",
+ "teaser": "Walter Merrow lost a bet with a brother in 1950 and was still paying it off thirty years later.",
+ "paragraphs": [
+  { "text": "In the spring of 1950 a census taker walked up Tremont Street and wrote down Walter Merrow, 31, and his wife, Josephine. It’s the first time the two of them are on one page.", "claims": [
+   { "says": "Walter, 31, was living on Tremont Street", "label": "On record", "source": "1950 census, a made-up page", "where": "/Users/somebody/finds/ready/page.jpg", "people": ["p1"] },
+   { "says": "Josephine was in the same home", "label": "On record", "source": "1950 census, a made-up page", "where": "https://example.org/census/1950", "people": ["p194"] } ] },
+  { "text": "Eight years before that, Walter had enlisted at Akron. The way the family tells it, he went eleven days after a brother did, and the two of them argued about who’d be home first.", "claims": [
+   { "says": "Walter enlisted at Akron in 1942", "label": "On record", "source": "Enlistment card", "where": null, "people": ["p1"] },
+   { "says": "He went eleven days after a brother", "label": "Family story", "source": "Told at a kitchen table", "where": null, "people": ["p1"] } ] },
+  { "text": "That argument was probably the bet. Walter came home second, and every Christmas for thirty years Josephine wrapped a silver dollar for him to mail.", "claims": [
+   { "says": "The bet was about who’d be home first", "label": "Probably", "source": "It fits what two grandchildren were told, and neither heard it from Walter", "where": null, "people": ["p1"] },
+   { "says": "Josephine wrapped a silver dollar every Christmas", "label": "Probably", "source": "Two grandchildren say the same thing", "where": null, "people": ["p194", "p2"] } ] }
+ ],
+ "pictures": [
+  { "find": "page-p1-0", "file": "pictures/page.svg", "caption": "Walter and Josephine on Tremont Street, 1950.", "after_paragraph": 1, "where": "hosted too" },
+  { "find": "not-in-this-copy", "file": "pictures/none.svg", "caption": "A picture that isn’t here.", "after_paragraph": 3, "where": "hosted too" }
+ ],
+ "we_dont_know": ["Which brother it was", "What happened to the dollars"],
+ "status": "Made up for the samples."
+}
