@@ -28,7 +28,7 @@ export function fetchEarly(b: HTMLElement | null) {
 addEventListener('pointerdown', (e) => fetchEarly((e.target as Element).closest?.<HTMLElement>('.who-face') ?? null), true)
 const onPage = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-pic="${CSS.escape(id)}"]`)].filter((x) => !x.closest('.viewer, .sheet-was, .leaving'))
 /** A copy of the whole picture the page has already loaded. */
-const loaded = (id: string) => onPage(id).map((x) => x.querySelector('img')).find((x) => x && x.naturalWidth && !x.closest('.face, .dw-round')) ?? (early.get(id)?.naturalWidth ? early.get(id)! : null)
+const loaded = (id: string) => onPage(id).map((x) => x.querySelector('img')).find((x) => x && x.naturalWidth && !x.dataset.part && !x.closest('.face, .dw-round')) ?? (early.get(id)?.naturalWidth ? early.get(id)! : null)
 
 /** Which square of the whole picture a round face was cut from: x, y and width, 0 to 1. Nothing records that, so it looks. Null when it isn't sure. */
 const found = new Map<string, [number, number, number] | null>()
@@ -70,6 +70,8 @@ function spotOf(p: Pic): Spot | null {
     if (rt <= l || bt <= t || (rt - l) * (bt - t) < r.width * r.height * 0.4) continue
     const face = img.closest<HTMLElement>('.face, .dw-round')
     if (face) { const whole = loaded(p.id), f = whole && whereIn(img, whole); if (!f) continue; const w = r.width / f[2]; return { img: face, at: [r.left - f[0] * w, r.top - f[1] * w * (p.height / p.width), w, l, t, rt, bt, round(face, r.width)] } }
+    const part = img.dataset.part?.split(' ').map(Number) // one part of the scan in its own file: the whole is around it, off its edges
+    if (part) { const [x, y, pw] = part, w = r.width / pw; return { img, at: [r.left - x * w, r.top - y * w * (p.height / p.width), w, l, t, rt, bt, 0] } }
     const s = getComputedStyle(img), [px, py] = s.objectPosition.split(' ').map((x) => parseFloat(x) / 100), kw = r.width / p.width, kh = r.height / p.height
     const k = s.objectFit === 'cover' ? Math.max(kw, kh) : Math.min(kw, kh)
     return { img, at: [r.left + (r.width - p.width * k) * (px || 0), r.top + (r.height - p.height * k) * (py || 0), p.width * k, l, t, rt, bt, parseFloat(s.borderTopLeftRadius) || 0] }

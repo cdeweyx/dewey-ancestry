@@ -10,6 +10,7 @@ import { runInNewContext } from 'node:vm'
 import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
 import { packChapters, readChapters } from './chapters.mjs'
+import { checkCuts, cutParts, sourcesOf } from './cuts.mjs'
 import { listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { split } from './split.mjs'
 import { packStory } from './story.mjs'
@@ -303,6 +304,9 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
     renameSync(put, path.join(tmp, views[id]))
   }
 
+  // The parts of scans those views show, cut from the pictures already in this copy
+  const sources = sourcesOf({ ready, pictures, inSections }); Object.assign(views, await cutParts({ out: tmp, views, sources }))
+
   // The Summary's story, made fresh for this copy, so the hosted one never has a private screen in it to leave out later.
   if (story && (!on || on.includes('summary'))) {
     if (views.summary || (own && existsSync(path.join(own, 'summary')))) throw new Error('The Summary has a story and a folder of its own files. Keep one')
@@ -344,7 +348,9 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   writeFileSync(page, listFirst(nameFirst(readFileSync(page, 'utf8'), title), { family: named('first', { ...first, rest: named('rest', rest) }), still: tree.ground, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
 
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
-  const wrong = verify(tmp, { everyone, heldPrints, never: never.filter((f) => existsSync(f)), macOnly: [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f)), known })
+  const macOnly = [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f))
+  const wrong = verify(tmp, { everyone, heldPrints, never: never.filter((f) => existsSync(f)), macOnly, known })
+  wrong.push(...(await checkCuts({ out: tmp, views, sources, held: macOnly })))
   if (!list || existsSync(list)) { const heavy = tooHeavy(tmp); if (trying) heavy.forEach((x) => console.warn(x)); else wrong.push(...heavy) } else console.warn('The flight has no first.json, so its files wait for its code and nothing weighs the first visit')
   for (const id of lostMark(site, finds)) wrong.push(`A picture for one story only lost its mark: ${id}`)
   if (whole && !tree.ground) wrong.push(`The opening's land is missing, or isn't marked for hosting: wide.webp and tall.webp in parts/opening`)
