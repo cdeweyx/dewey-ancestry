@@ -21,6 +21,8 @@ export interface Piece {
   when: string
   /** The line under the title: "1916  Probably Walter", or "2009, Walter" when nothing about it is in doubt */
   under: string
+  /** The end of that line that says how sure we are, or nothing */
+  sure: string
   year: number | null
   /** Its typed words */
   reads: string
@@ -71,8 +73,17 @@ function whoUnder(f: Family, people: string[], title: string, pic: Picture, labe
   return [label, list([...new Set((said.length ? said : all.slice(0, 4)).map((x) => x.first))])].filter(Boolean).join(' ')
 }
 
-/** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. */
-export function gather(f: Family, dense = 1): Piece[] {
+const SMALL = new Set('a about an and at by from his her in is of on or our she he the their them they this to was were with photo picture'.split(' '))
+/** Whether a sentence says anything these don't. "Walter and Ada, 2009." under their names and the year only says them again. */
+export function saysMore(sentence: string, had: string[]): boolean {
+  const words = (t: string) => t.toLowerCase().replace(/['’]s\b/g, '').match(/[\p{L}\p{N}]+/gu) ?? [], seen = new Set(had.flatMap(words))
+  return words(sentence).some((w) => !SMALL.has(w) && !seen.has(w))
+}
+
+/** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. It's worked out once for a visit. */
+export function gather(f: Family, dense = 1): Piece[] { const had = walls.get(f) ?? new Map<number, Piece[]>(), all = had.get(dense) ?? every(f, dense); walls.set(f, had.set(dense, all)); return all }
+const walls = new WeakMap<Family, Map<number, Piece[]>>()
+function every(f: Family, dense: number): Piece[] {
   const files = new Map<string, Picture[]>()
   for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) {
     if (!(x.width > 0 && x.height > 0) || x.wall === false || keepOff(f, x)) continue
@@ -99,15 +110,20 @@ export function gather(f: Family, dense = 1): Piece[] {
     const title = year === null ? worded : worded.replace(new RegExp(`(,| in) ${year}$`), '') || worded
     const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
     const when = year === null ? '' : `${pic.about ? 'About ' : ''}${year}`
+    const who = whoUnder(f, people, title, pic, label)
     return {
       id: pic.id, also: inside.get(had) ?? [], label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
-      when, under: [when, whoUnder(f, people, title, pic, label)].filter(Boolean).join(label ? ROOM : ', '),
+      when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
     }
   }).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
 }
 
 /** A picture from the time, or a drawing, goes with the photos, so a phone's two choices leave nothing out. */
-export const only = (all: Piece[], sort: Sort) => (sort === 'all' ? all : all.filter((x) => isRecord(x.pic) === (sort === 'records')))
+export function only(all: Piece[], sort: Sort): Piece[] {
+  if (sort === 'all') return all
+  const had = kinds.get(all) ?? { photos: all.filter((x) => !isRecord(x.pic)), records: all.filter((x) => isRecord(x.pic)) }; kinds.set(all, had); return had[sort]
+}
+const kinds = new WeakMap<Piece[], { photos: Piece[]; records: Piece[] }>()
 /** Finds a picture by any of the names it has in the family file. */
 export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id) || x.also.includes(id))
 
