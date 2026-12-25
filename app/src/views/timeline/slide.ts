@@ -14,5 +14,7 @@ export function slideBy(rows: Stand[], mine: Stand | undefined, free: number): n
   const all = Math.min(Math.max(...rows.map((r) => past(Math.max(r.right, r.z)))), Math.min(...rows.map(room)))
   return Math.max(0, all, mine ? Math.min(past(mine.right), room(mine)) : 0)
 }
+/** How far left a family's words may start, when the last of them ends at `right`, so that all of them fit beside a page on a screen this wide. The page is 500px and 32 from the edge (panel.css). */
+export const floorFor = (right: number, screen: number) => Math.max(0, right - (screen - Math.min(500, screen - 64) - 32 - CLEAR - EDGE))
 /** Whether a year's label, `half` as wide on each side of its middle, would touch the page or the left edge of the screen. */
 export const yearCut = (middle: number, half: number, free: number) => middle + half > free - EDGE / 2 || middle - half < EDGE

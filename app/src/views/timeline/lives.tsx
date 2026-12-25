@@ -7,7 +7,7 @@ import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
 import { apartFrom, beside, called, centuries, closeFamily, company, inOrder, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
 import { FEW, LINE, REACH, ROW, ROW_MOST, SCALE_TOP, STRIP, THICK } from './look.ts'
-import { FEEL, slideBy, yearCut } from './slide.ts'
+import { FEEL, floorFor, slideBy, yearCut } from './slide.ts'
 
 interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person' | 'still' | 'lit' | 'inset'> { lives: Life[]; at: Map<string, Life>; id: string; /** their close family has risen out of the crowd */ risen: boolean }
 type Row = Kin
@@ -63,7 +63,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
   // Everybody's words, worked out together. When one row has no room for "Conor's", no row says it, so they still match.
   const mine = bars.findIndex((b) => b.life === me), rows = useMemo(() => {
     const want = bars[mine].x0 + bars[mine].x1 > w ? 'before' as const : 'after' as const
-    const all = scene.close.map((r) => ({ r, bar: bars.find((b) => b.life === r.life)! })), say = (bare: boolean) => all.map(({ r, bar }) => ({ r, bar, ...beside(f, r, me.p, r.word ? plainYears(r.life.p) : yearsOf(r.life.p), bar, w, ROW.gap, want, rem / 17, bare) }))
+    const all = scene.close.map((r) => ({ r, bar: bars.find((b) => b.life === r.life)! })), floor = risen ? floorFor(Math.max(...all.map(({ bar }) => bar.a)) - ROW.gap, innerWidth) : 0, say = (bare: boolean) => all.map(({ r, bar }) => ({ r, bar, ...beside(f, r, me.p, r.word ? plainYears(r.life.p) : yearsOf(r.life.p), bar, w, ROW.gap, want, rem / 17, bare, floor) }))
     const whole = say(false); return risen || whole.every((x) => x.full) ? whole : say(true)
   }, [scene, f, w])
 

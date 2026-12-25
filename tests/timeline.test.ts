@@ -11,7 +11,7 @@ import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamil
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, windowOn } from '../app/src/ui/fit.ts'
-import { CLEAR, EDGE, slideBy, yearCut } from '../app/src/views/timeline/slide.ts'
+import { CLEAR, EDGE, floorFor, slideBy, yearCut } from '../app/src/views/timeline/slide.ts'
 import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -115,6 +115,7 @@ test('a long name gives up its middle before it gives up who somebody is, and Co
 test('when one row has no room for whose relative somebody is, every row can leave it out', () => {
   const { f, at } = three(), old = f.get('Old')!, me = { life: at.get('Old')!, word: '', near: 0, only: true }, row = (bare: boolean, room = 900) => beside(f, me, old, '1830 to 1920', { a: room, z: 1000 }, 1000, 20, 'before', 1, bare)
   assert.match(row(false).small, /’s .*grandfather, 1830/); assert.match(row(true).small, /^[^’]*grandfather, 1830/i); assert.equal(row(true).whole, row(false).whole, 'a screen reader still hears whose')
+  const tight = beside(f, me, old, '1830 to 1920', { a: 900, z: 1000 }, 1000, 20, 'before', 1, false, 900 - row(false).long + 40); assert.ok(!tight.full && 900 - tight.long >= 900 - row(false).long + 40, 'its words start no farther left than they may')
   assert.ok(row(false).full && !row(false, row(false).long - 40).full && row(true).long < row(false).long)
 })
 test('whoever has no dates comes after the brothers and sisters who do', () => {
@@ -129,6 +130,8 @@ test('Lives makes room for a page: the person and every name first, then the las
   assert.equal(slideBy([r(100, 400, 500)], undefined, free), 0, 'nothing in the way, nothing moves'); assert.equal(slideBy([], undefined, free), 0)
   assert.equal(slideBy([r(120, 600, 700), me, kid], me, free), 120 - EDGE, 'the first name stops it')
   const far = r(500, 960, 1100); assert.equal(slideBy([r(40, 600, 700), far], far, free), 940 + CLEAR - free, 'but the words of the person whose page it is are always clear')
+  // A family's words are cut to fit beside a page before one opens, so nothing changes as it does.
+  const at = floorFor(1266, 1440); assert.equal(1266 + CLEAR - (at - EDGE), free); assert.equal(floorFor(500, 1440), 0)
   assert.ok(yearCut(900, 20, free) && yearCut(30, 20, free) && !yearCut(855, 20, free))
 })
 test('it opens on whoever was alive with you and with somebody born the longest ago', () => {

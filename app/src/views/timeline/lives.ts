@@ -184,11 +184,11 @@ export function shorter(f: Family, p: Person): string {
 }
 /** About how wide a letter is, at the size of a name in a row, the picked name and the small words. */
 const WIDE = { name: 10.5, picked: 13.5, small: 7.1 }
-/** The words for a row and the side of the line they go on. With too little room the middle name goes first, and then the less important half of the small words, and last the rest of them. `whole` is all of it, for a screen reader, and `full` says nothing small was left out. */
-export function beside(f: Family, k: Kin, me: Person, years: string, b: Pick<Bar, 'a' | 'z'>, w: number, gap: number, want: 'before' | 'after', size = 1, bare = false) {
+/** The words for a row and the side of the line they go on. With too little room the middle name goes first, and then the less important half of the small words, and last the rest of them. `whole` is all of it, for a screen reader, and `full` says nothing small was left out. Words before a line start no farther left than `floor`. */
+export function beside(f: Family, k: Kin, me: Person, years: string, b: Pick<Bar, 'a' | 'z'>, w: number, gap: number, want: 'before' | 'after', size = 1, bare = false, floor = 0) {
   const long = (name: string, small: string) => (name.length * (k.word ? WIDE.name : WIDE.picked) + small.length * WIDE.small + 9) * size + gap
   const say = (b: boolean) => rowWords(f, k, me, firstName(me) || called(f, me), years, b), words = say(bare), ways = [...words, ''].flatMap((small) => [called(f, k.life.p), shorter(f, k.life.p)].map((name) => ({ name, small, long: long(name, small) })))
-  const way = ways.find((x) => b.a >= x.long || w - b.z >= x.long) ?? ways.at(-1)!
+  const way = ways.find((x) => b.a - floor >= x.long || (besideOf(b, w, x.long, want) === 'after' && w - b.z >= x.long)) ?? ways.at(-1)!
   return { ...way, full: way.small === words[0], whole: [called(f, k.life.p), say(false)[0]].filter(Boolean).join(', ').replace(/\u2002+/g, ', '), side: besideOf(b, w, way.long, want), fits: b.a >= way.long || w - b.z >= way.long }
 }
 
