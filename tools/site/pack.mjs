@@ -12,6 +12,7 @@ import { DATA, REPO } from './data-folder.mjs'
 import { packChapters, readChapters } from './chapters.mjs'
 import { listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { split } from './split.mjs'
+import { packStory } from './story.mjs'
 import { fingerprint, verify } from './verify.mjs'
 import { layout, packed } from '../opening/layout.mjs'
 import { coast } from '../opening/coast.mjs'
@@ -215,7 +216,7 @@ const spotOf = (name, id, everyone) => {
   return near ? { lat: near.lat, lon: near.lon, name, close: 'town' } : null
 }
 
-export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, joined = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false }) {
+export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, joined = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false, story = null, looks = {} }) {
   if (family.format !== 1) throw new Error("The family file isn't format 1")
   const everyone = [...family.people, ...(family.relatives ?? [])]
   const ids = new Set(everyone.map((p) => p.id))
@@ -259,6 +260,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
     const none = sections.filter((s) => !heldBack.includes(s)).flatMap(scansOf).filter((y) => y.where !== HOSTED && y.where !== MAC)
     if (none.length) throw new Error(`Stopped, nothing was replaced. These pages don't say whether they may go up: ${none.map((y) => y.id).join(', ')}`)
   }
+  const inSections = [] // the pages inside them. Only the Summary's story may show one of these, with its own words
   for (const x of sections.filter((s) => !heldBack.includes(s))) {
     const scan = async (y, more) => ({ id: y.id, kind: 'Record', people: x.people, why: '', sure: '', missing: '', label: null, year: null, about: false, face: null, reads: '', calm: true, zoom: y.zoom ?? null, source: str(y.source ?? more.source), url: y.url ?? more.url ?? null, title: str(y.name ?? more.title), caption: str(y.says ?? more.caption), ...(await writeSizes(findFile(dirs, y.file, y.id), tmp, WIDTHS)) })
     const c = x.census
@@ -268,6 +270,8 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
       census: c ? { year: c.year, text: str(c.text), label: label(c.label), why: str(c.why), missing: str(c.missing), pages: await Promise.all((c.pages ?? []).filter(goes).map((g, i) => scan(g, { source: c.source, url: c.url, title: `The ${c.year} census${i ? ', the next page' : ''}`, caption: str(c.text || x.text) }))) } : null,
     }
     for (const p of [...people, ...relatives]) if (x.people.includes(p.id)) (p.sections ??= []).push(clean)
+    const files = new Map([...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => [y.id, y.file]))
+    for (const y of [...clean.named.map((n) => n.scan), ...(clean.census?.pages ?? [])]) if (y) inSections.push({ pic: y, from: findFile(dirs, files.get(y.id), y.id) })
   }
 
   const has = { flight: null, landing: null }
@@ -297,6 +301,13 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
     if (stays) for (const f of readdirSync(put, { recursive: true }).map((n) => path.join(put, n))) if (f.endsWith('.json')) writeFileSync(f, JSON.stringify(withoutIds(read(f), stays)))
     views[id] = `parts/view_${id}-${stamp(put)}/`
     renameSync(put, path.join(tmp, views[id]))
+  }
+
+  // The Summary's story, made fresh for this copy, so the hosted one never has a private screen in it to leave out later.
+  if (story && (!on || on.includes('summary'))) {
+    if (views.summary || (own && existsSync(path.join(own, 'summary')))) throw new Error('The Summary has a story and a folder of its own files. Keep one')
+    const from = new Map([...inSections.map((x) => [x.pic.id, x.from]), ...pictures.map((x) => [x.id, x.from])])
+    views.summary = await packStory({ story, looks, ready: [...inSections.map((x) => x.pic), ...ready], from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp })
   }
 
   // Small prints of records, for people with no photo. A hosted build needs their folder marked, and leaves out any print made from a picture that isn't going up.
@@ -364,7 +375,7 @@ if (import.meta.main) {
     const S = path.join(REPO, 'samples')
     const out = path.join(REPO, 'build/sample')
     mkdirSync(path.dirname(out), { recursive: true })
-    console.log(await pack({ family: read(path.join(S, 'family.json')), show: read(path.join(S, 'show.json')), chapters: readChapters(path.join(S, 'chapters')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
+    console.log(await pack({ family: read(path.join(S, 'family.json')), finds: read(path.join(S, 'finds.json')), story: read(path.join(S, 'summary.json')), looks: read(path.join(S, 'summary-looks.json')), show: read(path.join(S, 'show.json')), chapters: readChapters(path.join(S, 'chapters')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
   } else {
     const out = path.join(DATA, 'site', hosted ? 'hosted' : trial ? 'trial' : next ? 'next' : 'mac')
     if (out.startsWith(REPO)) throw new Error('The real family never goes in this repo')
@@ -383,7 +394,7 @@ if (import.meta.main) {
     const never = [...(keepOff.never ?? []), ...whole].map((f) => path.join(DATA, f))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
     if (!process.argv.includes('--fresh')) before = ['next', 'mac', 'hosted'].map((n) => path.join(DATA, 'site', n))
-    console.log(await pack({ family, trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), opening: path.join(DATA, 'parts/opening') }, dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
+    console.log(await pack({ family, trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), finds: maybe(path.join(DATA, 'finds/finds.json'), null), story: maybe(path.join(DATA, 'stories/finished/summary.json'), null), looks: maybe(path.join(DATA, 'stories/finished/summary-looks.json'), {}), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), opening: path.join(DATA, 'parts/opening') }, dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!hosted && !next) { const { makeApp } = await import('./mac-app.mjs'); console.log(await makeApp(path.join(DATA, 'Dewey Ancestry.app'), out)) }
