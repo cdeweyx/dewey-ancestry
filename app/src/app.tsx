@@ -301,11 +301,11 @@ export function App({ f: family }: { f: Family }) {
   const openFrom = (id: string) => { if (id === pageOn(route) || (route.at === 'list' && route.id === id)) return setOver(null); leaveOver(() => (route.at === 'list' ? go({ at: 'list', id }) : open(id))) }
   // What opens a picture is fetched once everything else has been quiet for a while, or when the first one is pressed.
   useEffect(() => {
-    if (!full || (!away && state === 'loading')) return
+    if (!full || (!away && !bare && state !== 'bad')) return // on the map, not before it's live, or a slow line shares itself with them
     const ask = () => { askForPictures(f).catch(() => {}) }, idle = 'requestIdleCallback' in window
     let n = 0; const t = window.setTimeout(() => { if (idle) n = requestIdleCallback(ask); else ask() }, 3000)
     return () => { clearTimeout(t); if (n) cancelIdleCallback(n) }
-  }, [full, away, state])
+  }, [full, away, state, bare])
   // ---- learning to fly: each hint goes away once you've done it
   const from = useRef<number | null>(null)
   const [settled, setSettled] = useState(false) // the first moments fly by themselves, and don't count as learning
