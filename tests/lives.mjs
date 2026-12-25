@@ -27,19 +27,17 @@ const fam = lives.map((l) => closeFamily(f, at, l.p.id).length).sort((a, b) => a
 console.log(`     close family: half have ${q(0.5)} or fewer, nine in ten ${q(0.9)}, the most ${q(1)}`)
 const first = opensOn(lives); ok(first, `it opens on somebody, alive with ${lives.filter((l) => first && together(first, l)).length} others`)
 for (const allow of ['On record', 'Probably', 'Family story']) { const c = chain(f, at, allow); console.log(`     chain, ${allow}: ${c.length} lives, back to ${c.at(-1)?.life.from}, shared ${c.slice(1).map((x) => x.shared).join(' ')}, ${c.map((x) => x.label[0]).join('')}`) }
-// The chain somebody wrote down from the records, and the one worked out from the family file, should be the same people. Until the family file has the
-// years that were read for it, they can't be, so this waits for them:  node tests/lives.mjs site.json stories/finished/seven-lives.json
+// The chain somebody wrote down from the records is the one we show. The family file has to agree with every step of it: each person is on the line, was born when
+// it says, was alive with the one before, and is linked at least as surely as it claims:  node tests/lives.mjs site.json stories/finished/seven-lives.json
 if (process.argv[3]) {
-  const d = JSON.parse(readFileSync(process.argv[3], 'utf8')), year = (v) => Number(/\d{4}/.exec(String(v))?.[0])
-  const both = [['Probably', d.people], ['On record', d.on_record_chain.people]]
-  const behind = [...new Set(both.flatMap(([, people]) => people).filter((p) => Math.abs((at.get(p.id)?.from ?? 0) - year(p.born)) > 1).map((p) => p.id))]
-  const ORDER = ['On record', 'Probably', 'In the family tree', 'Family story', "We don't know"], direct = new Set(f.people.map((p) => p.id))
-  for (const [allow, people] of both) {
-    const apart = people.flatMap((p, i) => (i && !(at.has(p.id) && shared(at.get(people[i - 1].id), at.get(p.id)) > 0) ? [p.id] : [])), off = people.filter((p) => !direct.has(p.id) || ORDER.indexOf(lineLabel(f, p.id)) > ORDER.indexOf(allow)).map((p) => p.id)
-    ok(!apart.length && !off.length && !behind.length, `${allow}: the family file agrees with the written ${people.length}, each on the line and alive with the next${[...apart, ...off, ...behind].length ? `, but not ${[...apart, ...off, ...behind].join(', ')}` : ''}`)
-    const same = chain(f, at, allow).map((x) => x.life.p.id).join() === people.map((p) => p.id).join()
-    if (behind.length && !same) console.log(`wait  ${allow}: not the same lives yet, and the family file still has another birth year for ${behind.join(', ')}`)
-    else ok(same, `${allow}: worked out and written down are the same ${people.length} lives`)
+  const d = JSON.parse(readFileSync(process.argv[3], 'utf8')), year = (v) => Number(/\d{4}/.exec(String(v))?.[0]), direct = new Set(f.people.map((p) => p.id))
+  const ORDER = ['On record', 'Probably', 'In the family tree', 'Family story', "We don't know"]
+  for (const [allow, people] of [['Probably', d.people], ['On record', d.on_record_chain.people]]) {
+    const off = people.flatMap((p, i) => {
+      const l = at.get(p.id), why = !l || !direct.has(p.id) ? 'not on the line' : Math.abs(l.from - year(p.born)) > 1 ? 'another birth year' : i && !(at.has(people[i - 1].id) && shared(at.get(people[i - 1].id), l) > 0) ? 'not alive with the one before' : ORDER.indexOf(lineLabel(f, p.id)) > ORDER.indexOf(allow) ? 'a weaker link' : ''
+      return why ? [`${p.id} ${why}`] : []
+    })
+    ok(!off.length, `${allow}: the family file agrees with every step of the written ${people.length}${off.length ? `, but not ${off.join(', ')}` : ''}`)
   }
 }
 console.log(bad.length ? `${bad.length} wrong` : 'all right'); process.exit(bad.length ? 1 : 0)
