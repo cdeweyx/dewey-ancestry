@@ -1,7 +1,8 @@
 import { Component, type ComponentChildren } from 'preact'
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { callThem, type Family } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
+import type { Inset } from '../flight/types.ts'
 import { came, go, href, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
 import { PersonBody, PersonHead } from '../ui/person.tsx'
@@ -51,6 +52,9 @@ export function Frame({ f, route, under, last, small, still, inert, onPicture }:
   const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
   const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
   const view = got?.id === id ? got.view : null
+  // The room an open page takes. It says so again on every resize, and only a new number draws the view again.
+  const [inset, setInset] = useState({ right: 0, bottom: 0 })
+  const takes = useCallback((i: Partial<Inset>) => setInset((was) => { const right = i.right ?? 0, bottom = i.bottom ?? 0; return was.right === right && was.bottom === bottom ? was : { right, bottom } }), [])
 
   useEffect(() => {
     let gone = false
@@ -90,22 +94,22 @@ export function Frame({ f, route, under, last, small, still, inert, onPicture }:
   return (
     <main class="view" id="main" data-view={id} inert={inert || undefined}>
       <Switcher now={id} />
-      <div class={`view-in v-${id}`} ref={box} onScroll={(e) => { if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
+      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} small={small} still={still}
+            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} small={small} still={still} inset={inset}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
         {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try again</button></div>}
       </div>
-      <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p })} onClose={close} />
+      <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p })} onClose={close} onInset={takes} />
     </main>
   )
 }
 
 /** The same page a person has on the map. It stays a moment after it's closed, so it can be seen leaving. */
-function PersonOver({ f, id, small, onOpen, onClose, onPicture }: { f: Family; id: string | null; small: boolean; onOpen(id: string): void; onClose(): void; onPicture: Props['onPicture'] }) {
+function PersonOver({ f, id, small, onOpen, onClose, onPicture, onInset }: { f: Family; id: string | null; small: boolean; onOpen(id: string): void; onClose(): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
   const p = id ? f.get(id) : undefined
   const [leaving, setLeaving] = useState<Person | null>(null)
   const was = useRef<Person | undefined>(undefined), way = useRef(0)
@@ -120,7 +124,7 @@ function PersonOver({ f, id, small, onOpen, onClose, onPicture }: { f: Family; i
   if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={onClose}>Close</button></div>
   if (!page) return null
   return (
-    <Sheet id={page.id} leaving={!p} way={way.current} small={small} label={callThem(page)} closeText="Close and go back" onClose={onClose} onInset={() => {}} head={<PersonHead f={f} p={page} heading={head} onPicture={onPicture} />}>
+    <Sheet id={page.id} leaving={!p} way={way.current} small={small} label={callThem(page)} closeText="Close and go back" onClose={onClose} onInset={onInset} head={<PersonHead f={f} p={page} heading={head} onPicture={onPicture} />}>
       <PersonBody f={f} p={page} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
     </Sheet>
   )

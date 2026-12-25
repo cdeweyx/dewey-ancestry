@@ -43,6 +43,9 @@ try {
   ok(await press.evaluate((x) => x === document.activeElement), 'and the button that opened it has the focus again'); ok(await p.evaluate(() => history.length) === steps, 'without adding a step')
   await go(p, '#/places'); await go(p, '#/tree', 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
   if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/tree?person=${who.id}`, 'Find someone opens their page over the view') }
+  // The room the page takes reaches the view, as the numbers a view would slide by.
+  const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(s.offsetWidth + 24) : 0 })
+  if (!touch) { await go(p, `#/tree?person=${who.id}`, 1200); const w = await room(), has = await p.evaluate(() => document.querySelector('.view-in').dataset.inset); ok(w > 24 && has === `${w} 0`, `the view knows the room a page takes (${has})`); await go(p, '#/tree', 900); ok(await p.evaluate(() => document.querySelector('.view-in').dataset.inset) === '0 0', 'and that it’s given back') }
   ok(!p.said.length, `no errors${p.said.length ? `: ${[...new Set(p.said)].join(' | ')}` : ''}`); await p.context().close()
 
   // A shared link, with nothing before it.
