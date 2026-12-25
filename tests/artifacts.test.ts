@@ -52,6 +52,7 @@ function onDesk(pieces: Piece[], room: number, sizes = COLUMNS) {
     assert.ok(r.cols.length <= 6 && r.cols.flat().length <= 8, at)
     for (const c of r.cols) { assert.ok(c.length <= 3 && c[0].room >= sizes.narrow - 0.01, at); if (c.length > 1) assert.ok(c.every((x) => (all[x.i].shape >= sizes.stacks || all[x.i].cap / all[x.i].shape < STANDS + 1) && x.room === c[0].room), `${at}: a tall one stands alone, unless it's small`) }
   }
+  for (const [n, r] of rows.entries()) assert.ok(n === 0 || r.year! <= rows[n - 1].year!, `${room}: the list of years stays in order`)
   // The first row has the newest few in any order, when there's a face to put first.
   const first = rows[0]?.cols.flat() ?? [], opens = !!first.length && !!all[first[0].i].face && first.every((c) => c.i < first.length)
   inTime(opens ? rows.slice(1) : rows, all, `${room}`)

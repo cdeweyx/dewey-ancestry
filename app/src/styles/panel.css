@@ -179,6 +179,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
 .one-name { display: inline-block; max-width: 100%; }
 .every-in li button > .dw-round { --d: var(--face); grid-area: 1 / 1 / 3 / 2; align-self: center; /* the middle of the words, however many lines they take */ }
+/* With only a name, the face is level with it, and the name stays level with the generation. */
+.every-in li button:has(> .dw-small:empty) > .dw-round { grid-row: 1; margin-block: -10px; }
 /* Without the room for both, the generation goes over its names, and a face stands at the end of its row. */
 @container everyone (max-width: 32.1rem) {
   .every-in section { grid-template-columns: minmax(0, 1fr); row-gap: var(--dw-2); margin-top: var(--dw-6); }

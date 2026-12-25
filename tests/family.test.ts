@@ -209,9 +209,9 @@ test('a big family folds by kind, and an unmarried couple is said by their child
 test('a year keeps its word, a full date goes in the list, and two people with one name have their years', () => {
   const w = (year: number, text: string) => ({ year, text, about: !/^\d+$/.test(text) }), of = (id: string, more: object) => ({ ...f.beside[0], id, name: { full: 'Asa Merrow', short: 'Asa Merrow', first: 'Asa', last: 'Merrow', known: true }, back: null, living: false, relation: '', spouses: [], children: [], parents: [], lines: [], places: [], story: null, sections: [], born: null, died: null, ...more }) as Person
   const span = (b: string, by: number, d: string, dy: number) => lifespan(of('x', { born: w(by, b), died: w(dy, d) }))
-  assert.equal(span('1853', 1853, 'after 1920', 1920), '1853 to after 1920'); assert.equal(span('baptized October 10, 1641', 1641, 'before March 1732', 1732), '1641 to before 1732'); assert.equal(span('July 24, about 1786', 1786, '1751 or 1757', 1751), 'About 1786 to 1751 or 1757')
-  const life = lifeInOrder(of('x', { born: w(1641, 'baptized October 10, 1641'), died: w(1920, 'after 1920'), lines: [{ text: 'Died in Ohio.', label: 'Probably', year: 1920 }], places: [{ kind: 'born', year: 1641, until: null, about: false, name: 'Ohio', lat: null, lon: null, close: null }] })).dated
-  assert.deepEqual(life.map((m) => `${m.when}: ${m.text}`), ['1641: Born in Ohio, baptized October 10.', 'after 1920: Died in Ohio.'])
+  assert.equal(span('1853', 1853, 'after 1920', 1920), '1853 to after 1920'); assert.equal(span('baptized May 4, 1623', 1623, 'before June 1698', 1698), '1623 to before 1698'); assert.equal(span('July 24, about 1786', 1786, '1751 or 1757', 1751), 'About 1786 to 1751 or 1757')
+  const life = lifeInOrder(of('x', { born: w(1623, 'baptized May 4, 1623'), died: w(1920, 'after 1920'), lines: [{ text: 'Died in Ohio.', label: 'Probably', year: 1920 }], places: [{ kind: 'born', year: 1623, until: null, about: false, name: 'Ohio', lat: null, lon: null, close: null }] })).dated
+  assert.deepEqual(life.map((m) => `${m.when}: ${m.text}`), ['1623: Born in Ohio, baptized May 4.', 'after 1920: Died in Ohio.'])
   const fam = buildFamily({ ...site, people: site.people.slice(0, 3), relatives: [of('a', { born: w(1590, '1590') }), of('b', { relation: 'A sister of Asa Merrow', spouses: ['a'] }), of('c', { relation: 'Aunt', name: { full: 'Ida Merrow', short: 'Ida Merrow', first: 'Ida', last: 'Merrow', known: true } })] } as Site)
   assert.equal(apart(fam, fam.get('a')!), 'Born 1590'); assert.equal(apart(fam, fam.get('b')!), 'A sister of Asa Merrow (born 1590)'); assert.equal(apart(fam, fam.get('c')!), ''); assert.equal(kin(fam, fam.get('c')!), 'Wren’s aunt')
 })
@@ -440,7 +440,7 @@ test('a month and a year are never read as a day, and "before June" stays before
   assert.deepEqual(said(at('May 19, 1902', 1902), at('November 8, 1986', 1986)), ['1902: Born May 19.', '1986: Died November 8.'])
   assert.deepEqual(said(at('before June 1690', 1690), at('after July 1745', 1745)), ['before 1690: Born before June.', 'after 1745: Died after July.'])
   assert.deepEqual(said(at('about August 1771', 1771)), ['about 1771: Born about August.'])
-  assert.deepEqual(said(at('baptized May 1641', 1641)), ['1641: Born, baptized in May.'])
+  assert.deepEqual(said(at('baptized May 1623', 1623)), ['1623: Born, baptized in May.'])
 })
 
 test('whoever hears the map is told who stands closest: first the middle person, then theirs, by name', () => {
