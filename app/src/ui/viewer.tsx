@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Label, Picture as Pic } from '../data/types.ts'
+import { kindWord } from '../data/words.ts'
 import { Truth, altFor, picName, tidy, trapTab, useFocusHere } from './bits.tsx'
 import { ARRIVE, CALM, LEAVE, Pace, QUICK, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
 import { Icon } from './icons.tsx'
@@ -355,9 +356,9 @@ export function Viewer({ list, start, still: stillAll, showing = false, leaving 
       <div class="viewer-foot">
         <div class="viewer-words">
           <h2 ref={head} tabIndex={-1}>{close && !long && pic.reads ? `Reads: ${tidy(pic.reads)}` : picName(pic)}</h2>
-          <div class={`viewer-cap${more ? ' all' : ''}`}><p ref={cap}>{!pic.calm && <b class="kind">{pic.kind}</b>}{pic.year && !picName(pic).includes(String(pic.year)) ? ` ${pic.about ? 'About ' : ''}${pic.year}.` : ''} {pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>{cut && <button class="viewer-more" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Less' : 'More'}</button>}</div>
+          <div class={`viewer-cap${more ? ' all' : ''}`}><p ref={cap}>{!pic.calm && <b class="kind">{kindWord(pic.kind)}</b>}{pic.year && !picName(pic).includes(String(pic.year)) ? ` ${pic.about ? 'About ' : ''}${pic.year}.` : ''} {pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>{cut && <button class="viewer-more" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Less' : 'More'}</button>}</div>
           {pic.cut && <p class="viewer-cut">{tidy(pic.cut)}</p>}
-          <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(pic.label)}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}{pic.license && <a href={pic.license.url} target="_blank" rel="noreferrer">{pic.license.name}</a>}</p>
+          <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(kindWord(pic.label))}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}{pic.license && <a href={pic.license.url} target="_blank" rel="noreferrer">{pic.license.name}</a>}</p>
           {(pic.why || pic.missing) && <details><summary>How We Know</summary>{pic.why && <p>{tidy(pic.why)}</p>}{pic.missing && <p><b>We don’t know yet.</b> {tidy(pic.missing)}</p>}</details>}
         </div>
         <div class="viewer-acts">

@@ -126,8 +126,8 @@ try {
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
     await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200)
     // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
-    const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), x = Math.max(0, Math.ceil(r.left))
-      document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - x, height: innerHeight - y } })
+    const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), round = r.bottom > innerHeight ? 0 : 28, x = Math.max(0, Math.ceil(r.left)) + round // inside its round corners, where the view can be seen
+      document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - round - x, height: innerHeight - y } })
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
     await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-words">.view-in, .sheet-scroll { visibility: hidden !important }</style>')); await W(p, 200); const none = await shot()
     const off = await differs(all, none); await p.evaluate(() => { document.querySelector('#no-bar').remove(); document.querySelector('#no-words').remove() })
@@ -175,6 +175,14 @@ try {
   if (touch) { await go(g, `#/everyone/${who.id}`, 1200); await g.setViewportSize({ width: height, height: width }); await W(g, 700); ok(await g.evaluate(() => getComputedStyle(document.querySelector('.every'), '::before').opacity) === '0' && !(await g.locator('.name.is-dim').count()), 'held sideways, an open page dims nothing') }
   // Everyone's own layout stays out of a page that's open over it.
   if (!touch) { await go(g, `#/everyone/${who.id}`, 1200); const over = await g.evaluate(() => { const s = document.querySelector('.every .sheet').getBoundingClientRect(), w = document.querySelector('.every .sheet-scroll').getBoundingClientRect(); return [Math.round(document.querySelector('.views').getBoundingClientRect().top - s.bottom), Math.round(s.width - w.width)] }); ok(over[0] >= 15 && over[1] === 0, `a page over Everyone stops above the bar and fills its panel (${over})`) } await g.context().close()
+
+  // A picture that isn't the family's says so in the same words everywhere. The files' own word for it is never on the screen, or read out.
+  const t = await fresh(), shown = [], old = []; await t.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/"kind":"(Photo|Record)"/g, '"kind":"From the time"').replace(/("kind":"From the time"[^{}]*?"label":)(null|"[^"]*")/g, '$1"From the time"') }) })
+  await t.goto(`${on}#/timeline`); await t.waitForSelector('.view h1'); const read = async (at) => { const x = await t.evaluate(() => [document.body.innerText, [...document.body.querySelectorAll('*')].flatMap((e) => ['aria-label', 'alt', 'title', 'placeholder'].map((a) => e.getAttribute(a) ?? '')).join(' ')].join(' ')); if (/not from the family/i.test(x)) shown.push(at); if (/from the time/i.test(x)) old.push(at) }
+  for (const v of views) { await go(t, `#/${v}`, 900); await read(v) }
+  await go(t, '#/artifacts', 900); await t.locator('.ar-hung button').first().click(); await W(t, 1200); await read('a picture open'); const how = t.locator('button', { hasText: 'How We Know' }).first(); if (await how.count()) { await how.click(); await W(t, 200); await read('how we know') } await t.keyboard.press('Escape'); await W(t, 700)
+  const kept = site.people.find((x) => x.id !== 'you' && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
+  ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
 
   // One view's files never come.
   const n = await fresh(); await n.goto(`${on}#/timeline`); await n.waitForSelector('.view h1'); await n.route(/assets\/places-[^/]*\.js/, (r) => r.abort()); await go(n, '#/places', 1500)

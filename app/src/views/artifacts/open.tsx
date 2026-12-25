@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
-import { kinWord } from '../../data/words.ts'
+import { kindWord, kinWord, NOT_OURS } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { altFor, MEANS, Round, tidy } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
@@ -207,7 +207,7 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
   const [why, setWhy] = useState(false), p = x.pic, looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
   const proof = x.says.filter((y) => y.why || y.source || y.missing), reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
   const says = x.says.filter((y, n) => y.caption && saysMore(y.caption, [x.title, x.when, place, ...x.people.flatMap((id) => { const q = f.get(id)!; return [called(f, q), q.name.known ? q.name.full : ''] })]) && x.says.findIndex((z) => z.caption === y.caption) === n)
-  const sure = place && x.sure ? x.label : null
+  const sure = place && x.sure && x.label ? kindWord(x.label) : null
   const typed = reads.length > 0 && p.kind === 'Record' && <div class="ar-typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
   const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(called(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
@@ -222,7 +222,7 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
         {page && <button onClick={onWhole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
         {knows && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
-      {why && <div class="ar-proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? '')}</p>}{proof.map((y) => (
+      {why && <div class="ar-proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? (p.label === 'From the time' ? NOT_OURS : ''))}</p>}{proof.map((y) => (
         <div key={y.id}>
           {y.why && <p>{tidy(y.why)}</p>}
           {y.missing && y.label !== 'On record' && <p>{tidy(y.missing)}</p>}
