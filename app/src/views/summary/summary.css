@@ -197,6 +197,8 @@
 .v-summary .su-said { display: grid; gap: .5em; align-content: center; max-width: 34em; }
 .v-summary .su-said :is(.su-words, .su-opening) { font-size: 1em; line-height: 1.34; max-width: none; text-wrap: pretty; }
 .v-summary .su-said .su-ink { font-size: 1.25em; justify-content: center; }
+.v-summary .is-top .su-said { max-width: 32em; }
+.v-summary .su-said .su-sure { font-size: max(var(--dw-t-small), .58em); }
 .v-summary .su-said > .su-least { justify-self: start; font-size: max(var(--dw-t-small), .58em); }
 .v-summary .su-said.su-alone > .su-least { justify-self: center; }
 .v-summary .su-said.su-alone { justify-items: center; text-align: center; }
