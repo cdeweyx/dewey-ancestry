@@ -9,8 +9,8 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
-import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
-import { fitOf, partOf } from '../app/src/ui/fit.ts'
+import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
+import { fitOf, partOf, windowOn } from '../app/src/ui/fit.ts'
 import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -129,6 +129,24 @@ test('a picture’s marked part goes with its moment, and never with a cut strip
   assert.deepEqual([one().part, one().phone, one().mark], [look, [look], [0, 0.5]])
   for (const o of [one({ show: 'strip' }), one({}, { whole: true })]) { assert.ok(o.pic); assert.deepEqual([o.part, o.phone, o.mark], [null, null, null]) }
   assert.equal(one({ look: undefined }).mark, null, 'a mark is a place in the part')
+  // The small picture in a phone's row looks at one spot, inside a cut strip too, or says its year when there's nothing to cut.
+  const small = [0.1, 0.2, 0.5]
+  assert.deepEqual([one({ small }), one({ small: false }), one(), one({ small, show: 'strip' }), one({ small }, { whole: true })].map((o) => o.small), [small, false, null, small, null])
+})
+test('a phone gets a source and a place in fewer words, and the full ones without them', () => {
+  const { f, at } = three(), m = { id: 'a', year: 1900, title: 'A title', text: 'Some words.', place: 'A Town, A County, A State', source: 'A long book, 1900, page 12' }
+  const [a, b] = shorten([m, { ...m, id: 'b' }], { a: { from: 'A long book, 1900', place: 'A County' } }), got = readMoments(f, { moments: [a, b] }, at)
+  assert.deepEqual(got.map((x) => [x.near, x.brief, x.place]), [['A County', 'A long book, 1900', m.place], [m.place, m.source, m.place]])
+  assert.throws(() => shorten([m], { z: { from: 'A book' } }), /isn't there/); assert.throws(() => shorten([m], { a: { from: 'https://a.example' } }), /can't go on the site/); assert.throws(() => shorten([m], { a: { place: '' } }))
+})
+test('a small window on a scan keeps the ink its own shape and never leaves the scan', () => {
+  for (const [at, ratio] of [[[0, 0.035, 0.95], 3], [[0.9, 0, 1], 8], [[0.2, 0.5, 0.8], 0.6]] as [[number, number, number], number][]) {
+    const [x, y, w, h] = windowOn(at, ratio, 96 / 74)
+    assert.ok(Math.abs((w * ratio) / h - 96 / 74) < 1e-9); assert.ok(x >= 0 && y >= 0 && x + w <= 1 + 1e-9 && y + h <= 1 + 1e-9)
+  }
+})
+test('every number is the even kind, since `font:` puts the old kind back', () => {
+  for (const file of ['app/src/views/timeline/timeline.css', 'app/src/styles/picture-row.css']) for (const [rule] of readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[^{}]+\{[^{}]*\bfont:[^{}]*\}/g)) assert.match(rule, /\bfont:[^;]+;[^}]*lining-nums/, file)
 })
 
 test('a name goes beside its line, on the side with the room', () => {
@@ -255,7 +273,9 @@ test('where to look on a big page comes from the shared marks, and only for the 
   writeFileSync(marks, JSON.stringify({ page: { look, phone: look, mark: [0.1, 0.835, 0.6, 0.035], of } })); writeFileSync(own, JSON.stringify({ page: { look: mine, phone: two, mark: [0, 0, 1, 0.1], of } }))
   const got = () => { const m: any = copyMoments(data).moments.find((m: any) => m.id === 'p'); return [m.look, m.phone, m.mark] }
   assert.deepEqual(got(), [mine, two, [0, 0.2]]); writeFileSync(own, JSON.stringify({ page: { phone: [0, 0, 1, 1], of } })); assert.deepEqual(got(), [look, [[0, 0, 1, 1]], [0.25, 0.25]])
-  writeFileSync(own, JSON.stringify({ page: { look: mine, of: 'somebodyelse' } })); assert.deepEqual(got(), [look, [look], [0.25, 0.25]], 'made on another scan'); rmSync(own)
+  writeFileSync(own, JSON.stringify({ page: { look: mine, of: 'somebodyelse' } })); assert.deepEqual(got(), [look, [look], [0.25, 0.25]], 'made on another scan')
+  const spot = (small: unknown, by = of) => { writeFileSync(own, JSON.stringify({ page: { small, of: by } })); return copyMoments(data).moments.find((m: any) => m.id === 'p').small }
+  assert.deepEqual([spot([0, 0.1, 0.5]), spot(false), spot([0, 2, 1]), spot(false, 'somebodyelse')], [[0, 0.1, 0.5], false, undefined, undefined]); rmSync(own)
   rmSync(marks)
 })
 

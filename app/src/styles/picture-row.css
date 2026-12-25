@@ -5,10 +5,11 @@
 .dw-pic-row.is-bare { grid-template-columns: minmax(0, 1fr); }
 .dw-pic-row .dw-print > img { object-position: 50% 36%; }
 /* This shape would cut a tall portrait through the face, so its print is as narrow as it is. */
-.dw-pic-row .dw-print.is-tall { width: auto; justify-self: center; }
+.dw-pic-row .dw-print.is-tall { width: auto; justify-self: start; }
 .dw-pic-row .dw-print.is-tall > img { width: auto; }
 .dw-pic-row .dw-print.is-whole > img { object-fit: contain; }
 .dw-pic-row .dw-print .no-pic { display: block; width: 96px; height: 74px; font-size: 0; }
-.dw-pic-stand { font: 400 var(--dw-t-person)/1 var(--dw-serif); color: var(--dw-ink-2); }
+.dw-pic-stand { font: 400 var(--dw-t-person)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink-2); }
 .dw-pic-say { display: grid; gap: 4px; min-width: 0; }
-.dw-pic-title { font: 400 1.294rem/1.12 var(--dw-serif); color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
+.dw-pic-title { font: 400 1.294rem/1.12 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
+@media (max-width: 374px) { .dw-pic-row { gap: 14px; } }

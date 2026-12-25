@@ -82,15 +82,17 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   const shown = m ?? leaving
   return (
     <>
-      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={x.pic} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
+      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={standsIn(x) ? null : x.pic} cut={x.small || null} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
       {shown && <MomentSheet key={shown.id} label={tidy(shown.title)} leaving={!m} covered={!!person} onClose={close}><One m={shown} f={f} moments={moments} small person={person} openPerson={openPerson} openPicture={openPicture} heading={title} /></MomentSheet>}
     </>
   )
 }
 /** While somebody is being looked for, the moments they aren't in step back. */
 const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
+/** A strip too thin to be cut this small says nothing, so the year stands there, as it does with no picture. */
+const standsIn = (m: Moment) => !m.pic || m.small === false
 /** The year is said once: here, or where the picture would be. */
-const under = (m: Moment) => apartFrom([m.pic ? m.year : '', m.place].filter(Boolean).join(', '), m.place || m.label === 'On record' ? '' : m.label ?? '')
+const under = (m: Moment) => apartFrom([standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', '), m.place || m.label === 'On record' ? '' : m.label ?? '')
 const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
@@ -116,15 +118,17 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
     : <article><Columns left={<>{lead}{who}</>}>{seen}<div class="tl-more">{more}</div></Columns></article>
 }
+/** How wide it's drawn: across a phone, or across the panel of one held sideways. */
+const across = (part = 1) => `(max-height: 480px) and (min-width: 561px) ${Math.round(380 / part)}px, ${Math.round(92 / part)}vw`
 /** A moment's picture on a phone, across the sheet, with what it is under it. A line too long for a phone comes in a few parts, one under the other. */
 function Shot({ m, pic, onOpen }: { m: Moment; pic: Pic; onOpen(): void }) {
   const w = frameFor(pic), alt = altFor(pic)
   return (
     <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(pic.max ? { maxWidth: `${pic.max}px` } : {}) }}>
       <button class="dw-print" data-pic={pic.id} onClick={onOpen}>{m.phone
-        ? m.phone.map((p, i) => <span key={i} class="dw-columns-shown" style={{ ...partOf(p), '--dw-ratio': (pic.width * p[2]) / (pic.height * p[3]) }}><Picture pic={pic} alt={i ? '' : alt} width={`${Math.round(92 / p[2])}vw`} class="dw-columns-part" /></span>)
-        : <Picture pic={w.cut ? { ...pic, sizes: w.cut } : pic} alt={alt} width="92vw" class="tl-pic" />}</button>
-      <figcaption>{tidy(m.from) || picName(pic)}</figcaption>
+        ? m.phone.map((p, i) => <span key={i} class="dw-columns-shown" style={{ ...partOf(p), '--dw-ratio': (pic.width * p[2]) / (pic.height * p[3]) }}><Picture pic={pic} alt={i ? '' : alt} width={across(p[2])} class="dw-columns-part" /></span>)
+        : <Picture pic={w.cut ? { ...pic, sizes: w.cut } : pic} alt={alt} width={across()} class="tl-pic" />}</button>
+      <figcaption>{tidy(m.brief) || picName(pic)}</figcaption>
     </figure>
   )
 }

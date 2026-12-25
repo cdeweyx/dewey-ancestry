@@ -8,14 +8,14 @@ export interface Lived { p: Person; from: number; to: number; open: [boolean, bo
 interface RawLife { id: string; from: number; to: number | null; open?: [boolean, boolean]; years: string; shared?: number; why?: string; records?: string[] }
 interface RawChain { title: string; text: string; label?: string | null; chain?: string | RawLife[] }
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; /** the same thing told with a shorter chain */ other?: RawChain }
+interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; small?: Moment['small']; /** its source and its place in fewer words, for a phone */ short?: { from?: string; place?: string }; /** the same thing told with a shorter chain */ other?: RawChain }
 export interface Told { title: string; text: string; label: Label | null; /** the overlapping lives that stand where its picture would be, the latest first */ chain: Lived[] | null }
 /** The words in two pieces, so the label after them never starts a line alone: everything, and the last word. An initial stays with the name it belongs to. */
 export function lastWord(words: string): [string, string] {
   const s = words.replace(/ (?=\p{Lu}\.)/gu, '\u00a0'), at = Math.max(s.lastIndexOf(' '), s.lastIndexOf('-')) + 1
   return [s.slice(0, at), s.slice(at)]
 }
-export interface Moment extends Told { id: string; year: number; date: string; place: string; /** what its picture is a picture of */ from: string; people: Person[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; other: Told | null }
+export interface Moment extends Told { id: string; year: number; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; other: Told | null }
 const number = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
 const label = (v: unknown) => LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null
@@ -57,7 +57,7 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>):
     const told = tell(f, m, lives, pics), other = m.other ? tell(f, m.other, lives, pics) : null
     if (!told) return []
     const pic = allowed(looking(pics.get(m.picture ?? ''), m.look), m.show), cut: Pick<Raw, 'look' | 'phone' | 'mark'> = pic && !m.show && !pic.whole ? m : {}
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), ...told, other, place: m.place ?? '', from: m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), ...told, other, place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }

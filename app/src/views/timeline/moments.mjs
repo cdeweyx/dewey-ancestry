@@ -64,9 +64,10 @@ export function heldBackIn(site, finds, findsFolder) {
   })
 }
 
+const isSmall = (x) => x === false || (Array.isArray(x) && x.length === 3 && x.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && x[2] > 0)
 const isPart = (x) => Array.isArray(x) && x.length === 4 && x.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && x[2] > 0 && x[3] > 0
 /** Which part of a scan the words are about, what a phone shows of it (one part, or a few under each other), and the lines that matter most. The marks every view shares are in
- *  stories/finished/summary-looks.json. This page's own are in parts/views/timeline-cuts.json, in the same shape, and win. A mark counts only for the very scan it was made on. */
+ *  stories/finished/summary-looks.json. This page's own are in parts/views/timeline-cuts.json, in the same shape, and win. Those can also say where the small picture in a phone's row looks: left, top and height, or `false` for a strip too thin to cut. A mark counts only for the very scan it was made on. */
 export function looksFor(moments, looks, cuts, pictures, findsFolder) {
   return moments.map((m) => {
     const f = m.picture && pictures.get(m.picture)?.file, all = [cuts?.[m.picture], looks?.[m.picture]].filter((x) => x?.of), scan = f && path.join(findsFolder, f)
@@ -74,8 +75,19 @@ export function looksFor(moments, looks, cuts, pictures, findsFolder) {
     const hash = createHash('sha256').update(readFileSync(scan)).digest('hex'), [a, b] = [0, 1].map((i) => (all[i] && hash.startsWith(all[i].of) ? all[i] : {}))
     const look = [a.look, b.look].find(isPart), phone = [a.phone, b.phone].map((x) => (isPart(x) ? [x] : x)).find((x) => Array.isArray(x) && x.length && x.every(isPart)), k = [a.mark, b.mark].find(isPart)
     const mark = look && k && [(k[1] - look[1]) / look[3], k[3] / look[3]].map((n) => +n.toFixed(4))
-    return { ...m, ...(look && (look[2] < 1 || look[3] < 1) ? { look } : {}), ...(phone ? { phone } : {}), ...(mark && mark[0] >= -0.01 && mark[0] + mark[1] <= 1.01 ? { mark: [Math.max(0, mark[0]), mark[1]] } : {}) }
+    return { ...m, ...(look && (look[2] < 1 || look[3] < 1) ? { look } : {}), ...(phone ? { phone } : {}), ...(mark && mark[0] >= -0.01 && mark[0] + mark[1] <= 1.01 ? { mark: [Math.max(0, mark[0]), mark[1]] } : {}), ...(isSmall(a.small) ? { small: a.small } : {}) }
   })
+}
+/** A source and a place in fewer words, for a phone: parts/views/timeline-short.json in the data folder, by the moment's id. They keep the rules every other word keeps. */
+export function shorten(moments, short) {
+  const wrong = Object.keys(short ?? {}).filter((id) => !moments.some((m) => m.id === id)).map((id) => `${id}: a short name for a moment that isn't there`)
+  const out = moments.map((m) => {
+    const { from, place } = short?.[m.id] ?? {}
+    for (const s of [from, place]) if (s !== undefined && (typeof s !== 'string' || !s || /politis|\b\d{3}-\d{2}-\d{4}\b|https?:|\/Users\/|\u2014/i.test(s))) wrong.push(`${m.id}: a short name that can't go on the site`)
+    return from || place ? { ...m, short: { ...(from ? { from } : {}), ...(place ? { place } : {}) } } : m
+  })
+  if (wrong.length) throw new Error(`\n- ${wrong.join('\n- ')}`)
+  return out
 }
 
 const yearIn = (v) => Number(/\b(1[0-9]|20)\d\d\b/.exec(String(v ?? ''))?.[0] ?? NaN)
@@ -114,8 +126,8 @@ export function copyMoments(data) {
   if (!existsSync(from)) throw new Error('there is no stories/finished in the data folder')
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
-  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json'), marks = path.join(from, 'summary-looks.json'), cuts = path.join(data, 'parts/views/timeline-cuts.json')
-  const moments = [...looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), ...(existsSync(chains) ? [chainMoment(read(chains), people, pictures)] : [])]
+  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json'), marks = path.join(from, 'summary-looks.json'), cuts = path.join(data, 'parts/views/timeline-cuts.json'), short = path.join(data, 'parts/views/timeline-short.json')
+  const moments = [...shorten(looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), existsSync(short) ? read(short) : null), ...(existsSync(chains) ? [chainMoment(read(chains), people, pictures)] : [])]
   if (!moments.length) throw new Error('there are no moments in it')
   const out = path.join(data, 'parts/views/timeline'), to = path.join(out, 'moments.json'), mark = path.join(out, 'hosted-ok')
   mkdirSync(out, { recursive: true, mode: 0o700 }); rmSync(mark, { force: true })
