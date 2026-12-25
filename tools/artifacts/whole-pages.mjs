@@ -92,12 +92,12 @@ if (lookAt) {
     index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: x.lines.length > 1 ? null : was[key], lines }
   }
   const todo = list.filter((x) => passed[x.id]); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()) }))
-  // Written by hand after looking: where the family's words start on each strip, where the wall's narrower window starts when that would cut a word, and the row each title is about.
+  // Written by hand after looking: where the family's words start on each strip, where the wall's narrower window starts when that would cut a word, the row each title is about, and the records a phone opens on.
   const online = new Set(finds.filter((x) => goesOnline(x) && hangs(x)).map((x) => x.id)), byHand = (n) => { const f = path.join(DATA, `parts/views/artifacts-${n}.json`); return onlyOf(existsSync(f) ? read(f) : {}, online) }
   const places = Object.fromEntries(finds.filter((x) => goesOnline(x) && hangs(x) && x.place).map((x) => [x.id, x.place]))
   // A page nothing points at any more doesn't go.
   const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
-  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), places })); writeFileSync(NOTES, JSON.stringify(notes))
+  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), first: byHand('first'), places })); writeFileSync(NOTES, JSON.stringify(notes))
   // Everything in here goes online by which-pages.mjs, and Conor's lead said yes to that. So it's marked, and the hosted copy takes it.
   writeFileSync(path.join(tmp, 'hosted-ok'), '')
   const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out); rmSync(old, { recursive: true, force: true })

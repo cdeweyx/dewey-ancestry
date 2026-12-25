@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Picture } from '../../data/types.ts'
 import { altFor } from '../../ui/bits.tsx'
 import { ARRIVE, CALM, Pace, resist, settle, STILL, type Moving } from '../../motion.ts'
-import { EDGE } from './look.ts'
+import { EDGE, LIFT } from './look.ts'
 import { partOf, type Page, type Row } from './made.ts'
 import type { Piece } from './pieces.ts'
 import { sharpest } from './wall.tsx'
@@ -54,7 +54,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   const dense = Math.min(2, Math.max(1, devicePixelRatio))
   const room = () => ({ w: Math.max(1, (box.current?.clientWidth || size.w) - 2 * EDGE), h: Math.max(1, (box.current?.clientHeight || size.h) - 2 * EDGE) })
   // What's on the stage: the whole page, a part of the page, or the picture by itself.
-  const part = page && page !== noPage && !whole && !small ? partOf(page, gold, room().w, room().h, ledger) : null, sheet = page && page !== noPage && (whole || part) ? page : null
+  const part = page && page !== noPage && !whole && !small ? partOf(page, gold, room().w, room().h, ledger, LIFT) : null, sheet = page && page !== noPage && (whole || part) ? page : null
   const shape = sheet ? sheet.width / sheet.height : x.shape
   /** The picture's own place on the page. When it was pieced together it has none, so it starts from around the family's lines. */
   const spot = ((): Page['at'] => {
