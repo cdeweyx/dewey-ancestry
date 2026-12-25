@@ -135,15 +135,17 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 
 **The Artifacts wall on a computer** is one kind of row, from the left edge to the right edge, all the way down. That holds on Everything, Photos and Records.
 
-- **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone. Every column in a row comes to the same height, so the row fills the wall.
-- **The years stay in order.** Read a row left to right, and a column top to bottom. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
-- **Small scans stay sharp,** since no picture passes half its own pixels. A small one shares a column instead of leaving the row short.
-- **Rows are chosen together,** not one at a time, so a short one is rare. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall.
+- **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone, unless they're small. Every column in a row comes to the same height, so the row fills the wall.
+- **Only what has a year hangs here.** A guessed one hangs in its place and says "About 1900". One without a year is on the page of whoever is in it.
+- **The years run down the wall.** A row can hold them in any order, and nothing in it is more than 8 years newer than what's above. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
+- **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 200px tall may go 1.3 times past that. A small one gets more white on every side, so its print comes up to its row, and that's best under 20px. Or it shares a column.
+- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall. Only the last row may stop short.
+- **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
 
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
+**Two exceptions.** One is the small scans on the Artifacts wall, above. The other is the Summary and the Timeline on a computer, where a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
 
 **Two columns** hold both of those pages on a computer (`Columns` and `Print` in `ui/columns.tsx`). The year, the title and the people hold still on the left, 112px in. Pictures and words go by on the right, 492px in and 700 wide. A print fills the 700 or takes half of it, and a scan shows only the part its words are about. Phones don't use this.
 
