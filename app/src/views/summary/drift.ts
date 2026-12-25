@@ -7,13 +7,25 @@ export const DRAWN = 100
 interface Place { x: number; y: number; k: number; here: boolean }
 
 /** Between two steps: the old one's words are gone before the new one's come, so the names cross an empty page. */
-const out = (t: number) => 1 - Math.min(1, t / .4), into = (t: number) => Math.max(0, Math.min(1, (t - .55) / .4)), smooth = (t: number) => t * t * (3 - 2 * t)
+const out = (t: number) => 1 - Math.min(1, t / .22), into = (t: number) => Math.max(0, Math.min(1, (t - .5) / .4)), late = (t: number) => Math.max(0, Math.min(1, (t - .78) / .22)), smooth = (t: number) => t * t * (3 - 2 * t)
 /** Moves with the first touch, and still lands softly. */
 export const eased = (t: number) => t * .45 + smooth(t) * .55
 /** Where one name is, and how clear, a share `t` of the way between two steps. One that's off the page for a step waits where it was. */
 export function between(a: Place, b: Place, t: number) {
   const e = eased(t), clear = a.here && b.here ? 1 : a.here ? out(t) : b.here ? Math.max(0, Math.min(1, (t - .08) / .35)) : 0
   return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, k: a.k + (b.k - a.k) * e, clear }
+}
+
+interface Box { x: number; y: number; wide: number; tall: number; /** where it's going */ end: number }
+/** Names that cross on the way go around each other: as two of them start to share a column, the one that ends lower goes down and the other up, until they clear. */
+export function apart(all: Box[]) {
+  const by = all.map(() => 0)
+  for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
+    const p = all[a], q = all[b], share = Math.min(p.x + p.wide, q.x + q.wide) - Math.max(p.x, q.x) + 10; if (share <= 0) continue
+    const [up, low] = p.end - q.end > 2 ? [b, a] : q.end - p.end > 2 ? [a, b] : p.y > q.y ? [b, a] : [a, b], short = all[up].tall * .86 - (all[low].y - all[up].y)
+    if (short > 0) { const push = short * smooth(Math.min(1, share / 60)) / 2; by[up] -= push; by[low] += push }
+  }
+  return by
 }
 
 /** One push of a wheel or a trackpad is one step. A trackpad goes on sending smaller and smaller ones after the fingers have left, and those aren't a push. */
@@ -33,40 +45,50 @@ export interface Drift { go(i: number): void; by(n: number): void; jump(i: numbe
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], air = [...page.querySelectorAll<HTMLElement>('.su-flyer')]
   const touch = matchMedia('(pointer: coarse)').matches
-  let tops: number[] = [], places: Place[][] = [], fits = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], held = false, over = false, from = 0, wide = 0, high = 0
+  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], held = false, gone = false, from = 0, wide = 0, high = 0
 
   const measure = () => {
     const was = tops, y = box.scrollTop, i = where(y), part = was.length ? (y - was[i]) / Math.max(1, (was[i + 1] ?? was[i] + high) - was[i]) : 0
     rest()
-    const zero = box.getBoundingClientRect(), all = steps.map((s) => s.getBoundingClientRect())
     wide = box.clientWidth; high = box.clientHeight
-    tops = all.map((r) => r.top - zero.top + box.scrollTop); fits = all.every((r) => r.height <= high + 1.5)
-    page.dataset.fits = String(fits); page.dataset.still = String(still || !fits)
-    places = []; pairs = steps.map((s) => [...s.querySelectorAll<HTMLElement>('.su-pair .su-round')])
+    // On a short screen everything gives up a little, the same on every step, before any step is let run past it.
+    // The words are one size all the way down, and each step's names and pictures are as large as its own room lets them be.
+    const fit = (s: HTMLElement, least: number) => { for (let n = 1; ; n -= .06) { if (n < 1) s.style.setProperty('--n', n.toFixed(2)); else s.style.removeProperty('--n'); if (s.getBoundingClientRect().height <= high + 1.5) return true; if (n <= least) return false } }
+    for (const [tight, least] of [['', .82], ['1', .76], ['2', .64]] as const) { if (tight) page.dataset.tight = tight; else delete page.dataset.tight; let ok = true; for (const s of steps) if (!fit(s, least)) ok = false; if (ok) break }
+    let all = steps.map((s) => s.getBoundingClientRect())
+    const zero = box.getBoundingClientRect()
+    tops = all.map((r) => r.top - zero.top + box.scrollTop); over = all.map((r) => (r.height > high + 1.5 ? r.height - high : 0)); fits = !over.some(Boolean)
+    // A thumb goes down a step that's a little taller like any page, and the names leave from its end.
+    moves = fits || (touch && wide < high && over.every((x) => x < high * .4)); if (!moves) { delete page.dataset.tight; for (const s of steps) s.style.removeProperty('--n'); all = steps.map((s) => s.getBoundingClientRect()); tops = all.map((r) => r.top - zero.top + box.scrollTop) }
+    page.dataset.fits = String(fits); page.dataset.moves = String(moves); page.dataset.still = String(still || !moves)
+    widths = air.map((e) => e.offsetWidth); places = []; pairs = steps.map((s) => [...s.querySelectorAll<HTMLElement>('.su-pair .su-round')])
     for (const [n, s] of steps.entries()) places.push(air.map((_, k): Place => {
       const e = s.querySelector<HTMLElement>(`[data-name="${k}"]`), old = places[n - 1]?.[k]
       if (!e) return old ? { ...old, here: false } : { x: 0, y: 0, k: .3, here: false }
       const r = e.getBoundingClientRect(); return { x: r.left - zero.left, y: r.top - all[n].top, k: parseFloat(getComputedStyle(e).fontSize) / DRAWN, here: true }
     }))
+    // A name that comes back to an edge after a step away comes back where it will wait, and one that comes back to somebody's side goes there from where it was.
+    for (const [n, s] of steps.entries()) for (const k of air.keys()) if (n && !places[n - 1][k].here && places[n][k].here && s.querySelector(`.su-wait [data-name="${k}"]`)) places[n - 1][k] = { ...places[n][k], here: false }
     // The page keeps its place when the window changes under it.
-    if (was.length && !held) { const now = tops[i] + part * ((tops[i + 1] ?? tops[i] + high) - tops[i]); if (Math.abs(now - box.scrollTop) > 1) box.scrollTop = fits ? tops[Math.max(0, goal >= 0 ? goal : at)] : now }
+    if (was.length && !held) { const now = tops[i] + part * ((tops[i + 1] ?? tops[i] + high) - tops[i]); if (Math.abs(now - box.scrollTop) > 1) box.scrollTop = moves ? tops[Math.max(0, goal >= 0 ? goal : at)] : now }
     if (was.length) draw()
   }
   const where = (y: number) => { let i = 0; while (i < tops.length - 1 && tops[i + 1] <= y + 1) i++; return i }
-  const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; for (const r of pairs[i] ?? []) r.style.transform = '' } lit = [] }
+  const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; steps[i].style.removeProperty('--late'); for (const r of pairs[i] ?? []) r.style.transform = '' } lit = [] }
   const arrive = (i: number) => { if (i !== at) { at = i; onStep(i) } }
 
   const draw = () => {
-    const y = box.scrollTop, i = where(y), next = tops[i + 1], t = next === undefined ? 0 : Math.max(0, (y - tops[i]) / (next - tops[i]))
-    if (!fits) return arrive(where(y + high * .4))
+    const y = box.scrollTop, i = where(y), next = tops[i + 1], start = tops[i] + over[i], t = next === undefined ? 0 : Math.max(0, (y - start) / (next - start))
+    if (!moves) return arrive(where(y + high * .4))
     if (t < .003 || t > .997) { rest(); if (goal < 0) arrive(t > .5 ? i + 1 : i); return }
     if (still) return
     if (lit[0] !== i) rest()
     lit = [i, i + 1]; page.dataset.flying = ''
-    steps[i].style.opacity = String(out(t)); steps[i + 1].style.opacity = String(into(t))
-    for (const [k, e] of air.entries()) { const p = between(places[i][k], places[i + 1][k], t); e.style.opacity = String(p.clear); e.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${p.k})` }
+    steps[i].style.opacity = String(out(t)); steps[i + 1].style.opacity = String(into(t)); steps[i + 1].style.setProperty('--late', String(late(t)))
+    const all = air.map((_, k) => { const a = places[i][k]; return between({ ...a, y: a.y - over[i] }, places[i + 1][k], t) }), by = apart(all.map((p, k) => ({ x: p.x, y: p.y, wide: widths[k] * p.k, tall: DRAWN * p.k, end: places[i + 1][k].y })))
+    for (const [k, e] of air.entries()) { const p = all[k]; e.style.opacity = String(p.clear); e.style.transform = `translate3d(${p.x}px, ${p.y + by[k]}px, 0) scale(${p.k})` }
     // Two faces come together as their names do.
-    const apart = (1 - smooth(into(t))) * Math.min(wide * .16, 160); for (const [k, r] of pairs[i + 1].entries()) r.style.transform = `translate3d(${k ? apart : -apart}px, 0, 0)`
+    const spread = (1 - smooth(into(t))) * Math.min(wide * .16, 160); for (const [k, r] of pairs[i + 1].entries()) r.style.transform = `translate3d(${k ? spread : -spread}px, 0, 0)`
   }
 
   const halt = () => { cancelAnimationFrame(frame); frame = 0; goal = -1; delete page.dataset.moving }
@@ -107,9 +129,9 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   box.addEventListener('touchstart', down, { passive: true }); addEventListener('touchend', up); addEventListener('touchcancel', up); page.addEventListener('focusin', onFocus)
   measure(); box.scrollTop = tops[first]; draw()
   // A name is another width once its own letters have come.
-  document.fonts?.ready.then(() => { if (!over) measure() })
+  document.fonts?.ready.then(() => { if (!gone) measure() })
   return { go, by, jump, stop() {
-    over = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
+    gone = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
     box.removeEventListener('touchstart', down); removeEventListener('touchend', up); removeEventListener('touchcancel', up); page.removeEventListener('focusin', onFocus)
   } }
 }

@@ -47,7 +47,9 @@ export function spotsOf(f: Pick<Family, 'line'>, { names, steps }: Pick<Story, '
     if (s.kind === 'faces') { const k = (s.faces ?? []).findIndex((x) => f.line(id).some((y) => y.person.id === x.person)); if (k >= 0) return k ? 'over 1' : 'over 0' }
     else if (s.big.some((b) => b.id === id)) return 'big'
     if (s.kind === 'quote' && id === last) return 'top left'
-    if (s.together!.find((g) => g.includes(n))!.length > 1) return 'right'
+    // A pair waits on the side it's about to join, so nobody's name crosses anybody else's on the way.
+    const next = steps[i + 1]
+    if (s.together!.find((g) => g.includes(n))!.length > 1) return next?.kind === 'faces' && f.line(id).some((y) => y.person.id === next.faces?.[0]?.person) ? 'left' : 'right'
     return told(n, i) ? 'top right' : n === names.length - 1 ? 'left' : 'right'
   })
 }

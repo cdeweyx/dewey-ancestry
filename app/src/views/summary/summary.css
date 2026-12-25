@@ -7,7 +7,7 @@
 
 /* A phone's own scrolling stops at each step. A computer's is in drift.ts. */
 @media (pointer: coarse) {
-  .v-summary:has(.su-page[data-fits='true']:not([data-moving])) { scroll-snap-type: y mandatory; }
+  .v-summary:has(.su-page[data-moves='true']:not([data-moving])) { scroll-snap-type: y mandatory; }
   .v-summary .su-step { scroll-snap-align: start; scroll-snap-stop: always; }
 }
 
@@ -16,20 +16,22 @@
 .v-summary .su-flyer { position: absolute; left: 0; top: 0; visibility: hidden; transform-origin: 0 0; font: 400 100px/1 var(--dw-serif); font-synthesis: none; white-space: nowrap; color: var(--dw-ink); }
 .v-summary [data-flying] .su-flyer { visibility: visible; will-change: transform, opacity; }
 .v-summary [data-flying] .su-name[data-name] { color: transparent; }
+/* What's coming is late, so it isn't under a name on its way. Faces and the photo come first. */
+.v-summary [data-flying] :is(.su-said, .su-two, .su-quote, .su-who, .su-list) { opacity: var(--late, 1); }
 .v-summary .su-ways > * { pointer-events: auto; }
 .v-summary .su-next { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; color: var(--dw-ink); cursor: pointer; left: calc(50cqw - 24px); top: calc(100cqh - var(--row, 98px) - 56px); }
 .v-summary .su-next[hidden] { display: none; }
-.v-summary [data-flying] .su-next, .v-summary [data-fits='false'] .su-next { visibility: hidden; }
+.v-summary [data-flying] .su-next, .v-summary [data-moves='false'] .su-next { visibility: hidden; }
 
 /* ---- a step */
 .v-summary .su-step { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100cqh; padding: calc(76px + env(safe-area-inset-top)) var(--edge) calc(var(--row, 98px) + 12px); }
 .v-summary .is-faded .su-main, .v-summary .is-faded .su-said { opacity: .35; }
 .v-summary p, .v-summary figure, .v-summary blockquote, .v-summary h1, .v-summary h2 { margin: 0; }
 /* A name's own box is exactly as tall as its letters' size, and what's pressed reaches past it. */
-.v-summary .su-name { --z: 24px; position: relative; display: block; width: max-content; font: 400 var(--z)/1 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-decoration: none; white-space: nowrap; }
+.v-summary .su-name { --z: 24px; position: relative; display: block; width: max-content; font: 400 calc(var(--z) * var(--n, 1))/1 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-decoration: none; white-space: nowrap; }
 .v-summary a.su-name::before { content: ''; position: absolute; inset: min(0px, (100% - 44px) / 2) -6px; }
 .v-summary .su-name.is-other { color: var(--other); }
-.v-summary .su-title { color: var(--dw-ink-3); font-size: 1.53rem; }
+.v-summary .su-title { max-width: none; color: var(--dw-ink-3); font-size: 1.4rem; line-height: 1.1; }
 .v-summary .su-bold { font: 400 1.65rem/1.2 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-wrap: balance; }
 .v-summary .su-small { margin-top: .5rem; font: 400 1.176rem/1.32 var(--dw-serif); font-synthesis: none; font-variant-numeric: lining-nums; color: var(--dw-ink); text-wrap: pretty; }
 .v-summary .su-bold { font-variant-numeric: lining-nums; }
@@ -47,8 +49,8 @@
 .v-summary .su-wait .su-name { --z: min(6.2cqw, 3.2cqh); }
 
 /* 1: three names, far apart */
-.v-summary .is-open .su-main { display: grid; gap: min(5.6cqh, 44px); margin-top: 12px; }
-.v-summary .su-start .su-name { --z: min(19.5cqw, 9.6cqh, 88cqw / (var(--letters) * .5)); }
+.v-summary .is-open .su-main { display: grid; gap: min(4.4cqh, 40px); margin-top: 14px; }
+.v-summary .su-start .su-name { --z: min(19cqw, 9.2cqh, 88cqw / (var(--letters) * .5)); }
 .v-summary .su-where { color: var(--other); font-size: 1.118rem; }
 .v-summary .su-start.is-1 { justify-self: end; text-align: right; }
 
@@ -56,49 +58,48 @@
 .v-summary .su-two { display: grid; }
 .v-summary .su-two .su-name { --z: min(25cqw, 12.4cqh, 88cqw / (var(--letters) * .48)); }
 .v-summary .su-two .is-other { --z: min(22.6cqw, 11.2cqh, 80cqw / (var(--letters) * .48)); justify-self: end; }
-.v-summary .su-step.is-names:not(.is-open) .su-main { padding-top: 2cqh; }
+.v-summary .su-step:is(.is-names:not(.is-open), .is-name-and-face) .su-main { padding-top: 2cqh; }
 .v-summary .su-lines { display: grid; gap: 8px; margin-top: 14px; }
-.v-summary .su-line { display: block; width: 100%; max-width: none; padding: 4px; border: 0; cursor: zoom-in; }
-.v-summary .su-line > img, .v-summary .su-whole > img { aspect-ratio: var(--ratio); }
+.v-summary .su-line { display: block; box-sizing: border-box; aspect-ratio: var(--ratio); width: 100%; max-width: none; padding: 4px; border: 0; cursor: zoom-in; }
+.v-summary :is(.su-line, .su-whole) > img { width: 100%; height: 100%; }
 
 /* people */
 .v-summary .su-one { display: grid; justify-items: center; color: inherit; text-decoration: none; }
-.v-summary .su-round { --d: min(43cqw, 20.5cqh); display: block; }
+.v-summary .su-round { --r: min(43cqw, 20.5cqh); --d: calc(var(--r) * var(--n, 1)); display: block; }
 .v-summary .su-pair { display: flex; justify-content: center; padding-top: 1.4cqh; }
-.v-summary .su-side { display: grid; grid-template-rows: 1fr auto; justify-items: center; width: min(42cqw, 20cqh); }
+.v-summary .su-side { display: grid; grid-template-rows: 1fr auto; justify-items: center; width: calc(min(42cqw, 20cqh) * var(--n, 1)); }
 .v-summary .su-over { display: grid; justify-items: center; align-content: end; padding-bottom: 2.4cqh; }
 .v-summary .su-over .su-name, .v-summary .su-side .is-other { --z: min(11cqw, 5.4cqh); }
 .v-summary .su-side .is-other { --z: min(10cqw, 4.9cqh); margin-top: 1cqh; }
 /* An old school print shows its dots when it's large, so one face beside a name is small. */
 .v-summary .is-faced .su-one { grid-template-columns: auto 1fr; align-items: center; gap: 4cqw; justify-items: start; margin-top: 2cqh; }
-.v-summary .is-faced .su-round { --d: min(26cqw, 12.4cqh); }
+.v-summary .is-faced .su-round { --r: min(26cqw, 12.4cqh); }
 .v-summary .is-faced .is-other { --z: min(13.6cqw, 6.6cqh); }
 
 /* what somebody said */
 .v-summary .su-who { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4.4cqw; margin-top: 2.6cqh; }
-.v-summary .su-who .su-round { --d: min(25cqw, 11.8cqh); }
+.v-summary .su-who .su-round { --r: min(25cqw, 11.8cqh); }
 .v-summary .su-who figcaption, .v-summary .su-photo figcaption { color: var(--dw-ink-3); font-size: 1.059rem; line-height: 1.25; font-variant-numeric: lining-nums; }
-.v-summary .su-quote { margin-top: 2.4cqh; font: 400 max(1.9rem, min(12.2cqw, 5.8cqh))/1.06 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-indent: -.36em; padding-left: .02em; text-wrap: balance; }
+.v-summary .su-quote { margin-top: 2.4cqh; font: 400 max(1.75rem, min(12.2cqw, 5.8cqh) * var(--n, 1))/1.06 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-indent: -.36em; padding-left: .02em; text-wrap: balance; }
 
 /* 6 and 9: only words, and time to read them */
-.v-summary .su-list { display: grid; margin-top: 3cqh; font: 400 min(17cqw, 40cqh / var(--rows))/1.02 var(--dw-serif); font-synthesis: none; font-variant-numeric: lining-nums; color: var(--dw-ink); }
+.v-summary .su-list { display: grid; margin-top: 3cqh; font: 400 calc(min(17cqw, 40cqh / var(--rows)) * var(--n, 1))/1.02 var(--dw-serif); font-synthesis: none; font-variant-numeric: lining-nums; color: var(--dw-ink); }
 
 /* 12: the whole photo, and the three names beside it */
 .v-summary .is-photo .su-main { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; }
 .v-summary .su-photo { display: contents; }
-.v-summary .su-whole { display: block; align-self: start; justify-self: start; width: min(100%, 43cqh * var(--ratio) + 10px); max-width: none; border: 0; cursor: zoom-in; }
+.v-summary .su-whole { display: block; box-sizing: content-box; padding: 5px; aspect-ratio: var(--ratio); align-self: start; justify-self: start; width: min(100% - 10px, 43cqh * var(--ratio) * var(--n, 1)); max-width: none; border: 0; cursor: zoom-in; }
 .v-summary .su-whole > img { background: rgb(var(--own) / .3); }
 .v-summary .su-photo figcaption { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
 .v-summary .su-three { display: grid; align-content: end; gap: .16em; }
 .v-summary .su-three .su-name { --z: min(8cqw, 4.2cqh); }
 
-/* A short phone: the words give up a little, so every step still fits. */
-@container su (max-width: 699px) and (max-height: 760px) {
-  .v-summary .su-step { padding-top: calc(66px + env(safe-area-inset-top)); padding-bottom: calc(var(--row, 98px) + 4px); }
-  .v-summary .su-bold { font-size: 1.41rem; line-height: 1.16; } .v-summary .su-small { font-size: 1.059rem; line-height: 1.28; margin-top: .35rem; } .v-summary .su-note { margin-top: .4rem; }
-  .v-summary .su-said { padding-top: 14px; } .v-summary .su-foot { min-height: 34px; }
-  .v-summary .su-list { font-size: min(17cqw, 34cqh / var(--rows)); }
-}
+/* A short screen: the words are a little smaller on every step, and `measure` in drift.ts makes one step's names and pictures smaller (`--n`) only when that step needs it. */
+.v-summary[class] [data-tight] .su-step { padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: calc(var(--row, 98px) + 2px); }
+.v-summary [data-tight] .su-said { padding-top: 16px; } .v-summary [data-tight] .su-foot:not(:empty) { min-height: 32px; }
+.v-summary [data-tight] .su-bold { font-size: 1.47rem; line-height: 1.16; } .v-summary [data-tight] .su-small { font-size: 1.1rem; line-height: 1.27; margin-top: .35rem; } .v-summary [data-tight] .su-note { margin-top: .4rem; line-height: 1.2; }
+.v-summary [data-tight='2'] .su-said { padding-top: 10px; } .v-summary [data-tight='2'] .su-bold { font-size: 1.3rem; line-height: 1.12; } .v-summary [data-tight='2'] .su-small { font-size: 1rem; line-height: 1.24; }
+.v-summary [data-tight='2'] .is-open .su-main { gap: 12px; margin-top: 6px; }
 
 /* ---- a computer, and a TV */
 @container su (min-width: 700px) {
@@ -122,7 +123,7 @@
   .v-summary .su-start.is-0 { grid-area: 1 / 1; margin-top: 3cqh; }
   .v-summary .su-start.is-1 { grid-area: 1 / 2; margin-top: 15cqh; }
   .v-summary .su-start.is-2 { grid-area: 2 / 1; align-self: end; margin-bottom: 1cqh; }
-  .v-summary .is-open .su-said { grid-area: 2 / 2; width: min(100%, 46cqw); margin-inline: 0 auto; align-self: start; padding-top: 6cqh; }
+  .v-summary .is-open .su-said { max-width: none; grid-area: 2 / 2; width: min(100%, 46cqw); margin-inline: 0 auto; align-self: start; padding-top: 6cqh; }
 
   .v-summary .su-step.is-names:not(.is-open) .su-main { padding-top: 4cqh; }
   .v-summary .su-two { display: flex; justify-content: center; align-items: flex-start; gap: 2.4cqw; }
@@ -130,20 +131,20 @@
   .v-summary .su-two .is-other { --z: min(11.3cqw, 18cqh, 73cqw / (var(--both) * .47)); margin-top: min(6.6cqw, 10.6cqh); }
   .v-summary .su-step:has(.su-lines) .su-two .su-name { --z: min(9.6cqw, 14.6cqh, 80cqw / (var(--both) * .47)); } .v-summary .su-step:has(.su-lines) .su-two .is-other { --z: min(8.8cqw, 13.4cqh, 73cqw / (var(--both) * .47)); margin-top: min(4.4cqw, 7cqh); }
   .v-summary .su-step:has(.su-lines) .su-main { padding-top: 0 !important; } .v-summary .su-step:has(.su-lines) .su-said { padding-top: 3.4cqh; }
-  .v-summary .su-lines { width: min(44cqw, 100%); margin: 2.4cqh auto 0; }
+  .v-summary .su-lines { width: calc(44cqw * var(--n, 1)); margin: 2.4cqh auto 0; }
 
-  .v-summary .su-round { --d: min(30cqw, 30cqh); } .v-summary .su-side { width: min(29cqw, 29cqh); }
+  .v-summary .su-round { --r: min(30cqw, 30cqh); } .v-summary .su-side { width: calc(min(29cqw, 29cqh) * var(--n, 1)); }
   .v-summary .su-pair { padding-top: 0; } .v-summary .su-over { padding-bottom: 2.6cqh; }
   .v-summary .su-over .su-name { --z: min(5cqw, 7.6cqh); } .v-summary .su-side .is-other { --z: min(4.4cqw, 6.8cqh); margin-top: 1cqh; }
   .v-summary .is-faces .su-said { padding-top: 3.2cqh; }
   .v-summary .is-name-and-face .su-main { padding-top: 6cqh; }
   .v-summary .su-two.is-faced { align-items: center; gap: 4cqw; } .v-summary .is-faced .su-one { margin: 0; gap: 1.6cqw; }
-  .v-summary .is-faced .su-round { --d: min(10.4cqw, 16cqh); } .v-summary .su-two.is-faced .is-other { --z: min(7.6cqw, 12cqh); margin-top: 0; }
+  .v-summary .is-faced .su-round { --r: min(10.4cqw, 16cqh); } .v-summary .su-two.is-faced .is-other { --z: min(7.6cqw, 12cqh); margin-top: 0; }
 
   /* the portrait on the left, and what they said and we know on one edge beside it, clear of the names at the top */
   .v-summary .is-quote { --who: min(18cqw, 28cqh); }
   .v-summary .is-quote .su-main { display: grid; grid-template-columns: var(--who) 1fr; column-gap: 4.4cqw; padding: 15cqh 0 0 6cqw; }
-  .v-summary .su-who { display: block; margin: 0; height: 0; } .v-summary .su-who .su-round { --d: min(15cqw, 24cqh); }
+  .v-summary .su-who { display: block; margin: 0; height: 0; } .v-summary .su-who .su-round { --r: min(15cqw, 24cqh); }
   .v-summary .su-who figcaption { margin-top: 1.6cqh; text-align: center; font-size: max(1rem, min(1.35cqw, 2.1cqh)); }
   .v-summary .su-quote { margin: 0; font-size: max(2rem, min(6.4cqw, 10.4cqh)); line-height: 1; }
   .v-summary .is-quote .su-said { width: auto; margin: 0; padding: 3.4cqh 8cqw 0 calc(6cqw + var(--who) + 4.4cqw); text-align: left; }
@@ -155,8 +156,8 @@
 
   .v-summary .is-photo { display: grid; grid-template: auto 1fr / 1fr auto; column-gap: 5cqw; }
   .v-summary .is-photo .su-main { display: contents; } .v-summary .is-photo .su-foot { display: none; }
-  .v-summary .su-photo { display: block; grid-area: 1 / 2 / 3 / 3; padding-top: 1cqh; width: min(40cqw, 70cqh * var(--ratio)); }
-  .v-summary .su-whole { width: 100%; }
+  .v-summary .su-photo { display: block; grid-area: 1 / 2 / 3 / 3; padding-top: 1cqh; width: calc(min(40cqw, 70cqh * var(--ratio)) * var(--n, 1)); }
+  .v-summary .su-whole { width: calc(100% - 10px); }
   .v-summary .su-photo figcaption { font-size: max(1.06rem, min(1.4cqw, 2.2cqh)); }
   .v-summary .su-three { grid-area: 1 / 1; padding-top: 3cqh; gap: 0; }
   .v-summary .su-three .su-name { --z: min(9cqw, 14cqh); } .v-summary .su-three .su-name:nth-child(2) { margin-left: .6em; } .v-summary .su-three .su-name:nth-child(3) { margin-left: 1.3em; }

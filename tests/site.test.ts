@@ -31,7 +31,7 @@ import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
 import { areMarried, buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
-import { between, pushes } from '../app/src/views/summary/drift.ts'
+import { apart, between, pushes } from '../app/src/views/summary/drift.ts'
 import { spotsOf, stepAt } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
@@ -243,6 +243,11 @@ test('a name goes straight from one place to the next, and one that leaves the p
   const a = { x: 0, y: 100, k: 1, here: true }, b = { x: 200, y: 0, k: .5, here: true }, gone = { ...a, here: false }
   assert.deepEqual([between(a, b, 0), between(a, b, 1)].map((p) => [p.x, p.y, p.k, p.clear]), [[0, 100, 1, 1], [200, 0, .5, 1]]); let last = -1; for (let t = 0; t <= 1; t += .05) { const { x } = between(a, b, t); assert.ok(x > last); last = x }
   assert.deepEqual([0, .4, 1].map((t) => between(a, gone, t)).map((p) => [p.x, p.clear]), [[0, 1], [0, 0], [0, 0]]); assert.deepEqual([between(gone, b, 0).clear, between(gone, b, 1).clear], [0, 1])
+})
+test('two names that cross on the way go around each other, and ones that don’t aren’t touched', () => {
+  const at = (x: number, y: number, end: number) => ({ x, y, end, wide: 100, tall: 40 })
+  assert.deepEqual(apart([at(0, 0, 0), at(200, 0, 0), at(0, 300, 300)]), [0, 0, 0]); assert.deepEqual(apart([at(0, 0, 500), at(0, 40, 540)]), [0, 0], 'waiting one over the other')
+  const [a, b] = apart([at(0, 100, 540), at(10, 100, 500)]); assert.ok(a > 0 && b < 0 && a - b >= 34, 'the one that ends lower goes under'); const few = apart([at(0, 100, 540), at(109, 100, 500)]); assert.ok(Math.abs(few[0]) < 1, 'and it starts gently')
 })
 test('one push of a trackpad is one step, however long it goes on by itself, and a second push is a second', () => {
   const push = pushes(), glide = (from: number, top = 90) => { let n = 0; for (let i = 0, d = top; d > 1; i++, d *= .93) n += push(d, from + i * 16, 760); return n }

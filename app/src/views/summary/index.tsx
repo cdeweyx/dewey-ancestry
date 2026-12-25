@@ -22,6 +22,8 @@ export default function Summary(props: ViewProps) {
     return () => { gone = true }
   }, [base, tryNo])
 
+  // The first pictures come first, and the rest right after, so none of them comes late to its own step.
+  const [rest, setRest] = useState(false); useEffect(() => { if (!story) return; const t = setTimeout(() => setRest(true), 600); return () => clearTimeout(t) }, [story])
   const page = useRef<HTMLDivElement>(null), run = useRef<Drift | null>(null), n = story?.steps.length ?? 1, asked = stepAt(path, n)
   const [at, setAt] = useState(asked), [full, setFull] = useState(false), box = () => page.current!.closest<HTMLElement>('.v-summary')!
   // The address follows the step, in place of the last one, so Back leaves the story and a copied link opens where it was copied.
@@ -37,7 +39,7 @@ export default function Summary(props: ViewProps) {
   const seen = useRef<{ story: unknown; start: number }>({ story: null, start })
   useLayoutEffect(() => {
     if (!story || (asked === own.current && seen.current.story === story && seen.current.start === start)) return
-    seen.current = { story, start }; own.current = asked; queueMicrotask(() => run.current?.jump(asked))
+    seen.current = { story, start }; own.current = asked; setAt(asked); queueMicrotask(() => run.current?.jump(asked))
   }, [story, asked, start])
 
   // Somebody's page, or a search, takes the right side of a computer, and the step fits itself to what's left.
@@ -87,7 +89,7 @@ export default function Summary(props: ViewProps) {
     <div class="su-page dw" ref={page} data-small={small} data-cover={full || undefined} onClick={full ? (e) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) run.current?.by(1) } : undefined}>
       <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}</div>
       <div class="su-ways">
-        {!full && <button class="su-next dw-glass" data-first={at === 0} aria-label="Next" hidden={at === n - 1 || (small && at > 0)} onClick={() => run.current?.by(1)}><Icon name="down" /></button>}
+        {!full && <button class="su-next dw-glass" aria-label="Next" hidden={at === n - 1} onClick={() => run.current?.by(1)}><Icon name="down" /></button>}
         {full && <div class="su-keys dw-glass" role="group" aria-label={tidy(story.title)} tabIndex={-1}>
           <button class="dw-tap" onClick={() => run.current?.by(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
           <span class="su-count" role="status">{`${at + 1} of ${n}`}</span>
@@ -97,7 +99,7 @@ export default function Summary(props: ViewProps) {
       </div>
       <div class="su-steps">{story.steps.map((s, i) => (
         <div key={i} class={`su-room${lit && !s.people.some((id) => lit.has(id)) ? ' is-faded' : ''}`}>
-          <One f={f} story={story} i={i} at={`#/summary${i ? `/${i + 1}` : ''}`} near={i <= at + 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
+          <One f={f} story={story} i={i} at={`#/summary${i ? `/${i + 1}` : ''}`} near={rest || Math.abs(i - at) < 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
             head={i ? undefined : title} foot={i || small || full ? undefined : <button class="su-present dw-glass dw-name" onClick={enter}>Full Screen</button>} />
         </div>
       ))}</div>

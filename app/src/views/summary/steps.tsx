@@ -45,7 +45,7 @@ export function One({ story, i, head, foot, ...go }: Going & { story: Story; i: 
       </div>
       <div class="su-said">
         <h2 id={id} class={s.quiet ? 'sr' : 'su-bold'}>{tidy(s.bold)}</h2>
-        <p class="su-small">{piecesOf(tidy(s.words)).map((x, n) => (typeof x === 'string' ? x : <To key={n} {...to} id={x.id} class="su-link dw-link">{x.name}</To>))}</p>
+        <p class="su-small">{piecesOf(tidy(s.words).replace(/(\d)-(?=\w)/g, '$1-\u2060')).map((x, n) => (typeof x === 'string' ? x : <To key={n} {...to} id={x.id} class="su-link dw-link">{x.name}</To>))}</p>
         {s.note && <p class="su-note">{tidy(s.note)}</p>}
         {foot}
       </div>
