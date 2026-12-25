@@ -1,8 +1,9 @@
 /* Two columns on a computer: the first child (a year and its title) holds still on the left while the second, pictures and words, goes by on the right. The left side lets go
    where its own section ends. The Summary and the Timeline share it, and a phone doesn't use it. `dw-columns-room` goes around them all and has the edges.
-   A view can set --dw-columns-top, where the left side stops under the bar at the top, and --dw-columns-tall, the tallest a picture gets. */
-.dw-columns-room { --dw-columns-left: min(380px, 26.4vw); padding-inline: max(7.78%, 50% - 608px) 104px; }
-.dw-columns { display: grid; grid-template-columns: var(--dw-columns-left) minmax(0, 700px); }
+   A view can set --dw-columns-top, where the left side stops under the bar at the top, --dw-columns-tall, the tallest a picture gets,
+   --dw-columns-wide, the widest the right side gets, and --dw-columns-side, the room to the right of it. */
+.dw-columns-room { --dw-columns-left: min(380px, 26.4vw); padding-inline: max(7.78%, 50% - 608px) var(--dw-columns-side, 104px); }
+.dw-columns { display: grid; grid-template-columns: var(--dw-columns-left) minmax(0, var(--dw-columns-wide, 700px)); }
 .dw-columns > * { min-width: 0; }
 .dw-columns > :first-child { position: sticky; top: var(--dw-columns-top, 150px); align-self: start; padding-right: 44px; }
 

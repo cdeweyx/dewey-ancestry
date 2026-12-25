@@ -74,6 +74,9 @@ export function markIn([x, y, w, h], part) {
   return [left, Math.max(0, m[1]), right - left, Math.min(1 - Math.max(0, m[1]), m[3])].map((n) => Math.round(n * 1e4) / 1e4)
 }
 
+/** One row that's marked, or a list of them. */
+const bands = (m) => (!m ? [] : Array.isArray(m[0]) ? m : [m])
+
 async function cut(img, part, widths, write) {
   if (Array.isArray(part[0])) return stack(img, part, widths, write)
   const [x, y, w, h] = part
@@ -124,13 +127,13 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     const at = old ? {} : said
     // Our picture can be one line cut from a page. When the page itself is in this copy too, a computer shows more of it around that line.
     const page = at.page && pics.get(at.page.id), around = page && !page.whole && !x.whole ? await sharp(readFileSync(from(page.id))).rotate().toBuffer({ resolveWithObject: true }) : null
-    if (at.page && !(inside(at.page.look) && (!at.page.mark || inside(at.page.mark)))) throw new Error(`The page for ${key} isn't inside the picture`)
+    if (at.page && !(inside(at.page.look) && (!at.page.mark || bands(at.page.mark).every(inside)))) throw new Error(`The page for ${key} isn't inside the picture`)
     for (const k of ['look', 'phone']) if (at[k] && !(Array.isArray(at[k][0]) ? at[k].every(inside) : inside(at[k]))) throw new Error(`The ${k} for ${key} isn't inside the picture`)
-    if (at.mark && !inside(at.mark)) throw new Error(`The mark for ${key} isn't inside the picture`)
+    if (at.mark && !bands(at.mark).every(inside)) throw new Error(`The mark for ${key} isn't inside the picture`)
     if (x.whole && (at.look || at.phone)) throw new Error(`${id} may only be shown whole`)
     const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
     const flat = (r) => (Array.isArray(r[0]) ? r[0] : r), all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
-    const shape = async (r, widths, img_ = img, x_ = x, m_ = at.mark) => { const c = all(r) && x_.sizes ? { w: x_.width, h: x_.height, sizes: x_.sizes } : await cut(img_, r, widths, write); const mark = m_ && markIn(m_, r); return { ...c, ...(mark ? { mark } : {}), max: Math.min(c.w, x_.max ? Math.round(x_.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
+    const shape = async (r, widths, img_ = img, x_ = x, m_ = at.mark) => { const c = all(r) && x_.sizes ? { w: x_.width, h: x_.height, sizes: x_.sizes } : await cut(img_, r, widths, write); const marks = bands(m_).flatMap((m) => { const on = markIn(m, r); return on ? [on] : [] }); return { ...c, ...(marks.length ? { marks } : {}), max: Math.min(c.w, x_.max ? Math.round(x_.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
     const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: around ? { ...await shape(at.page.look, WIDE, around, page, at.page.mark), page: page.id } : await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(flat(look), W, H)), PHONE) }
     made.set(key, p); return p
   }
@@ -151,7 +154,9 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
   const chapters = [], used = new Map(), times = new Map()
   for (const c of story.chapters ?? []) {
     if (!Number.isInteger(c.year)) throw new Error('A chapter has no year')
-    if (c.line && !byId.has(c.line)) throw new Error(`The line for ${c.year} starts with somebody who isn't in the family file (${c.line})`)
+    // One line down to today, or two that meet on the way.
+    const from = [c.line ?? []].flat(); if (from.length > 2) throw new Error(`${c.year} has more than two lines`)
+    for (const id of from) if (!byId.has(id)) throw new Error(`The line for ${c.year} starts with somebody who isn't in the family file (${id})`)
     const again = used.get(c.year) ?? 0; used.set(c.year, again + 1)
     const screens = []
     let last = null // the picture before this one, so a held one isn't made or shown twice
@@ -163,6 +168,8 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
       // The same page twice is one picture held, unless somebody picked another part of it for this screen.
       const same = !!last && (s.hold === true || /held/.test(str(s.kind)) || (!!s.find && s.find === last.find)) && (s.find ?? null) === (last.find ?? null), hold = same && key === last.key
       const p = s.find && !hold ? await picture(s.find, where, kind, key) : null
+      // A second picture beside the first, like a couple. A screen's hosted version never brings the private one's along.
+      const by = p && s.also?.find ? { pic: await picture(s.also.find, where, kind), caption: words(s.also.caption, 'A caption') } : null
       const label = str(s.label).replace('’', "'")
       if (label && !LABELS.includes(label)) throw new Error(`${where}: "${label}" isn't one of the four labels`)
       if (count(s.words) > MOST_WORDS) warn(`${where} has ${count(s.words)} words. ${MOST_WORDS} is the most`)
@@ -170,7 +177,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
       const text = linkNames(words(s.words, where), s.people, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`))
       // A record's own words go under its picture. Without the picture they'd have nothing to stand under.
       const ink = !hosted || s.find ? lines(s.ink_words, where) : []
-      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p, kind) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}), ...(str(s.source) ? { source: words(s.source, `The source of ${where}`) } : {}) })
+      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p, kind) } : {}), ...(by ? { also: by } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}), ...(str(s.source) ? { source: words(s.source, `The source of ${where}`) } : {}) })
       last = { find: s.find ?? null, kind, key }
     }
     if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens, ...(c.line ? { line: c.line } : {}) })
@@ -186,6 +193,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
   if (hosted) for (const c of story.chapters ?? []) for (const s of c.screens ?? []) {
     if (!s.hosted) continue
     if (s.find && s.hosted.find !== s.find && !pics.has(s.find) && has(s.find)) throw new Error(`The hosted story still has a private picture from ${c.year}`)
+    if (s.also?.find && !pics.has(s.also.find) && has(s.also.find)) throw new Error(`The hosted story still has a private picture from ${c.year}`)
     // The public words may repeat the private ones and say more, so only words the public version leaves out count.
     if (s.hosted.words && str(s.words) && !plain(s.hosted.words).includes(plain(s.words)) && plain(text).includes(JSON.stringify(plain(s.words)).slice(1, -1))) throw new Error(`The hosted story still has private words from ${c.year}`)
   }

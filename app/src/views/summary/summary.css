@@ -1,13 +1,16 @@
 /* The Summary, from the values in system.css. On a computer it's the two columns it shares with the Timeline (styles/columns.css): the
-   year holds still on the left while its pictures go by on the right, each as wide as the column or half of it. */
+   year holds still on the left while its pictures go by on the right. The sizes that code needs too are in room.ts. */
 .v-summary {
   --dw-columns-top: 132px;   /* where the year holds, and where a chapter starts */
+  --dw-columns-wide: 800px;
+  --dw-columns-side: clamp(108px, 11.57vw, 148px);
   --tall: min(400px, 62vh);  /* the tallest a picture gets */
   --between: 92px;           /* one screen to the next */
   --chapters: 190px;         /* one chapter to the next */
   scroll-padding: var(--dw-page-top) 0 var(--row, 98px); /* what gets the focus is never behind the name or the bar */
 }
-.v-summary .su-page { min-height: 100%; box-sizing: border-box; padding-block: var(--dw-columns-top) 9rem; }
+/* What's pressed on a name reaches 8px past it, and that never makes the page scroll sideways. */
+.v-summary .su-page { overflow-x: clip; min-height: 100%; box-sizing: border-box; padding-block: var(--dw-columns-top) 9rem; }
 .v-summary :is(h1, h2):focus { outline: none; box-shadow: none; }
 
 /* ---- a picture: its own shape, no wider than its own pixels, with its own color underneath until it's here */
@@ -23,13 +26,17 @@
 
 /* ---- words */
 .v-summary .su-words { overflow-wrap: break-word; text-wrap: pretty; }
-.v-summary .su-words:not(.su-big) { max-width: 620px; }
+.v-summary .su-words:not(.su-big) { max-width: 690px; line-height: calc(30 / 22); }
+@media (min-width: 1400px) {
+  .v-summary { --tall: min(440px, 62vh); }
+  .v-summary .su-page:not([data-small='true']) .su-under .su-words:not(.su-big) { font-size: 1.4118rem; line-height: calc(32 / 24); }
+}
 .v-summary .su-words.su-big { line-height: 1.32; max-width: 27em; }
 .v-summary .su-words a { padding-block: .55rem; }
 /* A hyphenated word, or the last word and its label. With very large text on a narrow screen they can break. */
 @media (min-width: 22em) { .v-summary .su-whole { white-space: nowrap; } }
 .v-summary .su-ink { display: flex; flex-wrap: wrap; gap: var(--dw-1) var(--dw-5); overflow-wrap: anywhere; }
-.v-summary .su-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-2); line-height: 1.45; text-wrap: balance; }
+.v-summary .su-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-2); line-height: 1.45; text-wrap: pretty; }
 .v-summary .su-reads { color: var(--dw-ink); }
 /* What the page says has a row of its own, over what the page is. */
 .v-summary .su-reads + span:not(.su-reads) { flex-basis: 100%; }
@@ -41,7 +48,7 @@
 .v-summary .su-how[hidden] { display: none; }
 
 /* ---- the cover */
-.v-summary .su-cover .su-shot { --tall: min(505px, 66vh); }
+.v-summary .su-cover .su-shot { --tall: min(590px, 66vh); }
 /* The room under it keeps the button's shadow from showing below the name when the first year lands. */
 .v-summary .su-cover-words { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dw-4); justify-items: start; padding-bottom: 28px; }
 /* A long word makes the title smaller, so it stays in its column (half an em a letter, and Goudy's are narrower). */
@@ -56,7 +63,15 @@
 .v-summary h2 { font-weight: 400; }
 .v-summary h2 span { display: block; }
 .v-summary h2 .su-year { font-size: min(var(--dw-t-year), 11vw); }
-.v-summary .su-half .su-shot { width: min(50%, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio) + 10px)); }
+/* A narrow picture has its words beside it, level with its top. What it is still goes right under it, as far across as it needs. */
+.v-summary .su-screen.is-beside { display: grid; grid-template: auto auto / auto minmax(0, 1fr); column-gap: 40px; align-items: start; }
+.v-summary .is-beside > .su-seen { display: contents; }
+.v-summary .is-beside .su-shot { grid-area: 1 / 1; width: min(calc(var(--most) + 10px), calc(var(--tall) * var(--ratio) + 10px)); }
+.v-summary .is-beside .su-note { grid-area: 2 / 1 / auto / span 2; }
+.v-summary .is-beside > .su-under, .v-summary .is-beside > .su-seen:not(:has(.su-note)) + .su-under { grid-area: 1 / 2; padding-top: 0; }
+/* A couple, side by side, each half the column. Their words go under them both. */
+.v-summary .su-screen.is-couple { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--apart, 32px); }
+.v-summary .is-couple > .su-under { grid-column: 1 / -1; }
 .v-summary .su-screen + .su-screen { margin-top: var(--between); }
 .v-summary .su-screen.su-hold { margin-top: var(--dw-5); }
 .v-summary .su-under { display: grid; gap: var(--dw-4); padding-top: var(--dw-4); }
@@ -65,21 +80,86 @@
 
 /* ---- how a chapter's people lead to the family now, close under its last words */
 .v-summary .su-down { padding-top: 34px; }
+.v-summary .su-least { color: var(--dw-ink-3); }
 .v-summary .su-down ol { list-style: none; margin: 0; padding: 0; line-height: 1; text-wrap: balance; }
 .v-summary .su-down li { display: inline-flex; align-items: center; vertical-align: top; }
 /* The rows sit close, so it reads as one line that wraps. What's pressed is still 44px tall. */
 .v-summary .su-down a { position: relative; display: inline-flex; align-items: center; min-height: 38px; color: var(--dw-ink); text-decoration: none; }
 .v-summary .su-down a::after { content: ''; position: absolute; inset: -3px -8px; }
 .v-summary .su-down li:not(:last-child)::after { content: ''; width: 25px; height: 2.4px; margin-inline: 10px; border-radius: 1px; background: var(--dw-red); }
+/* A step that isn't on record is broken, as it is on a person's page. Its word sits just under it, clear of the names. */
+.v-summary .su-down li { position: relative; }
+.v-summary .su-down li.is-unsure:not(:last-child)::after, .v-summary .su-rest li.is-unsure::before { display: none; }
+.v-summary .su-unsure { flex: none; height: 2.4px; min-width: 25px; margin-inline: 10px; background: var(--dw-told-across); }
+.v-summary .su-unsure span { display: block; padding: 7px 3px 0; font-style: normal; line-height: 1; white-space: nowrap; color: var(--dw-ink-3); }
+.v-summary .su-rest .su-unsure { margin-left: 0; }
+/* Where the line wraps, the word needs its own room over the next row. */
+.v-summary .su-down:not(.su-met) li:has(.su-unsure span) { padding-bottom: .55rem; }
+/* A smaller window has shorter steps, so a line of seven names still fits across. */
+@media (max-width: 1399.98px) { .v-summary .su-down li:not(:last-child)::after { width: 17px; margin-inline: 8px; } .v-summary .su-unsure { margin-inline: 8px; } }
+.v-summary .su-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) { .v-summary .su-down a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; } }
 
+/* ---- two lines that meet, one for each side of a couple, and then their children. Across the column, or down it where there's no room for that. */
+.v-summary .su-met { container: su-met / inline-size; --red: 2.4px; --row: 2.8235rem; --dash: 25px; --by: 10px; }
+.v-summary .su-meet { display: flex; align-items: flex-start; }
+.v-summary .su-meet :is(ol, ul), .v-summary ol.su-rest { list-style: none; margin: 0; padding: 0; line-height: 1; }
+.v-summary .su-sides ol { display: flex; height: var(--row); align-items: center; white-space: nowrap; }
+.v-summary .su-sides li:not(:last-child)::after { width: var(--dash); margin-inline: var(--by); }
+/* The last name's line runs on to where they join. */
+.v-summary .su-sides li:last-child { flex: 1; }
+.v-summary .su-sides li:last-child::after { content: ''; flex: 1; min-width: 6px; height: var(--red); margin-left: var(--by); border-radius: 1px 0 0 1px; background: var(--dw-red); }
+.v-summary .su-join { display: block; flex: none; width: 58px; height: calc(var(--row) * 2); overflow: visible; }
+.v-summary .su-join path { fill: none; stroke: var(--dw-red); stroke-width: var(--red); vector-effect: non-scaling-stroke; }
+.v-summary .su-join path.is-unsure { stroke-dasharray: 5 5; }
+.v-summary .su-sides li.is-unsure:last-child::after { background: var(--dw-told-across); }
+.v-summary .su-join.su-downward { display: none; }
+.v-summary .su-kids { display: flex; flex: 0 1 auto; gap: 28px; }
+.v-summary .su-kids::before { content: ''; flex: 0 1 64px; min-width: 10px; height: var(--red); margin: calc(var(--row) - var(--red) / 2) -20px 0 0; background: var(--dw-red); }
+.v-summary .su-kids li::after { display: none; }
+.v-summary .su-kids li { min-height: calc(var(--row) * 2); }
+.v-summary .su-kids :is(a, .su-named) { display: grid; justify-items: center; align-content: center; gap: 9px; }
+.v-summary .su-kids li:has(.dw-round) { align-items: flex-start; }
+.v-summary .su-kids :is(a, .su-named):has(.dw-round) { padding-top: calc(var(--row) - 40px); }
+.v-summary .su-named { position: relative; display: inline-flex; align-items: center; }
+.v-summary .su-rest li::before { content: ''; width: 25px; height: 2.4px; margin-inline: 0 10px; border-radius: 1px; background: var(--dw-red); }
+.v-summary .su-down .su-rest li:not(:last-child) { margin-right: 10px; }
+.v-summary .su-down .su-rest li:not(:last-child)::after { display: none; }
+/* The names here never break, and `dw-name` would let them. */
+.v-summary .su-meet[data-down='false'] .dw-name { text-wrap: nowrap; }
+/* Down it: a column of names for each side, over their children. */
+.v-summary .su-meet[data-down='true'] { flex-direction: column; align-items: stretch; }
+.v-summary [data-down='true'] .su-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v-summary [data-down='true'] .su-sides ol { flex-direction: column; height: auto; white-space: normal; }
+.v-summary [data-down='true'] .su-sides li { flex-direction: column; text-align: center; overflow-wrap: anywhere; }
+.v-summary .su-down.su-met [data-down='true'] .su-sides li:nth-child(n)::after { width: var(--red); height: 12px; min-width: 0; margin: 0; }
+.v-summary [data-down='true'] .su-sides li:last-child::after { flex: 1 0 12px; }
+.v-summary [data-down='true'] .su-sides li.is-unsure:last-child::after { background: var(--dw-told); }
+/* A broken step is long enough here to read as one, with its word to the right. */
+.v-summary [data-down='true'] .su-unsure { width: 2.4px; min-width: 0; height: 25px; margin: 0; background: var(--dw-told); }
+.v-summary [data-down='true'] .su-unsure span { position: absolute; left: calc(50% + 10px); translate: 0 5px; padding: 0; }
+@container su-met (max-width: 17.6em) { .v-summary [data-down='true'] .su-unsure span { display: none; } }
+.v-summary [data-down='true'] .su-join { width: 100%; height: 44px; }
+.v-summary [data-down='true'] .su-across { display: none; }
+.v-summary [data-down='true'] .su-join.su-downward { display: block; }
+.v-summary [data-down='true'] .su-kids { justify-content: center; padding-top: var(--dw-2); }
+.v-summary [data-down='true'] .su-kids::before { display: none; }
+.v-summary [data-down='true'] .su-kids li { min-height: 0; }
+.v-summary [data-down='true'] .su-kids :is(a, .su-named) { padding-top: 0; }
+.v-summary [data-down='true'] + .su-rest { padding-top: var(--dw-2); text-align: center; }
+@container su-met (max-width: 43em) { .v-summary .su-meet { --dash: 17px; --by: 8px; } .v-summary .su-kids { gap: 16px; } .v-summary .su-kids::before { margin-right: -12px; } .v-summary .su-join.su-across { width: 40px; } .v-summary [data-down='false'] .su-unsure { margin-inline: 6px; } .v-summary [data-down='false'] .su-unsure span { padding-inline: 0; } }
+
 /* ---- the years */
-.v-summary .su-years { position: fixed; z-index: 2; right: 24px; top: max(96px, calc(50vh - var(--n) * 22px - 5px)); width: 62px; }
+.v-summary .su-years { position: fixed; z-index: 2; right: 32px; top: max(96px, calc(50vh - var(--n) * 22px - 5px)); width: 62px; }
 .v-summary .su-years ol { position: relative; max-height: calc(100vh - 210px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; padding: 5px; width: 62px; box-sizing: border-box; border-radius: 31px; }
 .v-summary .su-years ol::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 44px; border-radius: 22px; background: var(--dw-lens-pale); translate: 0 calc(var(--at) * 44px); opacity: 0; }
 .v-summary .su-years ol[data-on='true']::before { opacity: 1; }
 .v-summary .su-years a { position: relative; display: grid; place-items: center; height: 44px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); text-decoration: none; border-radius: 22px; }
 
+/* Somebody's page, or a search, takes the right side: the story slides left until it's clear of it, and the year it slides over fades out. */
+.v-summary .su-page:not([data-small='true']) .dw-columns > :last-child { transform: translateX(var(--slide, 0px)); }
+.v-summary .su-page[data-aside='true'] .dw-columns > :first-child { opacity: 0; pointer-events: none; }
+.v-summary .su-page[data-aside='true'] .su-present { visibility: hidden; }
 /* They step aside for somebody's page and for a search. */
 .v-summary .su-years.is-away { opacity: 0; }
 
@@ -90,6 +170,7 @@
 .v-summary [data-small='true'] h2 .su-year { font-size: var(--dw-t-year); }
 .v-summary [data-small='true'] .su-under { padding-top: var(--dw-4); gap: var(--dw-3); }
 .v-summary [data-small='true'] .su-screen.su-hold { margin-top: var(--dw-6); }
+.v-summary [data-small='true'] .su-screen.is-couple { --apart: var(--dw-3); }
 .v-summary [data-small='true'] .su-down { padding-top: var(--dw-5); }
 .v-summary [data-small='true'] .su-down a { min-height: 32px; }
 .v-summary [data-small='true'] .su-down a::after { inset: -6px -8px; }
@@ -107,34 +188,49 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .v-summary .su-page[data-small='true'] { --tall: 72vh; --side: max(20px, env(safe-area-inset-left)); }
   .v-summary [data-small='true'] :is(.su-screen, .su-cover):is(.is-wide, .is-side) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); column-gap: var(--dw-5); align-items: center; }
-  .v-summary [data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; }
+  /* The cover is small enough to show every face over the bar, and a year shares its line with its title. */
+  .v-summary .su-page[data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; grid-template-columns: min(52%, 324px) minmax(0, 1fr); }
+  .v-summary [data-small='true'] h2 { display: flex; align-items: baseline; gap: var(--dw-4); }
+  .v-summary [data-small='true'] h2 .su-year { font-size: 72px; }
   .v-summary [data-small='true'] .su-cover:has(.su-shot)::before { display: none; }
   .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) .su-under, .v-summary [data-small='true'] .su-cover-words { padding: 0; }
   .v-summary [data-small='true'] .su-of-cover { padding-inline: 0; }
+  /* A couple is as wide as their two pictures, which are about square and as tall as there's room for. */
+  .v-summary [data-small='true'] .su-screen.is-couple { grid-template-columns: repeat(2, minmax(0, calc(var(--tall) * 1.034 + 10px))); }
 }
 
-/* ---- presenting */
+/* ---- Full Screen, for a whole room, so it's larger than the page. A big picture goes over its words, and a smaller one stands beside them. */
 .v-summary .su-present-on:focus { outline: none; box-shadow: none; }
-.v-summary .su-present-on { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: clamp(1.5rem, 4vh, 4rem) clamp(1.5rem, 4vw, 6rem); border: 0; overflow: hidden; --big: clamp(1.35rem, 1.75vw, 3.2rem); }
-.v-summary .su-stage { height: 100%; }
-.v-summary .su-now { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1rem, 3vh, 2.5rem); animation: summary-in var(--dw-close) linear; }
+.v-summary .su-present-on { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; --big: clamp(1.294rem, 1.944vw, 4rem); --tall: 62.22vh; }
+.v-summary .su-stage { height: 100%; box-sizing: border-box; padding: 5.2rem 4vw 2.4rem; }
+.v-summary .su-now { height: 100%; display: grid; justify-content: center; align-content: center; gap: 1.5rem 3.9vw; font-size: var(--big); animation: summary-in var(--dw-close) linear; }
 .v-summary .su-now[data-still='true'] { animation: none; }
-.v-summary .su-big-shot { flex: 0 1 auto; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); justify-items: center; isolation: isolate; width: 100%; }
-.v-summary .su-big-shot > * { grid-area: 1 / 1; display: block; width: min(100%, var(--most), calc(62vh * var(--ratio))); height: auto; max-height: 100%; object-fit: contain; }
-.v-summary .su-big-mark { fill: var(--dw-mark); mix-blend-mode: multiply; pointer-events: none; }
-.v-summary .su-said { display: grid; gap: .6em; justify-items: center; text-align: center; font-size: var(--big); max-width: 34em; }
-.v-summary .su-said :is(.su-words, .su-opening) { font-size: 1em; max-width: none; text-wrap: balance; }
-.v-summary .su-said .su-ink { font-size: 1.25em; }
-.v-summary .su-said .su-note { font-size: max(var(--dw-t-small), .62em); justify-content: center; }
-.v-summary .su-said.su-alone .su-words { font-size: 1.4em; }
+.v-summary .su-now.is-top { --tall: min(62.22vh, 100vh - 13.4rem - 7.93vw); grid-template-columns: minmax(0, min(72.22vw, var(--most) + 10px, var(--tall) * var(--ratio) + 10px)); }
+.v-summary .su-now.is-side { grid-template-columns: minmax(0, min(48.6vw, var(--most) + 10px, var(--tall) * var(--ratio) + 10px)) minmax(0, 34vw); align-items: center; font-size: calc(var(--big) * 1.143); }
+.v-summary .su-now.is-couple { --tall: calc(100vh - 27rem); grid-template-columns: minmax(0, min(72.22vw, 2 * min(var(--most) + 10px, var(--tall) * var(--ratio) + 10px) + 32px)); }
+.v-summary .su-both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.v-summary .su-big { min-width: 0; }
+.v-summary .su-big-shot { width: 100%; max-width: none; }
+.v-summary .su-big .su-note { font-size: max(var(--dw-t-small), .6em); }
+.v-summary .su-said { display: grid; gap: .5em; align-content: center; max-width: 34em; }
+.v-summary .su-said :is(.su-words, .su-opening) { font-size: 1em; line-height: 1.34; max-width: none; text-wrap: pretty; }
+.v-summary .su-said .su-ink { font-size: 1.25em; justify-content: center; }
+.v-summary .is-top .su-said { max-width: 32em; }
+.v-summary .su-said .su-sure { font-size: max(var(--dw-t-small), .58em); }
+.v-summary .su-said.su-alone { justify-items: center; text-align: center; }
+.v-summary .su-said.su-alone .su-words { font-size: 1.4em; text-wrap: balance; }
 .v-summary .su-said .su-year { margin: 0; font-size: 7em; }
-.v-summary .su-said .su-title, .v-summary .su-said .dw-person { font-size: 1.9em; }
-.v-summary .su-when { position: absolute; left: clamp(1.5rem, 4vw, 6rem); top: clamp(1.5rem, 4vh, 4rem); font: 400 calc(var(--big) * 1.3)/1 var(--dw-serif); font-variant-numeric: lining-nums; }
-.v-summary .su-keys { position: absolute; right: 32px; bottom: 26px; display: flex; padding: 4px; }
+.v-summary .su-said .su-title, .v-summary .su-said .dw-person { font-size: 1.9em; line-height: 1.05; }
+.v-summary .su-when { position: absolute; left: 4vw; top: 2.1rem; display: flex; align-items: baseline; gap: .55em; margin: 0; font: 400 calc(var(--big) * 1.25)/1 var(--dw-serif); font-variant-numeric: lining-nums; }
+.v-summary .su-of { font-size: .7em; }
+.v-summary .su-keys { position: absolute; right: 32px; bottom: 26px; display: flex; align-items: center; padding: 4px; }
 .v-summary .su-keys button { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; }
 .v-summary .su-keys button[aria-disabled='true'] { opacity: .35; cursor: default; }
+.v-summary .su-count { min-width: 4.6em; text-align: center; font-variant-numeric: tabular-nums; }
 @keyframes summary-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
+  .v-summary .su-page:not([data-small='true']) .dw-columns > :last-child { transition: transform var(--dw-open) var(--dw-ease); }
+  .v-summary .dw-columns > :first-child { transition: opacity var(--dw-press); }
   .v-summary .su-years { transition: opacity var(--dw-press); }
   .v-summary .su-years ol::before { transition: translate var(--dw-lens-move) var(--dw-ease), opacity var(--dw-press); }
   .v-summary .su-present:active { scale: .96; }

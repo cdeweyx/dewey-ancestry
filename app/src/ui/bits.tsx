@@ -6,9 +6,9 @@ import { type ComponentChildren, Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Part } from './fit.ts'
 
-/** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. */
+/** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. A month keeps its day on its line. */
 export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{“])'(?=\p{L})(?!(?:tis|twas|em|til|round)\b)/giu, '$1‘').replace(/'/g, '’')
-
+  .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December) (?=\d{1,2}(?!\d))/g, '$1\u00a0')
 
 /** What each label means, for when somebody presses one. */
 export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }

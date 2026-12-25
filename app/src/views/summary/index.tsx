@@ -3,9 +3,10 @@ import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
 import type { ViewProps } from '../view.ts'
 import '../../ui/columns.tsx'
-import { Down, fits, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
+import { Down, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
-import { hasAny, lineOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
+import { isBeside, slideFor, useRoom, type Room } from './room.ts'
+import { hasAny, linesOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
 
 /** The family's story, top to bottom: a cover, then a few years, each with two or three pictures and a few words. */
@@ -23,8 +24,19 @@ export default function Summary(props: ViewProps) {
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of [...p.pictures, ...(p.sections ?? []).flatMap((s) => [...s.named.flatMap((n) => n.scan ?? []), ...(s.census?.pages ?? [])])]) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
   const pictureOf = (p: StoryPicture) => whole.get((!small && p.wide.page) || p.id) ?? whole.get(p.id)
   // The arrows go through the story's pictures, in the order it's told.
-  const all = useMemo(() => [...new Set([story?.cover, ...(story?.chapters ?? []).flatMap((c) => c.screens.map((s) => s.pic))].flatMap((p) => (p && pictureOf(p)) || []))], [story, whole, small])
+  const all = useMemo(() => [...new Set([story?.cover, ...(story?.chapters ?? []).flatMap((c) => c.screens.flatMap((s) => [s.pic, s.also?.pic]))].flatMap((p) => (p && pictureOf(p)) || []))], [story, whole, small])
   const open = (p: StoryPicture) => { const x = pictureOf(p); return x ? () => openPicture(all, all.indexOf(x)) : null }
+  const room = useRoom(), pressed = useRef<Element | null>(null)
+
+  // Somebody's page, or a search, takes the right side. The story slides left out from under it, at its own size, and the year it slides over fades out. Nothing moves up or down,
+  // so the name that was pressed stays at its height. A window with no room for that gets a narrower column, and then the page scrolls to keep that name where it was.
+  useLayoutEffect(() => {
+    if (small) return
+    const e = page.current!, { by, wide } = slideFor(room, inset.right), high = () => pressed.current?.isConnected ? pressed.current.getBoundingClientRect().top : 0, was = high()
+    if (wide) e.style.setProperty('--dw-columns-wide', `${wide}px`); else e.style.removeProperty('--dw-columns-wide')
+    e.style.setProperty('--slide', `${-by}px`); e.dataset.aside = String(by > 44)
+    const moved = high() - was; if (moved) box().scrollTop += moved
+  }, [inset.right, room, small])
   const showing = path[0] === 'show', chapter = story?.chapters.find((c) => c.id === path[0]) ?? null
   const at = `#/summary${chapter ? `/${chapter.id}` : ''}`
 
@@ -63,11 +75,11 @@ export default function Summary(props: ViewProps) {
   const title = story?.title || f.site.title, longest = Math.max(...tidy(title).split(/[\s-]+/).map((w) => w.length + 1))
   // The words come first on a computer, where they hold still beside the picture, and after it on a phone.
   const front = story?.cover && <div>
-    <Shot key={`${small}`} pic={story.cover} small={small} first bare={small} onOpen={open(story.cover)} />
+    <Shot key={`${small}`} pic={story.cover} small={small} room={room} first bare={small} onOpen={open(story.cover)} />
     {story.cover.caption && <p class="su-note su-of-cover dw-small">{tidy(story.cover.caption)}</p>}
   </div>
   return (
-    <div class={small ? 'su-page dw' : 'su-page dw dw-columns-room'} ref={page} data-small={small}>
+    <div class={small ? 'su-page dw' : 'su-page dw dw-columns-room'} ref={page} data-small={small} onClickCapture={(e) => { pressed.current = (e.target as Element).closest('a') }}>
       <header data-faces={!!story?.cover?.faces} class={`su-cover${small ? '' : ' dw-columns'}${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
         {small && front}
         <div class="su-cover-words">
@@ -81,13 +93,13 @@ export default function Summary(props: ViewProps) {
       </header>
       {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} away={!!person || inset.right > 0} onGo={visit} />}
       {story?.chapters.map((c) => (
-        <section key={c.id} class={`su-chapter${small ? '' : ' dw-columns'}${lit && !hasAny(c, lineOf(f, c), lit) ? ' is-faded' : ''}`} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
+        <section key={c.id} class={`su-chapter${small ? '' : ' dw-columns'}${lit && !hasAny(c, linesOf(f, c).flat(), lit) ? ' is-faded' : ''}`} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           <Head c={c} />
           <div class="su-shown">
-            {c.screens.map((s, i) => <One key={i} s={s} small={small} title={i ? '' : c.title}
-              shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
+            {c.screens.map((s, i) => <One key={i} s={s} small={small} room={room} title={i ? '' : c.title}
+              shot={(pic) => <Shot key={`${small}`} pic={pic} small={small} room={room} half={!!s.also} onOpen={open(pic)} />}
               words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} label={s.label} source={s.source} />} />)}
-            <Down f={f} line={lineOf(f, c)} screens={c.screens} at={at} onPerson={openPerson} />
+            <Down f={f} lines={linesOf(f, c)} screens={c.screens} tight={small || room.wide < 36 * room.rem} at={at} onPerson={openPerson} />
           </div>
         </section>
       ))}
@@ -102,11 +114,12 @@ const Head = ({ c }: { c: Chapter }) => <h2 id={`summary-${c.id}`} tabIndex={-1}
 /** The title already says it when a chapter is named after the line of ink under it. */
 const said = (a: string, b: string) => { const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return bare(a) === bare(b) }
 
-function One({ s, title, small, shot, words }: { s: Screen; title: string; small: boolean; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
+function One({ s, title, small, room, shot, words }: { s: Screen; title: string; small: boolean; room: Room; shot(pic: StoryPicture): preact.ComponentChildren; words: preact.ComponentChildren }) {
   const c = s.pic && (small ? s.pic.phone : s.pic.wide), ink = s.ink?.filter((x) => !said(x, title))
   return (
-    <div class={`su-screen is-${c ? shapeOf(c) : 'words'}${c && !small && fits(c).half ? ' su-half' : ''}${s.hold ? ' su-hold' : ''}`}>
-      {s.pic && <div class="su-seen">{shot}<Note ink={ink} caption={s.caption} kind={s.pic.kind} /></div>}
+    <div class={`su-screen is-${s.also ? 'couple' : c ? shapeOf(c) : 'words'}${c && !small && !s.also && isBeside(c, room) ? ' is-beside' : ''}${s.hold ? ' su-hold' : ''}`}>
+      {s.pic && <div class="su-seen">{shot(s.pic)}<Note ink={ink} caption={s.caption} kind={s.pic.kind} /></div>}
+      {s.also && <div class="su-seen">{shot(s.also.pic)}<Note caption={s.also.caption} kind={s.also.pic.kind} /></div>}
       <div class="su-under">
         {!s.pic && <Ink lines={ink} />}
         {words}

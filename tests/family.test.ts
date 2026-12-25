@@ -346,3 +346,12 @@ test('small words: where a record is kept, a date that’s already a guess, and 
   assert.deepEqual(yearsOf(old), { years: 'About 1590 to about 1665', label: '' })
   assert.deepEqual(['He sold it', 'He sold it.', 'She said “no”', 'She said “no.”', 'Is it?'].map(oneStop), ['He sold it.', 'He sold it.', 'She said “no.”', 'She said “no.”', 'Is it?'])
 })
+test('a month and a year are never read as a day, and "before June" stays before', () => {
+  const at = (text: string, year: number): any => ({ text, year, about: /about/.test(text), label: 'On record' })
+  const said = (born: any, died: any = null) => { const { dated } = lifeInOrder({ id: 'x', name: { full: 'Ann Merrow', short: 'Ann Merrow', first: 'Ann', last: 'Merrow', known: true }, born, died, lines: [], places: [], parents: [], spouses: [], children: [], pictures: [], living: false, relation: '' } as any); return dated.map((m) => `${m.when}: ${m.text.replace(' We don’t know where.', '')}`) }
+  assert.deepEqual(said(at('May 1902', 1902), at('November 1986', 1986)), ['1902: Born in May.', '1986: Died in November.'])
+  assert.deepEqual(said(at('May 19, 1902', 1902), at('November 8, 1986', 1986)), ['1902: Born May 19.', '1986: Died November 8.'])
+  assert.deepEqual(said(at('before June 1690', 1690), at('after July 1745', 1745)), ['before 1690: Born before June.', 'after 1745: Died after July.'])
+  assert.deepEqual(said(at('about August 1771', 1771)), ['about 1771: Born about August.'])
+  assert.deepEqual(said(at('baptized May 1641', 1641)), ['1641: Born, baptized in May.'])
+})

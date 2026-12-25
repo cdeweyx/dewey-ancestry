@@ -117,7 +117,7 @@ export const sailings = ({ voyages, ships = [] }: Atlas): Sailing[] => [...voyag
 export function aboard(all: Person[]): { named: Person[]; more: string } {
   const named = all.filter((p) => p.back !== null), rest = all.filter((p) => p.back === null), theirs = (p: Person) => p.parents.some((q) => named.some((n) => n.id === q.id))
   if (rest.length < 2 || !named.length) return { named: all, more: '' }
-  return { named, more: rest.every(theirs) ? `and ${rest.length} ${named.some(theirs) ? 'more ' : ''}children` : `and ${rest.length} more people` }
+  return { named, more: rest.every(theirs) ? `${rest.length} ${named.some(theirs) ? 'More ' : ''}Children` : `${rest.length} More People` }
 }
 /** The first few lines of a longer paragraph, ending where a sentence does, and the rest of it. */
 export function opening(text: string, about = 100): [string, string] {
