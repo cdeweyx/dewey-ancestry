@@ -34,7 +34,7 @@ try {
   await first.click(); await W(p, 500); const steps = await p.evaluate(() => history.length)
   for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowRight'); await W(p, 60) } await W(p, 500)
   ok(await hash(p) !== `#/artifacts/${id}` && await p.evaluate(() => history.length) === steps, 'the arrow keys go on, without filling Back'); ok(await p.locator('.open .held').count() <= 1, 'and only one is there')
-  const who = p.locator('.who button').first(); if (await who.count()) { await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.keyboard.press('Escape'); await W(p, 700); ok(await p.locator('.open').count() === 1, 'somebody’s page opens over it and closes back to it') }
+  const who = p.locator('.people button').first(); if (await who.count()) { await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.keyboard.press('Escape'); await W(p, 700); ok(await p.locator('.open').count() === 1, 'somebody’s page opens over it and closes back to it') }
   await p.locator('.open .x').click({ clickCount: 2, delay: 20 }).catch(() => {}); ok(await shut(p) && /^#\/artifacts/.test(await hash(p)), `pressed twice, Close closes it once (${await hash(p)})`)
   if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()

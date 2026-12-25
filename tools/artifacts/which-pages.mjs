@@ -17,3 +17,5 @@ export function whichPages(finds, whole) {
   const kept = new Set(whole.filter(stays).flatMap((x) => (x.pages ?? []).map((p) => p.file)))
   return whole.filter((x) => x.status === 'ready' && !x.alreadyWhole && !stays(x) && wholeIsOpen(find.get(x.id).year) && pageOf(x) && !kept.has(pageOf(x).file))
 }
+/** What was written by hand about each find, without the ones that stay here. */
+export const onlyOf = (notes, ids) => Object.fromEntries(Object.entries(notes).filter(([id]) => ids.has(id)))

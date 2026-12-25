@@ -14,7 +14,7 @@ function useDense() {
 }
 
 /** Every photo and record the family has, on one wall. The address is #/artifacts, then photos or records, then a picture's id when one is open. */
-export default function Artifacts({ f, path, setPath, person, openPerson, small, still, base, heading }: ViewProps) {
+export default function Artifacts({ f, path, setPath, person, openPerson, small, still, base, lit, heading }: ViewProps) {
   const dense = useDense(), all = useMemo(() => gather(f, dense), [f, dense])
   const picked = path[0] === 'photos' || path[0] === 'records' ? path[0] : null, id = path[picked ? 1 : 0], found = id ? named(all, id) : -1
   // A phone always shows one or the other, and the frame has the choice between them.
@@ -41,7 +41,7 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
     <div class="dw all">
       <h1 ref={title} tabIndex={-1}>Artifacts</h1>
       {!small && !person && <Choices sort={sort} inert={!!shown} onPick={(s) => setPath(s === 'all' ? [] : [s], 'replace')} />}
-      <Wall pieces={pieces} sort={sort} made={made} hidden={shown?.id ?? null} inert={!!one} years={!person} onOpen={open} />
+      <Wall pieces={pieces} sort={sort} made={made} hidden={shown?.id ?? null} inert={!!one} lit={lit} years={!person} onOpen={open} />
       {shown && <Open f={f} list={list} x={shown} made={made} base={base} small={small} still={still} under={!!person} leaving={!one}
         onGo={(x) => setPath([...pre, x], 'replace')} onClose={close} onGone={() => setLast(null)} openPerson={openPerson} />}
     </div>

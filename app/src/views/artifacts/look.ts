@@ -14,11 +14,11 @@ export interface Sizes {
   words: number
 }
 export const WIDE: Sizes = { gap: 20, pic: { want: 300, least: 230, most: 390 }, ink: { want: 120, least: 74, most: 190 }, words: 112 }
-export const PHONE: Sizes = { gap: 10, pic: { want: 190, least: 120, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112 }
+export const PHONE: Sizes = { gap: 14, pic: { want: 190, least: 120, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112 }
 /** Under this many pixels of room it's laid out as a phone. */
 export const PHONE_ROOM = 640
 /** How tall a strip stands on a phone, where only its first words fit. */
-export const SLIDE = 98
+export const SLIDE = 94
 
 /** Wider than this for its height and it's a strip, read like a line of writing. */
 export const STRIP = 2

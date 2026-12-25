@@ -45,12 +45,10 @@ function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Ne
   return src ? <img src={src} alt="" style={style} draggable={false} decoding="async" onError={() => { if (src !== sharp) setSrc(sharp); else setBad(true) }} /> : null
 }
 
-function Hung({ x, c, tall, slide, start, near, hidden, onOpen }: { x: Piece; c: Cell; tall: number; slide: boolean; start: number; near: Near; hidden: boolean; onOpen(): void }) {
+function Hung({ x, c, tall, slide, start, near, hidden, dim, onOpen }: { x: Piece; c: Cell; tall: number; slide: boolean; start: number; near: Near; hidden: boolean; /** Somebody else is being looked for */ dim: boolean; onOpen(): void }) {
   const wide = c.room - 2 * EDGE, off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0
-  // Its typed words, when they're short enough to sit under it. The rest are there once it's open.
-  const reads = x.strip && x.reads.length <= c.room / 3.6 ? x.reads : ''
   return (
-    <div role="listitem" class="hung" style={{ width: `${c.room}px` }}>
+    <div role="listitem" class={`hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px` }}>
       <button data-id={x.id} onClick={onOpen}>
         <span class="shelf" style={{ height: `${tall + 2 * EDGE}px` }}>
           <span class="dw-print" data-off={off} style={{ width: `${(slide ? wide : c.w) + 2 * EDGE}px`, height: `${c.h + 2 * EDGE}px`, visibility: hidden ? 'hidden' : undefined }}>
@@ -58,25 +56,24 @@ function Hung({ x, c, tall, slide, start, near, hidden, onOpen }: { x: Piece; c:
           </span>
         </span>
         <span class="dw-caption">{tidy(x.title)}</span>
-        {(x.when || x.label) && <span class="dw-small">{x.when && <span>{x.when}</span>}{x.label && <span class="dw-quiet">{tidy(x.label)}</span>}</span>}
-        {reads && <span class="dw-small dw-quiet reads">{tidy(reads)}</span>}
+        {(x.when || x.label) && <span class="dw-small">{tidy([x.when, x.label].filter(Boolean).join(', '))}</span>}
       </button>
     </div>
   )
 }
 
-function Line({ row, pieces, room, made, hidden, onOpen }: { row: Row; pieces: Piece[]; room: number; made: Made; hidden: string | null; onOpen(id: string): void }) {
+function Line({ row, pieces, room, made, hidden, lit, onOpen }: { row: Row; pieces: Piece[]; room: number; made: Made; hidden: string | null; lit: ReadonlySet<string> | null; onOpen(id: string): void }) {
   const el = useRef<HTMLDivElement>(null), watch = useContext(Watch), [near, setNear] = useState<Near>(0)
   useEffect(() => (watch ? watch(el.current!, setNear) : undefined), [watch])
   const gap = sizesFor(room).gap, tall = Math.max(...row.cells.map((c) => c.h)), wide = total(row.cells, gap)
   return (
     <div class="line" role="presentation" ref={el} data-year={row.year ?? ''} style={{ gap: `${gap}px`, justifyContent: !row.full && wide > room * 0.85 && row.cells.length > 1 ? 'space-between' : undefined }}>
-      {row.cells.map((c) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={startOf(made, x)} near={near} hidden={hidden === x.id} onOpen={() => onOpen(x.id)} /> })}
+      {row.cells.map((c) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={startOf(made, x)} near={near} hidden={hidden === x.id} dim={!!lit && !x.people.some((id) => lit.has(id))} onOpen={() => onOpen(x.id)} /> })}
     </div>
   )
 }
 
-export function Wall({ pieces, sort, made, hidden, inert, years, children, onOpen }: { pieces: Piece[]; sort: Sort; made: Made; /** the one that's open, so its place on the wall is empty */ hidden: string | null; inert: boolean; /** whether there's room for the list of years */ years: boolean; children?: ComponentChildren; onOpen(id: string): void }) {
+export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, onOpen }: { /** everybody Find Someone has found so far */ lit: ReadonlySet<string> | null; pieces: Piece[]; sort: Sort; made: Made; /** the one that's open, so its place on the wall is empty */ hidden: string | null; inert: boolean; /** whether there's room for the list of years */ years: boolean; children?: ComponentChildren; onOpen(id: string): void }) {
   const el = useRef<HTMLDivElement>(null), [room, setRoom] = useState(0), watch = useWatch(el)
   useLayoutEffect(() => {
     const look = () => setRoom(Math.floor(el.current!.clientWidth)), o = new ResizeObserver(look); look(); o.observe(el.current!)
@@ -92,7 +89,7 @@ export function Wall({ pieces, sort, made, hidden, inert, years, children, onOpe
           {parts.map((p) => (
             <section key={p.label} aria-label={p.label || undefined}>
               {p.label && <h2 class="dw-part">{p.label}</h2>}
-              <div role="list">{p.rows.map((r) => <Line key={r.cells.map((c) => p.pieces[c.i].id).join(' ')} row={r} pieces={p.pieces} room={room} made={made} hidden={hidden} onOpen={onOpen} />)}</div>
+              <div role="list">{p.rows.map((r) => <Line key={r.cells.map((c) => p.pieces[c.i].id).join(' ')} row={r} pieces={p.pieces} room={room} made={made} hidden={hidden} lit={lit} onOpen={onOpen} />)}</div>
             </section>
           ))}
         </Watch.Provider>

@@ -1,5 +1,5 @@
 import type { Family } from '../../data/family.ts'
-import { nameFor } from '../../data/family.ts'
+import { nameFor } from '../../data/words.ts'
 import type { Label, Picture } from '../../data/types.ts'
 import { STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
@@ -72,7 +72,7 @@ export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.s
 /** Fifty years at a time, newest first, for the headings on a phone. Those without a year come last. */
 export function halves(all: Piece[]): { label: string; pieces: Piece[] }[] {
   const out = new Map<string, Piece[]>()
-  for (const x of all) { const a = x.year === null ? 0 : Math.floor(x.year / 50) * 50, k = x.year === null ? 'No Date' : a >= 2000 ? '2000 to Today' : `${a} to ${a + 49}`; out.set(k, [...(out.get(k) ?? []), x]) }
+  for (const x of all) { const a = x.year === null ? 0 : Math.floor(x.year / 50) * 50, k = x.year === null ? 'No Date' : a >= 2000 ? 'Since 2000' : `${a} to ${a + 50}`; out.set(k, [...(out.get(k) ?? []), x]) }
   return [...out].map(([label, pieces]) => ({ label, pieces }))
 }
 /** The stops on the list of years: today, then each hundred years that has something in it. */

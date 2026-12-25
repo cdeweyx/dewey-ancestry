@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 // @ts-expect-error plain scripts
-import { MOST_BYTES, whichPages } from '../tools/artifacts/which-pages.mjs'
+import { MOST_BYTES, onlyOf, whichPages } from '../tools/artifacts/which-pages.mjs'
 
 // Made-up finds. A whole page goes in the hosted copy, so this decides what leaves this Mac.
 const find = (id: string, more = {}) => ({ id, year: 1880, where: 'hosted too', ...more })
@@ -20,4 +20,7 @@ test('a page two finds share stays when either of them does', () => {
 test('a census page from 1950 on, one that isn’t ready and one with no page never go', () => {
   assert.deepEqual(ids([find('a', { year: 1950 }), find('b', { year: null }), find('c'), find('d'), find('e')], [whole('a'), whole('b'), whole('c', { status: 'hold' }), whole('d', { pages: [] }), whole('e')]), ['e'])
   assert.equal(MOST_BYTES, 26214400)
+})
+test('what was written by hand about a find goes only when the find does', () => {
+  assert.deepEqual(onlyOf({ a: 0.1, b: [0, 0.5, 1, 0.1, 0], c: null }, new Set(['a', 'c'])), { a: 0.1, c: null })
 })

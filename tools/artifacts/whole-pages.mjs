@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
 import { DATA } from '../site/data-folder.mjs'
-import { goesOnline, MOST_BYTES, pageOf, whichPages } from './which-pages.mjs'
+import { goesOnline, MOST_BYTES, onlyOf, pageOf, whichPages } from './which-pages.mjs'
 
 sharp.concurrency(2)
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), F = path.join(DATA, 'finds')
@@ -89,11 +89,11 @@ if (lookAt) {
     index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: was[key], lines }
   }
   const todo = list.filter((x) => passed[x.id]); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()) }))
-  const STARTS = path.join(DATA, 'parts/views/artifacts-starts.json'), online = new Set(finds.filter(goesOnline).map((x) => x.id)) // where the family's words start on each strip, written by hand after looking
-  const starts = Object.fromEntries(Object.entries(existsSync(STARTS) ? read(STARTS) : {}).filter(([id]) => online.has(id)))
+  // Written by hand after looking: where the family's words start on each strip, and the row each title is about.
+  const online = new Set(finds.filter(goesOnline).map((x) => x.id)), byHand = (n) => { const f = path.join(DATA, `parts/views/artifacts-${n}.json`); return onlyOf(existsSync(f) ? read(f) : {}, online) }
   // A page nothing points at any more doesn't go.
   const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
-  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts })); writeFileSync(NOTES, JSON.stringify(notes))
+  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), rows: byHand('rows') })); writeFileSync(NOTES, JSON.stringify(notes))
   // Everything in here goes online by which-pages.mjs, and Conor's lead said yes to that. So it's marked, and the hosted copy takes it.
   writeFileSync(path.join(tmp, 'hosted-ok'), '')
   const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out); rmSync(old, { recursive: true, force: true })

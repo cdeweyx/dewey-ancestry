@@ -5,7 +5,7 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layWall, sizesFor, total, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
-import { pageOf, type Made } from '../app/src/views/artifacts/made.ts'
+import { pageOf, rowOf, type Made } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { EDGE, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
 
@@ -55,7 +55,7 @@ test('a face cut out of a picture of two people isn’t shown beside it', () => 
 test('newest first, and what nobody has dated comes last', () => {
   const years = [1700, null, 1950, 1800, 2001, 1799], all = gather(family([person('p1', years.map((year, i) => pic(`x${i}`, 500, 400, { year })))]))
   assert.deepEqual(all.map((x) => x.year), [2001, 1950, 1800, 1799, 1700, null])
-  assert.deepEqual(halves(all).map((x) => x.label), ['2000 to Today', '1950 to 1999', '1800 to 1849', '1750 to 1799', '1700 to 1749', 'No Date']); assert.deepEqual(halves([]), [])
+  assert.deepEqual(halves(all).map((x) => x.label), ['Since 2000', '1950 to 2000', '1800 to 1850', '1750 to 1800', '1700 to 1750', 'No Date']); assert.deepEqual(halves([]), [])
 })
 test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and the widest size in the finds list always wins', () => {
   const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40)])])
@@ -68,6 +68,14 @@ test('gravestones hang with the records, a face with no title stays off, and a f
   assert.deepEqual(only(all, 'records').map((x) => x.id), ['p1-stone']); assert.deepEqual(only(all, 'photos').map((x) => [x.id, x.label]), [['old', 'Probably'], ['sure', null], ['town', 'From the time']])
 })
 
+test('the gold band goes on the row the title is about, and nowhere else', () => {
+  const zoom: Picture['zoom'] = [0.1, 0.2, 0.5, 0.1]
+  const all = gather(family([person('p1', [pic('read', 900, 200, { zoom }), pic('listed', 900, 1200, { zoom }), pic('all', 900, 400, { zoom: [0, 0, 1, 1] }), pic('about-it-all', 900, 500, { zoom }), pic('plain', 900, 300), pic('licensed', 900, 700, { zoom, whole: true }), pic('photo', 900, 600, { kind: 'Photo', zoom })])]))
+  const made: Made = { pages: {}, starts: {}, rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
+  assert.deepEqual(row('read'), [0, 0.6, 1, 0.2, 0.01], 'read off by eye'); assert.deepEqual(row('listed'), [...zoom, 0], 'from the finds list')
+  for (const id of ['all', 'about-it-all', 'plain', 'licensed', 'photo']) assert.equal(row(id), null, id)
+})
+
 // Somebody living may be on these, so they're checked here with made-up ones.
 test('a record about somebody living is never shown, and their photos are', () => {
   const alive = { ...person('p2', [pic('wedding', 900, 1200, { year: 1995, people: ['p2', 'p1'] }), pic('party', 900, 600, { kind: 'Photo', year: 1995, people: ['p2'] })]), living: true }
@@ -78,7 +86,7 @@ test('a record about somebody living is never shown, and their photos are', () =
 test('a census page from 1950 or later is never shown whole', () => {
   for (const year of [1950, 1951, 2009, null, undefined]) assert.equal(wholeIsOpen(year), false, `${year}`)
   for (const year of [1949, 1940, 1642]) assert.equal(wholeIsOpen(year), true, `${year}`)
-  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {} }
+  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, rows: {} }
   const all = gather(family([person('p1', [pic('c50', 900, 200, { year: 1950 }), pic('c40', 900, 300, { year: 1940 })])]))
   assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
 })

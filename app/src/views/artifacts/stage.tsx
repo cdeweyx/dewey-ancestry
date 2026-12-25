@@ -3,7 +3,7 @@ import type { Picture } from '../../data/types.ts'
 import { altFor } from '../../ui/bits.tsx'
 import { ARRIVE, CALM, Pace, resist, settle, STILL, type Moving } from '../../motion.ts'
 import { EDGE } from './look.ts'
-import type { Page } from './made.ts'
+import type { Page, Row } from './made.ts'
 import type { Piece } from './pieces.ts'
 import { sharpest } from './wall.tsx'
 
@@ -31,7 +31,7 @@ const GAP = 40, OPEN = 13.7, CLOSE = 18 // the shared system's springs: .46 to o
  * Where one picture is looked at. What's on it is three numbers: its left, its top and its width, so it can grow out of the wall, be
  * swiped away, come closer, or pull back until its whole page is around it, and be caught anywhere on the way.
  */
-export function Stage({ handle, x, page, base, small, still, beside, onSwipe, onEmpty }: { handle: { current: StageHandle | null }; x: Piece; page: Page | null; base: string | null; small: boolean; still: boolean; /** the ones before and after */ beside: (Piece | undefined)[]; onSwipe(dir: number, at: number): boolean; onEmpty(): void }) {
+export function Stage({ handle, x, row, page, base, small, still, beside, onSwipe, onEmpty }: { handle: { current: StageHandle | null }; x: Piece; row: Row | null; page: Page | null; base: string | null; small: boolean; still: boolean; /** the ones before and after */ beside: (Piece | undefined)[]; onSwipe(dir: number, at: number): boolean; onEmpty(): void }) {
   const box = useRef<HTMLDivElement>(null), held = useRef<HTMLDivElement>(null), sides = useRef<HTMLDivElement>(null), old = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 }), [near, setNear] = useState(false), [swiping, setSwiping] = useState(false)
   useLayoutEffect(() => { const look = () => { const e = box.current!; setSize((s) => (s.w === e.clientWidth && s.h === e.clientHeight ? s : { w: e.clientWidth, h: e.clientHeight })) }, o = new ResizeObserver(look); look(); o.observe(box.current!); return () => { o.disconnect() } }, [])
@@ -68,7 +68,7 @@ export function Stage({ handle, x, page, base, small, still, beside, onSwipe, on
     comeFrom: (b) => {
       halt()
       if (!b || (page && !at)) { put(home()); held.current!.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE }); return }
-      put(holding(b)); held.current!.querySelector('.page')?.animate({ opacity: [0, 1] }, { duration: CALM, easing: ARRIVE }); run(home())
+      put(holding(b)); held.current!.querySelector('.whole')?.animate({ opacity: [0, 1] }, { duration: CALM, easing: ARRIVE }); run(home())
     },
     goTo: (b, end) => run(holding(b), CLOSE, [], end),
     arrive: (dir, carried) => {
@@ -104,7 +104,7 @@ export function Stage({ handle, x, page, base, small, still, beside, onSwipe, on
     const two = () => { const [a, b] = [...fingers.values()]; return { gap: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] } }
     const begin = () => { base0 = [...halt()]; wasNear = base0[2] > fit * 1.05; if (fingers.size === 2) { const t = two(); gap = t.gap; start = t.mid; axis = 'pinch' } else { start = [...fingers.values()][0]; axis = '' } }
     const sideways = (dx: number) => { for (const e of sides.current?.children ?? []) (e as HTMLElement).style.translate = `${dx}px 0` }
-    el.addEventListener('pointerdown', (e) => { if (e.button) return; if (!fingers.size) { moved = 0; pace = new Pace() } fingers.set(e.pointerId, xy(e)); pace.add(e); begin() }, o)
+    el.addEventListener('pointerdown', (e) => { if (e.button) return; if (!fingers.size) { moved = 0; pace = new Pace() } fingers.set(e.pointerId, xy(e)); pace.add(e); begin(); if (wasNear || fingers.size > 1) e.stopPropagation() /* close up, a finger moves the picture and not the sheet it's on */ }, o)
     el.addEventListener('pointermove', (e) => {
       if (!fingers.has(e.pointerId)) return
       fingers.set(e.pointerId, xy(e)); pace.add(e)
@@ -143,22 +143,26 @@ export function Stage({ handle, x, page, base, small, still, beside, onSwipe, on
 
   const can = most > fit * 1.15, tall = fit / shape
   return (
-    <div class="stage" ref={box} style={small ? { '--tall': `${Math.min(innerWidth - 2 * EDGE, page ? page.width / dense : x.cap) / shape + 2 * EDGE}px` } : undefined} data-near={near || undefined} data-can={can || undefined}>
+    <div class="stage" ref={box} style={small ? { '--tall': `${Math.min((size.w || innerWidth - 30) - 2 * EDGE, page ? page.width / dense : x.cap) / shape + 2 * EDGE}px` } : undefined} data-near={near || undefined} data-can={can || undefined}>
       <div class="was" ref={old} aria-hidden="true" />
       {swiping && <div class="sides" ref={sides} aria-hidden="true">{beside.map((y, n) => y && <img key={y.id} class="dw-print" src={sharpest(y.pic, Math.min(y.cap, size.w))} alt="" style={(() => { const w = fitOf(y.shape, y.cap), W = size.w; return { width: `${w + 2 * EDGE}px`, height: `${w / y.shape + 2 * EDGE}px`, left: `${(W - w) / 2 - EDGE + (n ? 1 : -1) * (W + GAP)}px`, top: small ? 0 : `${(size.h - w / y.shape) / 2 - EDGE}px` } })()} />)}</div>}
       <div class="held" ref={held} key={x.id} style={{ width: `${fit}px`, height: `${tall}px` }}>
         <span class="edge dw-print" />
-        {page && <img class="page" src={sharp ?? pageSrc!} alt="The whole page" draggable={false} />}
+        {page && <img class="whole" src={sharp ?? pageSrc!} alt="The whole page" draggable={false} />}
         {(!page || at) && <Pic pic={x.pic} src={page ? sharpest(x.pic, fit * (at?.[2] ?? 1)) : sharp ?? usual!} at={at} />}
+        {row && (!page || at) && <Band row={at ? [at[0] + row[0] * at[2], at[1] + row[1] * at[3], row[2] * at[2], row[3] * at[3], (row[4] * at[3]) / at[2]] : row} shape={shape} />}
       </div>
     </div>
   )
 }
+
+/** Pale gold on the row the title is about. It leans the way the row does. */
+export const Band = ({ row: [x, y, w, h, drop], shape }: { row: Row; shape: number }) => <span class="band" aria-hidden="true" style={{ left: `${x * 100}%`, top: `${(y + drop * x) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, transform: drop ? `skewY(${Math.atan(drop / shape)}rad)` : undefined }} />
 
 /** Its small copy is already here from the wall, so it shows at once and the sharp one lands on top. */
 function Pic({ pic, src, at }: { pic: Picture; src: string; at: Page['at'] }) {
   const [bad, setBad] = useState(false), [ready, setReady] = useState(pic.sizes[0].src)
   useEffect(() => { let gone = false; const e = new Image(); e.src = src; e.decode().then(() => { if (!gone) { setBad(false); setReady(src) } }, () => { if (!gone) setBad(true) }); return () => { gone = true } }, [src])
   if (bad && ready !== src) return <span class="no-shot">The picture didn’t load</span>
-  return <img class={at ? 'line-of' : 'pic'} src={ready} alt={altFor(pic)} draggable={false} style={at ? { left: `${at[0] * 100}%`, top: `${at[1] * 100}%`, width: `${at[2] * 100}%`, height: `${at[3] * 100}%` } : undefined} />
+  return <img class={at ? 'its-line' : 'pic'} src={ready} alt={altFor(pic)} draggable={false} style={at ? { left: `${at[0] * 100}%`, top: `${at[1] * 100}%`, width: `${at[2] * 100}%`, height: `${at[3] * 100}%` } : undefined} />
 }

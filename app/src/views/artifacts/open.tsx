@@ -1,13 +1,16 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { kinWord, nameFor, type Family } from '../../data/family.ts'
+import type { Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
+import { kin, nameFor } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
-import { altFor, Face, faceOf, tidy, trapTab } from '../../ui/bits.tsx'
+import { altFor, MEANS, Round, tidy, trapTab } from '../../ui/bits.tsx'
+import { usePull } from '../../ui/sheet.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
 import { EDGE } from './look.ts'
-import { pageOf, startOf, type Made } from './made.ts'
+import { pageOf, rowOf, startOf, type Made, type Row } from './made.ts'
 import type { Piece } from './pieces.ts'
-import { Stage, type Box, type StageHandle } from './stage.tsx'
+import { Band, Stage, type Box, type StageHandle } from './stage.tsx'
 import { sharpest } from './wall.tsx'
 
 interface Props {
@@ -31,7 +34,7 @@ function onWall(root: Element, x: Piece, bring = false): Box | null {
 /** One picture, grown out of its place on the wall, with what it is and who's in it. */
 export function Open({ f, list, x, made, base, small, still, under, leaving, onGo, onClose, onGone, openPerson }: Props) {
   const root = useRef<HTMLDivElement>(null), stage = useRef<StageHandle>(null), ink = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), dim = useRef<HTMLDivElement>(null)
-  const [whole, setWhole] = useState(false), page = base ? pageOf(made, x) : null
+  const [whole, setWhole] = useState(false), page = base ? pageOf(made, x) : null, row = rowOf(made, x)
   // On a phone a strip is a window that slides along the ink. Everything else, and every whole page, is on the stage.
   const slides = small && x.strip && !whole
   const beside = !small && (!x.strip || whole)
@@ -44,7 +47,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   /** Another one takes its place. `at` is how far a finger had already carried it. */
   const go = (dir: number, at: number | null = null) => { const y = dir > 0 ? next : prev; if (!y || leaving) return false; way.current = { dir, at }; setWhole(false); onGo(y.id); return true }
 
-  // Growing out of the wall, and going back to it. A strip on a phone goes as a window, since only a part of it shows at both ends.
+  // Growing out of the wall on a phone, and going back to it. It goes over the sheet, as a window, since only a part of a strip shows at both ends.
   const flight = useRef<Moving[]>([])
   const fly = (a: DOMRect | null, b: DOMRect | null, end: () => void) => {
     flight.current.forEach((m) => m.stop()); flight.current = []
@@ -58,6 +61,10 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     ]
     Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b) / 10}%)`
   }
+  /** Where the picture sits on the sheet, or will once the sheet has come up. */
+  const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
+  const showIt = (on: boolean) => { root.current!.querySelector<HTMLElement>('.shown')!.style.visibility = on ? '' : 'hidden' }
+  const scroller = () => root.current!.querySelector<HTMLElement>('.sheet-scroll') ?? root.current!
   const windowOnWall = (bring = false) => { const b = onWall(root.current!, x, bring), at = b && root.current!.closest('.v-artifacts')!.querySelector(`.wall [data-id="${CSS.escape(x.id)}"] .glass-in`); return at?.getBoundingClientRect() ?? null }
 
   const first = useRef(true)
@@ -66,19 +73,19 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     if (first.current) {
       first.current = false
       dim.current?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })
-      if (still) { root.current!.querySelector('.show')?.animate({ opacity: [0, 1] }, STILL); return }
-      if (slides) { const e = ink.current!, a = windowOnWall(); if (a) { e.style.visibility = 'hidden'; fly(a, e.getBoundingClientRect(), () => { e.style.visibility = '' }) } } else stage.current?.comeFrom(onWall(root.current!, x))
+      if (still) { root.current!.querySelector('.shown')?.animate({ opacity: [0, 1] }, STILL); return }
+      if (small) { const a = windowOnWall(); if (a) { showIt(false); fly(a, spot(true), () => showIt(true)) } } else stage.current?.comeFrom(onWall(root.current!, x))
       return
     }
     const w = way.current; way.current = null
     if (from.current) { const b = from.current; from.current = null; if (!still && !slides) stage.current?.comeFrom(b); return }
-    root.current!.scrollTop = 0
-    if (!w || still) root.current!.querySelector('.show')?.animate({ opacity: [0, 1] }, STILL)
+    scroller().scrollTop = 0
+    if (!w || still) root.current!.querySelector('.shown')?.animate({ opacity: [0, 1] }, STILL)
     else if (slides) ink.current!.animate({ opacity: [0, 1], transform: [`translateX(${w.dir * 28}px)`, 'none'] }, { duration: CALM, easing: ARRIVE })
     else stage.current?.arrive(w.dir, w.at)
   }, [x, whole])
   // The words change with the picture, and are there a moment after it.
-  useLayoutEffect(() => { if (!leaving) root.current!.querySelector('.words')?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE }) }, [x, beside])
+  useLayoutEffect(() => { if (!leaving) root.current!.querySelectorAll('.words').forEach((e) => e.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })) }, [x, beside])
 
   // Back to its own place, wherever the wall has it now.
   useLayoutEffect(() => {
@@ -86,13 +93,14 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     let gone = false; const done = () => { if (!gone) { gone = true; onGone() } }
     const inside = root.current!.contains(document.activeElement) || document.activeElement === document.body
     const t = setTimeout(done, 900), frame = requestAnimationFrame(() => { // after the frame has scrolled the wall back
-      const to = still || whole ? null : slides ? windowOnWall(true) : onWall(root.current!, x, true)
+      const to = still || whole ? null : small ? windowOnWall(true) : onWall(root.current!, x, true)
       const button = root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.wall [data-id="${CSS.escape(x.id)}"]`)
       if (inside) button?.focus({ preventScroll: true })
       const ms = still ? STILL : 200
       root.current!.querySelectorAll('.fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
-      if (!to) { root.current!.querySelector('.show')?.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }).finished.then(done, () => {}); return }
-      if (slides) { const e = ink.current!, a = e.getBoundingClientRect(); fly(a, to as DOMRect, done); e.style.visibility = 'hidden' } else stage.current?.goTo(to as Box, done)
+      if (!to && small) { setTimeout(done, still ? STILL : 300); return } // the sheet takes it down
+      if (!to) { root.current!.querySelector('.shown')?.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }).finished.then(done, () => {}); return }
+      if (small) { fly(spot(), to as DOMRect, done); showIt(false) } else stage.current?.goTo(to as Box, done)
     })
     return () => { gone = true; clearTimeout(t); cancelAnimationFrame(frame) }
   }, [leaving])
@@ -114,27 +122,44 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   // The picture beside it is fetched ahead, so the next press shows it at once.
   useEffect(() => { const t = setTimeout(() => { for (const y of [next, prev]) if (y) new Image().src = sharpest(y.pic, small ? innerWidth : Math.min(y.cap, innerWidth * 0.6)) }, 400); return () => clearTimeout(t) }, [x])
 
-  const look = (z: NonNullable<Picture['zoom']>) => { if (small) root.current!.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }); stage.current?.look(z) }
+  const look = (z: NonNullable<Picture['zoom']>) => { if (small) scroller().scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }); stage.current?.look(z) }
+  const show = (
+    <div class="shown" style={!small && !beside ? { '--ink-room': `min(56vh, calc(min(100vw - ${168 + 2 * EDGE}px, ${x.cap}px) / ${x.shape} + ${2 * EDGE}px))` } : undefined}>
+      {slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={whole ? page : null} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}
+    </div>
+  )
+  const turns = (
+    <nav class="turns fades" aria-label="Pictures">
+      <button class="dw-glass dw-tap" aria-label="Previous" disabled={!prev} onClick={() => go(-1)}><Icon name="back" /></button>
+      <button class="dw-glass dw-tap" aria-label="Next" disabled={!next} onClick={() => go(1)}><Icon name="next" /></button>
+    </nav>
+  )
+  const close = <button class="x dw-glass dw-tap fades" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+  const about = { f, x, page: !!page, whole, small, onWhole: () => turn(!whole), onLook: slides ? null : look, openPerson }
   return (
-    <div ref={root} class={`open ${small ? 'is-small' : beside ? 'is-beside' : 'is-under'}${slides ? ' slides' : ''}`} role="dialog" aria-label={tidy(x.title)} data-cover onKeyDown={trapTab} inert={leaving || undefined}>
+    <div ref={root} class={`open ${small ? 'is-small' : beside ? 'is-beside' : 'is-under'}`} role="dialog" aria-label={tidy(x.title)} data-cover onKeyDown={trapTab} inert={leaving || undefined}>
       <div class="dim fades" ref={dim} onClick={onClose} />
-      <div class="show" style={!small && !beside ? { '--ink-room': `min(56vh, calc(min(100vw - ${168 + 2 * EDGE}px, ${x.cap}px) / ${x.shape} + ${2 * EDGE}px))` } : undefined}>
-        {slides ? <Ink key={x.id} x={x} at={startOf(made, x)} box={ink} /> : <Stage key="stage" handle={stage} x={x} page={whole ? page : null} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}
-      </div>
-      <Words key={x.id} f={f} x={x} title={title} page={!!page} whole={whole} onWhole={() => turn(!whole)} onLook={slides ? null : look} openPerson={openPerson} />
-      <nav class="turns fades" aria-label="Pictures">
-        <button class="dw-glass dw-tap" aria-label="Previous" disabled={!prev} onClick={() => go(-1)}><Icon name="back" /></button>
-        <button class="dw-glass dw-tap" aria-label="Next" disabled={!next} onClick={() => go(1)}><Icon name="next" /></button>
-      </nav>
-      <button class="x dw-glass dw-tap fades" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
-      {small && x.strip && <span class="flying" aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
+      {small ? (
+        <Leaf leaving={leaving} onClose={onClose} close={close}>
+          <header class="words"><Title x={x} title={title} /></header>
+          {show}
+          <section class="words" key={x.id} aria-label="About it"><About {...about} />{turns}</section>
+        </Leaf>
+      ) : <>{show}<section class="words dw-glass is-read fades" key={x.id} aria-label="About it"><Title x={x} title={title} /><About {...about} /></section>{turns}{close}</>}
+      {small && <span class={`flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
       <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.when].filter(Boolean).join(', '))}</p>
     </div>
   )
 }
 
+/** On a phone it's a sheet, the same as a person's: it comes up from the bottom, and a pull down from its top closes it. */
+function Leaf({ leaving, onClose, close, children }: { leaving: boolean; onClose(): void; close: ComponentChildren; children: ComponentChildren }) {
+  const { box, on } = usePull({ small: true, fill: true, enter: true, shut: onClose, quit: () => true, leaving })
+  return <div class="leaf" ref={(e) => { box.current = e }} {...on}><i class="grab" aria-hidden="true" /><div class="sheet-scroll">{children}</div>{close}</div>
+}
+
 /** A strip on a phone: the ink large, and the whole strip under it with a window to slide along. */
-function Ink({ x, at, box }: { x: Piece; at: number; box: { current: HTMLDivElement | null } }) {
+function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: { current: HTMLDivElement | null } }) {
   const rail = useRef<HTMLDivElement>(null), win = useRef<HTMLSpanElement>(null)
   const show = () => { const e = box.current, w = win.current; if (!e || !w) return; const all = e.scrollWidth; w.style.left = `${(e.scrollLeft / all) * 100}%`; w.style.width = `${(e.clientWidth / all) * 100}%`; rail.current!.hidden = all <= e.clientWidth + 2 }
   useLayoutEffect(() => {
@@ -142,40 +167,42 @@ function Ink({ x, at, box }: { x: Piece; at: number; box: { current: HTMLDivElem
     put(); const o = new ResizeObserver(put); o.observe(e); return () => o.disconnect()
   }, [x, at])
   const drag = (e: PointerEvent) => { if (e.type === 'pointermove' && !(e.buttons & 1)) return; const r = rail.current!.getBoundingClientRect(), i = box.current!; if (e.type === 'pointerdown') rail.current!.setPointerCapture(e.pointerId); i.scrollLeft = ((e.clientX - r.left) / r.width) * i.scrollWidth - i.clientWidth / 2 }
-  const top = x.pic.max ? `min(var(--ink), ${x.pic.max / x.shape}px)` : `min(var(--ink), max(${Math.round(x.pic.height)}px, 120px))`
+  const top = x.pic.max ? `min(var(--ink), ${x.pic.max / x.shape}px)` : `min(var(--ink), max(${Math.round(x.pic.height)}px, var(--least)))`
   return (
     <>
-      <div class="ink" ref={box} tabIndex={0} role="group" aria-label="The writing, to slide along" onScroll={show} style={{ height: top }}><img src={sharpest(x.pic, 300 * x.shape)} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} onLoad={show} /></div>
+      <div class="ink" ref={box} tabIndex={0} role="group" aria-label="The writing, to slide along" onScroll={show} style={{ height: top }}><span class="ink-in"><img src={sharpest(x.pic, 300 * x.shape)} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} onLoad={show} />{row && <Band row={row} shape={x.shape} />}</span></div>
       <div class="rail dw-print" ref={rail} aria-hidden="true" onPointerDown={drag} onPointerMove={drag}><span class="rail-in"><img src={sharpest(x.pic, innerWidth)} alt="" width={x.pic.width} height={x.pic.height} draggable={false} /><span class="window" ref={win} /></span></div>
     </>
   )
 }
 
-/** What it is, what it says, who's in it, and how we know. */
-function Words({ f, x, title, page, whole, onWhole, onLook, openPerson }: { f: Family; x: Piece; title: { current: HTMLHeadingElement | null }; page: boolean; whole: boolean; onWhole(): void; onLook: ((z: NonNullable<Picture['zoom']>) => void) | null; openPerson(id: string): void }) {
-  const [why, setWhy] = useState(false), p = x.pic, more = x.says.slice(1), looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
-  const proof = x.says.filter((y) => y.why || y.source || y.missing)
+const Title = ({ x, title }: { x: Piece; title: { current: HTMLHeadingElement | null } }) => <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{x.when && <p class="dw-fact">{x.when}</p>}</>
+
+/** What it is, who's in it, how we know, and last the words on it. On a phone the people come first, right under the ink. */
+function About({ f, x, page, whole, small, onWhole, onLook, openPerson }: { f: Family; x: Piece; page: boolean; whole: boolean; small: boolean; onWhole(): void; onLook: ((z: NonNullable<Picture['zoom']>) => void) | null; openPerson(id: string): void }) {
+  const [why, setWhy] = useState(false), p = x.pic, looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
+  const proof = x.says.filter((y) => y.why || y.source || y.missing), sure = p.label && p.label !== 'On record' ? p.label : null, reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
+  const says = x.says.filter((y, n) => y.caption && tidy(y.caption).replace(/\.$/, '') !== tidy(x.title) && x.says.findIndex((z) => z.caption === y.caption) === n)
+  const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kin(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
-    <section class="words dw-glass is-read fades" aria-label="About it">
-      <h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>
-      {x.when && <p class="dw-fact">{x.when}</p>}
-      {x.strip && x.reads && <blockquote class="dw-story">{tidy(x.reads)}</blockquote>}
-      {p.caption && tidy(p.caption).replace(/\.$/, '') !== tidy(x.title) && <p class={x.strip && x.reads ? 'says' : 'dw-story'}>{tidy(p.caption)}</p>}
-      {more.map((y) => <p class="says" key={y.id}>{y.title && y.title !== p.title && <><b>{tidy(y.title)}</b> </>}{tidy(y.caption)}{y.reads && y.reads !== p.reads ? ` ${tidy(y.reads)}` : ''}</p>)}
-      {p.cut && <p class="dw-small dw-quiet">{tidy(p.cut)}</p>}
-      <div class="acts">
+    <>
+      {small && who}
+      {says.map((y, n) => <p class={n ? 'says' : 'dw-story'} key={y.id}>{tidy(y.caption)}</p>)}
+      {!small && who}
+      {(looks.length > 0 || page || proof.length > 0) && <div class="ways">
         {looks.map((y) => <button key={y.id} onClick={() => onLook!(y.zoom!)}><span class="dw-link">{looks.length > 1 ? tidy(y.title) : 'Look Closer'}</span></button>)}
         {page && <button onClick={onWhole} aria-pressed={whole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
-        {proof.length > 0 && <button aria-expanded={why} aria-label={p.label ? `${tidy(p.label)}. How we know` : undefined} onClick={() => setWhy(!why)}><span class="dw-link">{p.label ? tidy(p.label) : 'How We Know'}</span></button>}
-      </div>
-      {why && <div class="proof">{proof.map((y) => (
+        {proof.length > 0 && <button aria-expanded={why} aria-label={sure ? `${tidy(sure)}. How we know` : undefined} onClick={() => setWhy(!why)}><span class="dw-link">{sure ? tidy(sure) : 'How We Know'}</span></button>}
+      </div>}
+      {why && <div class="proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? '')}</p>}{proof.map((y) => (
         <div key={y.id}>
           {y.why && <p>{tidy(y.why)}</p>}
           {y.missing && y.label !== 'On record' && <p>{tidy(y.missing)}</p>}
           {(y.source || y.url) && <p class="dw-small">{tidy(y.source)} {y.url && <a class="dw-link" href={y.url} target="_blank" rel="noreferrer">See the source</a>}{y.license && <> <a class="dw-link" href={y.license.url} target="_blank" rel="noreferrer">{y.license.name}</a></>}</p>}
         </div>
       ))}</div>}
-      {x.people.length > 0 && <ul class="who" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!; return <li key={id}><button onClick={() => openPerson(id)}><span class="dw-name">{tidy(nameFor(f, q))}</span>{q.name.known && q.id !== 'you' && <span class="dw-small">{tidy(kinWord(f, q))}</span>}{faceOf(q)?.face && <span class="dw-round is-small"><Face p={q} /></span>}</button></li> })}</ul>}
-    </section>
+      {reads.length > 0 && p.kind === 'Record' && <div class="typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(r)}</p>)}</div>}
+      {p.cut && <p class="dw-small dw-quiet">{tidy(p.cut)}</p>}
+    </>
   )
 }
