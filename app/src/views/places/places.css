@@ -74,7 +74,7 @@
 .v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
 .v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
 
-.v-places .pl-ages { position: absolute; z-index: 3; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; border: 0; margin: 0; background: color-mix(in srgb, var(--dw-glass-read) 50%, var(--dw-glass)); animation: places-in 150ms both; }
+.v-places .pl-ages { position: absolute; z-index: 3; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; border: 0; margin: 0; animation: places-in 150ms both; }
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .v-places .pl-ages > label { position: relative; cursor: pointer; }
 .v-places .pl-ages input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
