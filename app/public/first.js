@@ -136,6 +136,7 @@
 // If the app never comes, there's something to press. It asks whether its file can still be had, so a slow line that's still loading is left alone.
 (() => {
   const root = document.documentElement, app = document.querySelector('script[type=module][src]'), here = () => 'app' in root.dataset
+  document.querySelector('.first-out')?.remove() // the page's own way on, for when not even this file comes
   let asked = 0, told = false
   const tell = () => {
     if (here() || told) return

@@ -36,6 +36,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html, body { background: var(--dw-mist); } /* Safari colors its bars with this */
 body { color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 #root { height: 100%; }
+/* The way on for a page none of whose scripts came: somebody signed out in another window just after the door let this one through. No script can say so, so the link is in the page and this hides it. When the styles don't come either, it shows by itself. When only they do, it shows after 12 seconds. first.js takes it away. */
+.first-out { visibility: hidden; animation: first-out 1ms 12s forwards; }
+@keyframes first-out { to { visibility: visible; } }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 ul, ol { list-style: none; padding: 0; }

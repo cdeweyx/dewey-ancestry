@@ -368,7 +368,7 @@ export function App({ f: family }: { f: Family }) {
     <>
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
       <div data-state={state} class={`sky${drawn || !still.has() ? ' drawn' : ''}${covered ? ' covered' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
-        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-describedby="map-says" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
+        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} onPointerDown={(e) => e.currentTarget.blur() /* the press gives it back, without the keyboard's ring */} role="application" aria-describedby="map-says" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
       <p id="map-says" hidden>{closestSay(f)}</p>

@@ -27,6 +27,7 @@ const env = {
 }
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', path.join(T, 'k'), '-out', path.join(T, 'c')], { stdio: 'ignore' })
 let slowOut = 0 // how long the door takes to answer a sign-out
+let heldPage = null, pageAsked = 0, bare = false, late = null // a page the door has let through and that's still on its way back, one without its link, and a file that takes its time
 let noAnswer = false, held = null, asked = 0 // a page still on its way: its first script waits for this
 const server = https.createServer({ key: readFileSync(path.join(T, 'k')), cert: readFileSync(path.join(T, 'c')) }, async (q, s) => {
   const parts = []; for await (const x of q) parts.push(x)
@@ -34,7 +35,9 @@ const server = https.createServer({ key: readFileSync(path.join(T, 'k')), cert: 
   if (q.url === '/first.js' && held) { asked++; await held }
   if (q.url === '/visit' && noAnswer) { s.writeHead(500); return s.end() }
   const r = await worker.fetch(new Request(`https://${q.headers.host}${q.url}`, { method: q.method, headers: Object.entries(q.headers).filter(([k]) => !k.startsWith(':')), ...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
-  s.writeHead(r.status, [...r.headers].filter(([k]) => k !== 'set-cookie').concat(r.headers.getSetCookie().map((c) => ['Set-Cookie', c])).flat()); s.end(q.method === 'HEAD' ? undefined : Buffer.from(await r.arrayBuffer()))
+  const isPage = q.url === '/' && q.method === 'GET', wait = isPage && heldPage; if (wait) { heldPage = null; pageAsked++; await wait }
+  if (late && new RegExp(late.what).test(q.url)) await new Promise((r) => setTimeout(r, late.ms))
+  s.writeHead(r.status, [...r.headers].filter(([k]) => k !== 'set-cookie').concat(r.headers.getSetCookie().map((c) => ['Set-Cookie', c])).flat()); s.end(q.method === 'HEAD' ? undefined : isPage && bare ? (await r.text()).replace(/<a class="first-out".*?<\/a>/s, '') : Buffer.from(await r.arrayBuffer()))
 })
 await new Promise((r) => server.listen(0, '127.0.0.1', r)); const url = `https://localhost:${server.address().port}/`
 
@@ -98,6 +101,25 @@ try {
     const said = await until(() => again.isVisible().catch(() => false), 14000); ok(said !== null && (await covered(p)) && (await p.evaluate(() => sessionStorage.getItem('seen'))) === null, `with no open cookie and no clear answer, nothing shows but Try Again (${said} ms)`)
     ok(await again.evaluate((b) => b === document.activeElement && b.getBoundingClientRect().height >= 44).catch(() => false), 'which the keyboard is on, and a finger can press'); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
     noAnswer = false; await again.click(); ok(await until(async () => (await p.locator('.hud').isVisible().catch(() => false)) && !(await covered(p)), 15000) !== null && p.loads === 1 && !(await again.isVisible()), 'and pressing it opens the site once the door says yes'); await c.close()
+  }
+  // Signed out just after the door let a second window's page through, and before that page asks for anything. None of its scripts come, so only the page itself can offer a way on.
+  const through = async () => {
+    const { c, one, press } = await two(); let go = () => {}; heldPage = new Promise((r) => { go = r }); pageAsked = 0; const p = await c.newPage(); p.setDefaultTimeout(5000); p.loads = 0; p.on('request', (q) => { if (q.isNavigationRequest()) p.loads++ })
+    p.goto(url, { waitUntil: 'commit' }).catch(() => {}); await until(() => pageAsked > 0, 8000); await press(); await until(() => closed(one), 8000); go(); return { c, p, link: p.locator('.first-out') }
+  }
+  {
+    const { c, p, link } = await through(), said = await until(() => link.isVisible().catch(() => false), 4000), at = await link.boundingBox().catch(() => null)
+    ok(said !== null && at.height >= 44 && at.x >= 0 && at.x + at.width <= 1280 && at.y >= 0 && at.y + at.height <= 800 && !(await p.locator('.first img, .hud, .every-in').count()), `signed out just as a second window's page was let through: it shows Try Again and nothing of the family (${said} ms)`); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace(/(\.\w+)$/, '-link$1') })
+    ok(await link.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e }).catch(() => false), 'nothing lies over it'); await link.click({ noWaitAfter: true }).catch(() => {}); const gone = await until(() => closed(p), 6000); await W(1500); ok(gone !== null && p.loads === 2, `and pressing it brings the password page, once (${gone} ms, ${p.loads - 1} loads)`); await c.close()
+  }
+  {
+    bare = true; const { c, p } = await through(); bare = false; await W(4000); ok(!(await closed(p)) && !(await p.getByText('Try Again').count()), 'and without the link this check finds no way on'); await c.close()
+  }
+  {
+    const { c, one } = await two(); await one.close(); late = { what: 'assets/index-[^/]*\\.css$', ms: 4000 }; const p = await c.newPage(); p.goto(url, { waitUntil: 'commit' }).catch(() => {}); await W(2500)
+    const drew = await p.evaluate(() => performance.getEntriesByType('paint').length); ok(!drew, 'while the styles are on their way nothing is drawn, so the link never flashes'); late = null; await p.close()
+    late = { what: '/first\\.js$', ms: 7000 }; const q = await c.newPage(); q.loads = 0; q.on('request', (r) => { if (r.isNavigationRequest()) q.loads++ }); q.goto(url, { waitUntil: 'commit' }).catch(() => {}); let seen = 0; const open = await until(async () => { if (await q.locator('.first-out').isVisible().catch(() => false)) seen++; return q.locator('.hud').isVisible().catch(() => false) }, 20000); late = null
+    ok(open > 5000 && !seen && q.loads === 1 && !(await q.locator('.first-out').count()), `with a first script 7 seconds late the site opens, with no link and no reload on the way (${open} ms, ${seen} times seen)`); await c.close()
   }
 } catch (e) { bad.push(e.message); console.log('BAD  ', e.message) } finally { await b.close(); server.close(); server.closeAllConnections(); rmSync(T, { recursive: true, force: true }) }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)
