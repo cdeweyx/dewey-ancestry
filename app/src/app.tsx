@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from './data/family.ts'
 import { callThem, nearestOnMap, stopAt } from './data/family.ts'
+import { getRest, isFull } from './data/rest.ts'
 import type { Person, Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
@@ -20,8 +21,9 @@ import { Viewer } from './ui/viewer.tsx'
 import { YearBar } from './ui/yearbar.tsx'
 import { Frame } from './views/frame.tsx'
 import { labelOf, spotAt } from './views/names.ts'
-import { Name, takeStrip } from './views/name.tsx'
-import { leftAt, Nav, switching, taken } from './views/switcher.tsx'
+import { Name, takeStrip, useStrip } from './views/name.tsx'
+import { leftAt, Nav, switching } from './views/switcher.tsx'
+import { isOld } from './views/load.ts'
 
 type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number }
 type FlightState = 'loading' | 'ok' | 'bad'
@@ -29,7 +31,10 @@ type FlightState = 'loading' | 'ok' | 'bad'
 /** Whose page is open there. */
 const pageOn = (r: Route) => (r.at === 'person' ? r.id : r.at === 'view' ? r.person : null)
 
-export function App({ f }: { f: Family }) {
+export function App({ f: family }: { f: Family }) {
+  const [full, setFull] = useState(isFull(family.site)), [noRest, setNoRest] = useState(false)
+  // What the pages say comes after the names. The people stay the same ones, and anything worked out from them is worked out again.
+  const f = useMemo(() => ({ ...family }), [full])
   const route = useRoute()
   const small = useSmall()
   const tall = useTall()
@@ -105,6 +110,10 @@ export function App({ f }: { f: Family }) {
     setState('loading'); clearTimeout(pause.current); pause.current = window.setTimeout(() => setTry((n) => n + 1), [400, 2000][failed.current++])
   }
   useEffect(() => () => clearTimeout(pause.current), [])
+  // The rest of the family file waits for the map, so the map is ready sooner. Going anywhere that needs it asks at once.
+  const need = !full && !noRest && (state !== 'loading' || slow || route.at !== 'above' || !!over)
+  const askRest = () => { setNoRest(false); getRest(family.site).then(() => setFull(true), async (e) => { console.warn('The pages did not come:', e); if (await isOld()) return location.reload(); setNoRest(true) }) }
+  useEffect(() => { if (need) askRest() }, [need])
   useEffect(() => {
     if (away && !flight.current) return
     if (flight.current) return
@@ -227,7 +236,7 @@ export function App({ f }: { f: Family }) {
   // On a phone a sheet dims what's behind it, the name and the choices too. The row stays bright, over the sheet.
   const [sheet, setSheet] = useState(false), dim = small && (sheet || !!pageOn(route))
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
-  const picture = (l: Picture[], i: number) => setOver({ is: 'picture', list: l, i })
+  const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i })
   // The title fades away instead of vanishing.
   const [lifting, setLifting] = useState(false)
   const wasStarted = useRef(started)
@@ -239,6 +248,7 @@ export function App({ f }: { f: Family }) {
   const from = useRef<number | null>(null)
   const [settled, setSettled] = useState(false) // the first moments fly by themselves, and don't count as learning
   useEffect(() => { if (!started || state !== 'ok') return; const t = setTimeout(() => setSettled(true), 2600); return () => clearTimeout(t) }, [started, state])
+  useStrip(canvas, switching && settled && !away)
   useEffect(() => {
     if (!settled || learn > 1 || showing || state !== 'ok') return
     if (learn === 1) { if (route.at === 'person') { set({ learned: true }); setLearn(3) } return }
@@ -341,16 +351,17 @@ export function App({ f }: { f: Family }) {
           {state === 'ok' && !switching && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
-          ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={callThem(page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; if (!small) taken(i.right ?? 0); tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>
-              <PersonBody f={f} p={page} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
+          ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={callThem(page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>
+              {full ? <PersonBody f={f} p={page} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} /> : <Wait bad={noRest} onRetry={askRest} />}
             </Sheet>
           : <div class="center-say pane" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={home}>See everyone</button></div>)}
         {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See everyone</button></div>}
       </main>}
 
-      {list && <ListView f={f} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
+      {!full && away && <main class="view dw dw-wall" id="main"><div class="view-say"><Wait bad={noRest} onRetry={askRest} /></div></main>}
+      {full && list && <ListView f={f} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
 
-      {view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={!!over} onSheet={setSheet} onPicture={picture} />}
+      {full && view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={!!over} onSheet={setSheet} onPicture={picture} />}
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {top?.is === 'find' && <Finder leaving={leaving} f={f} onOpen={(id) => leaveOver(() => open(id))} onClose={() => setOver(null)} onList={() => leaveOver(() => go({ at: 'list', id: null }))} />}
@@ -409,6 +420,12 @@ function Opening({ f, leaving, state, part, slow, onStart, onFind, onList, onRet
   )
 }
 
+/** While what a page says is on its way. A quick one never shows it. */
+function Wait({ bad, onRetry }: { bad: boolean; onRetry(): void }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 400); return () => clearTimeout(t) }, [])
+  return bad ? <div role="alert"><p>This page didn’t open.</p><button class="btn main" onClick={onRetry}>Try again</button></div> : slow ? <p role="status">Opening…</p> : null
+}
 const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The maps stopped working. Everyone is still in the list.</p><div class="acts"><button class="btn main" onClick={onList}>Read the list</button><button class="btn" onClick={onRetry}>Try the maps again</button></div></div>
 
 const tipsSeen = new Set<string>()

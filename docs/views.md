@@ -8,7 +8,7 @@ The map is the first view, called Overview, and it's where everybody lands. Five
 - **Loading:** a view's code and styles are fetched the first time somebody opens it. If they can't be fetched, or the view stops with a mistake, that view says so and the rest keeps working.
 - **The map:** it's put away while a view covers it. It comes back exactly where it was.
 - **Getting around:** a view never draws its own way to the others. Switching back returns to where you were in that view, scrolled to the same spot. Addresses are the same on every size.
-  - **A computer** has the name at the top left, Find Someone at the top right and the six names along the bottom. They take the first 88px and the last 98px. The Tree's two choices are in the top middle. The bar moves to the middle of what's left when a page is open.
+  - **A computer** has the name at the top left, Find Someone at the top right and the six names along the bottom. They take the first 88px and the last 98px. The Tree's two choices are in the top middle. None of them moves when a page opens. The page stops 16px above the bar.
   - **A phone** has the name at the top left and one row at the bottom, the same everywhere: Map, Tree, Artifacts, Story and a round search. The row steps aside only while somebody types in Find Someone. The lit word's two choices sit at the top right:
 
     | Word | Choices | Addresses |

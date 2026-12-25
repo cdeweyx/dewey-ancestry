@@ -13,12 +13,11 @@
 .dw-bar[data-unlit] > .dw-lens { opacity: 0; } .dw-bar:not([data-set]) > .dw-lens { transition: none; }
 .dw-find .icon { width: 1.3rem; height: 1.3rem; }
 
-/* A computer. With a page open, the bar moves to the middle of what's left and the choices step aside. */
-.views { left: calc((100vw - var(--taken, 0px)) / 2); bottom: 26px; translate: -50% 0; }
+/* A computer. They hold still whatever opens, and an open page stops 16px above the bar. */
+.views { left: 50%; bottom: 26px; translate: -50% 0; }
 .pair { left: 50%; top: 26px; translate: -50% 0; }
 .views-find { top: 26px; right: 32px; }
 .name { left: 32px; top: 26px; display: block; z-index: 6; }
-[data-taken] .pair:not(.row ~ *) { visibility: hidden; }
 
 /* The map in the case. Pointed at, its edge slips out. Pressed, it opens in four folds and folds away again. */
 .name { --fold: 52px; text-decoration: none; }
@@ -40,7 +39,7 @@
 
 /* What's on the map keeps clear of them. An open page is still in the older look, with its light words, and nothing fades over it. */
 .view > .sheet { z-index: 1; color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; }
-.framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: 88px; right: 32px; max-height: calc(100dvh - 112px); }
+.framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: 88px; right: 32px; max-height: calc(100dvh - 184px); }
 .framed .hud > .dock { top: 26px; right: 222px; }
 .framed .years-bar.upright { left: auto; right: 24px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * 7 + 26px); padding: 26px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
 .framed .years-bar .years-track { width: 100%; }
@@ -58,7 +57,7 @@ html:has([data-cover]) :is(.pair, .views, .views-find) { visibility: hidden; }
   .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; } .row > .dw-find { flex: none; width: 52px; height: 52px; }
   .name { left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); height: 44px; display: grid; align-items: center; --fold: 22px; }
   .name .dw-case { --w: clamp(130px, calc(46.67vw - 38px), 144px); } .name-map { top: 20%; height: 60%; }
-  .pair, [data-taken] .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; visibility: visible; }
+  .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; }
   .is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto 0; top: 50%; height: calc(100% * 47 / 60); translate: 0 -50%; border-radius: 2px; }
   .framed .opening { padding-bottom: calc(var(--foot) + 2.6rem); } .framed .opening .acts > .btn:not(.main) { display: none; }
   .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }

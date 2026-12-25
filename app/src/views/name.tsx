@@ -24,6 +24,15 @@ export function takeStrip(canvas: HTMLCanvasElement | null) {
   })
 }
 
+/** Takes one strip soon after the map has settled, so the name has a real piece of it even when it's first pressed from another view. */
+export function useStrip(canvas: { current: HTMLCanvasElement | null }, on: boolean) {
+  useEffect(() => {
+    if (!on || seen) return
+    let n = 0; const t = setInterval(() => { if (seen || n++ > 8) return clearInterval(t); takeStrip(canvas.current) }, 400)
+    return () => clearInterval(t)
+  }, [on])
+}
+
 /** The name, the same in every view: a cloth case with a folded map in it. Pressing it goes home at once, and the map comes out and folds away meanwhile. */
 export function Name({ title, dim, inert, onHome, look }: { title: string; dim: boolean; inert: boolean; onHome(): void; look(): void }) {
   const [out, setOut] = useState(0), [strip, setStrip] = useState(seen), t = useRef(0)

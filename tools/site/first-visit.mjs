@@ -1,0 +1,48 @@
+// What a first visit loads before Start here works. The page lists all of it at the top, so it's asked for at once and not one
+// thing after another, and the pack stops if it has grown past what a slow phone can fetch in a few seconds.
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { brotliCompressSync, constants } from 'node:zlib'
+
+/** The same words as `small` in the app's settings.ts, so a phone never loads a computer's maps. */
+export const PHONE = '(max-width: 760px), (max-height: 480px) and (pointer: coarse)'
+const COMPUTER = '(min-width: 761px) and (min-height: 481px), (min-width: 761px) and (pointer: fine)'
+/** A slow phone is 1.6 Mbps, so 200 KB is a second. These are the most a first visit may weigh, in KB as sent. */
+export const LIMITS = { phone: 780, computer: 6000 }
+
+const AS = { '.js': 'script', '.woff2': 'font', '.webp': 'fetch', '.json': 'fetch', '.bin': 'fetch' }
+/** Lists the files at the top of the page. `sets` says who each group is for. */
+export function listFirst(html, { family, still, flight, sets }) {
+  const link = (href, as, media = '', more = '') => `<link rel="${as === 'script' ? 'modulepreload' : 'preload'}" href="${href}"${as === 'script' ? '' : ` as="${as}"`}${as === 'image' ? '' : ' crossorigin'}${media ? ` media="${media}"` : ''}${more}>`
+  const out = [link(family, 'fetch', '', ' data-family')]
+  if (still) out.push(link(still.tall, 'image', '(max-aspect-ratio: 1/1)', ' fetchpriority="high"'), link(still.wide, 'image', '(min-aspect-ratio: 1001/1000)', ' fetchpriority="high"'))
+  if (flight && sets) {
+    const both = sets.phone.filter((f) => sets.computer.includes(f))
+    for (const [who, media] of [['both', ''], ['phone', PHONE], ['computer', COMPUTER]]) for (const f of who === 'both' ? both : sets[who].filter((x) => !both.includes(x))) out.push(link(`${flight}/${f}`, AS[path.extname(f)] ?? 'fetch', media))
+  }
+  const at = html.indexOf('<script type="module"')
+  if (at < 0) throw new Error('The page has no script to put the list before')
+  return html.slice(0, at) + out.join('\n') + '\n' + html.slice(at)
+}
+
+const squeezed = (f) => { const b = readFileSync(f); return /\.(html|js|css|json|svg|txt)$/.test(f) ? brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : b.length }
+/** Everything the page's own head asks for on that kind of screen, with its size as sent. */
+export function weigh(dir, who) {
+  const html = readFileSync(path.join(dir, 'index.html'), 'utf8'), phone = who === 'phone'
+  const files = [['index.html', squeezed(path.join(dir, 'index.html'))]], gone = []
+  for (const [tag] of html.matchAll(/<(?:link|script)\b[^>]*>/g)) {
+    const at = /(?:href|src)="(?:\.\/)?([^"]+)"/.exec(tag)?.[1], media = /media="([^"]+)"/.exec(tag)?.[1]
+    if (!at || (/rel="icon"/.test(tag))) continue
+    if (media && (media === PHONE || media === '(max-aspect-ratio: 1/1)') !== phone) continue
+    const f = path.join(dir, at)
+    if (existsSync(f)) files.push([at, squeezed(f)]); else gone.push(at)
+  }
+  return { files: files.sort((a, b) => b[1] - a[1]), KB: Math.round(files.reduce((n, f) => n + f[1], 0) / 1024), gone }
+}
+/** What's wrong with the first visit, in words. */
+export function tooHeavy(dir, limits = LIMITS) {
+  return ['phone', 'computer'].flatMap((who) => {
+    const w = weigh(dir, who)
+    return [...w.gone.map((f) => `The page asks for ${f} at the start, and it isn't there`), ...(w.KB > limits[who] ? [`A first visit on a ${who} is ${w.KB} KB, over the ${limits[who]} KB it may be. The biggest: ${w.files.slice(0, 5).map(([f, n]) => `${f} ${Math.round(n / 1024)}`).join(', ')}`] : [])]
+  })
+}

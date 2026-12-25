@@ -8,6 +8,8 @@ import path from 'node:path'
 import { runInNewContext } from 'node:vm'
 import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
+import { listFirst, tooHeavy } from './first-visit.mjs'
+import { split } from './split.mjs'
 import { fingerprint, verify } from './verify.mjs'
 
 export const LABELS = ['On record', 'Probably', 'Family story', "We don't know", 'In the family tree']
@@ -276,10 +278,17 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const fill = (t) => str(t).replaceAll('{people}', String(people.length - 1)).replaceAll('{first}', String(Math.min(...births)))
   const steps = show.filter((s) => { const id = s.go?.id; const ok = !id || ids.has(id); if (!ok) console.warn('Left out a step of the showing: that person isn’t shown'); return ok && !(s.go.to === 'land' && !landings[id]) && !(s.go.to === 'picture' && !ready.some((x) => x.id === s.go.picture)) }).map((s) => ({ ...s, text: fill(s.text), ...(s.label ? { label: label(s.label) } : {}) }))
   const site = { format: 1, title, madeUp: family.madeUp === true, hosted, made: family.made, people, relatives, landings, records, opening, show: steps, parts: has, views }
+  // The whole file is for our own checks. A visit loads it in two parts, each named for what's in it.
   writeFileSync(path.join(tmp, 'data/site.json'), JSON.stringify(site))
+  const named = (kind, x) => { const s = JSON.stringify(x), at = `data/${kind}-${createHash('sha256').update(s).digest('hex').slice(0, 10)}.json`; writeFileSync(path.join(tmp, at), s); return at }
+  const { first, rest } = split(site)
+  const flightDir = has.flight && path.posix.dirname(has.flight), list = flightDir && path.join(tmp, flightDir, 'first.json')
+  const page = path.join(tmp, 'index.html')
+  writeFileSync(page, listFirst(readFileSync(page, 'utf8'), { family: named('first', { ...first, rest: named('rest', rest) }), still: opening, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
 
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
   const wrong = verify(tmp, { everyone, heldPrints, openingOk, never: never.filter((f) => existsSync(f)), macOnly: [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f)), known })
+  if (!list || existsSync(list)) wrong.push(...tooHeavy(tmp)); else console.warn('The flight has no first.json, so its files wait for its code and nothing weighs the first visit')
   if (wrong.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`Stopped, nothing was replaced:\n- ${wrong.join('\n- ')}`) }
 
   const old = `${out}.old`
