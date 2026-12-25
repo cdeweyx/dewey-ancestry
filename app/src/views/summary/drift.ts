@@ -87,7 +87,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     if (lit[0] !== i) rest()
     lit = [i, i + 1]; alone(i, i + 1); page.dataset.flying = ''
     steps[i].style.opacity = String(out(t)); steps[i + 1].style.opacity = String(into(t)); steps[i + 1].style.setProperty('--late', String(late(t)))
-    const all = air.map((_, k) => { const a = places[i][k]; return between({ ...a, y: a.y - over[i] }, places[i + 1][k], t) }), by = apart(all.map((p, k) => ({ x: p.x, y: p.y, wide: widths[k] * p.k, tall: DRAWN * p.k, end: places[i + 1][k].y })))
+    const all = air.map((_, k) => { const a = places[i][k]; const b = places[i + 1][k], y = a.y - over[i]; return between({ ...a, y }, a.here && !b.here ? { ...b, y: y - t * (next - start) / eased(t) } : b, t) }), by = apart(all.map((p, k) => ({ x: p.x, y: p.y, wide: widths[k] * p.k, tall: DRAWN * p.k, end: places[i + 1][k].y })))
     for (const [k, e] of air.entries()) { const p = all[k]; e.style.opacity = String(p.clear); e.style.transform = `translate3d(${p.x}px, ${p.y + by[k]}px, 0) scale(${p.k})` }
     // Two faces come together as their names do.
     const spread = (1 - smooth(into(t))) * Math.min(wide * .16, 160); for (const [k, r] of pairs[i + 1].entries()) r.style.transform = `translate3d(${k ? spread : -spread}px, 0, 0)`
