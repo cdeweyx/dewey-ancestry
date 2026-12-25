@@ -204,6 +204,8 @@
   .v-summary[class] [data-tight='2'] .su-bold { font-size: 1.18rem; } .v-summary[class] [data-tight='2'] .su-small { font-size: .9412rem; line-height: 1.24; margin-top: .3rem; } .v-summary[class] [data-tight='2'] .su-note { margin-top: .3rem; }
   .v-summary .su-page .su-present { margin-top: .8rem; }
   .v-summary[class] .su-page .su-title { position: absolute; inset-inline: 0; top: 30px; margin: 0; font-size: 1.3rem; text-align: center; pointer-events: none; } .v-summary[class] .su-page[data-cover] .su-title { top: 12px; }
+  /* With no room between the name and the two words up there, the title goes under them. */
+  .v-summary[class] .su-page[data-fits='false']:not([data-cover]) .su-title { top: 66px; left: var(--edge); text-align: left; } .v-summary[class] .su-page[data-fits='false']:not([data-cover]) .is-open { --top: calc(76px + 1.6rem); }
   .v-summary .su-page .su-next { top: calc(50cqh - 24px); left: auto; right: var(--edge); width: 48px; height: 48px; }
 
   /* waiting: at the top between the name and the two words up there, and at the foot on either side of the bar */
