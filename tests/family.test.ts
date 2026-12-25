@@ -16,7 +16,7 @@ import { isTitled } from '../tools/site/chapters.mjs'
 
 const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.meta.url), 'utf8'))
 const fit = (p: unknown): Person => ({ ...cleanPerson(p), pictures: [] })
-const site = { format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, show: [], parts: { flight: null, landing: null } } as Site
+const site = { format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, parts: { flight: null, landing: null } } as Site
 const f = buildFamily(site)
 /** The same family, with the middle person's parents said as a father and a mother, which the sample leaves open for living people. */
 const told = buildFamily({ ...site, people: site.people.map((p) => (p.id === 'you' ? { ...p, parents: p.parents.map((q, i) => ({ ...q, role: i ? 'mother' as const : 'father' as const })) } : p)) })

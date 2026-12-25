@@ -13,7 +13,7 @@ import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STANDS, STRIP, THIN, 
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
-const family = (people: Person[], relatives: Person[] = []) => buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, show: [], parts: { flight: null, landing: null } } as Site)
+const family = (people: Person[], relatives: Person[] = []) => buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, parts: { flight: null, landing: null } } as Site)
 
 const PHONES = Array.from({ length: 27 }, (_, i) => 288 + i * 13), LOW = [640, 664, 700, 752, 800], DESKS = Array.from({ length: 24 }, (_, i) => 590 + i * 48)
 /** Letters all as wide as each other, near enough to the real type. */

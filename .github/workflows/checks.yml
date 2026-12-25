@@ -1,7 +1,6 @@
 name: checks
-on:
-  pull_request:
-  push: { branches: [main] }
+# It never starts by itself. The same three steps run on the Mac before a merge.
+on: workflow_dispatch
 permissions: { contents: read }
 jobs:
   checks:

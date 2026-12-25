@@ -32,7 +32,6 @@
 html { font-size: 106.25%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 html[data-text='1'] { font-size: 122%; }
 html[data-text='2'] { font-size: 142%; }
-html[data-show='true'] { font-size: clamp(18px, 1.25vw + 4px, 52px); }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html, body { background: var(--dw-mist); } /* Safari colors its bars with this */
 body { color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }

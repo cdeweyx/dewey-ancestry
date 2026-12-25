@@ -91,12 +91,6 @@ export interface Landing { pitch?: number; at?: { lat: number; lon: number; name
   level: 'place' | 'county'
   place: string
 }
-export interface ShowStep {
-  title: string
-  text: string
-  label?: Label
-  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string; /** go to this part instead of the picture's own */ zoom?: [number, number, number, number]; /** only this piece of it, from the start. The whole page is on the person's own page */ only?: [number, number, number, number] }
-}
 /** A finished part of the family's story. It's on the page of everybody it's about. */
 export interface Chapter {
   slug: string; title: string; years: string; teaser: string
@@ -121,7 +115,6 @@ export interface Site {
   /** A small print of the page that names somebody, for people with no photo */
   records?: Record<string, RecordPrint>
   chapters?: Chapter[]
-  show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string

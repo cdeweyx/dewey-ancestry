@@ -10,7 +10,7 @@ import { cleanPerson } from '../tools/site/pack.mjs'
 // Find Someone, over the made-up Merrows and a few more made-up people beside them.
 const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.meta.url), 'utf8'))
 const fit = (p: unknown): Person => ({ ...cleanPerson(p), pictures: [] })
-const base = { format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, show: [], parts: { flight: null, landing: null } } as Site
+const base = { format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people: raw.people.map(fit), relatives: raw.relatives.map(fit), landings: {}, parts: { flight: null, landing: null } } as Site
 const made = (id: string, full: string, relation: string, more = {}): Person => { const w = full.split(' '); return fit({ id, back: null, relation, name: { full, short: w.length > 2 ? `${w[0]} ${w.at(-1)}` : full, first: w[0], last: w.at(-1), known: true }, parents: [], spouses: [], children: [], places: [], lines: [], ...more }) }
 const indexOf = (...more: Person[]) => buildIndex(buildFamily({ ...base, relatives: [...base.relatives, ...more] }))
 const ids = (index: ReturnType<typeof indexOf>, q: string, limit = 9999) => search(index, q, limit).map((h) => h.person.id)

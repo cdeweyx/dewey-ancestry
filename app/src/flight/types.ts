@@ -37,8 +37,6 @@ export interface Flight {
   select(id: string | null): void
   setInset(i: Inset): void
   setReduced(on: boolean): void
-  /** For a room: the marker at the front says the name instead of "You". */
-  setNames?(on: boolean): void
   getView(): unknown
   setView(v: unknown): void
   zoom(factor: number): void

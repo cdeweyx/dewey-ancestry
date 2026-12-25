@@ -59,7 +59,6 @@
 @media (prefers-reduced-motion: reduce) { .name:is(:hover, :focus-visible, .is-out) .dw-case { filter: brightness(1.18); } }
 
 /* What's on the map keeps clear of them. An open page does it itself, in panel.css. */
-.framed .hud > .dock { top: 26px; right: calc(var(--find-rest) + 50px); }
 /* The map's years are the same strip as every view's. The lens slides with the map, so it says the year it's at, which is often between two of the others. */
 .over-years { animation: fade .2s .08s backwards; } .over-years:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -4px; }
 .over-years .years-track { display: grid; height: auto; } .over-years .years-track > .dw-years-one { transition: opacity .2s; } .over-years .years-track > .under { opacity: 0; }
