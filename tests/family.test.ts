@@ -276,6 +276,8 @@ test('a line that only repeats the year at the top is left out, and one with a d
   assert.deepEqual(rows(p([line(1801, 'Born.')], { born: null, died: null })), ['Born.'], 'nothing at the top has that year')
   // How We Know keeps where the year came from, and the place nobody knows is still said.
   const x = p([line(1801, 'Born.'), home]); assert.deepEqual(lifeInOrder(x).quiet.map((m) => [m.when, m.source]), [['1801', 'A school yearbook']]); assert.equal(whereNot(f, x), 'We don’t know where Amos was born or where he died.')
+  // The file's own "We don't know where" is said once, the same way as everybody else's.
+  const y = p([line(1801, 'Born. We don’t know where.'), home, line(1870, 'Died in Akron.')]); assert.deepEqual(rows(y), [home.text, 'Died in Akron.']); assert.equal(whereNot(f, y), 'We don’t know where Amos was born.')
   // It doesn't hide a place the tree has.
   assert.deepEqual(rows(p([line(1801, 'Born.')], { places: [{ kind: 'born', year: 1801, name: 'Akron, Ohio' }] })), ['Born in Akron, Ohio.'])
 })

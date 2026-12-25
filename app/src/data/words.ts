@@ -32,9 +32,12 @@ export function lifespan(p: Person): string {
 const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
 /** "By about 1590" is a guess in its own words already, so it doesn't get "Probably" too. */
 const guess = (w: When) => /^by about /i.test(w.text)
-/** A line that says nothing the top of the page doesn't: "Born." or "Died before 1773.", with that same year up there. A different year, a day or a place is something new. */
+/** A line that says nothing the top of the page doesn't: "Born." or "Died before 1773.", with that same year up there. A different year, a day or a place is something new.
+ *  "Born. We don't know where." is one too, since the page ends with a sentence that says so. */
 export function saysNothing(p: Person, l: { text: string; year?: number | null }): boolean {
-  const m = /^(Born|Died)(?: (?:in )?((?:(?:by|about|before|after) )*\d{4}))?\.?$/.exec(l.text.trim()), own = m && (m[1] === 'Born' ? p.born : p.died)
+  const m = /^(Born|Died)(?: (?:in )?((?:(?:by|about|before|after) )*\d{4}))?\.?( We don['’]t know where\.)?$/.exec(l.text.trim()), own = m && (m[1] === 'Born' ? p.born : p.died)
+  // When the tree does have a place, the file's word that nobody knows stays beside it.
+  if (m?.[3] && p.places.some((s) => s.kind === (m[1] === 'Born' ? 'born' : 'died'))) return false
   return !!m && (own ? (l.year ?? own.year) === own.year && (!m[2] || m[2] === yearOf(own)) : !m[2] && !l.year)
 }
 /** A birth or a death nobody has a place for: no place in the tree, and no line about it. */
