@@ -7,10 +7,11 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, beside, besideOf, called, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
+import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, inOrder, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
-import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
-import { fitOf, partOf } from '../app/src/ui/fit.ts'
+import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
+import { fitOf, partOf, windowOn } from '../app/src/ui/fit.ts'
+import { CLEAR, EDGE, floorFor, slideBy, yearCut } from '../app/src/views/timeline/slide.ts'
 import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -94,10 +95,12 @@ test('the few beside somebody are the first born and the last born, then whoever
   assert.deepEqual(few.map((k) => apart(g.f, k, g.f.get('Kit')!, 'Kit')), ['30 when Kit was born', 'Born when Kit was 50'])
 })
 test('a row says who somebody is: to the picked person in a family, and to Conor among people alive at the same time', () => {
-  const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', '1910 to 2000, Family story')
+  const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', apartFrom('1910 to 2000', 'Family story'))
   assert.deepEqual(closeFamily(f, at, 'Gran').map((k) => say(k)[0]), ['Father, 80 when Gran was born', 'Daughter, born when Gran was 50', 'Grandchild, born when Gran was 80'])
   const [old, you] = company(lives, at.get('Gran')!).map(say); assert.match(old[0], /’s .*, 80 when Gran was born$/); assert.equal(old[1], '80 when Gran was born', 'with no room it gives up who they are'); assert.equal(you[0], 'Born when Gran was 80')
-  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.equal(say(me)[0], '1910 to 2000, Family story'); assert.equal(say(closeFamily(f, at, 'Gran')[0])[1], 'Father'); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000, Family story$/)
+  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.equal(say(me)[0], '1910 to 2000\u2002Family story'); assert.equal(say(closeFamily(f, at, 'Gran')[0])[1], 'Father'); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000\u2002Family story$/)
+  // How sure we are never follows a comma on the page. A screen reader still gets the pause.
+  const sure = { ...me, only: true }; assert.match(rowWords(f, sure, gran, 'Gran', 'Probably 1910 to 2000')[0], /[^,]\u2002Probably 1910 to 2000$/); assert.match(beside(f, sure, gran, apartFrom('1910 to 2000', 'Family story'), { a: 900, z: 950 }, 1000, 20, 'before').whole, /1910 to 2000, Family story$/)
 })
 test('a long name gives up its middle before it gives up who somebody is, and Conor is one word', () => {
   const { f, at } = three(), old = f.get('Old')!, me = { life: at.get('Old')!, word: '', near: 0, only: true }
@@ -108,6 +111,28 @@ test('a long name gives up its middle before it gives up who somebody is, and Co
   const less = at_(wide.long - 1); assert.equal(less.name, 'Obadiah Merrow'); assert.match(less.small, who); assert.ok(less.fits)
   assert.deepEqual([at_(220).small, at_(220).fits], ['', true]); assert.match(at_(220).whole, /^Obadiah Fairweather Merrow, .*grandfather, 1830 to 1920$/)
   const least = at_(320); assert.deepEqual([least.name, least.small, least.fits], ['Obadiah Merrow', '1830 to 1920', true])
+})
+test('when one row has no room for whose relative somebody is, every row can leave it out', () => {
+  const { f, at } = three(), old = f.get('Old')!, me = { life: at.get('Old')!, word: '', near: 0, only: true }, row = (bare: boolean, room = 900) => beside(f, me, old, '1830 to 1920', { a: room, z: 1000 }, 1000, 20, 'before', 1, bare)
+  assert.match(row(false).small, /’s .*grandfather, 1830/); assert.match(row(true).small, /^[^’]*grandfather, 1830/i); assert.equal(row(true).whole, row(false).whole, 'a screen reader still hears whose')
+  const tight = beside(f, me, old, '1830 to 1920', { a: 900, z: 1000 }, 1000, 20, 'before', 1, false, 900 - row(false).long + 40); assert.ok(!tight.full && 900 - tight.long >= 900 - row(false).long + 40, 'its words start no farther left than they may')
+  assert.ok(row(false).full && !row(false, row(false).long - 40).full && row(true).long < row(false).long)
+})
+test('whoever has no dates comes after the brothers and sisters who do', () => {
+  const k = (id: string, from: number, near: number, guess = false) => ({ life: { p: { id }, from, to: from + 1, guess } as any, word: '', near })
+  const say = (l: ReturnType<typeof k>[]) => inOrder(l).map((r) => r.life.p.id).join(' ')
+  assert.equal(say([k('me', 1797, 0), k('dad', 1756, 1), k('lost', 1779, 1.3, true), k('lost2', 1779, 1.3, true), k('bro', 1782, 1.3), k('sis', 1788, 1.3), k('kid', 1845, 1.2)]), 'dad bro sis lost lost2 me kid')
+  assert.equal(say([k('me', 1797, 0), k('lost', 1779, 1.3, true)]), 'lost me'); assert.equal(say([k('me', 1797, 0), k('lost', 1825, 1.2, true)]), 'me lost')
+})
+test('Lives makes room for a page: the person and every name first, then the last line, and never past the edge of the screen', () => {
+  const r = (left: number, a: number, z: number) => ({ left, right: a - 20, a, z }), dad = r(300, 700, 900), me = r(420, 800, 940), kid = r(500, 900, 1102), free = 908
+  assert.equal(slideBy([dad, me, kid], me, free), 1102 + CLEAR - free, 'on until the last line is clear')
+  assert.equal(slideBy([r(100, 400, 500)], undefined, free), 0, 'nothing in the way, nothing moves'); assert.equal(slideBy([], undefined, free), 0)
+  assert.equal(slideBy([r(120, 600, 700), me, kid], me, free), 120 - EDGE, 'the first name stops it')
+  const far = r(500, 960, 1100); assert.equal(slideBy([r(40, 600, 700), far], far, free), 940 + CLEAR - free, 'but the words of the person whose page it is are always clear')
+  // A family's words are cut to fit beside a page before one opens, so nothing changes as it does.
+  const at = floorFor(1266, 1440); assert.equal(1266 + CLEAR - (at - EDGE), free); assert.equal(floorFor(500, 1440), 0)
+  assert.ok(yearCut(900, 20, free) && yearCut(30, 20, free) && !yearCut(855, 20, free))
 })
 test('it opens on whoever was alive with you and with somebody born the longest ago', () => {
   assert.equal(opensOn(three().lives)?.p.id, 'Gran'); assert.equal(opensOn([]), null)
@@ -127,6 +152,24 @@ test('a picture’s marked part goes with its moment, and never with a cut strip
   assert.deepEqual([one().part, one().phone, one().mark], [look, [look], [0, 0.5]])
   for (const o of [one({ show: 'strip' }), one({}, { whole: true })]) { assert.ok(o.pic); assert.deepEqual([o.part, o.phone, o.mark], [null, null, null]) }
   assert.equal(one({ look: undefined }).mark, null, 'a mark is a place in the part')
+  // The small picture in a phone's row looks at one spot, inside a cut strip too, or says its year when there's nothing to cut.
+  const small = [0.1, 0.2, 0.5]
+  assert.deepEqual([one({ small }), one({ small: false }), one(), one({ small, show: 'strip' }), one({ small }, { whole: true })].map((o) => o.small), [small, false, null, small, null])
+})
+test('a phone gets a source and a place in fewer words, and the full ones without them', () => {
+  const { f, at } = three(), m = { id: 'a', year: 1900, title: 'A title', text: 'Some words.', place: 'A Town, A County, A State', source: 'A long book, 1900, page 12' }
+  const [a, b] = shorten([m, { ...m, id: 'b' }], { a: { from: 'A long book, 1900', place: 'A County' } }), got = readMoments(f, { moments: [a, b] }, at)
+  assert.deepEqual(got.map((x) => [x.near, x.brief, x.place]), [['A County', 'A long book, 1900', m.place], [m.place, m.source, m.place]])
+  assert.throws(() => shorten([m], { z: { from: 'A book' } }), /isn't there/); assert.throws(() => shorten([m], { a: { from: 'https://a.example' } }), /can't go on the site/); assert.throws(() => shorten([m], { a: { place: '' } }))
+})
+test('a small window on a scan keeps the ink its own shape and never leaves the scan', () => {
+  for (const [at, ratio] of [[[0, 0.035, 0.95], 3], [[0.9, 0, 1], 8], [[0.2, 0.5, 0.8], 0.6]] as [[number, number, number], number][]) {
+    const [x, y, w, h] = windowOn(at, ratio, 96 / 74)
+    assert.ok(Math.abs((w * ratio) / h - 96 / 74) < 1e-9); assert.ok(x >= 0 && y >= 0 && x + w <= 1 + 1e-9 && y + h <= 1 + 1e-9)
+  }
+})
+test('every number is the even kind, since `font:` puts the old kind back', () => {
+  for (const file of ['app/src/views/timeline/timeline.css', 'app/src/styles/picture-row.css']) for (const [rule] of readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[^{}]+\{[^{}]*\bfont:[^{}]*\}/g)) assert.match(rule, /\bfont:[^;]+;[^}]*lining-nums/, file)
 })
 
 test('a name goes beside its line, on the side with the room', () => {
@@ -253,7 +296,9 @@ test('where to look on a big page comes from the shared marks, and only for the 
   writeFileSync(marks, JSON.stringify({ page: { look, phone: look, mark: [0.1, 0.835, 0.6, 0.035], of } })); writeFileSync(own, JSON.stringify({ page: { look: mine, phone: two, mark: [0, 0, 1, 0.1], of } }))
   const got = () => { const m: any = copyMoments(data).moments.find((m: any) => m.id === 'p'); return [m.look, m.phone, m.mark] }
   assert.deepEqual(got(), [mine, two, [0, 0.2]]); writeFileSync(own, JSON.stringify({ page: { phone: [0, 0, 1, 1], of } })); assert.deepEqual(got(), [look, [[0, 0, 1, 1]], [0.25, 0.25]])
-  writeFileSync(own, JSON.stringify({ page: { look: mine, of: 'somebodyelse' } })); assert.deepEqual(got(), [look, [look], [0.25, 0.25]], 'made on another scan'); rmSync(own)
+  writeFileSync(own, JSON.stringify({ page: { look: mine, of: 'somebodyelse' } })); assert.deepEqual(got(), [look, [look], [0.25, 0.25]], 'made on another scan')
+  const spot = (small: unknown, by = of) => { writeFileSync(own, JSON.stringify({ page: { small, of: by } })); return copyMoments(data).moments.find((m: any) => m.id === 'p').small }
+  assert.deepEqual([spot([0, 0.1, 0.5]), spot(false), spot([0, 2, 1]), spot(false, 'somebodyelse')], [[0, 0.1, 0.5], false, undefined, undefined]); rmSync(own)
   rmSync(marks)
 })
 
