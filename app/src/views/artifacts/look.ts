@@ -54,8 +54,10 @@ export const AT_ONCE = 14
 /** How many screens away a picture is fetched small, then sharp. Past the first number it's let go again. */
 export const NEAR = { small: 2.5, sharp: 0.75 }
 
-/** A record opens on the part of its page around the family's lines. That part is this much of the frame's height, and the lines at most this much of the part. */
-export const PART_TALL = 0.82, LINES_TALL = 0.6
+/** A record opens on the part of its page around the family's lines. That part is as tall as the frame, and the lines are at most this much of it. */
+export const LINES_TALL = 0.6
+/** It ends in the white between two lines when there's some at most this far up, in pixels. */
+export const UP_TO_WHITE = 46
 /** And it starts this much higher than its middle, in pixels, so a printed heading isn't cut in half. */
 export const LIFT = 24
 /** How much of a census page's width it opens on. */

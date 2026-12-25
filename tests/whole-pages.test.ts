@@ -7,6 +7,8 @@ import { listPictures } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { DATA } from '../tools/site/data-folder.mjs'
 // @ts-expect-error plain scripts
+import { inkIn, whiteRows } from '../tools/artifacts/between-lines.mjs'
+// @ts-expect-error plain scripts
 import { mayGo, MOST_BYTES, onlyOf, pageOf, ruled, whichPages } from '../tools/artifacts/which-pages.mjs'
 
 // Made-up finds. A whole page goes in the hosted copy, so this decides what leaves this Mac.
@@ -73,4 +75,9 @@ test('no face is cut from a picture with a rule against it, and it only opens wh
     if (/one face/.test(rule)) assert.ok(!x.face, 'no face cut out')
     assert.ok(!(id in made.pages), 'no whole page'); if (x.where === 'hosted too') assert.ok(made.together.includes(id), 'it only opens whole')
   }
+})
+test('the white between the lines of a page is found, on dark paper too, and a gap inside a letter isn’t', async () => {
+  const words = [20, 60, 100].map((y) => Array.from({ length: 18 }, (_, i) => `<rect x="${20 + i * 20}" y="${y}" width="9" height="16"/>`).join('')).join(''), page = (paper: string) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="140"><rect width="400" height="140" fill="${paper}"/>${words}</svg>`)
+  for (const paper of ['#fff', '#b9a070']) assert.deepEqual(whiteRows(await inkIn(page(paper))), [[0, 19], [36, 59], [76, 99], [116, 139]], paper)
+  assert.deepEqual(whiteRows([0.3, 0.3, 0, 0, 0.3, 0.3, 0.3, 0, 0, 0, 0.3]), [[7, 9]])
 })
