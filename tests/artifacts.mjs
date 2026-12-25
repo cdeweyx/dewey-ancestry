@@ -29,6 +29,7 @@ try {
     return out
   })
   ok(wall.n > 0 && !wall.over && !wall.wide && !wall.small, `the wall holds together (${JSON.stringify(wall)})`)
+  if (!touch) { const list = await p.locator('.ar-years button').allInnerTexts(), years = list.map((x) => (x === 'Today' ? 2000 : +x)); ok(years.length > 1 && years.every((y, i) => !i || y < years[i - 1]), `the list of years goes back in order (${list})`) }
   if (!touch) { const edge = await p.evaluate(() => { const box = document.querySelector('.ar-wall').getBoundingClientRect(), rows = [...document.querySelectorAll('.ar-line')].slice(0, -1); let short = 0, low = 0, run = 0
     for (const l of rows) { const all = [...l.children]; if (box.right - all.at(-1).getBoundingClientRect().right > 1.5) short++; const ends = all.map((c) => [...c.querySelectorAll('.dw-print')].at(-1).getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) low++
       for (const c of all) { const h = [...c.querySelectorAll('.ar-hung button')]; for (let i = 1; i < h.length; i++) if (h[i].querySelector('.dw-print').getBoundingClientRect().top - h[i - 1].lastElementChild.getBoundingClientRect().bottom < 6) run++ } } return { short, low, run } })
