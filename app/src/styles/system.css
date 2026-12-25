@@ -106,7 +106,8 @@
 .dw-card .dw-round { --d: 64px; }
 .dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); }
 /* Back to Conor, 12px above the row. */
-.dw-back { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px 0 5px; color: var(--dw-ink); font: 400 var(--dw-t-caption)/1 var(--dw-serif); cursor: pointer; }
+.dw-back { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px 0 5px; color: var(--dw-ink); font: 400 min(var(--dw-t-caption), 26px)/1 var(--dw-serif); cursor: pointer; }
+.dw-back > span:not(.dw-round) { padding-top: .3em; } /* the words sit low in their line */
 .dw-dim { position: fixed; inset: 0; background: rgb(21 34 56 / .34); }
 .dw-tap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer; }
 .dw-pic-row { display: grid; gap: 18px; align-items: center; min-height: 44px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }

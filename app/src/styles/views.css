@@ -5,12 +5,12 @@
 /* A long page goes under the bar. It's gone by the bar's top edge and clear 72px above that, and it's the wall itself that covers it. */
 :root { --row-high: 52px; } :root[data-two-rows] { --row-high: 104px; }
 :root { --edge-of-bar: 80px; --under-bar: linear-gradient(to top, #000 var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)); }
-/* The same at the top once it has moved, so no words show beside the name and the choices: gone by 80px down, or on a phone by the clock's space and 62px more. */
+/* The same at the top once it has moved, so no words show beside the name and the choices: gone by 80px down, or on a phone by the clock's space and 62px more. In between it goes in eased steps, since an even fade cuts a word in half. A view can set both numbers for itself. */
 :root { --head-gone: 80px; --head-clear: 116px; }
 @property --foot-fade { syntax: '<number>'; inherits: false; initial-value: 1; }
 @property --head-fade { syntax: '<number>'; inherits: false; initial-value: 0; }
-.view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; transition: --foot-fade .2s, --head-fade .2s;
-  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) var(--head-gone), transparent var(--head-clear)); }
+.view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; --head-over: calc(var(--head-clear) - var(--head-gone)); transition: --foot-fade .2s, --head-fade .2s;
+  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) var(--head-gone), rgb(0 0 0 / calc(.97 * var(--head-fade))) calc(var(--head-gone) + .2 * var(--head-over)), rgb(0 0 0 / calc(.86 * var(--head-fade))) calc(var(--head-gone) + .4 * var(--head-over)), rgb(0 0 0 / calc(.6 * var(--head-fade))) calc(var(--head-gone) + .6 * var(--head-over)), rgb(0 0 0 / calc(.22 * var(--head-fade))) calc(var(--head-gone) + .8 * var(--head-over)), transparent var(--head-clear)); }
 .view:has(.view-in[data-end])::after { --foot-fade: 0; }
 .view:has(.view-in[data-moved])::after { --head-fade: 1; }
 
@@ -56,7 +56,7 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
 
 /* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
-  :root { --edge-of-bar: calc(var(--row-high) + max(16px, env(safe-area-inset-bottom))); --head-gone: calc(62px + env(safe-area-inset-top)); --head-clear: calc(98px + env(safe-area-inset-top)); }
+  :root { --edge-of-bar: calc(var(--row-high) + max(16px, env(safe-area-inset-bottom))); --head-gone: calc(62px + env(safe-area-inset-top)); --head-clear: calc(102px + env(safe-area-inset-top)); }
   html:has(.row:not([hidden])) { --row: calc(var(--row-high) + max(16px, env(safe-area-inset-bottom)) + 12px); --foot: calc(var(--row) + 4px); }
   .name { --w: clamp(130px, calc(46.67vw - 38px), 144px); }
   .row { left: 50%; translate: -50% 0; bottom: max(16px, env(safe-area-inset-bottom)); width: min(calc(100vw - 32px), 430px); padding-right: 62px; /* Find Someone's round button, 10px along */ box-sizing: border-box; display: flex; }
@@ -84,6 +84,8 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
   /* A page pulled all the way up reaches past them. */
   .name, nav.pair { transition: opacity .2s; } html:has(.sheet.full) :is(.name, nav.pair) { opacity: 0; }
   .hud::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mask-image: var(--under-bar); opacity: 0; transition: opacity .2s; }
+  /* And what has moved up behind the name and the choices is covered in the wall's own color, dimmed. */
+  [data-dim] .view:has(.view-in[data-moved])::before { --head-over: calc(var(--head-clear) - var(--head-gone)); background: linear-gradient(rgb(166 173 182) calc(var(--head-gone) + 2px), rgb(166 173 182 / .97) calc(var(--head-gone) + 2px + .2 * var(--head-over)), rgb(166 173 182 / .86) calc(var(--head-gone) + 2px + .4 * var(--head-over)), rgb(166 173 182 / .6) calc(var(--head-gone) + 2px + .6 * var(--head-over)), rgb(166 173 182 / .22) calc(var(--head-gone) + 2px + .8 * var(--head-over)), rgb(166 173 182 / 0) calc(var(--head-clear) + 2px)), rgb(21 34 56 / .34); }
   [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
 }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }

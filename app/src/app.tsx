@@ -24,7 +24,7 @@ import { Frame } from './views/frame.tsx'
 import { labelOf, spotAt } from './views/names.ts'
 import { Name, takeStrip, useStrip } from './views/name.tsx'
 import { leftAt, Nav, switching } from './views/switcher.tsx'
-import { isOld } from './views/load.ts'
+import { isOld, shown } from './views/load.ts'
 
 type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number }
 type FlightState = 'loading' | 'ok' | 'bad'
@@ -355,7 +355,7 @@ export function App({ f: family }: { f: Family }) {
         {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           {!switching && <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>}
-          {steps.length > 0 && !small && <nav class="dock" aria-label="Main"><button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button></nav>}
+          {steps.length > 0 && !small && !shown.includes('summary') && <nav class="dock" aria-label="Main"><button class={switching ? 'dw dw-glass dw-find' : 'btn'} onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button></nav>}
           {state === 'ok' && !(person && (small || switching)) && !(switching && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright || switching} even={switching} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
           {state === 'ok' && !(person && small) && !upright && !switching && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
           {state === 'ok' && !switching && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
