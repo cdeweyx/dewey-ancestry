@@ -155,7 +155,7 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 
 ## Everyone
 
-The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them, under "Their Families". Headings are in title case, like every other ("2nd Great-Grandparents"). Whoever married in comes right after the person they married. Conor's parents say "Father" and "Mother" before their years, since somebody who married in can stand between them. A name in the line under a name is never split across two lines. `app/src/data/generations.ts` does the sorting.
+The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them, under "Their Families". Headings are in title case, like every other ("2nd Great-Grandparents"). Whoever married in comes right after the person they married. Conor's parents stand together and say "Father" and "Mother" before their years, and whoever married one of them comes after both. When the line under a name says somebody else's, the years go first ("Born 1973, married to Amos Merrow"), or they'd read as that person's. A name in the line under a name is never split across two lines. `app/src/data/generations.ts` does the sorting.
 
 On a computer:
 
@@ -248,7 +248,7 @@ It opens over the page you were on, which blurs by 7px under ink at 90%, so noth
 
 - **One frame for everything,** so nothing jumps as somebody steps through. The picture is on the left, in an 844 by 716 space that starts 32px in and 88px down, with its top level with the words. The words are where a person's page would be: 500px wide, 88px down, 32px from the right.
 - **A photo** is as large as that space and its own pixels allow.
-- **A record** fills the width of that space with the part of its real page around the family's lines, and the gold band (34% here) on those lines. A thin strip on its own is hard to read and leaves the screen empty.
+- **A record** fills that space with the part of its real page around the family's lines, and the gold band (34% here) on those lines. It ends between two lines of the page, never halfway through one, when there's white to end in. A thin strip on its own is hard to read and leaves the screen empty.
 - **The words,** in order: the title at 27px, the year and place, the sentence, the people in it, then Whole Page (for a record) and How We Know, both underlined.
 - **The arrows** are 44px glass circles, side by side at the bottom middle of the screen, where the bar was. They stay there whatever's open, so somebody can keep pressing one. With a person's page over the picture, pressing one closes that page and goes to the next picture.
 - **The ×** is 44px to press and sits at the top right of what it closes. Over a picture or a phone's sheet it has its own glass circle. On a computer's panel and in open search it's bare, since that's already glass.

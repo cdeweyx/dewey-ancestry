@@ -1,4 +1,4 @@
-import { LEDGER, LINES_TALL, PART_TALL } from './look.ts'
+import { LEDGER, LINES_TALL, UP_TO_WHITE } from './look.ts'
 import type { Piece } from './pieces.ts'
 import { wholeIsOpen } from './private.ts'
 
@@ -9,6 +9,8 @@ export interface Page {
   /** Where on it the picture sits, 0 to 1: x, y, width, height. Null when the picture was pieced together, so it has no one place. */
   at: [number, number, number, number] | null
   lines: [number, number, number, number][]
+  /** The white between the lines below the family's: where each stretch of it starts and ends, 0 to 1 from the top */
+  white?: [number, number][]
 }
 /** The files made for this view alone, by tools/artifacts/whole-pages.mjs. */
 export interface Made { pages: Record<string, Page>; /** where the family's own words start on a strip, 0 to 1 from its left end */ starts: Record<string, number>; /** the same for the smaller window on the wall, where the other spot would begin in the middle of a word */ leads: Record<string, number>; /** the row a record's title is about, or null when it's about the whole of it */ rows: Record<string, Row | null>; /** the family's own lines on a page, when the finds list also boxes the head of the page or boxes them loosely: which of its boxes, counting from 0, or a row read off by eye */ lines: Record<string, (number | Row)[]>; /** where each record or picture is from, for the line under its title */ places: Record<string, string>; /** the records a phone opens on, first to last, one to a row. A tall page shows only a part of itself there: how far down it starts, and how much of it shows, 0 to 1. */ first: Record<string, [number, number] | null>; /** pictures with a written rule about how they may be shown, like a team nobody can pick a face from. They only open whole: nothing marked, no closer look and no other page. */ together: string[] }
@@ -54,13 +56,16 @@ export function goldOf(made: Made, x: Piece, page: Page): Row[] {
 }
 /** The part of a page a record opens on. It fills the frame's width with the family's lines, and keeps enough of the page around them to
  *  see what it is. Null when the lines are most of the page: then the picture itself says it better. `w` and `h` are the frame's, in pixels. `ledger` is for a
- *  census: its rows are as wide as the page, too small to read all at once, so it opens on the left end, where the names are. `up` starts it this many pixels higher, so a heading printed over the lines isn't cut. */
+ *  census: its rows are as wide as the page, too small to read all at once, so it opens on the left end, where the names are. `up` starts it this many pixels higher, so a heading printed over the lines isn't cut.
+ *  It never ends halfway through a line when the page's white is known: it stops a little sooner. */
 export function partOf(page: Page, gold: Row[], w: number, h: number, ledger = false, up = 0): { at: [number, number, number, number]; wide: number } | null {
   if (!gold.length) return null
   const l = Math.min(...gold.map((g) => g[0])), t = Math.min(...gold.map((g) => g[1])), bw = Math.max(...gold.map((g) => g[0] + g[2])) - l, bh = Math.max(...gold.map((g) => g[1] + g[3])) - t
-  const tall = page.height / page.width, wide = Math.min(w, page.width), most = h * PART_TALL
+  const tall = page.height / page.width, wide = Math.min(w, page.width), most = h
   const pw = Math.min(1, Math.max(Math.min(bw + 0.02, ledger ? LEDGER : 1), wide / page.width, (bh * tall * wide) / (most * LINES_TALL))), ph = Math.min(1, (most * pw) / (wide * tall))
   if (bh > ph * LINES_TALL * 1.05) return null
   const keep = (v: number, room: number) => Math.min(Math.max(0, v), room)
-  return { at: [keep(pw < bw ? l - 0.01 : l + bw / 2 - pw / 2, 1 - pw), keep(t + bh / 2 - ph * 0.42 - (up * pw) / (tall * wide), 1 - ph), pw, ph], wide }
+  const px = pw / (tall * wide), y = keep(t + bh / 2 - ph * 0.42 - up * px, 1 - ph), end = y + ph // `px` is one pixel, as a share of the page
+  const white = end < 1 ? page.white?.findLast((s) => s[0] < end) : undefined, stop = white && white[1] < end && end - white[1] <= UP_TO_WHITE * px ? white[1] : end
+  return { at: [keep(pw < bw ? l - 0.01 : l + bw / 2 - pw / 2, 1 - pw), y, pw, stop - y], wide }
 }

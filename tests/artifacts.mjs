@@ -80,7 +80,7 @@ try {
     await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
     await l.goto(`${on}/records/lent-20`); const way = (t) => l.locator('.ar-ways button', { hasText: t }), frame = () => l.locator('.ar-stage > .ar-win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
     ok(await l.locator('.ar-open .ar-band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
-    ok(all.height !== part.height && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); ok(Math.abs((await frame()).height - part.height) < 1, 'and Just This Part goes back')
+    ok(Math.abs(all.width - part.width) > 20 && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); { const back = await frame(); ok(Math.abs(back.height - part.height) < 1 && Math.abs(back.width - part.width) < 1, 'and Just This Part goes back') }
   }
   await l.goto(`${on}/nothing-here`); await l.waitForSelector('.ar-hung'); ok(await shut(l), 'an address that means nothing shows the wall'); await l.context().close()
   if (!touch) {

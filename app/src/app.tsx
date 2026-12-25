@@ -125,6 +125,10 @@ export function App({ f: family }: { f: Family }) {
   // connection stays with the old one. After that the page says so, and everything but the map still works.
   const failed = useRef(0), pause = useRef(0)
   const retry = () => { failed.current = 0; setTry((n) => n + 1) }
+  // Asked for from the button, the words around it change and the button stays, so a keyboard is still on it. Once there's land, it's on the map.
+  const [asked, setAsked] = useState(false), pressed = useRef(false)
+  const askAgain = () => { pressed.current = true; setAsked(true); retry() }
+  const landed0 = () => { if (!pressed.current) return; pressed.current = false; const on = document.activeElement; if (on === document.body || on?.closest('.center-say')) canvas.current?.focus({ preventScroll: true }); setAsked(false) }
   const again = (why = '') => {
     if (why === 'no-webgl' || failed.current >= 2) return setState('bad')
     setState('loading'); clearTimeout(pause.current); pause.current = window.setTimeout(() => setTry((n) => n + 1), [400, 2000][failed.current++])
@@ -178,7 +182,7 @@ export function App({ f: family }: { f: Family }) {
     const look = () => {
       if (live.current.away) { t0 = performance.now(); n = 0; raf = requestAnimationFrame(look); return } // put away, it isn't drawing on purpose
       const waited = performance.now() - t0; n++
-      if (hasLand(canvas.current, live.current.started ? 12 : 50)) { failed.current = 0; return setLand0(true) }
+      if (hasLand(canvas.current, live.current.started ? 12 : 50)) { failed.current = 0; landed0(); return setLand0(true) }
       if (live.current.started && waited > 1500 && !shown) { shown = true; setLand0(true) } // somebody who came straight to a person isn't held up
       if (waited > 6000 && n > 60) { console.warn('The flight drew nothing'); flight.current?.destroy(); flight.current = null; return again() }
       raf = requestAnimationFrame(look)
@@ -353,7 +357,7 @@ export function App({ f: family }: { f: Family }) {
   }, [tryNo, small])
 
   // Everywhere but the title, the old list and the ground.
-  const finds = (started || away || (switching && small)) && !list && route.at !== 'home'
+  const finds = (started || away || switching) && !list && route.at !== 'home'
   useLayoutEffect(() => { // ready before the next key
     const k = (e: KeyboardEvent) => {
       if (over || e.defaultPrevented) return
@@ -404,8 +408,8 @@ export function App({ f: family }: { f: Family }) {
 
       {!away && started && <main class={`hud${person && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
-        {state === 'loading' && <div class="center-say pane"><p role="status">Opening the map…</p>{slow && <button class="btn" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button>}</div>}
-        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
+        {state === 'loading' && !asked && <div class="center-say pane"><p role="status">Opening the map…</p>{slow && <button class="btn" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button>}</div>}
+        {(state === 'bad' || asked) && <Broken busy={state !== 'bad'} onRetry={askAgain} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
         {route.at !== 'home' && <>
           {!switching && <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>}
           {state === 'ok' && !(person && (small || switching)) && !(switching && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright || switching} even={switching} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
@@ -415,7 +419,7 @@ export function App({ f: family }: { f: Family }) {
         {(page || route.at === 'person') && (page
           ? <Page f={f} p={page} wait={waiting} chapter={route.at === 'person' ? route.chapter : undefined} leaving={!onPage} small={small} swap={!!down} closeText="Close" onClose={() => go({ at: 'above' })} onChapter={(c) => read(c)} onInset={(i) => { insets.current = i; tellInset() }} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
           : <div class="center-say pane" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button></div>)}
-        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s nowhere to land here.</p><button class="btn main" onClick={home}>Back</button></div>}
+        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no map for this person.</p><button class="btn main" onClick={home}>Back</button></div>}
       </main>}
 
       {!full && away && <main class="view dw dw-wall" id="main"><div class="view-say">{waiting}</div></main>}
@@ -467,7 +471,7 @@ function Wait({ bad, onRetry }: { bad: boolean; onRetry(): void }) {
   useEffect(() => { const t = setTimeout(() => setSlow(true), 400); return () => clearTimeout(t) }, [])
   return bad ? <div role="alert"><p>This page didn’t open.</p><button class="btn main" onClick={onRetry}>Try Again</button></div> : slow ? <p role="status">Opening…</p> : null
 }
-const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The map stopped.</p><div class="acts"><button class="btn main" onClick={onRetry}>Try Again</button><button class="btn" onClick={onList}>Everyone</button></div></div>
+const Broken = ({ busy, onRetry, onList }: { busy: boolean; onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>{busy ? 'Opening the map…' : 'The map stopped.'}</p><div class="acts"><button class="btn main" aria-disabled={busy || undefined} onClick={() => { if (!busy) onRetry() }}>Try Again</button><button class="btn" onClick={onList}>Everyone</button></div></div>
 
 const tipsSeen = new Set<string>()
 function Hint({ n, small, person, onSkip }: { n: number; small: boolean; person: boolean; onSkip(): void }) {

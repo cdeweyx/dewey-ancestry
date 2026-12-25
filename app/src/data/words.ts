@@ -103,6 +103,14 @@ export const heading = (t: string) => t.replace(/(^|[ -])\p{Ll}/gu, (x) => x.toU
 /** The heading over one generation: "Conor’s Grandparents", "Conor’s 8th Great-Grandparents". */
 export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)} ${heading(relationWord(back, 'parent'))}s`
 
+/** The line under a name in a list: who they are to Conor, then their years. When it names somebody else the years go first, or they'd read as that
+ *  person's: "Sister, born 1999", and "Born 1973, married to Amos Merrow". */
+export function underName(f: Family, p: Person): { text: string; when: boolean }[] {
+  const who = kinWord(f, p), when = dates(p)
+  if (!who || !when) return [{ text: who, when: false }, { text: when, when: true }].filter((x) => x.text)
+  return /.\p{Lu}/u.test(who) ? [{ text: when, when: true }, { text: lower(who), when: false }] : [{ text: who, when: false }, { text: lower(when), when: true }]
+}
+
 /** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
 export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kinWord(f, p) : '')
 
@@ -114,6 +122,11 @@ export const NOT_OURS = 'A picture of the place or the period, not one the famil
 
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
 export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
+/** What the links to a census's pages say. One part can hold pages from two years, and each year's first page says its own. */
+export function pagesSaid(c: { year: number; pages: { title: string }[] }): string[] {
+  const years = c.pages.map((g) => Number(/\b(1[5-9]\d\d) census/.exec(g.title)?.[1] ?? c.year)), one = new Set(years).size < 2
+  return years.map((y, i) => (years.indexOf(y) === i ? `See the ${y} Page` : one && years.length > 2 ? `Page ${i + 1}` : 'The Next Page'))
+}
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
  *  what we do know: "Wife of Amos Merrow". */
 export function nameFor(f: Family, p: Person): string {

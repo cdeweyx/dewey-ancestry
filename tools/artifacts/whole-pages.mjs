@@ -9,6 +9,8 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
 import { DATA } from '../site/data-folder.mjs'
+import { goldOf, partOf } from '../../app/src/views/artifacts/made.ts'
+import { inkIn, whiteRows } from './between-lines.mjs'
 import { goesOnline, hangs, MOST_BYTES, onlyOf, pageOf, ruled, whichPages } from './which-pages.mjs'
 
 sharp.concurrency(2)
@@ -97,6 +99,16 @@ if (lookAt) {
   // Written by hand after looking: where the family's words start on each strip, where the wall's narrower window starts when that would cut a word, the row each title is about, and the records a phone opens on.
   const online = new Set(finds.filter((x) => goesOnline(x) && hangs(x)).map((x) => x.id)), byHand = (n) => { const f = path.join(DATA, `parts/views/artifacts-${n}.json`); return onlyOf(existsSync(f) ? read(f) : {}, online) }
   const places = Object.fromEntries(finds.filter((x) => goesOnline(x) && hangs(x) && x.place).map((x) => [x.id, x.place]))
+  // The white under each record's lines, so its window ends between two of them. Looked for a little farther down than the tallest screen shows.
+  const all = { pages: index, rows: byHand('rows'), lines: byHand('lines') }, white = async (id) => {
+    const page = index[id], gold = goldOf(all, { id, says: [{ id }] }, page), part = partOf(page, gold, 835, 1300, /census/.test(id)); if (!part) return
+    const [x, , w] = part.at, y = Math.max(...gold.map((g) => g[1] + g[3])), h = Math.min(1 - y, 1300 * w / (page.height / page.width * part.wide)), file = page.sizes.find((s) => s.w * w >= part.wide) ?? page.sizes.at(-1), m = await sharp(path.join(tmp, file.src)).metadata()
+    const left = Math.round(x * m.width), top = Math.round(y * m.height), width = Math.min(m.width - left, Math.round(w * m.width)), height = Math.min(m.height - top, Math.round(h * m.height)); if (width < 50 || height < 50) return
+    const tall = Math.round(height * part.wide / width), rows = whiteRows(await inkIn(await sharp(path.join(tmp, file.src)).extract({ left, top, width, height }).resize(part.wide, tall, { fit: 'fill' }).png().toBuffer()))
+    // The last pixel of a stretch may touch the next line's tallest letters.
+    page.white = rows.map(([a, b]) => [a, b].map((v, i) => +(y + ((v - i) / tall) * (height / m.height)).toFixed(4)))
+  }
+  const left = Object.keys(index); await Promise.all([0, 1, 2].map(async () => { while (left.length) await white(left.shift()) }))
   // A page nothing points at any more doesn't go.
   const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
   writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), first: byHand('first'), places, together: finds.filter((x) => goesOnline(x) && together.includes(x.id)).map((x) => x.id) })); writeFileSync(NOTES, JSON.stringify(notes))

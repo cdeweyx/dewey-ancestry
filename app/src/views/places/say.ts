@@ -113,6 +113,12 @@ export function byPart(a: Area, few = 5, short = 24): { part: Area['parts'][numb
 /** Every ship we know, in the order they sailed, with where it was going. One with no crossing on record has no way. */
 export interface Sailing { id: string; ship: string; year: number; label: Voyage['label']; people: string[]; pictures: string[]; way: string }
 export const sailings = ({ voyages, ships = [] }: Atlas): Sailing[] => [...voyages.map((v) => ({ ...v, pictures: v.pictures ?? [], way: v.landed ? `${v.from.name} to ${v.to.name}` : `From ${v.from.name}, bound for ${v.to.name}` })), ...ships.map((v) => ({ ...v, pictures: v.pictures ?? [], way: '' }))].sort((a, b) => a.year - b.year)
+/** Who to name under a ship when all the ships are on one page: whoever Conor comes from, and how many more there were. One more is named too. */
+export function aboard(all: Person[]): { named: Person[]; more: string } {
+  const named = all.filter((p) => p.back !== null), rest = all.filter((p) => p.back === null), theirs = (p: Person) => p.parents.some((q) => named.some((n) => n.id === q.id))
+  if (rest.length < 2 || !named.length) return { named: all, more: '' }
+  return { named, more: rest.every(theirs) ? `and ${rest.length} ${named.some(theirs) ? 'more ' : ''}children` : `and ${rest.length} more people` }
+}
 /** The first few lines of a longer paragraph, ending where a sentence does, and the rest of it. */
 export function opening(text: string, about = 100): [string, string] {
   for (const m of text.matchAll(/[.!?]["”’]?\s+(?=[\p{Lu}"“])/gu)) { const at = m.index + m[0].length; if (at >= about) return text.length - at > 40 ? [text.slice(0, at).trimEnd(), text.slice(at)] : [text, ''] }

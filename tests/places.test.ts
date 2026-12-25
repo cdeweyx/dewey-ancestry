@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { type Dot, lay, leanFor, slideFor } from '../app/src/views/places/lay.ts'
-import { cantPlace, leaving, nearest, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { aboard, cantPlace, leaving, nearest, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 import { offered } from '../app/src/data/search.ts'
 // @ts-expect-error a plain script
 import { ashore, shipsAshore } from '../tools/places/water.mjs'
@@ -161,6 +161,17 @@ test('a name leans a little to clear a control, and stays put when that isn’t 
   assert.equal(leanFor(mark, [[120, 0, 160, 200]]), -11)
   assert.equal(leanFor(mark, [[100, 0, 160, 200]]), -3)
   assert.equal(leanFor(mark, [[120, 0, 160, 40]]), -3)
+  // Its name starts at 67, so it leans in to start at 80, and doesn't try when the edge is too far.
+  assert.equal(leanFor(mark, [], 80), 10); assert.equal(leanFor(mark, [], 60), -3); assert.equal(leanFor(mark, [], 100), -3)
+})
+test('a ship names whoever Conor comes from, and says how many more there were', () => {
+  const p = (id: string, back: number | null, ...parents: string[]) => ({ id, back, parents: parents.map((q) => ({ id: q })) }) as unknown as Person
+  const two = [p('father', 6), p('mother', 6)], kids = [p('ann', null, 'father', 'mother'), p('ben', null, 'father')], say = (all: Person[]) => { const got = aboard(all); return [got.named.map((x) => x.id).join(), got.more] }
+  assert.deepEqual(say([...two, ...kids]), ['father,mother', 'and 2 children'])
+  assert.deepEqual(say([...two, kids[0], p('cora', 5, 'father', 'mother'), kids[1]]), ['father,mother,cora', 'and 2 more children'])
+  // One more is named, and somebody who isn't their child is never called one.
+  assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here')]), ['dan,eve', ''])
+  assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here'), p('fay', null, 'dan')]), ['dan', 'and 2 more people'])
 })
 test('years on their own wait for the place’s page when there’s a longer run', () => {
   assert.equal(yearsSay([[1500, 1671], [1760, 1760]]), '1500 to 1671 and 1760')
