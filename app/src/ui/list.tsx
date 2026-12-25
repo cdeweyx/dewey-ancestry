@@ -3,7 +3,7 @@ import type { Family } from '../data/family.ts'
 import { callThem, isSolid, lifespan, mainPlace, mainSpot, sayPlace } from '../data/family.ts'
 import { fold } from '../data/search.ts'
 import type { Person, Picture } from '../data/types.ts'
-import { Face, tidy, useFocusHere } from './bits.tsx'
+import { FaceSlot, tidy, useFocusHere } from './bits.tsx'
 import { useFinder } from './finder.tsx'
 import { Icon } from './icons.tsx'
 import { PersonBody, PersonHead } from './person.tsx'
@@ -72,9 +72,9 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
         {!q.trim() && <fieldset class="seg"><legend class="sr">Order</legend>{([['close', 'Closest first'], ['name', 'By name'], ['place', 'By place']] as const).map(([k, t]) => <label key={k}><input type="radio" name="order" checked={sort === k} onChange={() => setSort(k)} /><span>{t}</span></label>)}</fieldset>}
       </div>
       <p class="sr" role="status">{q.trim() ? `${found} found` : ''}</p>
-      {!found && <p class="plain-say">Nobody here matches “{q.trim()}”. Try the first few letters, or a place.</p>}
+      {!found && <div class="nobody"><p><b>Nobody here matches “{q.trim()}”</b></p><p>Old records spell names many ways. Try the first few letters, or a place.</p></div>}
       {groups.map(([name, ps]) => <section key={name} class="group">{name && <h2>{name} <small>{ps.length}</small></h2>}
-        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><Face p={p} /><span class="row-name"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? f.relation(p) : lifespan(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? lifespan(p) : sayPlace(mainSpot(p)) ?? 'Place not known'}</span><small>{isSolid(p) ? (p.living ? '' : 'Every step has a source') : 'Family story'}</small></span></button></li>)}{!q.trim() && sort === 'close' && f.people.filter((c) => c.back !== null && ps[0]?.back === c.back + 1 && c.back < 3).flatMap((c) => c.parents.filter((x) => !x.id).map((x) => <li key={c.id + x.role} class="row-none"><b>{tidy(x.why ?? "We don't know").replace(/\.$/, '')}</b><small>{callThem(c)}’s {x.role}</small></li>))}</ul>
+        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><FaceSlot p={p} /><span class="row-name"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? tidy(f.relation(p)) : lifespan(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? lifespan(p) : sayPlace(mainSpot(p)) ?? 'Place not known'}</span><small>{isSolid(p) ? (p.living ? '' : 'Every step has a source') : 'Family story'}</small></span></button></li>)}{!q.trim() && sort === 'close' && f.people.filter((c) => c.back !== null && ps[0]?.back === c.back + 1 && c.back < 3).flatMap((c) => c.parents.filter((x) => !x.id).map((x) => <li key={c.id + x.role} class="row-none"><FaceSlot /><span class="row-name"><b>{tidy(x.why ?? "We don't know").replace(/\.$/, '')}</b><small>{callThem(c)}’s {x.role}</small></span></li>))}</ul>
       </section>)}
     </div>
   )

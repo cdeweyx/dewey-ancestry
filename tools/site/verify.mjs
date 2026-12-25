@@ -50,14 +50,16 @@ export function verify(dir, { everyone, macOnly = [], known = {} }) {
   for (const f of all) if (/\/img\//.test(f) && !/^[a-f0-9]{16}-\d+\.webp$/.test(path.basename(f))) wrong.push(`A picture's file name says something: ${path.basename(f)}`)
 
   // Pictures nothing points to
-  const used = new Set([...site.people, ...site.relatives].flatMap((p) => [...p.pictures, ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])])].flatMap((x) => [...x.sizes, ...(x.face ?? [])].map((s) => path.basename(s.src)))))
+  const used = new Set([...site.people, ...site.relatives].flatMap((p) => [...p.pictures, ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])])].flatMap((x) => [...x.sizes, ...(x.face ?? []), ...(x.line?.square ?? []), ...(x.line?.wide ?? [])].map((s) => path.basename(s.src))))
+    .concat(Object.values(site.opening ?? {}).map((s) => path.basename(s))))
   for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
 
   if (site.hosted) for (const src of macOnly) {
     const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
     if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
   }
-  if (site.hosted && existsSync(path.join(dir, 'parts/records'))) wrong.push("The record prints aren't marked for hosting")
-  if (site.hosted && existsSync(path.join(dir, 'parts/landing')) && !existsSync(path.join(dir, 'parts/landing/hosted-ok'))) wrong.push("The landing isn't marked for hosting")
+  const parts = existsSync(path.join(dir, 'parts')) ? readdirSync(path.join(dir, 'parts')) : []
+  if (site.hosted && parts.some((n) => n.startsWith('records'))) wrong.push("The record prints aren't marked for hosting")
+  if (site.hosted && parts.some((n) => n.startsWith('landing') && !existsSync(path.join(dir, 'parts', n, 'hosted-ok')))) wrong.push("The landing isn't marked for hosting")
   return [...new Set(wrong)]
 }
