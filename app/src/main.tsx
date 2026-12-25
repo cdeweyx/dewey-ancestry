@@ -1,6 +1,7 @@
 import { render } from 'preact'
 import { App } from './app.tsx'
-import { watchTheDoor } from './door.ts'
+import { watchTheDoor, watchTheVisit } from './door.ts'
+import { watchForNews } from './news.ts'
 import { onThisMac, Phone } from './ui/phone.tsx'
 import { buildFamily } from './data/family.ts'
 import type { Site } from './data/types.ts'
@@ -15,20 +16,23 @@ import './styles/system.css'
 import './styles/panel.css'
 
 const root = document.getElementById('root')!
-const FIRST = '<div class="opening first dw"><div class="op-haze"></div><p class="first-say" role="status">Opening the family…</p></div>'
+const FIRST = '<p class="first-say sr" role="status">Opening the family…</p><div class="mist is-top" aria-hidden="true"></div><div class="mist is-foot" aria-hidden="true"></div>'
 
+document.documentElement.dataset.app = '' // it's here, so first.js can stop waiting
 watchTheDoor()
+watchForNews()
 openViews(shown)
-let tried = false
+let tried = false, watched = false
 async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }
-  if (!root.querySelector('.first')) root.innerHTML = FIRST // the page already has it, unless this is another try
+  if (!root.querySelector('.first-say')) root.innerHTML = FIRST // the page already has it, unless this is another try
   try {
     // The top of the page already asked for the first part, so this gets that same copy.
     const res = await fetch(document.querySelector('link[data-family]')?.getAttribute('href') ?? 'data/site.json', { mode: 'no-cors', credentials: 'include' }) // the same way the page listed it, or Safari loads it twice
     if (!res.ok) throw new Error(String(res.status))
     const site = (await res.json()) as Site
     if (site.format !== 1 || !Array.isArray(site.people)) throw new Error('format')
+    if (site.hosted && !watched) { watched = true; watchTheVisit() }
     root.textContent = ''
     render(<App f={buildFamily(site)} />, root)
   } catch (e) {

@@ -44,8 +44,8 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
   return (
     <dialog class="su-present-on dw dw-wall" data-cover tabIndex={-1} ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
       {s.is === 'screen' && <p class="su-when"><span>{s.chapter.year}</span> <span class="su-of">{tidy(s.chapter.title)}</span></p>}
-      <div class="su-stage" aria-live="polite"><div class={`su-now${s.is === 'cover' ? put(story.cover, room) : s.is === 'screen' ? s.also ? ' is-couple' : put(s.pic, room) : ''}`} key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)} style={sizeOf(s.is === 'cover' ? story.cover : s.is === 'screen' ? s.pic : null)}>
-        {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} caption={story.cover.caption} />}<div class="su-said"><p class="dw-person">{tidy(story.title)}</p><p class="su-opening dw-story">{tidy(story.opening)}</p></div></>}
+      <div class="su-stage" aria-live="polite"><div class={`su-now${s.is === 'screen' ? s.also ? ' is-couple' : put(s.pic, room) : ''}`} key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)} style={sizeOf(s.is === 'screen' ? s.pic : null)}>
+        {s.is === 'cover' && <div class="su-said su-alone"><p class="dw-person">{tidy(story.title)}</p><p class="su-opening dw-story">{tidy(story.opening)}</p></div>}
         {s.is === 'year' && <div class="su-said su-alone"><p class="su-year dw-year">{s.chapter.year}</p><p class="su-title dw-person">{tidy(s.chapter.title)}</p></div>}
         {s.is === 'screen' && <>
           {s.pic && (s.also ? <div class="su-both"><Big pic={s.pic} caption={s.caption} /><Big pic={s.also.pic} caption={s.also.caption} /></div> : <Big pic={s.pic} ink={s.ink} caption={s.caption} />)}

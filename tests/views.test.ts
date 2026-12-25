@@ -50,7 +50,7 @@ test('a view uses only its own folder and what’s shared', () => {
       if (/^preact(\/|$)/.test(from)) continue
       assert.ok(from.startsWith('.'), `${path.relative(root, f)} brings in ${from}. A new package is a decision for the whole app`)
       const to = path.relative(root, path.resolve(path.dirname(f), from))
-      assert.ok(to.startsWith(`${n}${path.sep}`) || to === 'view.ts' || /^\.\.\/(data|ui)\//.test(to) || to === '../motion.ts', `${path.relative(root, f)} reaches into ${to}`)
+      assert.ok(to.startsWith(`${n}${path.sep}`) || to === 'view.ts' || /^\.\.\/(data|ui)\//.test(to) || to === '../motion.ts' || to === '../news.ts', `${path.relative(root, f)} reaches into ${to}`)
     }
   }
 })

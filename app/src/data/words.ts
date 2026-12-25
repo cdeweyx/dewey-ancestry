@@ -1,4 +1,4 @@
-import { type Family, firstName, manOrWoman, namedIn, saysMarried } from './family.ts'
+import { areMarried, type Family, firstName, manOrWoman, namedIn, siblings } from './family.ts'
 import type { Label, Person, When } from './types.ts'
 
 /**
@@ -20,7 +20,7 @@ export function yearOf(w: When): string {
   const said = w.text.replace(/^(baptized |by (?=about ))/i, '').replace(new RegExp(`${DAY.source},? `, 'g'), '').trim()
   return /\d{3}/.test(said) ? said : `${w.about ? 'about ' : ''}${w.year}`
 }
-/** What the file has besides the year: "October 10", or "in May" when it only knows the month, or "before June". It goes in the list of dates, beside its year. */
+/** What the file has besides the year: "May 4", or "in May" when it only knows the month, or "before June". It goes in the list of dates, beside its year. */
 export const dayOf = (w: When) => { const m = new RegExp(`(?:\\b([Bb]efore|[Aa]fter|[Aa]bout) )?(${DAY.source})`).exec(w.text); return !m ? '' : m[1] ? `${lower(m[1])} ${m[2]}` : / \d/.test(m[2]) ? m[2] : `in ${m[2]}` }
 /** "1891 to 1972", "Born about 1650", "1853 to after 1920", or "Dates not known". Years only, and never a guess at the missing half. */
 export function lifespan(p: Person): string {
@@ -48,6 +48,15 @@ export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); 
 /** A first and last name, like everybody else's. The middle one is only for searching. */
 const conor = (p: Person) => { const w = (p.ownName ?? p.name.short).split(/\s+/); return w.length > 2 ? `${w[0]} ${w.at(-1)}` : w.join(' ') }
 export { firstName }
+/** For whoever hears the map instead of seeing it: who stands closest, in the order they stand, and where the lines go. */
+export const closestSay = (f: Pick<Family, 'get' | 'children'>) => {
+  const me = f.get('you'); if (!me) return ''
+  const up = (p: Person) => p.parents.flatMap((q) => f.get(q.id) ?? []), parents = up(me)
+  const names = [middleName(f), ...[...siblings(f, me), ...parents, ...parents.flatMap(up)].map(firstName)].filter(Boolean)
+  return names.length < 2 ? '' : `Closest are ${new Intl.ListFormat('en').format(names)}. Lines lead from them back through the years to everyone before them.`
+}
+/** Said on the sample, and never on the real family's site. */
+export const madeUpSay = (s: { madeUp: boolean; title: string }) => (s.madeUp === true ? `${s.title} are a made-up family.` : '')
 /** "Conor’s". */
 export const whose = (f: Pick<Family, 'get'>) => own(middleName(f))
 
@@ -57,9 +66,13 @@ export function relationWord(back: number, role: Role): string {
   const base = role ?? 'parent', greats = back - 2
   return back === 1 ? base : greats === 0 ? `grand${base}` : greats === 1 ? `great-grand${base}` : `${nth(greats)} great-grand${base}`
 }
+const WED = /\b(wife|husband)$/i
 /** The relation as the family file has it, before a repeated name gets its years. It's what `kin` and `kinWord` are made of, and what search matches. A screen uses one of those two. */
-export function relationOf(f: Pick<Family, 'line'>, p: Person): string {
+export function relationOf(f: Pick<Family, 'line' | 'get'>, p: Person): string {
   if (p.id === 'you') return ''
+  // "Married to Amos Merrow" is "First wife of Amos Merrow" when the family says which.
+  const to = /^Married to /.test(p.relation) ? p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && [w.name.full, w.name.short].some((n) => p.relation.endsWith(` ${n}`)) && WED.test(w.spouseSays?.[p.id] ?? '')) : undefined
+  if (to) return `${cap(to.spouseSays![p.id])} of ${p.relation.slice('Married to '.length)}`
   if (p.relation) return cap(p.relation.replace(/, in the tree$/, ''))
   const steps = f.line(p.id)
   return steps.length ? cap(relationWord(steps.length - 1, steps[steps.length - 1].role)) : 'In the family'
@@ -69,7 +82,7 @@ export function relationOf(f: Pick<Family, 'line'>, p: Person): string {
 export function kin(f: Family, p: Person): string {
   if (p.id === 'you') return ''
   const word = relationOf(f, p)
-  if (!/^(Married|An?|In) /.test(word)) return `${whose(f)} ${lower(word)}`
+  if (!/^(Married|An?|In) |\b(wife|husband) of /i.test(word)) return `${whose(f)} ${lower(word)}`
   // "A sister of Amos Merrow (1817 to 1879)", when there's another Amos Merrow.
   const to = namedIn(f, p), at = to?.name.known ? [to.name.full, to.name.short].find((n) => word.endsWith(` ${n}`)) : undefined
   return at ? `${word.slice(0, -at.length)}${nameFor(f, to!)}${f.twins.has(nameFor(f, to!)) && dates(to!) ? ` (${lower(lifespan(to!))})` : ''}` : word
@@ -132,7 +145,8 @@ export function pagesSaid(c: { year: number; pages: { title: string }[] }): stri
 export function nameFor(f: Family, p: Person): string {
   if (p.id === 'you') return conor(p)
   if (p.name.known) return f.shared.has(p.name.short) ? p.name.full : p.name.short
-  const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && (saysMarried(f, p, w) || saysMarried(f, w, p)))
+  const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && areMarried(f, p, w)), said = wed?.spouseSays?.[p.id] ?? ''
+  if (wed && WED.test(said)) return `${said} of ${wed.name.short}`
   if (wed && is) return `${is === 'man' ? 'Husband' : 'Wife'} of ${wed.name.short}`
   const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
   return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : relationOf(f, p)

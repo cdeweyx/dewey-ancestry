@@ -29,6 +29,7 @@ try {
     return out
   })
   ok(wall.n > 0 && !wall.over && !wall.wide && !wall.small, `the wall holds together (${JSON.stringify(wall)})`)
+  if (!touch) { const list = await p.locator('.ar-years button').allInnerTexts(), years = list.map((x) => (x === 'Today' ? 2000 : +x)); ok(years.length > 1 && years.every((y, i) => !i || y < years[i - 1]), `the list of years goes back in order (${list})`) }
   if (!touch) { const edge = await p.evaluate(() => { const box = document.querySelector('.ar-wall').getBoundingClientRect(), rows = [...document.querySelectorAll('.ar-line')].slice(0, -1); let short = 0, low = 0, run = 0
     for (const l of rows) { const all = [...l.children]; if (box.right - all.at(-1).getBoundingClientRect().right > 1.5) short++; const ends = all.map((c) => [...c.querySelectorAll('.dw-print')].at(-1).getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) low++
       for (const c of all) { const h = [...c.querySelectorAll('.ar-hung button')]; for (let i = 1; i < h.length; i++) if (h[i].querySelector('.dw-print').getBoundingClientRect().top - h[i - 1].lastElementChild.getBoundingClientRect().bottom < 6) run++ } } return { short, low, run } })
@@ -76,6 +77,16 @@ try {
   }
   ok(!q.said.length, `left for the Tree mid-load and reloaded, it has nothing to complain about ${[...new Set(q.said)].join(' | ')}`); await q.context().close()
   if (!urlIn) {
+    // The made-up family as it comes, with one picture nobody has dated.
+    const s = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch })).newPage(); s.setDefaultTimeout(9000); const ids = () => s.evaluate(() => [...document.querySelectorAll('.ar-hung button')].map((e) => e.dataset.id)), choice = () => s.evaluate(() => [...document.querySelectorAll('.ar-choices, nav.pair')].filter((e) => e.getClientRects().length).length)
+    await s.goto(`${on}/photos`); await s.waitForSelector('.ar-hung'); ok((await ids()).includes('merrow-bench') && !(await ids()).includes('merrow-harbour') && await choice() === 1, `one without a year isn’t on the wall (${await ids()})`)
+    await s.goto(`${url}?views#/person/p4`); await s.reload(); ok(await s.waitForFunction(() => /harbor/i.test(document.querySelector('.sheet')?.innerHTML ?? ''), null, { timeout: 9000 }).then(() => true, () => false), 'and it’s on the page of whoever is in it'); await s.context().close()
+    // Only one kind has a year: it opens on that, with no choice to make.
+    for (const [gone, end] of [['photos', ''], ['records', '/records']]) {
+      const c = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch })).newPage(); c.setDefaultTimeout(9000)
+      await lend(c, (j) => { for (const all of [j.people, j.relatives]) for (const x of Array.isArray(all) ? all : Object.values(all ?? {})) for (const y of x.pictures ?? []) if ((y.kind === 'Record') === (gone === 'records')) y.year = null; return j })
+      await c.goto(on + end); await c.waitForSelector('.view h1'); ok(await c.waitForSelector('.ar-hung').then(() => true, () => false) && !await c.locator('.view', { hasText: 'Nothing here yet.' }).count() && await c.evaluate(() => ![...document.querySelectorAll('.ar-choices, nav.pair')].some((e) => e.getClientRects().length)), `with no dated ${gone} it opens on the others, and the choice is gone`); await c.context().close()
+    }
     const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ar-ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
     await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
     await l.goto(`${on}/records/lent-20`); const way = (t) => l.locator('.ar-ways button', { hasText: t }), frame = () => l.locator('.ar-stage > .ar-win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()

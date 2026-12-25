@@ -25,7 +25,7 @@ function GroundSheet({ small, label, ready, back, ink, children }: { small: bool
  * On the ground at somebody's place: the land, their page, and the ink of their name. One way back the whole time.
  * `join` hands over the flight's canvas once it's low over the town, or null when the ground has to open by itself.
  */
-export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, showing, gone, rise, out, arrive, join, onInset }: { f: Family; p: Person; still: boolean; small: boolean; part?: LandStep; gone: boolean; rise: boolean; out: boolean; arrive(): Promise<unknown>; join(): { canvas: HTMLCanvasElement; flight: unknown } | null; onRisen(): void; onInset(i: Inset): void; onLeave(): void; onShown(on: boolean): void; showing: boolean }) {
+export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, rise, out, arrive, join, onInset }: { f: Family; p: Person; still: boolean; small: boolean; gone: boolean; rise: boolean; out: boolean; arrive(): Promise<unknown>; join(): { canvas: HTMLCanvasElement; flight: unknown } | null; onRisen(): void; onInset(i: Inset): void; onLeave(): void; onShown(on: boolean): void }) {
   const host = useRef<HTMLDivElement>(null)
   const land = useRef<OnTheGround | null>(null)
   const [words, setWords] = useState<Words | null>(null)
@@ -34,10 +34,9 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
   const [state, setState] = useState<'loading' | 'ok' | 'bad'>('loading')
   const [slow, setSlow] = useState(false)
   const [tryNo, setTry] = useState(0)
-  const head = useFocusHere<HTMLHeadingElement>(p.id, !showing)
+  const head = useFocusHere<HTMLHeadingElement>(p.id)
   const place = f.site.landings[p.id]?.place ?? ''
   const inset = (s: LandStep): Inset => {
-    if (showing) return { top: 40, right: 40, bottom: (parseFloat(document.documentElement.style.getPropertyValue('--band')) || innerHeight * 0.28) + 24, left: 40 }
     if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : Math.max(innerHeight * 0.46, 24.6 * parseFloat(getComputedStyle(document.documentElement).fontSize)), left: 0 }
     return { top: 60, right: s === 'ink' ? 40 : Math.min(500, innerWidth - 64) + 64, bottom: s === 'ink' ? 170 : 40, left: 40 }
   }
@@ -75,26 +74,25 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
     if (up.current || state !== 'ok' || !land.current) onRisen()
     else { up.current = true; land.current.rise() }
   }, [gone, rise])
-  useEffect(() => { land.current?.setInset(inset(step)) }, [step, small, showing])
+  useEffect(() => { land.current?.setInset(inset(step)) }, [step, small])
   useEffect(() => { const f2 = () => { land.current?.setInset(inset(step)); if (!gone) onInset(inset('land')) }; addEventListener('resize', f2); return () => removeEventListener('resize', f2) }, [step, small, gone])
-  useEffect(() => { if (state !== 'ok' || !part) return; const l = land.current; part === 'ink' ? l?.toInk() : part === 'page' ? l?.toPage() : l?.toLand() }, [part, state])
   const back = () => { if (step === 'land') onLeave(); else land.current?.back() }
   // The phone's Back goes one step at a time: the name, the page, the land, and then up. Each step down adds one to the history,
   // and coming up any other way takes them off again.
   const now = useRef<LandStep>('land'); now.current = step
   const inked = useRef(false); useEffect(() => { inked.current = step === 'ink' }, [step])
   useEffect(() => {
-    if (showing || gone || state !== 'ok') return
+    if (gone || state !== 'ok') return
     const want = DEEP[step], have = deep()
     if (want > have) for (let n = have + 1; n <= want; n++) history.pushState({ deep: n }, '')
     else if (want < have) history.go(want - have)
-  }, [step, showing, gone, state])
+  }, [step, gone, state])
   useEffect(() => {
-    if (showing || gone) return
+    if (gone) return
     const f3 = () => { if (!location.hash.startsWith('#/home/')) return; const want = deep(); if (want < DEEP[now.current]) want === 1 ? land.current?.toPage() : land.current?.toLand() }
     addEventListener('popstate', f3); return () => removeEventListener('popstate', f3)
-  }, [showing, gone])
-  useEffect(() => { if (showing || gone) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, showing, gone])
+  }, [gone])
+  useEffect(() => { if (gone) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, gone])
 
   const lines = words ? (step === 'land' ? [...(year > 0.5 ? words.landOlder ?? [] : words.land), words.maps[year > 0.5 ? 1 : 0], words.drawing].filter(Boolean) : words.card ?? []) as { label: string; text: string; source: string }[] : []
   return (
@@ -102,7 +100,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
       <div class="ground-host" ref={host} />
       {!gone && state === 'loading' && <p class="going pane" role="status">{slow ? `Still opening ${place}…` : `Going down to ${place}…`}</p>}
       {!gone && state === 'bad' && <div class="center-say pane" role="alert"><p>{place} didn’t open.</p><div class="acts"><button class="btn main" onClick={() => setTry(tryNo + 1)}>Try Again</button><button class="btn" onClick={onLeave}>Back</button></div></div>}
-      {!gone && state !== 'bad' && !showing && <>
+      {!gone && state !== 'bad' && <>
         <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />Back</button>
         {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={nameFor(f, p)} back={inked.current} ink={() => now.current === 'ink'}>
           <div class="sheet-scroll">

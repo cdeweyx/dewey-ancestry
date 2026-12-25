@@ -1,4 +1,4 @@
-import { COLUMNS } from './look.ts'
+import { COLUMNS, SIDEWAYS } from './look.ts'
 
 /** No title goes on past this. */
 const WIDEST = 1600
@@ -23,7 +23,7 @@ export function wordsOf(title: string, under: string, label: string, type: Type)
   const at = (w: number) => COLUMNS.words - 21 - 20.25 + a * linesAt(top, one, w - 0.5) + b * linesAt(low, two, w - 0.5, sure)
   // Every width where a line turns, narrowest first, and how much room it takes from there on.
   const from: number[] = [], room: number[] = []
-  for (let w = COLUMNS.narrow, least = at(WIDEST); ;) {
+  for (let w = SIDEWAYS.narrow, least = at(WIDEST); ;) {
     const h = at(w); from.push(w); room.push(h); if (h === least) break
     let a = w, b = WIDEST; while (b - a > 0.5) { const m = (a + b) / 2; if (at(m) === h) a = m; else b = m }
     w = b

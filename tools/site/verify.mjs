@@ -59,11 +59,11 @@ export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [
 
   // Pictures nothing points to
   const used = new Set([...site.people, ...site.relatives].flatMap((p) => [...p.pictures, ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])])].flatMap((x) => [...x.sizes, ...(x.face ?? []), ...(x.line?.square ?? []), ...(x.line?.wide ?? []), ...(x.line?.strip ?? [])].map((s) => path.basename(s.src))))
-    .concat(Object.values(site.tree?.ground ?? {}).map((s) => path.basename(s)), storyCuts(dir, site)))
+    .concat((site.stills ?? []).map((s) => path.basename(s)), storyCuts(dir, site)))
   for (const f of all) if (/\/img\//.test(f) && !used.has(path.basename(f))) wrong.push(`A picture nobody uses is in the site: ${path.basename(f)}`)
 
   if (site.hosted) for (const src of macOnly) {
-    const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
+    const h = createHash('sha256').update(Buffer.isBuffer(src) ? src : readFileSync(src)).digest('hex').slice(0, 16)
     if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
   }
   // The uncovered original of a picture that's shown covered, or the whole page behind a cut-down one: not here under any name.

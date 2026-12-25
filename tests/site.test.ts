@@ -10,24 +10,29 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { censusTitles, cleanPerson, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+import { keepWhole, censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { noteIn, notesIn } from '../tools/site/shown.mjs'
+// @ts-expect-error plain scripts
+import { changed, stampOf } from '../tools/still/stamp.mjs'
+// @ts-expect-error plain scripts
+import { facesOnly } from '../tools/still/retake.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
+import { isNewer } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
-import { fingerprint, traces } from '../tools/site/verify.mjs'
+import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
-import { buildFamily } from '../app/src/data/family.ts'
+import { areMarried, buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
 import { isBeside, onTop, roomIn, slideFor } from '../app/src/views/summary/room.ts'
-import { doubtOf, hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
+import { hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -55,6 +60,18 @@ test('a label or a picture changes on the next build, and nothing is left behind
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
   assert.deepEqual(pics(c).map((x: any) => x.id), ['two'])
 })
+test('a picture with a rule against cutting it goes in whole: no face, no part of it, and nothing smaller made', async () => {
+  // The same picture with the rule and without. Only its own sizes may be there, and all of them at its own shape.
+  const team = item('one', { kind: 'Record', zoom: [0.1, 0.4, 0.5, 0.1], face: undefined }), group = item('two'), own = item('three'), find = { items: [team, group, own] }
+  const go = async (o: any) => { const { out, site } = await make({ finds: find, ...o }); return { files: all(path.join(out, 'img')).map((f) => path.basename(f)), pics: site.people.find((p: any) => p.id === 'p2').pictures, every: site.people.concat(site.relatives).flatMap((p: any) => p.pictures) } }
+  const free = await go({}), kept = await go({ uncut: ['one', 'two', 'three'], portraits: ['three'] })
+  assert.ok(free.pics[0].line && free.pics[0].zoom && free.pics[1].face, 'without a rule it’s cut'); assert.ok(kept.files.length < free.files.length)
+  for (const x of kept.pics) { assert.equal(x.whole, true); assert.equal(x.zoom, null); assert.ok(!x.line); assert.equal(x.width / x.height, 900 / 700) }
+  assert.deepEqual(kept.pics.map((x: any) => !!x.face), [false, false, true], 'only somebody’s own cut-out can still be their face')
+  const mine = new Set(kept.every.flatMap((x: any) => [...x.sizes, ...(x.face ?? [])]).map((s: any) => path.basename(s.src))); assert.deepEqual(kept.files.filter((f) => !mine.has(f)), [])
+  // One made into two by the couple on it is still the same picture.
+  const x = { id: 'two-p3', people: ['p3'], from: 'a', face: 'b', zoom: [0, 0, 1, 1] }; assert.deepEqual(keepWhole([x, { ...x, id: 'two-more' }], ['two']).map((y: any) => [!!y.whole, y.face]), [[true, null], [false, 'b']])
+})
 test('a picture only one story uses keeps its mark, and a build that loses it stops', async () => {
   const list = { items: [item('one'), item('two', { wall: false })] }, { site } = await make({ finds: list }), pics = site.people.find((p: any) => p.id === 'p2').pictures
   assert.deepEqual(pics.map((x: any) => [x.id, x.wall]), [['one', undefined], ['two', false]]); assert.deepEqual(lostMark(site, list), [])
@@ -69,7 +86,7 @@ test('the family file comes in two parts, and together they’re the whole of it
   for (const [i, p] of site.people.entries()) for (const k of ['id', 'name', 'places', 'spouses', 'children', 'back', 'relation']) assert.deepEqual(first.people[i][k], p[k])
   assert.ok(first.people.every((p: any) => !p.lines.length && !p.story && p.pictures.every((x: any) => x.face && x.sizes.length === 1 && !x.caption)))
   assert.ok(first.people.find((p: any) => p.id === 'p2').pictures.length === 1)
-  delete first.rest; addRest(first, rest); assert.deepEqual(first, site)
+  delete first.rest; addRest(first, rest); assert.deepEqual({ ...first, stills: [] }, site)
   assert.deepEqual(split(site).rest, rest)
 })
 test('a first visit asks for everything at once, only what its screen needs, and stops the build when it’s too heavy', async () => {
@@ -104,15 +121,37 @@ test('a hosted build leaves out everything marked this Mac only', async () => {
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
 })
-test('the hosted copy shows the land under the opening only when its folder is marked', async () => {
-  const opening = path.join(box, 'opening'); mkdirSync(opening)
-  for (const k of ['wide', 'tall']) await sharp({ create: { width: 60, height: 40, channels: 3, background: k === 'wide' ? '#a33' : '#3a3' } }).webp().toFile(path.join(opening, `${k}.webp`))
-  const go = () => make({ parts: { opening }, hosted: true })
-  await assert.rejects(make({ parts: { opening }, hosted: true, whole: true }), /opening's land is missing, or isn't marked/)
-  assert.equal((await go()).site.tree.ground, null, 'nothing goes up without the mark')
-  writeFileSync(path.join(opening, 'hosted-ok'), '')
-  const { site, out } = await go(), html = readFileSync(path.join(out, 'index.html'), 'utf8')
-  for (const k of ['wide', 'tall'] as const) assert.ok(site.tree.ground[k].includes(createHash('sha256').update(readFileSync(path.join(opening, `${k}.webp`))).digest('hex').slice(0, 16)) && html.includes(site.tree.ground[k]), `the ${k} one is there, and asked for at the top of the page`)
+test('a couple only a held-back gravestone proves is married on the hosted copy, and nothing there says how we know', async () => {
+  // The made-up family says it in a line as well, so that goes first.
+  const family = sample(), both = ['p1', 'p194'], bare = (p: any) => (both.includes(p.id) ? { ...p, lines: [], story: null, relation: 'Ancestor' } : p); family.people = family.people.map(bare); family.relatives = family.relatives.map(bare)
+  const stone = (extra = {}) => item('two', { people: both, face: undefined, where: 'this Mac only', title: 'Porcupine gravestone', caption: 'At Porcupine Hill', reads: 'JOSEPHINE. Wife of WALTER MERROW', source: 'Photo by Porcupine', url: 'https://example.com/porcupine', ...extra })
+  const go = async (items: any[], hosted: boolean) => { const { out, site } = await make({ family: structuredClone(family), finds: { items }, hosted }), f = buildFamily(site); return { wed: areMarried(f, f.get('p1')!, f.get('p194')!), wrote: site.people.concat(site.relatives).some((p: any) => p.wed), text: all(out).filter((x) => /\.(json|html|js)$/.test(x)).map((x) => readFileSync(x, 'utf8')).join(), files: all(path.join(out, 'img')).length } }
+  assert.equal((await go([], true)).wed, false, 'nothing else proves it')
+  const up = await go([stone()], true); assert.ok(up.wed && up.wrote); assert.doesNotMatch(up.text, /porcupine|JOSEPHINE\. Wife|"id":"two"/i); assert.equal(up.files, (await go([], true)).files)
+  // One marked to go up, but held for now, is the same.
+  const held = await go([stone({ where: 'hosted too', hosting: 'not for hosting yet' })], true); assert.ok(held.wed); assert.doesNotMatch(held.text, /porcupine/i)
+  // On this Mac the stone is there to say it itself.
+  const mac = await go([stone()], false); assert.ok(mac.wed && !mac.wrote); assert.match(mac.text, /Porcupine/)
+  assert.equal((await go([stone({ reads: 'JOSEPHINE HALE 1865' })], true)).wed, false, 'a stone that doesn’t say so proves nothing')
+})
+test('the stills of the Overview go up only when their folder is marked, and only with the faces and names of this build', async () => {
+  const still = path.join(box, 'still'); mkdirSync(still); await sharp({ create: { width: 60, height: 40, channels: 3, background: '#a33' } }).webp().toFile(path.join(still, 'phone.webp'))
+  const say = (o = {}) => writeFileSync(path.join(still, 'stills.json'), JSON.stringify([{ file: 'phone.webp', who: 'phone', media: '(max-width: 760px)', ground: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: [[390, 844, 1, 0, 0, 0, 1, 0, 0, 0, 1]], people: [['p2', 0, 0, 1, 1]], faces: {}, names: { p2: sample().people.find((p: any) => p.id === 'p2').name.short }, ...o }]))
+  say(); await assert.rejects(make({ whole: true, family: { ...sample(), madeUp: true } }), /made-up family, and a real build never/); await assert.rejects(make({ parts: { still }, hosted: true, whole: true }), /stills of the Overview are missing, or aren't marked/)
+  assert.deepEqual((await make({ parts: { still }, hosted: true })).site.stills, [], 'nothing goes up without the mark')
+  writeFileSync(path.join(still, 'hosted-ok'), '')
+  const { site, out } = await make({ parts: { still }, hosted: true }), html = readFileSync(path.join(out, 'index.html'), 'utf8'), [src] = site.stills, said = JSON.parse(/<script type="application\/json" data-stills>(.+?)<\/script>/.exec(html)![1])
+  assert.ok(existsSync(path.join(out, src)) && html.includes(`href="${src}" as="image" media="(max-width: 760px)"`) && html.indexOf('data-stills') < html.indexOf('<script type="module"'), 'it’s asked for at the top of the page')
+  assert.deepEqual(Object.keys(said[0]).sort(), ['at', 'ground', 'media', 'people', 'src']); assert.ok(weigh(out, 'phone').files.some((f: any) => f[0] === src) && !weigh(out, 'computer').files.some((f: any) => f[0] === src))
+  assert.ok(!readFileSync(path.join(out, /data\/first-[^"]+/.exec(html)![0]), 'utf8').includes('stills'))
+  const map = path.join(box, 'map-now'), family = path.join(box, 'family-now.json'), face = path.join(box, 'face-now'); mkdirSync(map); writeFileSync(path.join(map, 'flight.js'), 'one'); writeFileSync(family, '{}'); writeFileSync(face, 'a')
+  const stamp = (crops = {}) => stampOf({ family, map, faces: [{ id: 'p2', face }], crops }), then = stamp(), go = (o = {}) => make({ parts: { still }, hosted: true, taken: stamp(), ...o })
+  await assert.rejects(go(), /from before a change in the family file and the map’s files and the faces/, 'stills that don’t say what they were taken from')
+  writeFileSync(path.join(still, 'stamp.json'), JSON.stringify(then)); assert.equal((await go()).site.stills.length, 1); writeFileSync(path.join(map, 'hosted-ok'), ''); assert.deepEqual(stamp(), then, 'the mark for hosting is no change')
+  assert.deepEqual(changed(then, stamp({ p2: [0, 0, 1] })), ['the faces'])
+  for (const [file, says] of [[path.join(map, 'flight.js'), 'the map’s files'], [family, 'the family file'], [face, 'the faces']]) { const was = readFileSync(file); writeFileSync(file, '{"new":1}'); await assert.rejects(go(), new RegExp(`from before a change in ${says}: take them again with npm run stills`)); assert.deepEqual((await go({ trying: true })).site.stills, [], 'a trial leaves them out'); writeFileSync(file, was) }
+  say({ names: { p2: 'Somebody Else' } }); await assert.rejects(make({ parts: { still }, hosted: true }), /older picture or name of p2/)
+  say({ faces: { p2: '0123456789abcdef-1.webp' } }); await assert.rejects(make({ parts: { still }, hosted: true }), /older picture or name of p2/)
 })
 test('a small print cut from a held-back picture stays home with it', async () => {
   const records = path.join(box, 'prints'); mkdirSync(records); writeFileSync(path.join(records, 'hosted-ok'), '')
@@ -215,6 +254,7 @@ test('a chapter ends with the line down to today only when the story asks, and d
   assert.deepEqual(linesOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
   const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
   const unsure = [step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record'), step('d', 'c')]; assert.deepEqual(unsure.slice(1).map((x, i) => doubtOf(unsure[i], x)), ['Probably', '', ''], 'only the step that’s probable is broken')
+  assert.equal(doubtOf(step('a'), step('b', 'a', 'In the family tree')), 'Family story'); assert.deepEqual((['Probably', 'Family story', "We don't know"] as const).map((l) => heardDoubt(l, 'Ann')), ['probably Ann’s child', 'Ann’s child: Family story', 'Ann’s child: We don’t know'])
   assert.equal(surenessOf(unsure, [{ label: 'Probably' }]), '', 'and nothing under the line says it again')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }]), '')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')
@@ -347,14 +387,12 @@ test('a section stays in one place in one life, and a hosted build leaves it out
   const count = { ...section, id: 'count', year: 1902, title: 'Nine people', named: [], why: '', census: { year: 1902, label: 'Probably', text: 'It counted nine.', why: 'Same street.', missing: '', source: 'A ledger', pages: [{ id: 'count-a', file: 'ready/one.jpg' }] } }
   const bare = { ...section, id: 'bare', year: 1903, title: 'One person', named: [{ id: 'two', name: 'Two', year: 1903, age: '', text: '' }], census: null }
   const list = { items: [], sections: [section, count, bare] }
-  const show = [{ title: 'x', text: 'y', go: { to: 'picture', id: who, picture: 'one' } }, { title: 'x', text: 'y', go: { to: 'home' } }]
-  const go = async (hosted: boolean) => { const out = path.join(box, `section-${hosted}`); await pack({ family, finds: list, show, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, hosted }); return JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) }
+  const go = async (hosted: boolean) => { const out = path.join(box, `section-${hosted}`); await pack({ family, finds: list, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, hosted }); return JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) }
   const mac = await go(false), p = mac.people.find((x: any) => x.id === who)
   assert.equal(p.sections[0].named[0].name, 'One')
   assert.deepEqual(p.sections[1].named, []); assert.equal(p.sections[1].census.pages.length, 1)
   assert.equal(p.sections[2].named[0].scan, null)
   assert.ok(!p.pictures.some((x: any) => x.id === 'one'))
-  assert.equal(mac.show.length, 1)
   assert.ok(!JSON.stringify(await go(true)).includes('ledger'))
 })
 
@@ -386,6 +424,51 @@ test('an original that’s only shown covered stops any build it gets into', asy
   await go(true, { finds: null })
 })
 
+test('each file needs its own yes to go online: a held face, a page with a hold and an unmarked photo stay home', async () => {
+  const photos = path.join(box, 'held-photos'); mkdirSync(photos, { recursive: true }); const family = sample(), [a, b] = [family.people[2], family.people[3]], up = 'hosted too', rights = 'Public domain'
+  const draw = (name: string, color: string, w = 500, h = 500) => sharp({ create: { width: w, height: h, channels: 3, background: color } }).jpeg().toFile(path.join(photos, name))
+  await Promise.all([draw('held-face.jpg', '#123456'), draw('tall-face.jpg', '#234567', 400, 700), draw('open-face.jpg', '#345678'), draw('extra.jpg', '#456789'), draw('extra-yes.jpg', '#56789a')])
+  for (const p of [...family.people, ...(family.relatives ?? [])]) p.photo = null
+  const has = async (out: string, file: string) => { const h = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 16); return all(out).some((f) => path.basename(f).startsWith(h)) }, dirs = { photos, finds }, at = (n: string) => path.join(photos, n), go = (o: any) => make({ family, dirs, hosted: true, ...o }), of = (site: any, id: string) => [...site.people, ...site.relatives].find((p: any) => p.id === id).pictures
+  // A couple's picture may go up, and one of the two small faces it takes the place of may not. The square one, and one that gets cut square first.
+  const couple = { items: [item('one', { people: [a.id, b.id], where: up })] }
+  for (const file of ['held-face.jpg', 'tall-face.jpg']) {
+    a.photo = { file, caption: '', where: 'this Mac only' }; b.photo = { file: 'open-face.jpg', caption: '', where: up }
+    const { out, site } = await go({ finds: couple }); assert.equal(await has(out, at(file)), false, file); assert.equal(of(site, a.id)[0].face, null); assert.ok(of(site, b.id)[0].face.length); assert.ok(await has(out, at('open-face.jpg')))
+    assert.ok(of((await go({ finds: couple, hosted: false })).site, a.id)[0].face.length, 'on this Mac it’s still their face')
+  }
+  // A picture that's held keeps standing in for the small copies of it, so holding one never lets another out.
+  a.photo.where = up; a.photo.file = 'held-face.jpg'; const kept = await go({ finds: { items: [item('one', { people: [a.id, b.id], where: 'this Mac only' })] } }); assert.deepEqual([of(kept.site, a.id), of(kept.site, b.id)], [[], []])
+  // A hold beside a yes is still a hold, on a page in a section, on a find and on a family photo, even an empty one.
+  a.photo = b.photo = null; const page = (id: string, extra = {}) => ({ id, name: id, year: 1901, text: 'A line.', file: `ready/${id}.jpg`, where: up, rights, ...extra })
+  const section = { id: 's', people: [a.id], year: 1901, label: 'Probably', title: 'Two pages', text: '', where: up, named: [page('one'), page('two', { hosting: 'Ask first' })], census: { year: 1900, text: '', label: 'Probably', rights, pages: [page('three', { hosting: '' })] } }
+  const held = await go({ finds: { items: [], sections: [section] } }), s = [...held.site.people, ...held.site.relatives].find((p: any) => p.id === a.id).sections[0]
+  assert.deepEqual([!!s.named[0].scan, s.named[1].scan, s.census.pages], [true, null, []]); for (const [n, yes] of [['one', true], ['two', false], ['three', false]] as const) assert.equal(await has(held.out, path.join(finds, `ready/${n}.jpg`)), yes, n)
+  // An extra photo doesn't take its yes from the first one.
+  a.photo = { file: 'open-face.jpg', caption: '', where: up, more: [{ file: 'extra.jpg', caption: 'No mark' }, { file: 'extra-yes.jpg', caption: 'Marked', where: up }] }; b.photo = { file: 'held-face.jpg', caption: '', where: up, hosting: 'Ask first' }
+  const extra = await go({}); assert.deepEqual([of(extra.site, a.id).map((x: any) => x.caption), of(extra.site, b.id)], [['', 'Marked'], []]); assert.equal(await has(extra.out, at('extra.jpg')), false); assert.ok(await has(extra.out, at('extra-yes.jpg')))
+  // The list the last check uses comes straight from the files, and that check finds a held one whatever put it there.
+  assert.deepEqual(heldFiles(family.people, { items: [item('two', { where: up, hosting: '' })], sections: [section] }, dirs).map((f: string) => path.basename(f)).sort(), ['extra.jpg', 'held-face.jpg', 'three.jpg', 'two.jpg'])
+  const src = await sharp(at('extra.jpg')).png().toBuffer(), sneaked = path.join(extra.out, 'img', `${createHash('sha256').update(src).digest('hex').slice(0, 16)}-500.webp`); writeFileSync(sneaked, 'x')
+  assert.ok(verify(extra.out, { everyone: [...family.people, ...(family.relatives ?? [])], macOnly: [src] }).some((x: string) => /marked this Mac only is in the hosted build/.test(x)))
+})
+test('the stills are taken with the faces that may go online, and no other picture', () => {
+  const up = { file: 'a.jpg', full: 'big.jpg', more: [{ file: 'b.jpg' }], together: 'c.jpg', where: 'hosted too' }, { family, finds } = facesOnly({ people: [{ id: 'you', photo: up, pages: [{}] }, { id: 'p2', photo: { ...up, where: 'this Mac only' } }, { id: 'p3', photo: { ...up, hosting: 'ask first' } }] }, { sections: [{}], items: [{ id: 'one', face: 'f.jpg', where: 'hosted too' }, { id: 'two', where: 'hosted too' }, { id: 'three', face: 'f.jpg' }] })
+  assert.deepEqual(JSON.parse(JSON.stringify(family.people)), [{ id: 'you', photo: { file: 'a.jpg', where: 'hosted too' } }, { id: 'p2' }, { id: 'p3' }]); assert.deepEqual([finds.sections.length, finds.items.map((x: any) => x.id)], [0, ['one']])
+})
+test('a phone on its side is weighed with a phone’s map and its own still', () => {
+  const at = mkdtempSync(path.join(box, 'side-')), big = (n: string, kb: number) => writeFileSync(path.join(at, n), Buffer.alloc(kb * 1024))
+  big('tall.webp', 100); big('wide.webp', 900); big('desk.webp', 900); big('map.bin', 50); big('big.bin', 3000)
+  writeFileSync(path.join(at, 'index.html'), listFirst('<!doctype html><script type="module" src="x.js"></script>', { family: 'f.json', stills: [['tall', 'phone'], ['wide', 'side'], ['desk', 'computer']].map(([n, who]) => ({ src: `${n}.webp`, who, media: n })), flight: '.', sets: { phone: ['map.bin'], computer: ['big.bin'] } })); writeFileSync(path.join(at, 'x.js'), ''); writeFileSync(path.join(at, 'f.json'), '{}')
+  const of = (who: string) => weigh(at, who).files.map((f: any) => path.basename(f[0])).filter((f: string) => /webp|bin/.test(f)).sort()
+  assert.deepEqual([of('phone'), of('phone on its side'), of('computer')], [['map.bin', 'tall.webp'], ['map.bin', 'wide.webp'], ['big.bin', 'desk.webp']])
+  assert.match(tooHeavy(at).join(), /first visit on a phone on its side is 95\d KB/); assert.ok(!/on a phone is|computer/.test(tooHeavy(at).join()))
+})
+test('a new release is noticed by its code or its family file', () => {
+  const page = '<script type="module" src="./assets/a1.js"></script><link href="data/first-11.json" data-family>'
+  assert.equal(isNewer(['./assets/a1.js', 'data/first-11.json'], page), false); assert.equal(isNewer(['./assets/a1.js', 'data/first-10.json'], page), true); assert.equal(isNewer(['./assets/a0.js', 'data/first-11.json'], page), true)
+  assert.equal(isNewer(['./assets/a1.js'], ''), false, 'no answer isn’t news'); assert.equal(isNewer([], page), false)
+})
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
   const go = (rights: string | undefined, hosted = true) => make({ finds: { items: [item('one', { where: 'hosted too', rights })] }, hosted })
   for (const r of ['Unclear', 'Not checked, so keep it on this Mac', 'Printed in 1931. Not checked for a renewed copyright', 'The photographer owns it. Keep it on this Mac', 'Not stated. The state holds the record', 'Unclear. Ada chose to show it on the private site', undefined]) {
@@ -515,12 +598,14 @@ test('the Summary’s own class names start with su-, so an older style with the
   for (const [, c] of css.matchAll(/\.([a-z][a-z-]*)/g)) assert.match(c, /^(su-|dw-|is-|v-summary$)/, c)
   for (const n of ['index.tsx', 'parts.tsx', 'present.tsx']) for (const [, all] of readFileSync(path.join(at, n), 'utf8').matchAll(/class="([^"]+)"/g)) for (const c of all.split(' ')) assert.match(c, /^(su-|dw-|dw$)/, `${n}: ${c}`)
 })
-test('the first moment is the opening’s own: its color, its light, and its name drawn where it stays', () => {
-  const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = at('app/index.html'), opening = at('app/src/opening/opening.tsx'), named = nameFirst(page, 'The Deweys')
-  assert.ok(!/bodoni/i.test(page)); assert.ok(page.includes(/const FIRST = '(.+)'/.exec(at('app/src/main.tsx'))![1])); assert.ok(page.indexOf('class="opening first') < page.indexOf('<script src="./first.js"'))
-  // The words that hold the name's place are the opening's own, so it stands in the same spot.
-  for (const k of ['line', 'start']) assert.ok(named.includes(`>${new RegExp(`${k}: '([^']+)'`).exec(opening)![1]}<`), k)
-  assert.ok(named.includes('<path')); assert.equal(nameFirst(page, 'The Merrows'), page); assert.throws(() => nameFirst('<p>', 'The Deweys'), /first moment/)
+test('the first moment is the Overview: the still under everything, and the name drawn in its corner', () => {
+  const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = at('app/index.html'), named = nameFirst(page, 'The Deweys')
+  assert.ok(!/bodoni/i.test(page)); assert.ok(page.includes(/const FIRST = '(.+)'/.exec(at('app/src/main.tsx'))![1])); assert.ok(page.indexOf('class="first"') < page.indexOf('id="root"') && page.indexOf('id="root"') < page.indexOf('<script src="./first.js"'))
+  assert.ok(/<div class="dw name"[^>]*><span class="dw-case"><svg/.test(named) && named.includes('<path')); assert.equal(nameFirst(page, 'The Merrows'), page); assert.throws(() => nameFirst('<p>', 'The Deweys'), /first moment/)
+})
+test('there’s no page before the Overview, in the code or its words', () => {
+  const src = new URL('../app/', import.meta.url), files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.(tsx?|css|js|html)$/.test(x))
+  assert.deepEqual(files.filter((x) => /op-start|start here|everyone we’ve found|first-view/i.test(readFileSync(new URL(x, src), 'utf8'))), [])
 })
 
 test('a record’s small picture is close to the row it’s about, and says where that row is on it', async () => {

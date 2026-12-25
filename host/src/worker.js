@@ -1,7 +1,9 @@
 // The door to the hosted site. It runs before every file: without the password, a visitor gets the sign-in page or a
 // plain refusal, and nothing else. If a secret is missing it refuses everyone.
 import { DurableObject } from 'cloudflare:workers'
-import PAGE from './sign-in.html'
+import PAGE from './open/sign-in.html' // the finished page, or a copy of the plain one beside this file
+import SHARE from './open/share.jpg'
+import ICON from './open/apple-touch-icon.png'
 
 const DAYS = 30, YEAR = 365
 // The password is short enough to guess, so the limit on guesses is what protects it. One visitor gets a few tries, then
@@ -20,7 +22,12 @@ export const HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
 }
-const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+// The only files anybody can get without the password: what a chat app shows when somebody shares the link. They're part of the door itself,
+// so asking for one never reaches the family's files. The name has to match exactly. Anything else, however close, is refused like the rest.
+const OPEN = new Map([['/share.jpg', [SHARE, 'image/jpeg']], ['/apple-touch-icon.png', [ICON, 'image/png']]])
+const open = ([file, type], head) => answer(200, head ? null : file, { 'Content-Type': type, 'Content-Length': String(file.byteLength), 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'cross-origin' })
 
 const page = (note) => PAGE.replace('{{note}}', () => note)
 
@@ -41,10 +48,15 @@ const matches = async (secret, sig, text) => crypto.subtle.verify('HMAC', await 
 
 // A visit names its end and is signed. The signature covers the password's fingerprint too, so a new password ends every visit.
 const visitText = (env, ends) => `visit:${ends}:${env.PASSWORD_PRINT}`
+/** When this visitor's visit ends, or 0 if they aren't signed in. */
 async function signedIn(request, env) {
   const m = cookie(request, '__Host-visit', '\\d{13}')
-  return !!m && Number(m[1]) > Date.now() && matches(env.COOKIE_KEY, m[2], visitText(env, m[1]))
+  return m && Number(m[1]) > Date.now() && (await matches(env.COOKIE_KEY, m[2], visitText(env, m[1]))) ? Number(m[1]) : 0
 }
+// The page can't read the visit's own cookie, so this one goes beside it and ends with it. It opens nothing: it's how a tab left open can
+// tell at once that the visit is over (app/src/door.ts). An older visit gets it with its next page.
+const HERE = '__Host-here'
+const here = (seconds) => `${HERE}=${seconds ? 1 : ''}; Path=/; Max-Age=${seconds}; Secure; SameSite=Lax`
 /** The id of a device that has signed in before. It opens nothing by itself. */
 async function knownDevice(request, env) {
   const m = cookie(request, '__Host-device', '[a-f0-9]{32}')
@@ -95,13 +107,16 @@ async function signIn(request, env) {
   const set = (name, value, days) => res.headers.append('Set-Cookie', `${name}=${value}; Path=/; Max-Age=${days * 86_400}; Secure; HttpOnly; SameSite=Lax`)
   set('__Host-visit', `${ends}.${await sign(env.COOKIE_KEY, visitText(env, ends))}`, DAYS)
   set('__Host-device', `${id}.${await sign(env.COOKIE_KEY, `device:${id}`)}`, YEAR)
+  res.headers.append('Set-Cookie', here(DAYS * 86_400))
   return res
 }
 
 /** Ends the visit on this device and clears the copies its browser kept, for a shared computer. A link on another site can't do it. */
 function signOut(request) {
   if (request.headers.get('Sec-Fetch-Site') === 'cross-site') return answer(303, null, { Location: '/' })
-  return answer(303, null, { Location: '/', 'Set-Cookie': '__Host-visit=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax', 'Clear-Site-Data': '"cache", "storage"' })
+  const res = answer(303, null, { Location: '/', 'Set-Cookie': '__Host-visit=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax', 'Clear-Site-Data': '"cache", "storage"' })
+  res.headers.append('Set-Cookie', here(0))
+  return res
 }
 
 /** A file whose address changes with its contents can stay in this visitor's browser. Anything else is asked about each time. */
@@ -115,12 +130,18 @@ export default {
       if (!/^[a-f0-9]{64}$/.test(env.PASSWORD_PRINT ?? '') || [env.COOKIE_KEY, env.PASSWORD_KEY].some((k) => (k ?? '').length < 32)) return answer(503, 'Not open yet')
       if (url.pathname === '/sign-out') return signOut(request)
       const reading = request.method === 'GET' || request.method === 'HEAD'
-      if (!(await signedIn(request, env))) {
+      if (reading && !url.search && OPEN.has(url.pathname)) return open(OPEN.get(url.pathname), request.method === 'HEAD')
+      const ends = await signedIn(request, env)
+      if (!ends) {
         if (request.method === 'POST' && url.pathname === '/sign-in') return await signIn(request, env)
-        return reading && (url.pathname === '/' || (request.headers.get('Accept') ?? '').includes('text/html')) ? signInPage(401) : answer(401, 'Sign in first')
+        // The front page itself is a plain 200, since a chat app may show no picture for a page that answers 401. It's the password page and nothing
+        // else, and nobody keeps a copy. Every other address still answers 401, which is what the site listens for.
+        if (reading && url.pathname === '/') return signInPage(200)
+        return reading && (request.headers.get('Accept') ?? '').includes('text/html') ? signInPage(401) : answer(401, 'Sign in first')
       }
       if (url.pathname === '/sign-in') return answer(303, null, { Location: '/' })
       if (!reading) return answer(405, 'Not allowed')
+      if (url.pathname === '/visit') return answer(204, null) // a tab asking whether it's still signed in. Signed out, it's a 401 like everything else
       const file = await env.ASSETS.fetch(request)
       const headers = new Headers(file.headers)
       for (const [k, v] of Object.entries(HEADERS)) headers.set(k, v)
@@ -128,7 +149,10 @@ export default {
       headers.set('Cache-Control', file.status !== 200 && file.status !== 304 ? 'no-store' : FIXED.test(url.pathname) ? 'private, max-age=31536000, immutable' : 'private, no-cache')
       // "no-transform" stops Cloudflare from adding its visitor-counting script to the page. "no-store" is for Back after signing out: a
       // browser shows a kept page without asking, so the page itself is never kept. It's 9 KB, and everything large still is.
-      if ((headers.get('Content-Type') ?? '').startsWith('text/html')) headers.set('Cache-Control', 'private, no-store, no-transform')
+      if ((headers.get('Content-Type') ?? '').startsWith('text/html')) {
+        headers.set('Cache-Control', 'private, no-store, no-transform')
+        if (!/(?:^|;\s*)__Host-here=1(?:;|$)/.test(request.headers.get('Cookie') ?? '')) headers.append('Set-Cookie', here(Math.round((ends - Date.now()) / 1000)))
+      }
       return new Response(file.body, { status: file.status, headers })
     } catch {
       return answer(500, 'Something went wrong')

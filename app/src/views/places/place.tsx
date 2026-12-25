@@ -37,7 +37,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
         <p class="dw-fact">{held(underSay(area, yearsSay(part ? runsOf(stays) : area.runs)))}{told && <Told>{told}</Told>}</p>
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
-        {look.pic ? <button data-pic={look.pic.id} aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture(pics, pics.indexOf(look.pic!))}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
+        {look.pic ? <button data-pic={look.pic.id} aria-label={`Open the Picture: ${picName(look.pic)}`} onClick={() => c.onPicture(pics, pics.indexOf(look.pic!))}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
         {under.length > 0 && <figcaption class="dw-small">{c.small ? <Under says={under} /> : <>{tidy(under[0])}{under[1] && <Told means={under[1] === kindWord('From the time') ? NOT_OURS : undefined}>{under[1]}</Told>}</>}</figcaption>}
       </figure>}
       <Nearest {...c} stays={stays}>{all}</Nearest>
@@ -88,7 +88,7 @@ function Story({ f, chapter, plain, shown, before, onPicture }: Common & { chapt
       {(all ? chapter.paragraphs : chapter.paragraphs.slice(0, 1)).flatMap((t, i) => [
         i ? <p key={i} class="dw-story" ref={i === 1 && !rest ? more : undefined} tabIndex={i === 1 && !rest ? -1 : undefined}>{tidy(t)}</p>
           : <p key={i} class="dw-story">{tidy(first)}{all && rest && <span ref={more} tabIndex={-1}> {tidy(rest)}</span>}</p>,
-        ...(all ? pics.filter((x) => x.after === i + 1 && x.find !== shown) : []).map((x) => <figure key={x.find}><button class="dw-print" data-pic={x.pic.id} aria-label={`Open the picture: ${picName(x.pic)}`} onClick={() => { const all = [...new Set([...(before ? [before] : []), ...pics.map((q) => q.pic)])]; onPicture(all, all.indexOf(x.pic)) }} style={x.pic.max ? { maxWidth: `${x.pic.max}px` } : undefined}><Img pic={x.pic} class="pl-pic" width="(max-width: 760px) 90vw, 700px" alt={altFor(x.pic)} /></button><figcaption class="dw-small">{tidy(x.caption)}</figcaption></figure>),
+        ...(all ? pics.filter((x) => x.after === i + 1 && x.find !== shown) : []).map((x) => <figure key={x.find}><button class="dw-print" data-pic={x.pic.id} aria-label={`Open the Picture: ${picName(x.pic)}`} onClick={() => { const all = [...new Set([...(before ? [before] : []), ...pics.map((q) => q.pic)])]; onPicture(all, all.indexOf(x.pic)) }} style={x.pic.max ? { maxWidth: `${x.pic.max}px` } : undefined}><Img pic={x.pic} class="pl-pic" width="(max-width: 760px) 90vw, 700px" alt={altFor(x.pic)} /></button><figcaption class="dw-small">{tidy(x.caption)}</figcaption></figure>),
       ])}
       {!all && (chapter.paragraphs.length > 1 || rest) && <button class="dw-link pl-more" onClick={() => setAll(true)}>Read On</button>}
     </section>
@@ -172,11 +172,11 @@ function Linked({ text, ways }: { text: string; ways: { name: string; /** to say
 /** A page of a ship's list, cut to the family's own lines and set edge to edge, or the ship itself. Pressed, it opens whole. */
 function Paper({ pic, cuts, says, short, onPress }: { pic: Picture; cuts: Atlas['cuts']; /** only their own lines, when there's more to read under it */ short?: boolean; /** a few words under it, when nothing beside it says what it is */ says?: boolean; onPress(): void }) {
   const cut = pic.whole ? undefined : pic.line?.wide, shape = cut ? pic.line!.shape ?? 2 : pic.width / pic.height, row = pic.line?.row, label = truth(pic.label)
-  const own = cuts?.[pic.id], how = own && (cut ?? pic.sizes).some((s) => s.src.includes(own.of)) ? own : null, keep = how && ((short && how.short) || how.keep), part = (n: number) => `${(100 * n).toFixed(2)}%`
-  const ink = <Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && !keep && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} />
+  const own = pic.whole ? undefined : cuts?.[pic.id], how = own && (cut ?? pic.sizes).some((s) => s.src.includes(own.of)) ? own : null, keep = how && ((short && how.short) || how.keep), part = (n: number) => `${(100 * n).toFixed(2)}%`
+  const ink = <Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && !pic.whole && !keep && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} />
   return (
     <figure class="pl-top pl-paper" style={{ '--at': `50% ${row ? Math.round(100 * Math.min(1, row[0] + row[1] / 2)) : 50}%` }}>
-      <button data-pic={pic.id} aria-label={`Open the picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}>{keep ? <span class="pl-cut" style={{ aspectRatio: `${shape / keep[1]}`, '--up': part(-keep[0] / keep[1]) } as CSSProperties}>{ink}{!short && how.lines?.map(([x, y, w, h]) => <i key={y} class="dw-mark" aria-hidden="true" style={{ left: part(x), top: part((y - keep[0]) / keep[1]), width: part(w), height: part(h / keep[1]) }} />)}</span> : ink}</button>
+      <button data-pic={pic.id} aria-label={`Open the Picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}>{keep ? <span class="pl-cut" style={{ aspectRatio: `${shape / keep[1]}`, '--up': part(-keep[0] / keep[1]) } as CSSProperties}>{ink}{!short && how.lines?.map(([x, y, w, h]) => <i key={y} class="dw-mark" aria-hidden="true" style={{ left: part(x), top: part((y - keep[0]) / keep[1]), width: part(w), height: part(h / keep[1]) }} />)}</span> : ink}</button>
       {says && <figcaption class="dw-small"><Under says={[picName(pic), label].filter(Boolean)} /></figcaption>}
     </figure>
   )

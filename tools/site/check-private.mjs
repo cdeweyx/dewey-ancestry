@@ -1,8 +1,8 @@
-// Fails if anything about the real family would go in git. Runs before every commit and in the checks on every PR.
+// Fails if anything about the real family would go in git. Runs before every commit, and with `npm test` before every merge.
 //   node tools/site/check-private.mjs            every file git tracks, or is about to
 //   node tools/site/check-private.mjs --staged   only what's staged
 //   node tools/site/check-private.mjs --text f   one more file, like a PR description
-// With the data folder on this Mac it looks for the real names, photos and pages. Without it (on Github), it still
+// With the data folder on this Mac it looks for the real names, photos and pages. Without it, it still
 // refuses every picture, database and family file that isn't one of ours.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'

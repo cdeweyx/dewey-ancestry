@@ -6,3 +6,6 @@ dist/
 build/
 *.app/
 .wrangler/
+
+# The finished password page and the two pictures a shared link shows. Pictures stay out of git: node host/make-placeholder.mjs makes plain ones.
+host/src/open/

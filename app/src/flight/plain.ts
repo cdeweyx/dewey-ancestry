@@ -30,7 +30,7 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
     const land = at ? Math.max(0, LANDS.findIndex((l) => at.lon! >= l.from && at.lon! < l.to)) : child?.land ?? 0
     const L = LANDS[land]
     const spread = ((n++ * 0.618) % 1)
-    const x = p.back === 0 ? -4 : p.back === 1 ? (p.id.endsWith('1') ? -6 : -2) : L.x0 + 0.5 + spread * (L.x1 - L.x0 - 1)
+    const x = p.back === 0 ? -4 : p.back === 1 ? (child?.p.parents.findIndex((q) => q.id === p.id) ? -2 : -6) : L.x0 + 0.5 + spread * (L.x1 - L.x0 - 1)
     dots.set(p.id, { p, x, z: p.back === 0 ? 1 : p.back === 1 ? 4 : zOf(year), r: p.back! < 4 ? 0.75 : p.back! < 6 ? 0.5 : 0.32, year, land, sx: 0, sy: 0, sr: 0, child })
   }
   const list = [...dots.values()]
