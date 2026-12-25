@@ -10,7 +10,9 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { censusTitles, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+import { censusTitles, cleanPerson, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+// @ts-expect-error plain scripts
+import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -303,6 +305,16 @@ test('a photo in both files shows once, whatever its captions say, and so does a
   const once = ['face-b', 'lake', 'porch', 'more-a-1']
   assert.deepEqual(await ids('By the lake', 'On a porch'), once)
   assert.deepEqual(await ids('', ''), once); assert.deepEqual(await ids('Other words', ''), once)
+})
+test('a note to ourselves never gets onto a page', async () => {
+  for (const bad of ['For the Summary only, not the Artifacts wall ("wall": false).', 'Four more are only probable: p400 and p407.', 'See living-2 on the list.', 'It’s at archive.org/details, image 7.', 'From finds.json, checked twice.', 'Born in undefined, Ohio', 'Don’t crop it to one face.', 'Please show it no wider than 800 pixels.', 'Not on the allow-list yet.', 'As noted in the Norway lane.', 'The parent links in the family file.', 'Ada, who confirmed this exact picture.', '“One, Two and Three.” Matched to “Two”.', 'That this is Walter is Probably.', 'Printed book, not opened', 'This is your great-aunt.']) assert.ok(noteIn(bad), bad)
+  for (const good of ['The copy of the will was false, and he said so.', 'He lived on Mill Lane, by the wall that marks the crop.', 'Page 400 of the book, line 3.', 'The clerk wrote “do you own the family page?” in it.', 'That is Probably because the page is torn.', 'The label on it says who held it.', 'one-word-id.jpg']) assert.equal(noteIn(good), null, good)
+  assert.equal(noteIn('Where do you live? Here.', 'reads'), null); assert.ok(noteIn('Where do you live? Here.', 'says'))
+  assert.deepEqual(notesIn({ people: [{ id: 'p5', lines: [{ text: 'She and [Ada Merrow](p12) were there.', where: 'this Mac only', file: 'ready/a b.jpg' }] }] }, 'site.json'), [])
+  const one = { parents: [{ id: 'q', says: 'Who is your father? Amos.' }] }; assert.equal(notesIn(one, 'x').length, 1); assert.deepEqual(notesIn(one, 'x', ['parents/q/says']), [])
+  assert.deepEqual(Object.keys(cleanPerson({ id: 'p1', name: null, parents: [{ role: 'father', id: 'p2', record: 'A will', held: 'Not held' }] }).parents[0]).includes('held'), false)
+  const family = sample(); family.people.find((p: any) => p.lines?.length).lines[0].text = 'Lived on the street, see p400 for more.'
+  await assert.rejects(pack({ family, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out: path.join(box, 'noted') }), /a person’s number, "p400"/)
 })
 test('a census page is titled with its own year', () => {
   const titles = (ids: string[], year: number, more = {}) => censusTitles(ids.map((id) => ({ id, ...more })), year).map(([, t]: [unknown, string]) => t)

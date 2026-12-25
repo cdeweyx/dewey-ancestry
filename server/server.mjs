@@ -1,5 +1,5 @@
 // Runs the site on this Mac. It answers this Mac only, and stops itself when the last window closes.
-// A phone on the same Wi-Fi gets in only after somebody presses "On your phone" here, with a new password each time.
+// A phone on the same Wi-Fi gets in only after somebody presses "On Your Phone" here, with a new password each time.
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'

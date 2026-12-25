@@ -36,7 +36,7 @@ export function linkNames(words, ids, people, tell = () => {}) {
   for (const p of who) {
     if (out.includes(`](${p.id})`)) continue
     const shared = who.some((q) => q !== p && first(q) === first(p))
-    const names = [...new Set([p.id === 'you' ? p.ownName : p.name.full, p.id === 'you' ? '' : p.name.short, shared ? '' : first(p)])].filter((n) => n.length > 1)
+    const names = [...new Set([p.id !== 'you' || p.name.full.startsWith(`${first(p)} `) ? p.name.full : '', p.id === 'you' ? p.ownName : p.name.short, shared ? '' : first(p)])].filter((n) => n.length > 1)
     const parts = out.split(/(\[[^\]]+\]\([^)\s]+\))/)
     const hit = names.some((n) => parts.some((t, i) => {
       if (t.startsWith('[')) return false
