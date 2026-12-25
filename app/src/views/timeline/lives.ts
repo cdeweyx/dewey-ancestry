@@ -124,7 +124,7 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
   const add = (p: Person | undefined, word: string, near: number) => { const life = p && at.get(p.id); if (life && p.id !== id && !out.has(p.id)) out.set(p.id, { life, word, near }) }
   const role = (p: Person | undefined, r: string) => (r === 'father' || r === 'mother' ? r : p ? (either(f, p, 'father', 'mother', 'parent') as 'father' | 'mother' | 'parent') : 'parent')
   for (const q of me.parents) add(f.get(q.id), cap(relationWord(1, role(f.get(q.id), q.role))), 1)
-  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(me, p) || saysMarried(p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? either(f, p, 'Husband', 'Wife', 'Married') : either(f, p, 'Children’s father', 'Children’s mother', 'Children’s other parent'), 1.1) }
+  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(f, me, p) || saysMarried(f, p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? either(f, p, 'Husband', 'Wife', 'Married') : either(f, p, 'Children’s father', 'Children’s mother', 'Children’s other parent'), 1.1) }
   for (const k of byBirth(f.children(id))) add(k, either(f, k, 'Son', 'Daughter', 'Child'), 1.2)
   for (const s of siblings(f, me)) add(s, either(f, s, 'Brother', 'Sister', 'Brother or sister'), 1.3)
   let up = me.parents.flatMap((q) => f.get(q.id) ?? []), down = f.children(id)

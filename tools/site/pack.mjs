@@ -11,6 +11,7 @@ import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
 import { packChapters, readChapters } from './chapters.mjs'
 import { listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
+import { repeats } from './same.mjs'
 import { split } from './split.mjs'
 import { packStory } from './story.mjs'
 import { fingerprint, verify } from './verify.mjs'
@@ -47,8 +48,13 @@ export function cleanPerson(p) {
   }
 }
 const findFile = (dirs, f, id) => { const at = path.resolve(dirs.finds, f); if (!at.startsWith(path.resolve(dirs.finds, 'ready') + path.sep)) throw new Error(`A picture in the finds list isn't in the ready folder (item ${id})`); return at }
+/** Each census page with its title. The year is the page's own, since one part can hold pages from two of them. */
+export function censusTitles(pages, year) {
+  const seen = new Set()
+  return pages.map((g) => { const y = g.year ?? Number(/census-(1[5-9]\d\d)/.exec(g.id)?.[1] ?? year), next = seen.has(y); seen.add(y); return [g, `The ${y} census${next ? ', the next page' : ''}`] })
+}
 /** Every picture we may show, from the family file and the finds list, in one shape. */
-export function listPictures(people, finds, dirs, off = []) {
+export async function listPictures(people, finds, dirs, off = []) {
   const all = []
   const byId = new Map(people.map((p) => [p.id, p]))
   const together = new Map()
@@ -74,10 +80,10 @@ export function listPictures(people, finds, dirs, off = []) {
   })
   const stem = (f) => path.basename(f).replace(/\.[^.]*$/, '')
   const pulled = new Set([...off, ...(finds?.pulled ?? [])].map(String))
-  // The same picture can come from both files, with the same words. The finds list says more about it, so it wins there.
+  // The same photo can come from both files, or one can be cut from the other. The finds list says more about it, so it wins there.
   // Any other photo in the family file stays, and stays first: it's the face they picked.
-  const said = (x) => `${x.people[0]}|${x.caption.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`
-  const inFinds = new Set(found.filter((x) => x.kind === 'Photo' && x.people.length === 1 && x.caption).map(said))
+  const alone = (x) => x.kind === 'Photo' && x.people.length === 1
+  const again = await repeats(all.filter(alone), found.filter(alone))
   // A found picture of a couple takes the place of the small cut-outs of each of them. Each keeps their cut-out as the round
   // face, and pressing it opens the whole picture.
   const cut = new Map(all.filter((x) => x.id.startsWith('face-')).map((x) => [x.people[0], x]))
@@ -90,7 +96,7 @@ export function listPictures(people, finds, dirs, off = []) {
     cards.add(key(x.people))
     return x.people.map((id, i) => { couples.add(id); return { ...x, id: i ? `${x.id}-${id}` : x.id, people: [id], face: cut.get(id).face } })
   })
-  const own = all.filter((x) => !(x.id.startsWith('with-') && cards.has(key(x.people))) && !(couples.has(x.people[0]) && x.id.startsWith('face-')) && !(x.people.length === 1 && x.caption && inFinds.has(said(x))))
+  const own = all.filter((x) => !(x.id.startsWith('with-') && cards.has(key(x.people))) && !(couples.has(x.people[0]) && x.id.startsWith('face-')) && !again.has(x.id))
   const main = own.filter((x) => x.id.startsWith('face-')), rest = own.filter((x) => !x.id.startsWith('face-'))
   return [...main, ...finds2, ...rest].filter((x) => x.people.length && x.people.every((id) => byId.has(id)) && !pulled.has(x.id) && !pulled.has(stem(x.from)))
 }
@@ -226,7 +232,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
 
   for (const p of [...people, ...relatives]) if (birthNameOnly.includes(p.id)) p.birthNameOnly = true
 
-  let pictures = listPictures(everyone, finds, dirs, off)
+  let pictures = await listPictures(everyone, finds, dirs, off)
   const left = hosted ? pictures.filter((x) => x.where !== HOSTED) : []
   const faceIn = (l, id) => l.find((x) => x.face && x.people.includes(id))?.id
   const all = pictures
@@ -267,7 +273,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
     const clean = {
       id: x.id, year: x.year, title: str(x.title), text: str(x.text), label: label(x.label), why: str(x.why), missing: str(x.missing),
       named: await Promise.all((x.named ?? []).map(async (n) => ({ name: str(n.name), year: n.year, age: str(n.age), text: str(n.text), scan: n.file && goes(n) ? await scan(n, {}) : null }))),
-      census: c ? { year: c.year, text: str(c.text), label: label(c.label), why: str(c.why), missing: str(c.missing), pages: await Promise.all((c.pages ?? []).filter(goes).map((g, i) => scan(g, { source: c.source, url: c.url, title: `The ${c.year} census${i ? ', the next page' : ''}`, caption: str(c.text || x.text) }))) } : null,
+      census: c ? { year: c.year, text: str(c.text), label: label(c.label), why: str(c.why), missing: str(c.missing), pages: await Promise.all(censusTitles((c.pages ?? []).filter(goes), c.year).map(([g, title]) => scan(g, { source: c.source, url: c.url, title, caption: str(c.text || x.text) }))) } : null,
     }
     for (const p of [...people, ...relatives]) if (x.people.includes(p.id)) (p.sections ??= []).push(clean)
     const files = new Map([...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => [y.id, y.file]))

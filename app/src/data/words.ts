@@ -108,7 +108,7 @@ export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known
 export function nameFor(f: Family, p: Person): string {
   if (p.id === 'you') return conor(p)
   if (p.name.known) return f.shared.has(p.name.short) ? p.name.full : p.name.short
-  const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && (saysMarried(p, w) || saysMarried(w, p)))
+  const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && (saysMarried(f, p, w) || saysMarried(f, w, p)))
   if (wed && is) return `${is === 'man' ? 'Husband' : 'Wife'} of ${wed.name.short}`
   const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
   return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : relationOf(f, p)
