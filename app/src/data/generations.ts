@@ -1,11 +1,9 @@
 import { type Family, closeness, firstName, namedIn } from './family.ts'
 import type { Person } from './types.ts'
-import { middleName, relationWord } from './words.ts'
+import { heading, middleName, relationWord } from './words.ts'
 
 export interface Group { say: string; people: Person[] }
 const BESIDE = ['', 'Nieces and Nephews', 'Aunts, Uncles and Cousins']
-/** A relation as a heading: "2nd Great-Grandparent". */
-const heading = (t: string) => t.replace(/(^|[ -])\p{Ll}/gu, (x) => x.toUpperCase())
 const and = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 
 /** The whole family by generation, closest first: Conor with any brothers and sisters, then whoever leads to them, then everybody beside the line. Whoever married in comes right after the person they married. */

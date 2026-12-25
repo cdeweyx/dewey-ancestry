@@ -26,3 +26,5 @@ export function whichPages(finds, whole) {
 }
 /** What was written by hand about each find, without the ones that stay here. */
 export const onlyOf = (notes, ids) => Object.fromEntries(Object.entries(notes).filter(([id]) => ids.has(id)))
+/** The finds with a rule in picture-rules.json, whatever it says. A list that can't be read stops the build, since guessing could mark a face. */
+export const ruled = (file) => { if (!Array.isArray(file?.rules) || !file.rules.every((x) => x.id)) throw new Error('picture-rules.json has no list of rules'); return file.rules.map((x) => x.id) }

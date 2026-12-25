@@ -231,8 +231,10 @@ export interface Near { person: Person; name: string; role: string }
 /** One row, or a line that opens several: "7 Brothers and Sisters". */
 /** The relative somebody's relation names: "A sister of Amos Merrow", "Great-uncle, Amos's brother". */
 export function namedIn(f: Family, p: Person): Person | undefined {
-  const near = [...siblings(f, p), ...p.spouses.flatMap((id) => f.get(id) ?? []), ...p.parents.flatMap((q) => f.get(q.id) ?? []), ...f.children(p.id)].filter((x) => x.name.known && x.id !== 'you')
-  const of = near.filter((x) => [x.name.full, x.name.short].some((n) => p.relation.endsWith(` ${n}`))), whose = /, (.+)['’]s? [\w-]+$/.exec(p.relation)?.[1]
+  const parents = p.parents.flatMap((q) => f.get(q.id) ?? []), near = [...siblings(f, p), ...p.spouses.flatMap((id) => f.get(id) ?? []), ...parents, ...f.children(p.id)].filter((x) => x.name.known && x.id !== 'you')
+  const named = (all: Person[]) => all.filter((x) => [x.name.full, x.name.short].some((n) => p.relation.endsWith(` ${n}`)))
+  // A father and a son can share a name, so "A daughter of" somebody looks among the parents before the brothers.
+  const born = /^an? (son|daughter|child) of /i.test(p.relation) ? named(parents.filter((x) => x.name.known && x.id !== 'you')) : [], of = born.length ? born : named(near), whose = /, (.+)['’]s? [\w-]+$/.exec(p.relation)?.[1]
   const all = of.length ? of : whose ? near.filter((x) => firstName(x) === whose || x.name.short === whose) : []
   return all.find((x) => x.back !== null) ?? all[0]
 }

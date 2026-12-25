@@ -17,8 +17,8 @@ import { Ground } from './ui/ground.tsx'
 import { Icon } from './ui/icons.tsx'
 import { ListView } from './ui/list.tsx'
 import { Page } from './ui/page.tsx'
+import { askForPictures, OpenPicture } from './ui/picture.tsx'
 import { Show } from './ui/show.tsx'
-import { Viewer } from './ui/viewer.tsx'
 import type { Hand } from './opening/opening.tsx'
 import { HAND, LIFT, Opening, TAKE } from './opening/opening.tsx'
 import type { Eye } from './opening/hand.ts'
@@ -265,12 +265,21 @@ export function App({ f: family }: { f: Family }) {
   // The lit word: back to how this view opens, with nobody's page over it.
   const [starts, setStarts] = useState(0)
   // On an upright phone a sheet dims what's behind it, the name and the choices too. Held sideways it stands beside the view, so nothing is dimmed. The row stays bright, over the sheet.
-  const [sheet, setSheet] = useState(false), dim = tall && (sheet || !!pageOn(route))
+  const [sheet, setSheet] = useState(false), dim = tall && (sheet || !!pageOn(route) || over?.is === 'picture')
   useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && tall && !!pageOn(route)) }, [tall, route])
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   /** Start Here, or the lit word while the opening is still up. */
   const begin = (here = false) => { if (cover === 'fading') return; if (state === 'bad') retry(); setStay(here); setCover('wanted') } // once it's on its way, asking again changes nothing
   const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i })
+  /** Somebody in an open picture was pressed. On their own page already, it only closes. */
+  const openFrom = (id: string) => { if (id === pageOn(route) || (route.at === 'list' && route.id === id)) return setOver(null); leaveOver(() => (route.at === 'list' ? go({ at: 'list', id }) : open(id))) }
+  // What opens a picture is fetched once everything else has been quiet for a while, or when the first one is pressed.
+  useEffect(() => {
+    if (!full || (!away && state === 'loading')) return
+    const ask = () => { askForPictures(f).catch(() => {}) }, idle = 'requestIdleCallback' in window
+    let n = 0; const t = window.setTimeout(() => { if (idle) n = requestIdleCallback(ask); else ask() }, 3000)
+    return () => { clearTimeout(t); if (n) cancelIdleCallback(n) }
+  }, [full, away, state])
   useEffect(() => {
     if (route.at !== 'above') { if (cover === 'up' || cover === 'wanted') setCover('gone'); return }
     if (cover !== 'wanted') return
@@ -345,7 +354,7 @@ export function App({ f: family }: { f: Family }) {
     else if (to.to === 'year') { go({ at: 'above' }); after(() => fly((x) => x.goYear(to.year))) }
     else if (to.to === 'person') { go({ at: 'person', id: to.id }); after(() => fly((x) => toPerson(x, f.get(to.id)!))) }
     else if (to.to === 'land') { const there = live.current.route.at === 'home'; setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }); if (!there) arriving.current = goLow(to.id) }
-    else { go({ at: 'person', id: to.id }); const l = f.get(to.id)!.pictures.map((x) => (to.zoom && x.id === to.picture ? { ...x, zoom: to.zoom, reads: '', only: to.only } : x)); setOverNow({ is: 'picture', list: l, i: Math.max(0, l.findIndex((x) => x.id === to.picture)) }) }
+    else go({ at: 'person', id: to.id }) // their page shows the picture
   }
   const startShow = () => leaveOver(() => {
     document.documentElement.requestFullscreen?.().catch(() => {})
@@ -384,19 +393,18 @@ export function App({ f: family }: { f: Family }) {
   }, [over, showing, route, finds])
 
   const upright = tall
-  // What just closed stays a moment, so it can go back to where it came from instead of blinking out.
+  // A picture that was just closed stays until it's back where it came from, instead of blinking out.
   // Worked out while drawing, so the same window carries on and never starts over.
-  const wasOver = useRef<Over>(null), left = useRef<Over>(null), [, redraw] = useState(0)
-  if (wasOver.current !== over) { left.current = !over && !showing ? wasOver.current : null; wasOver.current = over }
-  useEffect(() => { if (over || !left.current) return; const t = setTimeout(() => { left.current = null; redraw((n) => n + 1) }, 300); return () => clearTimeout(t) }, [over])
+  type Shown = Extract<Over, { is: 'picture' }>
+  const wasOver = useRef<Over>(null), left = useRef<Shown | null>(null), nth = useRef(0), [, redraw] = useState(0)
+  if (wasOver.current !== over) { left.current = !over && wasOver.current?.is === 'picture' ? wasOver.current : null; wasOver.current = over; if (over) nth.current++ }
   // The same for a person's page.
   const wasOn = useRef<Person | null>(null), off = useRef<Person | null>(null)
   const onPage = route.at === 'person' && !showing && person ? person : null
   if (wasOn.current !== onPage) { off.current = !onPage && route.at === 'above' && !showing ? wasOn.current : null; wasOn.current = onPage }
   useEffect(() => { if (onPage || !off.current) return; const t = setTimeout(() => { off.current = null; redraw((n) => n + 1) }, 300); return () => clearTimeout(t) }, [onPage])
   const page = onPage ?? off.current
-  const top = over ?? left.current, leaving = !over && !!left.current
-  const covered = over?.is === 'picture' || away, shut = over?.is === 'picture' || (!!over && small)
+  const picked = over?.is === 'picture' ? over : over ? null : left.current, covered = away, shut = !!over && (small || over.is === 'picture')
   const waiting = full ? null : <Wait bad={noRest} onRetry={askRest} />
   const say = useMemo(() => (person && !list ? `${nameFor(f, person)}. ${f.relation(person)}` : ''), [person, list])
 
@@ -404,7 +412,7 @@ export function App({ f: family }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
-      <div data-state={state} class={`sky${drawn || !ground0 || cover !== 'gone' ? ' drawn' : ''}${covered ? ' covered' : ''}${cover !== 'gone' ? ' under' : ''}`} inert={covered || undefined}>
+      <div data-state={state} class={`sky${drawn || !ground0 || cover !== 'gone' ? ' drawn' : ''}${covered ? ' covered' : ''}${cover !== 'gone' ? ' under' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
         {cover === 'gone' && !bare && !away && ground0 && <picture><source media="(max-aspect-ratio: 1/1)" srcset={ground0.tall} /><img class="first-view" alt="" src={ground0.wide} fetchpriority="high" /></picture>}
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={hidden ? -1 : 0} aria-hidden={hidden || undefined} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
@@ -415,7 +423,7 @@ export function App({ f: family }: { f: Family }) {
 
       {/* On the opening the name is the big one, and it lands right where this one takes over. */}
       {switching && !showing && !list && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
-      {!showing && <Nav route={route} small={small} early={cover !== 'gone' && !away} dim={dim} inert={shut} finding={over?.is === 'find'} picture={over?.is === 'picture'} onStart={() => { if (cover === 'gone' || away) toStart(); else begin() }} />}
+      {!showing && <Nav route={route} small={small} early={cover !== 'gone' && !away} dim={dim} inert={over?.is === 'find' && small} finding={over?.is === 'find'} onStart={() => { const to = () => { if (cover === 'gone' || away) toStart(); else begin() }; if (over?.is === 'picture') leaveOver(to); else to() }} />}
 
       {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
@@ -441,8 +449,8 @@ export function App({ f: family }: { f: Family }) {
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
-      {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture'} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
-      {top?.is === 'picture' && <Viewer leaving={leaving} key={`${top.list[top.i]?.id} ${showing ? top.list[top.i]?.only ?? '' : ''}`} list={top.list} start={top.i} still={s.still} showing={showing} onClose={() => (showing ? endShow() : setOver(null))} />}
+      {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
+      {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
     </>
   )
 }
