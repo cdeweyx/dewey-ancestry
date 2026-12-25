@@ -15,28 +15,30 @@ const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start Here', fin
 const LOOK = { line: '#a82e1c', edge: '#fafbfa' }
 // Everyone is there from the first frame. Then one line thickens, back through the family and over the ocean, and the picture is still.
 const WAIT = 100, RUN = 900
-/** How long Start here takes to hand over: the ground gives way to the map, and the closest family glides to where the map has them. */
+/** How long Start here takes to hand over: the closest family glides to where the map has them, and the ground travels with the map as it turns into it. */
 export const HAND = 940
-/** When the map sets off under it: by then everybody is where the map has them, and the ground is going. */
+/** When the map sets off under it: by then everybody is where the map has them. */
 export const LIFT = 340
-/** A hand on the picture gets the map at once. The ground fades quickly, and the closest family travels to where the map has them. */
-export const TAKE = 560
+/** A hand on the picture gets the map at once. The ground turns into it under the hand, and the closest family travels to where the map has them. */
+export const TAKE = 760
+/** On a phone the map has the closest family very near each other from up there, so their faces are this much of their size when they arrive. */
+const SMALL = 0.33
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const YEARS = [1900, 1800, 1700, 1600]
 
 /** How big a face is, half across: You, parents, grandparents, the ones who crossed, and a brother or sister. */
 const SIZE = { wide: [44, 40, 35, 27, 29], tall: [24, 22, 20, 15, 17] }
 
-/** The land is asked for at the top of the page. If it still isn't here, it comes up softly when it is. */
-const arrive = (e: HTMLImageElement | null) => { if (!e || e.complete || e.classList.contains('late')) return; e.classList.add('late'); const here = () => e.classList.add('here'); e.decode().then(here, here) }
+/** The land is asked for at the top of the page. If it still isn't here, the years and the far lines wait for it, and all of it comes up together. */
+const arrive = (e: HTMLImageElement | null) => { const on = e?.closest<HTMLElement>('.opening')?.dataset; if (!e || !on || e.complete || on.land) return; on.land = 'late'; const here = () => { on.land = 'here' }; e.decode().then(here, here) }
 
 interface Finger { x: number; y: number; type: string; first: boolean; far: number }
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
 export interface Hand { eye(): Eye; /** The ground in the middle of the screen */ middle(): { x: number; z: number }; /** Remembers where the fingers are now. Calling the result gives them to the map, mid-drag. */ pass(to: HTMLElement): () => void }
 
-export interface OpeningProps { /** The frame has Find Someone and the ways between views, so this has neither */ framed: boolean; hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onRetry(): void; /** The map is drawing, so the long loads are over and the line can run */ ready: boolean }
+export interface OpeningProps { /** The frame has Find Someone and the ways between views, so this has neither */ framed: boolean; hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** Where the map has a spot of ground right now, on the screen */ spot(x: number, z: number): Spot | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onRetry(): void; /** The map is drawing, so the long loads are over and the line can run */ ready: boolean }
 
-export function Opening({ framed, f, state, still, waiting, leaving, where, onStart, onFind, onList, onRetry, ready, hand, view }: OpeningProps) {
+export function Opening({ framed, f, state, still, waiting, leaving, where, spot, onStart, onFind, onList, onRetry, ready, hand, view }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
   const canvas = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), people = useRef<HTMLDivElement>(null), ties = useRef<SVGSVGElement>(null), settled = useRef(false)
   const up = useRef(ready); up.current = ready
@@ -78,21 +80,35 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
 
   // ---- a hand on the picture. It follows straight away, and when the map is ready the map carries on under the same finger.
   const pose = poseOf(shape, box.H), eye = useRef<Eye>({ x: pose.x, z: pose.z, d: pose.d }), fingers = useRef(new Map<number, Finger>()), grab = useRef<{ x: number; z: number; apart: number } | null>(null), passed = useRef(0), frame = useRef(0)
+  const went = useRef(0) // how long the map has had the picture
   const paint = () => {
     frame.current = 0
-    const over = passed.current ? ease(Math.min(1, (performance.now() - passed.current) / (TAKE * 0.5))) : 0 // how much of the way to the map's own faces
     const el = main.current; if (!el) return
-    if (passed.current) { eye.current = view() ?? eye.current; frame.current = requestAnimationFrame(paint) }
-    const to = seenFrom(pose, eye.current, box.W, box.H), low = to.spot({ x: box.W / 2, y: box.H - up0 }).y
+    const going = passed.current > 0, tall = shape === 'tall'
+    if (going) {
+      const n = performance.now(); went.current += byHand ? n - passed.current : Math.min(34, n - passed.current); passed.current = n // on its own a busy moment slows it down, and never makes it jump
+      eye.current = view() ?? eye.current; frame.current = requestAnimationFrame(paint)
+    }
+    const over = going ? ease(Math.min(1, went.current / (byHand ? TAKE * 0.37 : LIFT))) : 0 // how much of the way to the map's own faces
+    // The ground goes wherever the map goes, so the one turns into the other in place.
+    const mid = { x: box.W / 2, y: box.H / 2 }, g = going ? under(pose, eye.current, box.W, box.H, mid) : null, there = g && spot(g.x, g.z)
+    const to = seenFrom(pose, eye.current, box.W, box.H, there ? there.y - mid.y : 0), low = to.spot({ x: box.W / 2, y: box.H - up0 }).y
     for (const e of el.querySelectorAll<HTMLElement>('.op-land, .op-lines, .op-ties')) e.style.transform = to.flat
     el.style.setProperty('--end', `${Math.min(35, Math.max(0, (1 - low / box.H) * 150)).toFixed(1)}%`) // the ground picture ends at the bottom of the screen, so that end goes soft when it comes into view
-    const now: Spot[] = scene ? scene.spots.slice(0) : []
-    if (scene) for (const e of people.current!.children as unknown as HTMLElement[]) {
-      const i = Number(e.dataset.i), a = scene.spots[i], b = to.spot(a), q = over ? where(rows![i][0]) : null, x = q ? b.x + (q.x - b.x) * over : b.x, y = q ? b.y + (q.y - b.y) * over : b.y
+    if (!scene) return
+    const now: Spot[] = scene.spots.slice(0), own = byHand || !going ? to.size : 1
+    const seat = ([...people.current!.children] as HTMLElement[]).map((e) => {
+      const i = Number(e.dataset.i), R = parseFloat(e.dataset.r!), a = scene.spots[i], b = to.spot(a), q = over ? where(rows![i][0]) : null
+      const x = q ? b.x + (q.x - b.x) * over : b.x, y = q ? b.y + (q.y - b.y) * over : b.y
+      const end = tall ? SMALL : q?.r ? (byHand ? q.r / R : Math.max(q.r / R, 0.7)) : own
       if (over) now[i] = to.from({ x, y })
-      e.style.transform = `translate(${(x - a.x).toFixed(1)}px,${(y - a.y).toFixed(1)}px) scale(${(q?.r ? to.size + (q.r / parseFloat(e.dataset.r!) - to.size) * over : to.size).toFixed(3)})`
-    }
-    if (scene && over) for (const e of ties.current!.children) e.setAttribute('d', tie(rows!, Number((e as SVGElement).dataset.i), now, shape, unit)) // their lines go with them
+      return { e, a, x, y, r: R, by: own + (end - own) * over, near: rows![i][2] < 3 }
+    })
+    // On the way there nobody covers anybody: if two of them come too close, everybody is a little smaller for that moment.
+    let fit = 1
+    if (tall && over) seat.forEach((p, i) => { for (const q of seat.slice(i + 1)) if (p.near && q.near) fit = Math.min(fit, Math.max(0, Math.hypot(p.x - q.x, p.y - q.y) - 1) / (p.r * p.by + q.r * q.by)) })
+    for (const { e, a, x, y, by } of seat) e.style.transform = `translate(${(x - a.x).toFixed(1)}px,${(y - a.y).toFixed(1)}px) scale(${(by * fit).toFixed(3)})`
+    if (over) for (const e of ties.current!.children as unknown as SVGElement[]) { e.setAttribute('d', tie(rows!, Number(e.dataset.i), now, shape, unit)); if (tall) e.style.strokeWidth = `${(Number(e.getAttribute('stroke-width')) * (1 - 0.5 * over)).toFixed(2)}px` } // their lines go with them
   }
   const look = (e: Eye) => { eye.current = e; frame.current ||= requestAnimationFrame(paint) }
   const middle = () => { const v = [...fingers.current.values()]; return { x: v.reduce((n, q) => n + q.x, 0) / v.length, y: v.reduce((n, q) => n + q.y, 0) / v.length, apart: v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0 } }
@@ -157,27 +173,8 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
     return () => go.cancel()
   }, [off])
 
-  // Start here: the closest family glides from its place here to its place on the moving map, and the lines between them follow.
-  useEffect(() => {
-    const box_ = people.current, svg = ties.current
-    if (!leaving || byHand || still || !scene || !rows || !box_ || !svg) return
-    const seat = new Map([...box_.children].map((e) => [Number((e as HTMLElement).dataset.i), e as HTMLElement])), now = scene.spots.slice(0)
-    const path = [...svg.querySelectorAll('path')].map((e) => [Number(e.dataset.i), e] as const), at = new Float32Array(50)
-    let raf = 0, last = 0, t = 0
-    const step = (n: number) => {
-      t += last ? Math.min(34, n - last) : 0; last = n
-      const m = ease(Math.min(1, t / LIFT))
-      for (const [i, e] of seat) {
-        const from = scene.spots[i], to = where(rows[i][0])
-        const R = parseFloat(e.dataset.r!), x = to ? from.x + (to.x - from.x) * m : from.x, y = to ? from.y + (to.y - from.y) * m : from.y
-        now[i] = { x, y }; e.style.transform = `translate(${(x - from.x).toFixed(1)}px,${(y - from.y).toFixed(1)}px) scale(${(to?.r ? 1 + (Math.max(to.r / R, 0.7) - 1) * m : 1).toFixed(3)})`
-      }
-      for (const [i, e] of path) e.setAttribute('d', tie(rows, i, now, shape, unit, at))
-      if (t < HAND) raf = requestAnimationFrame(step)
-    }
-    step(performance.now())
-    return () => cancelAnimationFrame(raf)
-  }, [leaving])
+  // Start here: the same move with nobody holding the map.
+  useEffect(() => { if (leaving && !byHand && !still && !passed.current) { passed.current = performance.now(); paint() } }, [leaving])
 
   // Faces for the closest family, and for the two who left Norway. Somebody nobody knows isn't in the picture at all.
   const seats = !rows || !scene ? [] : rows.flatMap((r, i) => {
