@@ -5,7 +5,7 @@ import { nameBox, onScreen, pressBox, type Box } from './box.ts'
 import { cardSpot, redOf, sliceAt } from './card.ts'
 import { pieceAt, type FanScene } from './fan.ts'
 import { drawFan } from './fan-paint.ts'
-import { route, shape, spotOf, strokes, wayDown, type Leg, type Pt, type Spot } from './lines.ts'
+import { besides, leads, parted, route, shape, spotOf, strokes, wayDown, type Leg, type Pt, type Spot } from './lines.ts'
 import { look, nameSize } from './look.ts'
 import type { Link, Node, Over, Scene } from './scene.ts'
 import { slideFor } from './slide.ts'
@@ -44,7 +44,7 @@ const F = ['x', 'y', 'up', 'side', 'reach', 'foot', 'r'] as const
 type Field = (typeof F)[number]
 interface Body extends Spot {
   node: Node; r: number; to: Record<Field, number>; v: Record<Field, number>
-  a: Spring; leaving: boolean; /** how far they've faded out from under an open page */ cut: Spring
+  a: Spring; leaving: boolean; /** how far they've faded out from under an open page, or near the controls */ cut: Spring; /** and whether a line to them would stop short of the page */ short: boolean
   /** how many times bigger the picture is laid out than it's drawn at rest, so its thin gold rim is right when it's close */ big: number; pics: { src: string; w: number }[]; pic: string
   el: HTMLButtonElement | null; face: HTMLElement | null; words: HTMLElement | null; said: string; shown: string
 }
@@ -61,8 +61,6 @@ const tag = (name: string, cls: string, text?: string) => { const e = document.c
 export class Stage {
   private canvas = document.createElement('canvas')
   private layer = tag('div', 'tree-layer')
-  /** The window the names and pictures are seen through. Closer, they fade out at its top and foot, near the controls. */
-  private glass = tag('div', 'tree-glass')
   /** Everybody the fan has no room to name. Nothing is drawn for them: they're here for a keyboard and a screen reader, and come once the fan is still. */
   private quiet = tag('div', 'tree-layer')
   private unnamed = new Map<string, HTMLButtonElement>()
@@ -84,6 +82,8 @@ export class Stage {
   still = false
   /** they've all arrived before, so nobody makes an entrance */
   quick = false
+  /** where words are gone at the top, and the bar's top edge from the bottom */
+  ends = { top: 80, foot: 80 }
   /** the longest any frame took, for the speed tests */
   frames: number[] | null = null
 
@@ -91,7 +91,7 @@ export class Stage {
   constructor(host: HTMLElement, hooks: Hooks) {
     this.host = host; this.hooks = hooks
     this.canvas.className = 'tree-lines'; this.canvas.setAttribute('aria-hidden', 'true')
-    this.glass.append(this.layer); host.append(this.canvas, this.glass, this.quiet)
+    host.append(this.canvas, this.layer, this.quiet)
     const on = { signal: this.gone.signal }
     // A lost drawing comes back by itself. The names and faces were never part of it, so the family can still be opened meanwhile.
     this.canvas.addEventListener('contextlost', () => { this.ctx = null }, on)
@@ -115,7 +115,7 @@ export class Stage {
     const offOf = (n: Node): { x: number; y: number; vx: number; vy: number } => { for (let k: string | null = n.out, i = 0; k && i < 40; i++) { const o = off.get(k); if (o) return o; k = now.get(k)?.out ?? null } return shared }
     for (const n of scene.nodes) {
       let b = bodies.get(n.key); const s = shape(n), fresh = !off.has(n.key)
-      if (!b) { b = { ...spotOf(n), node: n, to: { x: 0, y: 0, ...s, r: n.r }, v: { x: 0, y: 0, up: 0, side: 0, reach: 0, foot: 0, r: 0 }, r: n.r, a: new Spring(0), cut: new Spring(0), big: 1, pics: [], pic: '', leaving: false, el: null, face: null, words: null, said: '', shown: '' }; bodies.set(n.key, b) }
+      if (!b) { b = { ...spotOf(n), node: n, to: { x: 0, y: 0, ...s, r: n.r }, v: { x: 0, y: 0, up: 0, side: 0, reach: 0, foot: 0, r: 0 }, r: n.r, a: new Spring(0), cut: new Spring(0), short: false, big: 1, pics: [], pic: '', leaving: false, el: null, face: null, words: null, said: '', shown: '' }; bodies.set(n.key, b) }
       if (fresh) { const o = offOf(n); at(b, 'x', n.x + o.x); at(b, 'y', n.y + o.y); b.v.x = o.vx; b.v.y = o.vy; for (const f of ['up', 'side', 'reach', 'foot'] as const) at(b, f, s[f]); at(b, 'r', n.r) }
       b.node = n; b.leaving = false; b.a.to = 1
       b.to.x = n.x; b.to.y = n.y; b.to.up = s.up; b.to.side = s.side; b.to.reach = s.reach; b.to.foot = s.foot; b.to.r = n.r
@@ -161,18 +161,30 @@ export class Stage {
     this.wake()
   }
 
-  /** Whoever the open page's edge cuts through, or covers, fades out. Every picture gets the file and the size it's really seen at. */
+  /** Whoever the open page's edge cuts through, or covers, fades out. Closer, so does anybody who'd come too near the controls: name and picture together, never a part of them. Every picture gets the file and the size it's really seen at. */
   private fit() {
-    const c = this.cam, z = c.z.to, at = { x: c.x.to, y: c.y.to, z }, end = this.opts.inset.right && !this.opts.scrolls ? this.host.clientWidth - this.opts.inset.right : Infinity, big = z > 2.4 ? 4 : z > 1.2 ? 2 : 1
+    const c = this.cam, z = c.z.to, at = { x: c.x.to, y: c.y.to, z }, end = this.opts.inset.right && !this.opts.scrolls ? this.host.clientWidth - this.opts.inset.right : Infinity, big = z > 2.4 ? 4 : z > 1.2 ? 2 : 1, near = this.zoomed && !this.opts.scrolls && !this.opts.slide, foot = this.host.clientHeight - this.ends.foot - look.offBar
     for (const b of this.bodies.values()) {
       if (!b.el || b.leaving) continue
-      const { name, pic } = onScreen(b.node, at), past = end < Infinity && Math.max(name?.x1 ?? 0, pic?.x1 ?? 0) > end; b.cut.to = past ? 1 : 0; if (b.a.x < 0.02) b.cut.set(b.cut.to); if (b.el.inert !== past) b.el.inert = past
+      const { name, pic } = onScreen(b.node, at), past = end < Infinity && Math.max(name?.x1 ?? 0, pic?.x1 ?? 0) > end, off = near && [name, pic].some((q) => q && (q.y0 < this.ends.top || q.y1 > foot)); if (past) b.short = (b.node.x - shape(b.node).side) * z + at.x < end; else if (off) b.short = false
+      b.cut.to = past || off ? 1 : 0; if (!this.opts.scrolls) b.el.classList.toggle('is-waiting', off); if (b.a.x < 0.02) b.cut.set(b.cut.to); if (b.el.inert !== past) b.el.inert = past
       if (!b.face) continue
       const d = 2 * Math.round(b.node.r) * big; if (b.face.dataset.d !== `${d}`) { b.face.dataset.d = `${d}`; b.face.style.setProperty('--d', `${d}px`); b.big = big; this.place(b) }
       const need = 2 * b.node.r * z * Math.min(3, devicePixelRatio || 1) * 0.98, file = (b.pics.find((p) => p.w >= need) ?? b.pics.at(-1))?.src; if (file && file !== b.pic) { b.pic = file; (b.face.firstElementChild as HTMLImageElement).src = file }
     }
-    for (const [k, el] of this.overs) { const o = this.scene!.over.find((q) => q.root === k); if (o) el.inert = o.x0 * z + at.x > end - 24 }
+    for (const [k, el] of this.overs) { const o = this.scene!.over.find((q) => q.root === k); if (o) el.inert = o.x0 * z + at.x > end - 24 || this.bodies.get(k)?.cut.to === 1 }
   }
+
+  /** On a phone, whoever the top fade would cut in half waits until the page has moved a little. `up` is how far they've come in. */
+  private waits: ReadonlySet<string> = new Set(); private up = 1
+  wait(who: ReadonlySet<string>, up: number) {
+    if (who === this.waits && up === this.up) return
+    this.waits = who; this.up = up; const off = (k: string) => who.has(k) && up < 0.5
+    for (const b of this.bodies.values()) b.el?.classList.toggle('is-waiting', off(b.key))
+    for (const [k, el] of this.overs) el.classList.toggle('is-waiting', off(k))
+    this.wake()
+  }
+  private shown(k: string) { return this.waits.has(k) ? this.up : 1 }
 
   private scroller() { return this.host.closest<HTMLElement>('.view-in') }
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
@@ -291,12 +303,10 @@ export class Stage {
     const c = this.cam; let seen = false
     if (!this.held) for (const s of [c.x, c.y]) if (s.step(slide, 0.05)) { busy = true; seen = true }
     if (!this.held && c.z.step(slide, 0.0005)) { busy = true; seen = true }
-    if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.quiet.style.transform = this.layer.style.transform; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false); this.fit(); this.fades() }
+    if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.quiet.style.transform = this.layer.style.transform; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false); this.fit() }
     this.draw(); this.hang()
     if (busy || this.held) this.frame = requestAnimationFrame(this.turn); else { this.asleep = true; this.fill() }
   }
-  /** Nothing fades at rest, and all of it once it's a little closer. */
-  private fades() { const n = this.opts.scrolls || this.opts.slide ? 0 : Math.min(1, Math.max(0, this.cam.z.x / this.home.z - 1.02) / 0.15), to = n ? `${Math.round(n * 100)}%` : ''; if (this.glass.dataset.n === to) return; this.glass.dataset.n = to; this.glass.classList.toggle('is-near', !!n); this.glass.style.setProperty('--near', to) }
   private step(b: Body, k: Tick) {
     let on = false
     for (const f of F) { const o = b[f] - b.to[f], v = b.v[f]; if (o === 0 && v === 0) continue; const x = o * k.a + v * k.b, w = o * k.c + v * k.d; if (Math.abs(x) < 0.05 && Math.abs(w) < 1) { b[f] = b.to[f]; b.v[f] = 0 } else { b[f] = b.to[f] + x; b.v[f] = w; on = true } }
@@ -304,7 +314,7 @@ export class Stage {
   }
   private place(b: Body) {
     const el = b.el!, soft = b.leaving || !this.onWay.has(b.key) ? 1 - (1 - (this.scene?.mode === 'fan' ? look.fadedName : look.dimmed)) * this.soft.x : 1, found = this.wanted.has(b.key) ? 1 : 1 - 0.62 * this.seek.x
-    el.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px)`; el.style.setProperty('--a', (b.a.x * soft * found * (1 - b.cut.x)).toFixed(3))
+    el.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px)`; el.style.setProperty('--a', (b.a.x * soft * found * (1 - b.cut.x) * this.shown(b.key)).toFixed(3))
     if (b.leaving) el.inert = true
     if (b.face) { b.face.style.opacity = this.scene?.mode === 'fan' && !this.onWay.has(b.key) && this.soft.x ? (1 - (1 - look.fadedFace / look.fadedName) * this.soft.x).toFixed(3) : ''; const k = (b.node.r ? b.r / b.node.r : 1) / b.big; b.face.style.transform = Math.abs(k - 1) < 0.002 ? '' : `scale(${k.toFixed(4)})` }
   }
@@ -322,7 +332,9 @@ export class Stage {
     const d = Math.min(2, devicePixelRatio || 1), c = this.cam, z = c.z.x
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); g.setTransform(d * z, 0, 0, d * z, d * c.x.x, d * c.y.x)
     g.lineCap = 'round'; g.lineJoin = 'round'
-    const get = (k: string) => this.bodies.get(k), alpha = (...k: string[]) => Math.min(...k.map((x) => get(x)?.a.x ?? 0)), dim = this.dim.x, treeA = 1 - this.fan.x
+    const get = (k: string) => this.bodies.get(k), alpha = (...k: string[]) => Math.min(...k.map((x) => get(x)?.a.x ?? 0)), dim = this.dim.x, treeA = 1 - this.fan.x, there = (k: string) => { const b = get(k); return b?.short ? 1 - b.cut.x : 1 }
+    // the red line has come all the way, so nothing goes under it
+    const red = new Map(this.ways.flatMap((w) => (w.run.to && w.run.x > 0.98 ? w.legs.map((l) => [l.link.key, l] as const) : [])))
     if (this.fan.x > 0.002 && s.mode === 'fan') drawFan(g, s as FanScene, { open: this.fan.x, zoom: z, way: this.onWay, pick: this.dim.x, dot: this.opts.dot ?? null, lit: this.opts.lit ?? null, seek: this.seek.x })
     const near: (() => void)[] = []
     for (const { link: l, a, pale } of this.lines.values()) {
@@ -330,13 +342,18 @@ export class Stage {
       if (l.is === 'twig') {
         const k = get(l.kid), p = get(l.parent); if (!k || !p) continue
         const heat = this.hot.get(l.root)?.x ?? 0, found = this.wanted.has(l.parent) ? 1 : 1 - 0.6 * this.seek.x, y0 = k.y - k.up, h = (p.y - y0) * look.bend
-        g.strokeStyle = css(mix(mix(RED, WALL, pale.x * (1 - heat * 0.7)), GRAY, dim * (1 - heat * 0.5)), on * found * Math.min(k.a.x, p.a.x)); g.lineWidth = Math.min(look.trunk, look.twig + Math.sqrt(l.many) * 0.22) + heat * 0.5
+        g.strokeStyle = css(mix(mix(RED, WALL, pale.x * (1 - heat * 0.7)), GRAY, dim * (1 - heat * 0.5)), on * found * Math.min(k.a.x, p.a.x) * this.shown(l.root) * (1 - (get(l.root)?.cut.x ?? 0))); g.lineWidth = Math.min(look.trunk, look.twig + Math.sqrt(l.many) * 0.22) + heat * 0.5
         g.beginPath(); g.moveTo(k.x, y0); g.bezierCurveTo(k.x, y0 + h, p.x, p.y - h, p.x, p.y); g.stroke(); continue
       }
-      for (const q of strokes(l, get)) {
+      const lit = red.get(l.key)
+      for (const q of lit ? besides(l, lit.from, lit.to, get) : strokes(l, get)) {
         const mine = l.is === 'spine' || (l.is === 'family' && !!l.line && (q.kid === l.line || (!!q.parent && !!get(q.parent)?.node.slot))), who = l.is === 'family' ? [...(q.kid ? [q.kid, ...l.parents] : l.parents)] : l.is === 'spine' ? [l.from, l.to] : l.parents
-        const paint = () => { g.strokeStyle = css(mine ? mix(mix(RED, WALL, pale.x), GRAY, dim) : GRAY, on * alpha(...who) * (1 - 0.5 * this.seek.x)); g.lineWidth = mine && !(l.is === 'family' && q.parent && l.thin?.includes(q.parent)) ? look.redWidth + (look.lineWidth - look.redWidth) * dim : look.lineWidth; const story = l.is === 'spine' ? l.story : l.is === 'family' && (q.parent ? l.story.includes(q.parent) : l.story.length === l.parents.length && q.kid === l.line); g.setLineDash(story ? look.broken : []); this.path(q.pts, look.corner); g.stroke(); g.setLineDash([]) }
-        if (mine) near.push(paint); else paint()
+        const paint = (pts = q.pts, much = 1) => { g.strokeStyle = css(mine ? mix(mix(RED, WALL, pale.x), GRAY, dim) : GRAY, on * alpha(...who) * (1 - 0.5 * this.seek.x) * much * leads(l, q, there)); g.lineWidth = mine && !(l.is === 'family' && q.parent && l.thin?.includes(q.parent)) ? look.redWidth + (look.lineWidth - look.redWidth) * dim : look.lineWidth; const story = l.is === 'spine' ? l.story : l.is === 'family' && (q.parent ? l.story.includes(q.parent) : l.story.length === l.parents.length && q.kid === l.line); g.setLineDash(story ? look.broken : []); this.path(pts, look.corner); g.stroke(); g.setLineDash([]) }
+        const some = this.up < 1 && l.is === 'family' && l.parents.some((k) => this.waits.has(k)), all = !some ? () => paint() : q.kid && this.waits.has(q.kid) ? () => paint(q.pts, this.up) : () => {
+          const { comes, stays, on } = parted(q, l.parents.length === 2)
+          if (comes) paint(comes, this.up); if (stays) paint(stays); if (on && l.is === 'family' && q.kid === l.line) paint(on, 1 - this.up)
+        }
+        if (mine) near.push(all); else all()
       }
     }
     for (const f of near) f()
@@ -344,12 +361,12 @@ export class Stage {
     // somebody with no picture on the way down is a dot on the line
     for (const b of this.bodies.values()) if (b.node.kind === 'name' && b.r > 0.4 && b.node.label) {
       const below = b.node.label.at === 'under' // on a phone everybody without a picture is one, in gold
-      g.fillStyle = css(below ? GOLD : RED, b.a.x * treeA); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); if (below) { g.strokeStyle = css(RIM, b.a.x * treeA); g.lineWidth = 1.25; g.stroke() }
+      const a = b.a.x * treeA * this.shown(b.key); g.fillStyle = css(below ? GOLD : RED, a); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); if (below) { g.strokeStyle = css(RIM, a); g.lineWidth = 1.25; g.stroke() }
     }
   }
   /** The way down to Conor, as far as it's come. */
   private lit(w: Way, get: (k: string) => Body | undefined, a: number) {
-    const g = this.ctx!, legs = w.legs.flatMap((l) => { const pts = route(l.link, l.from, l.to, get); return pts ? [{ pts, story: 'story' in l.link && (l.link.is === 'spine' ? l.link.story : l.link.story.includes(l.from)) }] : [] })
+    const g = this.ctx!, legs = w.legs.flatMap((l) => { const all = route(l.link, l.from, l.to, get), pts = all && this.shown(l.from) < 1 ? (this.waits.has(l.to) ? null : all.slice(1)) : all; return pts && pts.length > 1 ? [{ pts, story: 'story' in l.link && (l.link.is === 'spine' ? l.link.story : l.link.story.includes(l.from)) }] : [] })
     const long = (p: Pt[]) => p.reduce((n, q, i) => n + (i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0), all = legs.map((l) => long(l.pts)); let left = all.reduce((x, y) => x + y, 0) * w.run.x
     g.strokeStyle = css(RED, a); g.lineWidth = look.markWidth
     legs.forEach((l, i) => {
@@ -381,9 +398,9 @@ export class Stage {
     const c = { x: this.cam.x.x, y: this.cam.y.x, z: this.cam.z.x }, { a0, a1, r0, r1 } = n.wedge, a = (a0 + a1) / 2, m = (r0 + r1) / 2, dx = (s!.cx - Math.cos(a) * m) * c.z + c.x, dy = (s!.cy - Math.sin(a) * m) * c.z + c.y, right = this.host.clientWidth - this.opts.inset.right - 32
     const w = el.offsetWidth, h = el.offsetHeight, key = [n.key, dx.toFixed(0), dy.toFixed(0), c.z.toFixed(3), right, w].join(' '); if (key === this.hung) return; this.hung = key
     // It's about their picture and name if they show, and the dot if they don't
-    const both = (n: Node) => { const { name, pic } = onScreen(n, c); return [name, pic].filter((b): b is Box => !!b) }, mine = this.bodies.get(n.key)?.el ? both(n) : [], pic = mine[1]
+    const both = (n: Node) => { const { name, pic } = onScreen(n, c); return [name, pic].filter((b): b is Box => !!b) }, mine = this.bodies.get(n.key)?.el && !this.bodies.get(n.key)!.cut.to ? both(n) : [], pic = mine[1]
     const by = pic && this.zoomed ? pic : mine.length ? { x0: Math.min(...mine.map((b) => b.x0)), y0: Math.min(...mine.map((b) => b.y0)), x1: Math.max(...mine.map((b) => b.x1)), y1: Math.max(...mine.map((b) => b.y1)) } : { x0: dx, x1: dx, y0: dy, y1: dy }
-    const names = [...this.bodies.values()].flatMap((b) => (b.el && !b.leaving ? both(b.node) : [])), mid = this.host.clientWidth / 2, red = redOf(s!, this.onWay, c.z).map(([x, y]): Pt => [x * c.z + c.x, y * c.z + c.y])
+    const names = [...this.bodies.values()].flatMap((b) => (b.el && !b.leaving && !b.cut.to ? both(b.node) : [])), mid = this.host.clientWidth / 2, red = redOf(s!, this.onWay, c.z).map(([x, y]): Pt => [x * c.z + c.x, y * c.z + c.y])
     names.push({ x0: mid - look.card.bar, x1: mid + look.card.bar, y0: this.host.clientHeight - 110, y1: this.host.clientHeight }) // the bar
     const to = cardSpot({ by, beside: !!pic && this.zoomed, w, h, room: { x0: 32, x1: right, y0: 88, y1: this.host.clientHeight - 32 }, names, red, slice: (x, y) => sliceAt(s!, (x - c.x) / c.z, (y - c.y) / c.z), was: this.hangs?.on === n.key ? this.hangs.at : null })
     this.hangs = { on: n.key, at: [to[0] - (by.x0 + by.x1) / 2, to[1] - (by.y0 + by.y1) / 2] }
@@ -458,9 +475,12 @@ export class Stage {
   back() { this.aim(this.still); this.pull = look.move.slide; const c = this.cam; if (this.still) { c.z.set(this.home.z); c.x.set(this.home.x); c.y.set(this.home.y) } else { c.z.to = this.home.z; c.x.to = this.home.x; c.y.to = this.home.y } this.dirty = true; this.wake() }
   /** Tabbing to somebody out of sight brings them into it. */
   private reveal(el: HTMLElement) {
-    this.host.scrollTo(0, 0); if (this.opts.scrolls || !el.matches(':focus-visible') || !this.zoomed) return
+    this.host.scrollTo(0, 0)
+    // Somebody who's still waiting off the top comes into view for a keyboard or a screen reader
+    const k = el.dataset.key ?? el.dataset.root, b0 = k && this.waits.has(k) && this.up < 1 ? this.bodies.get(k) : null, page = this.scroller(); if (b0 && page) return page.scrollTo({ top: b0.to.y - page.clientHeight * 0.4, behavior: 'instant' })
+    if (this.opts.scrolls || !el.matches(':focus-visible') || !this.zoomed) return
     const b = el.dataset.key ? this.bodies.get(el.dataset.key) : null; if (!b) return
-    const c = this.cam, w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, x = b.to.x * c.z.to + c.x.to, y = b.to.y * c.z.to + c.y.to; if (x > 80 && x < w - 80 && y > 120 && y < h - 120) return
+    const c = this.cam, w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, x = b.to.x * c.z.to + c.x.to, y = b.to.y * c.z.to + c.y.to; if (!b.cut.to && x > 80 && x < w - 80 && y > 120 && y < h - 120) return
     const q = this.bounds(c.z.to); c.x.to = Math.min(q.x1, Math.max(q.x0, w / 2 - b.to.x * c.z.to)); c.y.to = Math.min(q.y1, Math.max(q.y0, h / 2 - b.to.y * c.z.to)); this.wake()
   }
   /** In the fan, up is a parent, down is the child, and left and right go around the ring. */
