@@ -9,6 +9,8 @@ export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | n
 export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
 /** The one rule for a broken line, in every view: only Family story breaks it. Probably stays whole. */
 export const breaks = (l: Label | '' | null | undefined) => l === 'Family story' || l === 'In the family tree'
+/** The word beside each row of a line: the first of each kind has it. A fold stands for several steps, and the one that breaks its line is the one it says. */
+export const wordsFor = (rows: Label[][]) => { const said = new Set<Label>(); return rows.map((d) => { const l = d.find(breaks) ?? d.find((x) => !said.has(x)); if (!l || said.has(l)) return undefined; said.add(l); return l }) }
 /** What's said about a step, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
 export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
 

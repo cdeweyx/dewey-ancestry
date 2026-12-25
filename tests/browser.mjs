@@ -91,6 +91,13 @@ try {
   ok(!p.said.length, `no errors${p.said.length ? `: ${[...new Set(p.said)].join(' | ')}` : ''}`); ok(!p.outside.length, `nothing loaded from outside${p.outside.length ? `: ${p.outside[0]}` : ''}`)
   await p.context().close()
 
+  // Names too long for the Timeline's list at 1280 stand further apart than their own two lines do, and short ones stay as close as they were.
+  if (!touch) {
+    const t = await fresh({ viewport: { width: 1280, height: 800 } }); await t.goto(`${url}?views#/timeline`); await t.waitForSelector('.tl-stories .tl-who li')
+    const gaps = await t.evaluate(() => { const list = document.querySelector('.tl-stories .tl-who'), one = list.querySelector('li'); list.replaceChildren(...['Wilhelmina Wommelsmerrow Featherstonehaugh', 'Bartholomew Wommelsmerrow Featherstonehaugh', 'Ann', 'Bo'].map((n) => { const li = one.cloneNode(true); li.querySelector('.dw-name').textContent = n; return li })); const r = [...list.querySelectorAll('.dw-name')].map((e) => { const w = document.createRange(); w.selectNodeContents(e); const l = [...w.getClientRects()]; return { lines: new Set(l.map((x) => Math.round(x.top))).size, top: l[0].top, end: l.at(-1).bottom, own: l.length > 1 ? l.at(-1).top - l[0].bottom : 0 } }); return { lines: r[0].lines, between: Math.round(r[1].top - r[0].end), own: Math.round(r[0].own), short: Math.round(r[3].top - r[2].top) } })
+    ok(gaps.lines === 2 && gaps.between >= gaps.own + 8 && gaps.short <= 36, `two long names in the Timeline's list have a gap between them (${JSON.stringify(gaps)})`); await t.context().close()
+  }
+
   // Nothing but the keyboard, with less motion.
   const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/everyone/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers everyone’s names') // Safari skips links unless its own setting is on
   await ready(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
@@ -102,6 +109,8 @@ try {
   ok(dragged === 'false,flight' && flown === 'true,flight', `a drag with the mouse takes the ring away, and an arrow key brings it back (${dragged}, ${flown})`)
   // A page taller than the panel keeps its name at the top. At the end, nothing with words in it is under the fade.
   const tall = P.find((x) => x.story && x.pictures.length > 1 && x.lines.length > 3) ?? P[1]; await k.setViewportSize({ width: 1280, height: 620 }); await k.evaluate((id) => { location.hash = `#/person/${id}` }, tall.id); await k.waitForTimeout(1200)
+  const top = await k.evaluate(async () => { const s = document.querySelector('.sheet-scroll'), at = () => /^linear-gradient\(rgba\(0, 0, 0, 0\) 0px, rgb\(0, 0, 0\) ([\d.]+)px/.exec(getComputedStyle(s).maskImage || getComputedStyle(s).webkitMaskImage)?.[1], out = [at()]; for (const y of [12, 48]) { s.scrollTop = y; await new Promise((r) => setTimeout(r, 150)); out.push(at()) } s.scrollTop = 0; await new Promise((r) => setTimeout(r, 150)); return out.join() })
+  ok(top === '0,12,28', `a page's name fades at the top edge as soon as it's pushed up there, and is whole before that (${top})`)
   const ends = await k.evaluate(async () => { const s = document.querySelector('.sheet-scroll'), box = s.closest('.sheet'), start = box.classList.contains('is-past'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 300)); const last = [...s.querySelectorAll('p, button, li')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0); return { tall: s.scrollHeight > s.clientHeight + 200, start, end: box.classList.contains('is-past'), clear: s.getBoundingClientRect().bottom - last, fade: parseFloat(getComputedStyle(s).paddingBottom) } })
   ok(ends.tall && !ends.start && ends.end, 'a tall page keeps its name at the top once it has scrolled off'); ok(ends.clear >= ends.fade - 1, `the last line is clear of the fade (${Math.round(ends.clear)} of ${ends.fade})`)
   await k.goto(`${url}#/everyone`); await k.waitForTimeout(1200); ok(await k.locator('.every a[href="/sign-out"]').count() === (site.hosted ? 1 : 0), 'Sign Out is on the hosted copy only')

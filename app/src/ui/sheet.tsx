@@ -199,7 +199,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   const scroll = () => box.current?.querySelector<HTMLElement>(':scope > .sheet-scroll')
   // Once the name has scrolled off, it stays at the top, smaller.
   const [past, setPast] = useState(false)
-  const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
+  const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); s?.style.setProperty('--moved', `${Math.min(28, Math.max(0, s.scrollTop))}px`) /* its own name fades at the top edge as soon as it's pushed up there */; if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
   // A name that needs a second line is a little smaller, and the page fades out below it.
   const name = useRef<HTMLParagraphElement>(null)
   const fit = () => { const n = name.current; if (!n) return; n.classList.remove('is-long'); n.classList.toggle('is-long', n.offsetHeight > parseFloat(getComputedStyle(n).lineHeight) * 1.5); box.current!.style.setProperty('--name-high', `${n.offsetHeight}px`) }

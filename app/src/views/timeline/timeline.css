@@ -58,7 +58,8 @@
 .v-timeline .tl-whom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
 /* Where a list is too narrow for its longest names, they go onto two lines, so people stand further apart than those lines do. It's room inside a row, so a short name doesn't make its row any taller. */
 .v-timeline .tl-who { container: people / inline-size; }
-@container people (width < 17rem) { .v-timeline .tl-whom { padding-block: .4rem; } }
+@container people (width < 21rem) { .v-timeline .tl-stories .tl-whom { padding-block: .3rem; } }
+@container people (width < 17rem) { .v-timeline .tl-whom.tl-whom { padding-block: .4rem; } }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 

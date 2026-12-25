@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, breaks, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, siblingWord, spouseWord, toConor } from '../app/src/data/family.ts'
+import { around, breaks, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, siblingWord, spouseWord, toConor, wordsFor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { doubtIn, picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife, whereNot } from '../app/src/data/life.ts'
@@ -346,6 +346,11 @@ test('a cousin’s child stands with that cousin, in the generation they branch 
   const g = familyOf(kin('a1', 'Ruth', 'Great-aunt', [old.id], { children: ['c1', 'c2'] }), kin('c1', 'Amos', 'First cousin once removed', ['a1'], { spouses: ['w1'], children: ['k1'] }), kin('c2', 'Tom', 'First cousin once removed', ['a1']), made('w1', 'Bess', 'Hale', { relation: 'A partner of Amos Quill', spouses: ['c1'] }), kin('k1', 'Ada', 'Second cousin', ['c1', 'w1'], { children: ['k2'] }), kin('k2', 'Mary', 'Second cousin once removed', ['k1'], { children: ['k3'] }), kin('k3', 'Joel', 'A distant cousin', ['k2']))
   const at = generations(g).find((x) => x.people.some((p) => p.id === 'a1'))!, ids = at.people.map((p) => p.id).filter((x) => /^[ackw]\d$/.test(x))
   assert.deepEqual(ids, ['a1', 'c1', 'w1', 'k1', 'k2', 'k3', 'c2']); const close = ['a1', 'c1', 'k1', 'k2', 'k3'].map((x) => closeness(g, g.get(x)!)); assert.ok(close.every((x, i) => Math.floor(x) === 3 && (!i || x > close[i - 1])), String(close))
+})
+test('a fold in the red line says what breaks it, and each word is said once', () => {
+  assert.deepEqual(wordsFor([['Probably'], ['Probably', 'Family story'], ['Family story']]), ['Probably', 'Family story', undefined])
+  assert.deepEqual(wordsFor([[], ['Probably', 'Family story', 'Probably'], ['Probably']]), [undefined, 'Family story', 'Probably'], 'broken, so it’s never only Probably')
+  assert.deepEqual(wordsFor([['Family story'], ['Probably', 'Family story'], ['Probably']]), ['Family story', undefined, 'Probably'], 'said already, and the fold doesn’t say the milder word in its place')
 })
 test('only Family story breaks a line, and Probably stays whole', () => { assert.deepEqual((['On record', 'Probably', 'Family story', 'In the family tree', "We don't know", ''] as const).map((l) => breaks(l)), [false, false, true, true, false, false]) })
 test('years go first when the line under a name is about somebody else too', () => {
