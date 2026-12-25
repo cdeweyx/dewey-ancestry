@@ -1,105 +1,204 @@
 # Design sheet
 
-One look for the whole site: a family's printed history, laid beside a map. The names carry the character and everything else stays quiet. If a screen needs something this sheet doesn't have, change the sheet first.
+One look for the whole site: old maps, a family's pictures, and glass to steer by. Every view is one place. The plain pages are the pale haze at the far end of the map, so going from the map to a page feels like climbing into it. If a screen needs something this sheet doesn't have, change the sheet first.
 
-- **See it:** `npx vite`, then `/design.html`. It shows every piece on paper and on dark, with made-up people.
-- **Use it:** `app/src/styles/design.css`. Put `d-paper` or `d-dark` on the outside of a screen, then use the names below. The same names work on both grounds.
-- **Older screens:** `base.css` and `site.css` still style them. Move a screen over whole. Don't mix the two on one screen.
+- **Use it:** `app/src/styles/system.css`. Put `dw` on the outside of a screen, and `dw-wall` too when it isn't the map.
+- **Older screens:** `design.css` (the `d-` names), `base.css` and `site.css` still style them. Move a screen over whole, and never mix two on one screen.
 
-## Type
+## The rules that decide the rest
 
-| Face | Job | Never |
-| --- | --- | --- |
-| **Bodoni Moda**, sturdy cut | The site's name, and headings of 1.35rem and up | Small text, buttons, years |
-| **Besley** | People's names, and anything you read as a sentence | Buttons, labels |
-| **Hanken Grotesk** | Years, places, relations, labels, buttons, search | Names |
-
-There are six sizes, and 1rem is 17px. Nothing goes under 15px.
-
-| Class | Size | For |
-| --- | --- | --- |
-| `d-title` | 40 to 60px | One per screen: whose page this is |
-| `d-head` | 31px | A generation, or a part of a page |
-| `d-sub` | 23px | A smaller part: Parents, Children |
-| `d-read` | 20px | A person's story |
-| `d-name` | 17px | A name in a list, on a card, in a panel |
-| `d-small`, `d-year` | 15px | Everything else |
-
-- A name is always `d-name` or bigger, and always the darkest thing in its row.
-- Years read as a range, "1938 to 2018", and line up down the page (`<Years>`): born under born, died under died. "to" and "about" are in the quiet color.
-- One year on its own says which it is ("born 1863"). Somebody with no years gets nothing.
-- When nobody knows a name, print the relation instead ("Grandfather"), in the quiet color and a lighter weight. Never "Name not known".
-- No all caps, no wide letter spacing, no small label above a heading, no dots between facts.
-- Names wrap onto a second line. Never cut one off.
+1. **The pictures and the ink are the color.** Everything around them is pale, navy or glass.
+2. **Red is the family line and nothing else.** It's never a button, a link or a warning.
+3. **People are round, things are flat.** Only a person goes in a circle. A photo or a record keeps its real shape.
+4. **You press glass, or an underlined word, or a picture, or a name.** Nothing else looks pressable.
+5. **One dark lens on a screen.** It says which of the six views you're in.
+6. **One picture per person, everywhere.** The map, the tree, the panel and the lists all use the same file and the same crop.
 
 ## Color
 
-| Name | On paper | On dark | For |
-| --- | --- | --- | --- |
-| `--ground` | `#fafbfa` | `rgb(22 33 38 / .97)` | The page, or a panel over the map |
-| `--text` | `#16211f` | `#f6f9f8` | Names, headings, sentences |
-| `--text-2` | `#4b5653` | `#c3cdca` | Years, places, relations |
-| `--text-3` | `#626c69` | `#a3b0ad` | "about", labels, hints in a field |
-| `--tone`, `--tone-2` | `#eef2f0`, `#e3e9e6` | white at 8%, 14% | A row under the mouse, then pressed or picked |
-| `--rule` | 16% ink | 16% white | The few lines there are |
-| `--branch` | `#87918d` | `#7f8d8a` | Lines that join people |
-| `--mark` | `#a82e1c` | `#ff8a70` | The one line from you to somebody, and nothing else |
+| Name | Value | For |
+| --- | --- | --- |
+| `--dw-wall` | `#e9eef2`, lit from `#f6f9fb` to `#e2e8ed` | Every plain page |
+| `--dw-ink` | `#152238` | Names, titles, sentences, choices |
+| `--dw-ink-2` | `#3d4963` | Relations, dates, places |
+| `--dw-ink-3` | `#4a556d` | Truth labels and hints |
+| `--dw-line` | `#93a0b1` | Lines to brothers, sisters, husbands and wives |
+| `--dw-red` | `#a82e1c` | The family line |
+| `--dw-lens` | `#1b322d`, white words | The view that's open |
+| `--dw-lens-pale` | `#d6dfe7`, ink words | The choice you've made inside a view |
+| `--dw-dot` | `#f2c14e`, rim `#7a4a12` | Somebody on a line with no picture |
+| Cloth | `#2a5a4b` to `#1f4a3d` to `#173a30` | The name, and nothing else |
+| Gilt | `#f4e3b8` to `#d9bd80` | The name, and the thin edge of a round picture |
 
-- **The red means the family line.** It marks the thread on the map, and in the tree the one line from you to whoever is picked. Every other line is `--branch`. It's never a button, a link or a warning.
-- Every text color reads at 4.5 to 1 or better on its ground and on `--tone`. On `--tone-2`, use `--text` and `--text-2`.
-- Paper is cool and nearly white. No cream, no paper texture.
+- The light comes from high on the left. Every bright edge and every shadow agrees with it.
+- The map's far end fades to `#eff3f6` over its top 200px.
+- Text reads at 4.5 to 1 or better on the wall, on both lenses and on glass at the strength given below.
+
+## Type
+
+| Class | Face and size | For |
+| --- | --- | --- |
+| `dw-year` | Goudy 120, or 72 on a phone | The one big year that opens a chapter or a moment |
+| `dw-person` | Goudy 40 | Whose page this is |
+| `dw-part` | Goudy 27 | A part of a page: Pictures, Family |
+| `dw-story` | Goudy 22, lines 29 apart | A sentence about somebody |
+| `dw-name` | Goudy 21 | A name, and the words on the bar |
+| `dw-caption` | Goudy 20, lines 21 apart | A picture's title |
+| `dw-fact` | Hanken 17 | Relation and years under a person's name, Find Someone |
+| `dw-small` | Hanken 15 | Relation, year, truth label |
+
+- **The big year** is in `--dw-ink`, one to a screen, with 18px under it before its title. Never put it over a picture.
+- Goudy is Sorts Mill Goudy, and it comes in one weight. Never fake a bold or a slant.
+- **Numbers** are always the even kind (`lining-nums`). Goudy's other 1 looks like a capital I, so 1870 reads as I870.
+- Nothing goes under 15px. On the map a name is 24 to 38px, by how close the person is.
+- Names in the tree are 21px, or 24px for Conor. In a tight row they go to 19 and take two lines.
+- Names, buttons and choices use Title Case. Sentences and picture titles don't.
+- Names wrap onto a second line. Never cut one off, and never let a line, a control or another name touch one.
+- No all caps, no wide letter spacing, no small label above a heading.
 
 ## Space
 
-Eight steps: `--s-1` 4px, `--s-2` 9, `--s-3` 13, `--s-4` 17, `--s-5` 26, `--s-6` 38, `--s-7` 51, `--s-8` 85.
+Steps: 4, 8, 12, 18, 26, 36, 48, 80.
 
-- Inside a row, 1 to 3. Between a heading and its list, 3 or 4. Between parts of a page, 7 or 8.
-- Space separates things. Use a line only where something scrolls under something else, or under a search field. Never use a line and a gap for the same job, and never put lines between rows.
-- Text lines up on one left edge. A row's tone runs 13px past that edge, so the words don't move.
+- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px. The years sit 24px from the right.
+- Inside a panel, 36px on every side. Between parts of a page, 48.
+- Rows in a panel are 39px apart on a computer and at least 44px on a phone.
+- Space separates things. No lines between rows, no boxes around groups, no cards inside panels.
 
-## Corners and shadows
+## Glass
 
-- Rows 6px, buttons 8px, panels 14px. Photos and records are prints, so their corners are square.
-- Only a panel over the map has a shadow (`d-panel`), and it falls down and to the right, as the light does on the maps. Nothing on paper has one.
-- No rounded pills, no outlined boxes, no cards inside panels, no initials in circles. Someone with no picture has no picture.
-- In a list, a face is a small square print beside the name (`<Print>`), only where there's a real one. Everybody's name still starts on the same edge.
+Small controls and side panels are glass, on the map and on plain pages alike.
 
-## Pieces
+| | Fill | Shape |
+| --- | --- | --- |
+| A control | `rgb(252 253 251 / .8)` | Fully round ends |
+| Something you read from: a panel, open search and its results | The same at .96, never under .9 | 28px corners |
 
-- **Button, `d-btn`.** Filled. One per screen at most, for the thing most people came to do.
-- **Text button, `d-text`.** Every other choice. Underlined, no box, no icon and no arrow. Wrap its words in a `span`.
-- **Link, `d-link`.** Inside a sentence. Same color as the sentence, with a thin underline that darkens under the mouse.
-- **Row, `d-row`.** The whole row is the button. It changes tone and nothing moves.
-- **Search, `d-field`.** One line underneath, no box and no magnifying glass.
-- **Focus.** A 2px ring in the text color. Add `d-onmap` to a control that sits straight on the map, and its ring gets a dark edge too.
-- **Touch.** Anything you press is at least 44px tall on a phone.
-- **Motion.** Tone changes take 140ms. Move something only when it helps a person keep their place, and turn it off when they've asked for less motion.
+- **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
+- **Shadow:** `1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18)`.
+- **On the map** the map draws the glass from `data-g`, and the fill on the page goes clear. The drawn glass uses the same tint: at least 62% for a control, and 80% when it sits over sea or another dark part. Don't use `backdrop-filter` over the map.
+- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, fade the last 140px of the page to the wall.
+- At most six pieces of glass on a computer and four on a phone. Keep them where names don't go.
+
+## Finding your way
+
+- **The name** is top left in every view, at 32 across and 26 down.
+- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. When a panel opens, the bar moves to the middle of what's left.
+- **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They step aside while a panel is open.
+- **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
+- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. They run the way the page runs: on the map up is further back, so 1400 is at the top. They go away while a panel is open.
 
 ## The name
 
-`app/src/art/the-deweys.svg` is the drawn name, and `the-deweys-small.svg` is the same drawing with heavier thin strokes for under 200px wide. Both take their color from the text around them. In the app, use `<Wordmark title={…} />` (add `small` for the corner). Leave at least the height of its D clear on every side, and don't put a line through it, a shadow under it or a box around it.
+`app/src/art/the-deweys-case.svg` is a green cloth map case with the name in gilt and the edge of a folded map showing. It's 196 by 47, and the map's edge adds 4. On a phone it's 156 wide.
+
+- It looks the same over the map and on a plain page. No dark box behind it, and no place or date inside it.
+- **Pointed at:** one edge of the map slips out, 42px.
+- **Pressed:** you go home at once. As you go, the map comes out in four folds, showing the old map of where you were, then folds away.
+
+## Round pictures
+
+A flat photo in a thin gilt edge, with light painted over it. Never bend, stretch or recolor the photo.
+
+| Where | Across |
+| --- | --- |
+| On the map | 110 to 174 |
+| A person's page | 112, or 92 on a phone |
+| In the tree | 60 to 90 |
+| In a list, at the right end of the row | 34 to 40 |
+
+- **Edge:** gilt, 1.3% of the width, at least 1.25px.
+- **Light:** one soft curve high on the left, a slightly darker rim, and a glow inside the bottom edge.
+- **Shadow:** below and to the right, in the picture's own dark color.
+- **Under 50px** it keeps only the edge and the shadow.
+- Never show a photo wider than half its own pixels. A small one gets a smaller circle.
+- **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials, and no room kept for one: the name starts at the left edge.
+- **When we aren't sure it's them,** the label goes with the face: "Probably" or "Family story" after the years on their page, and beside the year under a print. A face too small for words never carries that doubt on its own, so its page does.
+
+## Prints
+
+Photos and records everywhere, panels included: the real shape, square corners, a 5px white edge and one shadow (`dw-print`). They hang straight, never tilted. Rows share a left and a right edge. The title is under the print in Goudy and its year is in Hanken below. Photos stand about 300px tall and strips of handwriting about 120.
+
+Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
+
+## A person's page
+
+On a computer it's a panel 500px wide, 32px from the right, starting 88px down so search is never covered. It's only as tall as what it holds, and past 24px from the bottom it scrolls inside. No headings: space does that job.
+
+1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×.
+2. The story. Its truth label follows the last word, underlined, and pressing it says how we know.
+3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
+4. Three prints that fill the width, then All 8 Pictures.
+5. The years of their life.
+6. The red line of names from them to Conor. It moves up under the family when there's no story, so a page with little on it still says how they belong.
+
+## On a phone
+
+The same pieces, sized for a thumb. Margins are 16px for glass and 20px for words.
+
+- **The row:** 52px tall, 16px in from the sides, in the same place in every view: Map, Tree, Artifacts, Story, 20px words with about 10px either side, under the same dark lens. Search is its own 52px glass circle, 10px to the right. Both step aside only while somebody types.
+- **A view's two choices:** top right, 44px tall, 18px words, pale lens.
+- **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
+- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px.
+- **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .96. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
+- **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
+- **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.
+- **The first picture** on Places and Summary runs edge to edge with no white edge, about 356px tall. The title under it is 34px.
+- **At 360 wide** the row's words are 19px with 8px either side. Nothing else changes.
+
+## The tree
+
+- The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
+- When somebody's picked, only their line to Conor is red, at 3px.
+- **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. They're the shape of the family, not people to press one by one. The branches over somebody are one thing to press, at least 44px across, and they stay over that person, never over a neighbor. No faces among them: they'd be too small to know.
+- **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
+- **When a page opens** the tree keeps its size and slides, so whoever's picked and their close family stay clear of the panel.
+- Names that sit side by side keep 24px between them. Where they can't, both go to two lines.
+
+### Moving up the tree
+
+Press the branches over somebody and the tree moves up to them. It's the same drawing, not another view, and every name on it can be read.
+
+- **Whoever it is** stands at the bottom middle, at 28px with their relation. Under them, the red line runs down to Conor past each face and name.
+- **Above them** are rows of parents, up to four. A row that would pass 12 names isn't started. Names get smaller by the row: 22, 21, 20, 19, on two lines, with the year somebody was born under them in Hanken 15. Faces go 74, 62, 54, 48 across, with the name on one line where it fits. No year or name ever sits on a line.
+- **A couple** is joined by one line, and the line to their child drops from its middle.
+- **Over the last row** are bare branches again, thicker the more people are on them. Pressing them moves up again, so the oldest people are a few presses away. Pointing at them darkens them and the name under them together.
+- **Going back:** the last name on the line says Back to Conor, underlined. Pressing anybody else on it moves the tree down to them. Tree in the bar goes back to the start too.
+- **Pressing a name** opens their page and the tree stays where it is. If there are branches over that name, it moves up to them as well, so nobody has to find out that branches can be pressed. Their way down to Conor turns red at 3px, and everything else goes to `--dw-line`, with names at 62%. The tree slides left until everybody on the red line is clear of the page.
+- **The line to Conor** has 38px faces, 46px apart. With more than four people on it, 28px faces, 33px apart. More than seven fold in the middle ("5 More").
+- **Somebody whose name is lost** is what we do know ("Wife of Walter Merrow"), in Hanken.
+- **Two people with the same short name** on one screen get their full names.
+
+## Motion
+
+Things move to show where they came from. Nothing plays by itself, and nothing fades in on scroll.
+
+| What | How | With less motion |
+| --- | --- | --- |
+| Press | Scale to .96, 150ms | No scale |
+| The lens moves to another word | Spring .43 / .76, or 360ms `--dw-ease` | It's just there |
+| Glass opens: search, a panel | Grows from what you pressed, spring .41 / .81, or 460ms | Fades, 150ms |
+| Glass closes | Back the way it came, spring .35 / .95, or 260ms | Fades, 150ms |
+| The tree moves up or down | Whoever was pressed travels to the bottom middle and the rows follow, 600ms `--dw-ease`. People on both screens move, the rest fade in 200ms | Fades, 150ms |
+| Faces arrive in the tree | 34ms apart, from Conor outward, spring .57 / .73, first time only | All at once |
+| A picture opens | It grows from its place, spring .46 / 1, over the page you were on, darkened | Fades |
+| Changing views | The bar, the name and search hold still. The page changes under them, 260ms | Fades, 150ms |
+| The name, pointed at | The map slips out, 260ms | The gilt brightens |
+| The name, pressed | Four folds, 60ms apart, all done in 900ms. Never holds up going home | The gilt brightens |
+
+A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier(.22, 1, .36, 1)`. Anything can be interrupted and turned around partway.
 
 ## Words
 
+- The whole family opens this site, so nobody in it is "you" or "your". It's "Conor", "Conor's grandmother" and "From Christoffer to Conor". Keep that wording in one place in the code.
 - Say the thing and stop. If the screen already shows it, cut the words.
 - Never explain the map, the controls or how the site works.
-- Buttons say where you're going: Start here, Find someone.
-- The four labels are exactly On record, Probably, Family story, We don't know.
+- The four truth labels are exactly On record, Probably, Family story, We don't know.
+- Years read "1938 to 2018". One year alone says which it is ("born 1863"). Somebody with no years gets nothing.
 - Don't print a count on every heading.
 
-## The plain views
+## Touch and focus
 
-Every view that opens beside the map starts from this, whichever ones they turn out to be. The tree lines and faces below are for a view that draws the family.
-
-- **Background:** plain paper, `#fafbfa`, edge to edge. No map, texture, gradient or panel behind it.
-- **Lines:** `--branch`, 1.5px, the same for everybody at every depth. The picked person's line back to you is `--mark` at 2.5px. Lines never touch a name.
-- **Names:** Besley 500 at 17px. The person in the middle is 23px at weight 560. Years and relations are Hanken at 15px.
-- **Nothing shrinks below 15px.** When there isn't room, show fewer people, not smaller ones. Someone too far out to read is a line with no name until you move closer.
-- **Faces:** where a line ends in a face, it's a circle with no ring or shadow, 44px, or 72px for the person in the middle. In lists it's the small square print. Somebody with no photo is just their name, on the same line as everybody else.
-- **Somebody missing** is the relation in the quiet color ("Grandfather"), with their line drawn like any other.
-- **Behind a panel:** put `on-paper` on `<html>` while a plain view is up, so an open panel dims it lightly. The map keeps the darker one.
-- **Along the top:** the small name on the left, everything else on the right as plain words. No bar, boxes or icons.
-
-## On the map
-
-Lines, people and places on the map follow the type and color above: names in Besley, years in Hanken, the family line in `--mark`. The exact widths and sizes come from the tree-over-the-map work and get added here.
+- Anything you press is at least 44px tall, even when it looks smaller.
+- Focus is a 2px ink ring with a white one outside it, so it shows on the map too.
+- Hover never carries anything you can't get another way.
