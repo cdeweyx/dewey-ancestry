@@ -1,12 +1,12 @@
 // Signing out in one tab closes the others, and this comes before anything of the family shows, so a tab that's still loading hears it too.
-// Only a hosted page has any of it: this Mac's own copy has no sign-in.
+// Only a hosted page has any of it: a copy without a password has no sign-in.
 (() => {
   const root = document.documentElement, OUT = '/sign-out', SAY = 'dewey-out', LONGEST = 10_000
   let leaving = false
   /** Nothing of the family shows, or is read out, while this is on. */
   const cover = (on) => { root.classList.toggle('covered', on) }
   const shut = () => { if (leaving) return; leaving = true; cover(true); location.reload() }
-  window.visit = { shut } // for app/src/door.ts, when a file answers that the visit is over
+  window.visit = { shut } // for the app, when a file answers that the visit is over
   if (!('hosted' in root.dataset)) return
   /** The door sets this beside the visit's own cookie, and with any page that comes without it. It goes when the visit does. It opens nothing: it's how
    * a tab can tell at once, with nothing to wait for and no connection, that the visit is over. */
@@ -94,7 +94,7 @@
   const off = (a, b) => Math.max(...[[.2, .3], [.8, .3], [.2, .8], [.8, .8]].map(([x, y]) => { const p = (m) => { const w = m[6] * x + m[7] * y + m[8]; return [(m[0] * x + m[1] * y + m[2]) / w * innerWidth, (m[3] * x + m[4] * y + m[5]) / w * innerHeight] }, [q, r] = [p(a), p(b)]; return Math.hypot(q[0] - r[0], q[1] - r[1]) }))
 
   window.still = {
-    /** For tools/still/take.mjs, which measures the map with the very same sums. */
+    /** For taking the stills, which measures the map with the very same sums. */
     sums: { seen, by, back, even },
     /** Whether there's one to show on this screen. One that didn't come, or can't be drawn, is none. */
     has: () => !!box && !!mine(),
