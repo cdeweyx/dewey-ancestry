@@ -88,7 +88,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
-        {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try again</button></div>}
+        {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try Again</button></div>}
       </div>
       <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter(route, under))} onClose={close} onInset={takes} />
     </main>
@@ -106,7 +106,7 @@ function PersonOver({ f, id, chapter, small, onOpen, onClose, onChapter, onPictu
     setLeaving(old); const t = setTimeout(() => setLeaving(null), 300); return () => clearTimeout(t)
   }, [p])
   const page = p ?? leaving
-  if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={onClose}>Close</button></div>
+  if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={onClose}>Close</button></div>
   if (!page) return null
-  return <Page f={f} p={page} chapter={chapter} leaving={!p} small={small} closeText="Close and go back" onClose={onClose} onChapter={onChapter} onInset={onInset} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
+  return <Page f={f} p={page} chapter={chapter} leaving={!p} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={onInset} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
 }

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, listPictures, pack, sizeNote } from '../tools/site/pack.mjs'
+import { credit, licenseOf, listPictures, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
@@ -28,7 +28,7 @@ writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title>')
 const finds = path.join(box, 'finds')
 mkdirSync(path.join(finds, 'ready'), { recursive: true })
 for (const [n, c] of [['one', '#a33'], ['two', '#3a3'], ['three', '#33a']]) await sharp({ create: { width: 900, height: 700, channels: 3, background: c } }).withExif({ IFD0: { Copyright: 'camera-secret' } }).jpeg().toFile(path.join(finds, `ready/${n}.jpg`))
-const item = (id: string, extra = {}) => ({ id, file: `ready/${id}.jpg`, face: `ready/${id}.jpg`, kind: 'Photo', people: ['p2'], title: id, caption: '', label: 'Probably', ...extra })
+const item = (id: string, extra = {}) => ({ id, file: `ready/${id}.jpg`, face: `ready/${id}.jpg`, kind: 'Photo', people: ['p2'], title: id, caption: '', label: 'Probably', rights: 'Public domain', ...extra })
 const make = (o: any = {}) => { const out = path.join(box, `out-${Math.random().toString(36).slice(2)}`); return pack({ family: sample(), finds: { items: [] }, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, ...o }).then((r: any) => ({ out, r, site: JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) })) }
 const all = (d: string): string[] => readdirSync(d).flatMap((n) => { const f = path.join(d, n); return statSync(f).isDirectory() ? all(f) : [f] })
 
@@ -148,6 +148,45 @@ test('a section stays in one place in one life, and a hosted build leaves it out
   assert.ok(!p.pictures.some((x: any) => x.id === 'one'))
   assert.equal(mac.show.length, 1)
   assert.ok(!JSON.stringify(await go(true)).includes('ledger'))
+})
+
+test('each page in a section goes by its own mark, and one with no mark stops a hosted build', async () => {
+  const family = sample(), who = family.people[5].id
+  for (const [n, color] of [['stays', '#a33'], ['goes', '#3a3'], ['stays-too', '#33a']]) await sharp({ create: { width: 300, height: 200, channels: 3, background: color } }).jpeg().toFile(path.join(finds, 'ready', `${n}.jpg`))
+  const hash = (n: string) => createHash('sha256').update(readFileSync(path.join(finds, 'ready', `${n}.jpg`))).digest('hex').slice(0, 16)
+  const name = (id: string, where?: string) => ({ id, name: `Name ${id}`, year: 1901, age: '', text: `Words about ${id}.`, says: `Quoted from ${id}`, source: 'A ledger', rights: 'Public domain', file: `ready/${id}.jpg`, ...(where ? { where } : {}) })
+  const section = (last?: string) => ({ id: 'market-day', people: [who], year: 1901, label: 'Probably', title: 'Names in a ledger', text: 'All on one page.', why: '', missing: '', where: 'hosted too', named: [name('stays', 'this Mac only'), name('goes', 'hosted too')],
+    census: { year: 1902, label: 'Probably', text: 'It counted nine.', why: '', missing: '', source: 'A ledger', pages: [{ id: 'stays-too', file: 'ready/stays-too.jpg', ...(last ? { where: last } : {}) }] } })
+  const go = async (out: string, hosted: boolean, last?: string) => { await pack({ family, finds: { items: [], sections: [section(last)] }, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, hosted }); return JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')).people.find((x: any) => x.id === who).sections[0] }
+  const out = path.join(box, 'own-marks'), up = await go(out, true, 'this Mac only'), files = readdirSync(path.join(out, 'img')).join(' ')
+  assert.deepEqual(up.named.map((n: any) => [n.name, n.text, !!n.scan]), [['Name stays', 'Words about stays.', false], ['Name goes', 'Words about goes.', true]], 'the words stay')
+  assert.deepEqual([up.census.text, up.census.pages.length], ['It counted nine.', 0])
+  assert.ok(files.includes(hash('goes')) && !files.includes(hash('stays')) && !files.includes(hash('stays-too')))
+  assert.ok(!readFileSync(path.join(out, 'data/site.json'), 'utf8').includes('Quoted from stays'))
+  await assert.rejects(go(out, true), /don't say whether they may go up: stays-too/); assert.ok(existsSync(path.join(out, 'data/site.json')), 'and the old one stays')
+  const mac = await go(path.join(box, 'own-marks-mac'), false); assert.ok(mac.named.every((n: any) => n.scan) && mac.census.pages.length === 1, 'this Mac shows them all')
+})
+
+test('an original that’s only shown covered stops any build it gets into', async () => {
+  const family = sample(), from = path.join(finds, 'ready', 'goes.jpg'), dirs = { photos: path.join(samples, 'pictures'), finds }, out = path.join(box, 'never')
+  const item = { id: 'card', kind: 'Record', people: [family.people[5].id], title: 'A card', caption: 'A card.', label: 'On record', source: 'A box', rights: 'Public domain', file: 'ready/goes.jpg', where: 'hosted too' }
+  const go = (hosted: boolean, more = {}) => pack({ family, finds: { items: [item] }, title: 'T', dirs, dist, out, hosted, never: [from], ...more })
+  for (const hosted of [true, false]) await assert.rejects(go(hosted), /never be shown/)
+  // Nor inside one of the parts, where files are copied as they are.
+  const flight = path.join(box, 'a-part'); mkdirSync(flight); writeFileSync(path.join(flight, 'flight.js'), ''); writeFileSync(path.join(flight, 'hosted-ok'), ''); cpSync(from, path.join(flight, 'x.jpg'))
+  await assert.rejects(go(true, { finds: null, parts: { flight, landing: null } }), /never be shown.*x\.jpg/)
+  await go(true, { finds: null })
+})
+
+test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
+  const go = (rights: string | undefined, hosted = true) => make({ finds: { items: [item('one', { where: 'hosted too', rights })] }, hosted })
+  for (const r of ['Unclear', 'Not checked, so keep it on this Mac', 'Printed in 1931. Not checked for a renewed copyright', 'The photographer owns it. Keep it on this Mac', 'Not stated. The state holds the record', 'Unclear. Ada chose to show it on the private site', undefined]) {
+    await assert.rejects(go(r), /rights aren't settled:\n- one: /, r)
+  }
+  assert.equal((await go('Unclear', false)).site.hosted, false, 'this Mac can still show it')
+  for (const r of ['Public domain: a US government record', 'No known restrictions', "The family's", 'Out of copyright: printed in 1899', 'CC BY-NC-ND 4.0: free with credit', "Made before 1931, so out of copyright. We don't know who owns the original", 'The photographer owns it. Ada chose to show it on the private site.']) assert.equal(unsettled(r), false, r)
+  const section = { id: 's', people: ['p2'], year: 1901, label: 'Probably', title: 'A page', text: '', where: 'hosted too', census: null, named: [{ id: 'two', name: 'Two', year: 1901, file: 'ready/two.jpg', where: 'hosted too', rights: 'Unclear' }] }
+  await assert.rejects(make({ finds: { items: [], sections: [section] }, hosted: true }), /two: Unclear/)
 })
 
 test('a note about size becomes a limit, and never reaches the page', () => {

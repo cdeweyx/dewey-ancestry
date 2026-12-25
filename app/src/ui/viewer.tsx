@@ -349,9 +349,8 @@ export function Viewer({ list, start, still: stillAll, showing = false, leaving 
           <img key={pic.id} data-n={i} ref={img} style={piece} class={`${state}${pic.calm ? ' calm' : ''}`} alt={altFor(pic)} src={(sharp === pic.id ? pic.sizes[pic.sizes.length - 1] : bigEnough(pic)).src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
           {pic.zoom && !pic.calm && <div key={`light ${pic.id}`} data-n={i} class={`viewer-light ${lit}`} style={{ ...light(pic.zoom), ...piece }} aria-hidden="true"><i /><b /></div>}
         </div>
-        {long && close && !showing && state !== 'bad' && <p class="viewer-drag pane">Drag sideways to read it</p>}
         {state === 'loading' && seen !== pic.id && <p class="viewer-say soon">Opening…</p>}
-        {state === 'bad' && <p class="viewer-say">This picture didn’t load. Close it and try again.</p>}
+        {state === 'bad' && <p class="viewer-say">This picture didn’t load.</p>}
       </div>
       <div class="viewer-foot">
         <div class="viewer-words">
@@ -363,10 +362,10 @@ export function Viewer({ list, start, still: stillAll, showing = false, leaving 
         </div>
         <div class="viewer-acts">
           {/* One button that changes its words, so the keyboard doesn't lose its place when it's pressed. */}
-          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? 'See all of it' : 'Go to the line'}</button>}
+          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? 'Whole Page' : 'Read the Line'}</button>}
           <button class="icon-btn" onClick={() => zoomAt(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button>
           <button class="icon-btn" onClick={() => zoomAt(1.6)} aria-label="Closer"><Icon name="plus" /></button>
-          {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1, 'button')} disabled={i === 0} aria-label="The one before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1, 'button')} disabled={i === list.length - 1} aria-label="The next one"><Icon name="next" /></button></>}
+          {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1, 'button')} disabled={i === 0} aria-label="Picture Before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1, 'button')} disabled={i === list.length - 1} aria-label="Next Picture"><Icon name="next" /></button></>}
         </div>
       </div>
       <button class="btn viewer-x" onClick={onClose}><Icon name="close" />Close</button>

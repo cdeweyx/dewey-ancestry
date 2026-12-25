@@ -225,8 +225,9 @@ export type Kin = Near | { more: string; rows: Near[] }
 const ORDER = ['father', 'mother', 'parent']
 /** With more rows than this, brothers, sisters and the other children wait behind one line each. */
 const MANY = 6
-/** The people around somebody, in two groups: the family they were born into, and the family they had. */
-export function around(f: Family, p: Person): Kin[][] {
+/** The people around somebody, in two groups: the family they were born into, and the family they had. With the red line right under
+ *  them, `line` leaves the child who leads to Conor to it, so nobody is named twice in a row. */
+export function around(f: Family, p: Person, line = false): Kin[][] {
   const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role })
   const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
   // A parent nobody knows leaves no gap.
@@ -244,8 +245,8 @@ export function around(f: Family, p: Person): Kin[][] {
   const steps = f.line(p.id), next = steps[steps.length - 2]?.person
   const child = kids.map((k) => { const word = { man: 'Son', woman: 'Daughter', '': 'Child' }[manOrWoman(f, k) ?? '']; return row(k, k === next && k.id !== 'you' && k.back !== null && k.back < FAR ? `${word}, ${kin(f, k)}` : word) })
   const seen = !many || child.length < 3 ? child : child.filter((k) => k.person === next)
-  const rest = child.filter((k) => !seen.includes(k))
-  const had: Kin[] = [...seen, ...(rest.length ? [{ more: `${rest.length} ${seen.length ? 'More ' : ''}Children`, rows: rest }] : [])]
+  const rest = child.filter((k) => !seen.includes(k)), here = seen.filter((k) => !line || k.person !== next)
+  const had: Kin[] = [...here, ...(rest.length ? [{ more: `${rest.length} ${here.length ? 'More ' : seen.length ? 'Other ' : ''}Children`, rows: rest }] : [])]
   // The tree pairs some couples only because they had a child, so nobody is a husband or a wife until a record or the family says so.
   // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
   const wed: Kin[] = [], other: Kin[] = []
