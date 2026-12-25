@@ -194,7 +194,7 @@ function Marks({ s, chosen, onPlace, go, look, still, leaving }: { s: Scene; cho
           <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
         </button>
       ))}
-      {s.ships.map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg)`, '--dy': `${r.dy}px` } as CSSProperties} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
+      {s.ships.map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg) translate(-50%,${r.dy - 29}px)` }} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
     </div>
   )
 }
