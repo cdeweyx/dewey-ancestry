@@ -5,8 +5,7 @@ type Proj = (x: number, y: number, z: number) => number[]
 interface Someone { core?: boolean; ph?: number; r0?: number; sr?: number; pin?: number }
 
 const page = () => (globalThis as { still?: Still }).still
-interface Lag { toCome: number; came: number; jobs: number; busy: number; sharp: number; hd: number }
-const map = () => (globalThis as { __flight?: { proj?: Proj; people?: Someone[]; cam?: { x: number; z: number; d: number }; lag?(): Lag } }).__flight
+const map = () => (globalThis as { __flight?: { proj?: Proj; people?: Someone[] } }).__flight
 
 export const still = {
   has: () => !!page()?.has(),
@@ -20,12 +19,6 @@ export const still = {
 
 /** How big the closest family's pictures are on the map, all together, or 0 until every one is there (1 when none of them has a picture). The still has them already, so the map waits for its own to arrive and stop growing. */
 export const sizeNow = () => { const all = (map()?.people ?? []).filter((p) => p.core && p.ph); return !all.length ? 1 : all.every((p) => (p.r0 ?? 0) > 0 && (p.pin ?? 1) > .97) ? all.reduce((n, p) => n + (p.sr ?? p.r0 ?? 0), 0) : 0 }
-
-/** Whether the land in view is as sharp as it gets: its nearest pieces and the finest sheet are in, and nothing is on its way to the graphics chip. A phone's map
- *  starts from one small soft file and fetches 41 more, and the first 9 are the ones in view here. The plain map has nothing to wait for. */
-export const isSharp = () => { const l = map()?.lag?.(); return !l || (!l.jobs && !l.busy && l.sharp > 0 && l.hd === 3 && (l.toCome + l.came === 0 || l.came >= 9)) }
-/** Where the map is looking from, to tell when somebody has moved it. */
-export const lookingFrom = () => { const c = map()?.cam; return c ? [c.x, c.z, c.d] : [] }
 
 /** Whether the map has drawn land yet: a blank sky is one color all over. Asked in the same frame it draws in. */
 export const hasLand = (c: HTMLCanvasElement | null, atLeast: number) => {
