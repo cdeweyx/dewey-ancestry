@@ -71,6 +71,8 @@ h3 { font-size: var(--t-m); line-height: 1.25; text-wrap: balance; font-weight: 
   .btn.dark:not(:disabled, :active):hover { background: #1b1f1e22; }
   .icon-btn:not(:disabled, :active):hover { background: var(--wash-2); }
 }
+/* With motion off, what moves is over at once. `transition-property` starts as `all`, so without the first rule the second would give everything else a transition too, and a width read right after a change would still be the old one. Any rule with a `transition` of its own wins over it. */
+:where(html[data-still='true'] *), :where(html[data-still='true'] *)::before, :where(html[data-still='true'] *)::after { transition-property: none; }
 html[data-still='true'] *, html[data-still='true'] *::before, html[data-still='true'] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 
 /* The visit is over, or may be: nothing on the page shows until the password page is here. */

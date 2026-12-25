@@ -54,5 +54,12 @@ try {
     await p.keyboard.press('ArrowUp'); await W(200); await p.keyboard.press('Home'); await type('Zadok'); const first = await p.locator('.found li').first().getAttribute('id'); await p.keyboard.press('Enter'); await W(700)
     ok((await hash()).endsWith(first.replace('hit-', '')), `${at}: with a match, Enter still opens the first`); await p.context().close()
   }
+  // With motion off, a view hears how much room the open search takes, not how little it took a moment before.
+  for (const w of [1024, 1440]) {
+    const p = await (await b.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' })).newPage(), off = []; p.on('pageerror', (e) => bad.push(`${w} ${e.message}`))
+    await p.goto(`http://localhost:${port}/?views#/timeline`); await p.waitForSelector('.view h1'); await p.waitForTimeout(600)
+    for (let i = 0; i < 4; i++) { await p.locator('.find-open').first().click(); await p.waitForTimeout(350); const [takes, told] = await p.evaluate(() => [Math.round(innerWidth - document.querySelector('.find').getBoundingClientRect().left), +document.querySelector('.view-in').dataset.inset.split(' ')[0]]); if (takes < 400 || Math.abs(takes - told) > 1) off.push(`${told} of ${takes}`); await p.keyboard.press('Escape'); await p.waitForTimeout(250) }
+    ok(!off.length, `${w} wide with motion off: the view makes room for the whole search, 4 times of 4 (${off.join(', ') || 'all the same'})`); await p.context().close()
+  }
 } catch (e) { bad.push(e.message.slice(0, 400)); console.log('BAD  ', e.message.slice(0, 400)) } finally { await b.close() }
 console.log(bad.length ? `${bad.length} not` : 'all ok'); process.exit(bad.length ? 1 : 0)
