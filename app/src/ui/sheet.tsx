@@ -4,10 +4,9 @@ import type { Inset } from '../flight/types.ts'
 import { ARRIVE, GLASS, LEAVE, OPEN, Pace, SHUT, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
 import { came } from '../route.ts'
 import { Icon } from './icons.tsx'
-import { fetchEarly } from './viewer.tsx'
 
 /** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in panel.css. */
-const LOW = '(max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px)))'
+export const LOW = '(max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px)))'
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize)
 /** How much of the sheet shows when it isn't pulled up. */
 const peek = () => Math.round(Math.max(innerHeight * 0.46, 24.6 * rem()))
@@ -212,14 +211,14 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     if (!came.byPress) scroll()!.scrollTop = depths.get(id) ?? 0
     look()
   }, [id])
-  // The face opens into its picture, so a small copy of that is fetched as soon as the sheet has settled.
-  useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>('.who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
+  // On a phone, a page that would stop just short of the highest it can go is taken all the way, or a thin strip of the sheet under it shows above it.
+  const reach = () => { const e = box.current; if (!e) return; e.removeAttribute('data-tall'); const left = parseFloat(getComputedStyle(e).maxHeight) - e.offsetHeight; if (small && matchMedia(LOW).matches && left > 0 && left < 24) e.setAttribute('data-tall', '') }
   useEffect(() => {
     if (leaving) return // the view has the whole screen again from the moment it's closed
     const e = box.current!
     // A sheet over most of the screen leaves nothing to make room in, so the view stays where it is behind it.
     const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - SPARE * rem(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
-    fit(); tell(); const o = new ResizeObserver(() => { fit(); tell() }); o.observe(e); addEventListener('resize', tell)
+    fit(); reach(); tell(); const o = new ResizeObserver(() => { fit(); reach(); tell() }); o.observe(e); const words = scroll(); if (words) o.observe(words) /* a page held tall doesn't change size when its words get fewer */; addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id, label, leaving])
   return (

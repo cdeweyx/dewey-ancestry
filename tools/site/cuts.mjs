@@ -29,8 +29,9 @@ const asking = (x, all = []) => { if (Array.isArray(x)) x.forEach((v) => asking(
 const filesIn = (dir) => readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith('.json')).map((n) => path.join(dir, n))
 const boxOf = ([x, y, w, h], { W, H }) => { const left = Math.min(W - 1, Math.round(x * W)), top = Math.min(H - 1, Math.round(y * H)); return { left, top, width: Math.max(1, Math.min(W - left, Math.round(w * W))), height: Math.max(1, Math.min(H - top, Math.round(h * H))) } }
 
-/** The pictures already in this copy, by id, with the file each came from. In a hosted copy nothing held is among them. */
-export const sourcesOf = ({ ready, pictures, inSections }) => { const from = new Map(pictures.map((x) => [x.id, x])); return new Map([...inSections.map(({ pic, from: file }) => [pic.id, { file, whole: !!pic.whole }]), ...ready.map((x) => [x.id, { file: from.get(x.id).from, whole: !!x.whole, trim: !!from.get(x.id).trim }])]) }
+/** The pictures already in this copy, by id, with the file each came from. In a hosted copy nothing held is among them. `uncut` has the ones with a rule about how they're shown
+ *  (site-content/picture-rules.json): asking for a part of one stops the build. */
+export const sourcesOf = ({ ready, pictures, inSections, uncut = [] }) => { const from = new Map(pictures.map((x) => [x.id, x])), all = new Map([...inSections.map(({ pic, from: file }) => [pic.id, { file, whole: !!pic.whole }]), ...ready.map((x) => [x.id, { file: from.get(x.id).from, whole: !!x.whole, trim: !!from.get(x.id).trim }])]); for (const id of uncut) if (all.has(id)) all.get(id).ruled = true; return all }
 
 /** Cuts them. `views` is each view's folder in this copy, and `sources` the pictures already in it, by id: the file, and `whole` for one that's never cut. A held picture
  *  isn't among them, so nothing can be cut from one. Gives back `views`, since a folder's name changes with what's in it. */
@@ -41,7 +42,8 @@ export async function cutParts({ out, views, sources }) {
     for (const f of filesIn(dir)) {
       const doc = read(f), all = asking(doc).filter((x) => sources.has(x.picture)); let some = false
       for (const x of all) {
-        const from = sources.get(x.picture); if (from.whole || from.trim || !partsOf(x, 3).length) continue
+        const from = sources.get(x.picture); if (from.ruled && (x.look || x.phone?.length || Array.isArray(x.small))) throw new Error(`${x.id ?? x.picture} in ${id} asks for part of a picture with a rule against it (${x.picture})`)
+        if (from.whole || from.trim || !partsOf(x, 3).length) continue
         if (!open.has(from.file)) open.set(from.file, await pageOf(from.file))
         const page = open.get(from.file), cuts = []
         for (const [use, at] of partsOf(x, page.W / page.H)) {
@@ -83,7 +85,7 @@ export async function checkCuts({ out, views, sources, held = [] }) {
     for (const x of filesIn(dir).flatMap((f) => asking(read(f))).filter((x) => x.cuts?.length)) {
       const from = sources.get(x.picture)
       if (!from) { wrong.push(`${id} has a cut of a picture that isn't in this copy (${x.picture})`); continue }
-      if (from.whole) { wrong.push(`${id} cuts a picture that may only be shown whole (${x.picture})`); continue }
+      if (from.whole || from.ruled) { wrong.push(`${id} cuts a picture that may only be shown whole (${x.picture})`); continue }
       if (!open.has(from.file)) open.set(from.file, { ...(await pageOf(from.file)), held: kept.has(sum(readFileSync(from.file))) })
       const page = open.get(from.file)
       if (page.held) { wrong.push(`${id} has a cut of a picture that stays on this Mac (${x.picture})`); continue }

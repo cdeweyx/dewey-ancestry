@@ -40,6 +40,12 @@ test('only a picture in this copy is cut, and never one that’s shown whole, tr
   assert.deepEqual(partsOf({ look, phone, small, show: 'strip' }, 4).map(([use]: any) => use), ['small'], 'a strip gets its small picture and nothing else')
   assert.deepEqual([...sourcesOf({ ready: [{ id: 'open' }], pictures: [{ id: 'open', from: open }, { id: 'held', from: held }], inSections: [] }).keys()], ['open'], 'a held picture is no source')
 })
+test('a picture with a rule about how it’s shown is never cut, and asking stops the build', async () => {
+  const ruled = sourcesOf({ ready: [{ id: 'open' }], pictures: [{ id: 'open', from: open }], inSections: [], uncut: ['open', 'elsewhere'] })
+  for (const part of [{ look }, { phone }, { small }]) await assert.rejects(cut([{ id: 'a', picture: 'open', ...part }], ruled), /a rule against it/)
+  assert.deepEqual((await cut([{ id: 'a', picture: 'open' }], ruled)).files, [])
+  const c = await cut([{ id: 'a', picture: 'open', look }]); assert.match((await checkCuts({ out: c.out, views: c.views, sources: ruled })).join(), /only be shown whole/)
+})
 test('a part that runs off its picture stops the build', async () => { await assert.rejects(cut([{ id: 'a', picture: 'open', look: [0.8, 0, 0.5, 0.2] }]), /isn't inside its picture/) })
 test('the check knows a cut by its ink, not its name', async () => {
   const c = await cut([{ id: 'a', picture: 'open', look, phone }]), at = path.join(c.dir, c.moments[0].cuts[0].sizes[0].src), right = readFileSync(at), kept = readFileSync(c.file, 'utf8')

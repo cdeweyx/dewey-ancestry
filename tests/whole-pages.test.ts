@@ -7,7 +7,7 @@ import { listPictures } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { DATA } from '../tools/site/data-folder.mjs'
 // @ts-expect-error plain scripts
-import { mayGo, MOST_BYTES, onlyOf, pageOf, whichPages } from '../tools/artifacts/which-pages.mjs'
+import { mayGo, MOST_BYTES, onlyOf, pageOf, ruled, whichPages } from '../tools/artifacts/which-pages.mjs'
 
 // Made-up finds. A whole page goes in the hosted copy, so this decides what leaves this Mac.
 const find = (id: string, more = {}) => ({ id, year: 1880, where: 'hosted too', ...more })
@@ -58,4 +58,19 @@ test('the mark that keeps a find off the wall gets to the site, and nothing else
 })
 test('what was written by hand about a find goes only when the find does', () => {
   assert.deepEqual(onlyOf({ a: 0.1, b: [0, 0.5, 1, 0.1, 0], c: null }, new Set(['a', 'c'])), { a: 0.1, c: null })
+})
+test('a list of picture rules that can’t be read stops the build', () => {
+  assert.deepEqual(ruled({ rules: [{ id: 'team', rule: 'Don’t point to one face.' }] }), ['team'])
+  for (const bad of [null, {}, { rules: 'team' }, { rules: [{ rule: 'no id' }] }]) assert.throws(() => ruled(bad), /no list of rules/)
+})
+// Where nobody can tell which face is the family's, no build may cut one out.
+const RULES = path.join(DATA, 'site-content/picture-rules.json'), INDEX = path.join(DATA, 'parts/views/artifacts/index.json')
+test('no face is cut from a picture with a rule against it, and it only opens whole', { skip: ![...lists, RULES, INDEX].every((f) => existsSync(f)) }, () => {
+  const read = (f: string) => JSON.parse(readFileSync(f, 'utf8')), finds = read(lists[0]).items, made = read(INDEX), rules: { id: string; rule: string }[] = read(RULES).rules
+  assert.ok(rules.some((x) => /one face/.test(x.rule)))
+  for (const { id, rule } of rules) {
+    const x = finds.find((y: { id: string }) => y.id === id); assert.ok(x, 'the find is there')
+    if (/one face/.test(rule)) assert.ok(!x.face, 'no face cut out')
+    assert.ok(!(id in made.pages), 'no whole page'); if (x.where === 'hosted too') assert.ok(made.together.includes(id), 'it only opens whole')
+  }
 })

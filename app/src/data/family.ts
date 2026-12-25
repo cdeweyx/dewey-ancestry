@@ -231,8 +231,10 @@ export interface Near { person: Person; name: string; role: string }
 /** One row, or a line that opens several: "7 Brothers and Sisters". */
 /** The relative somebody's relation names: "A sister of Amos Merrow", "Great-uncle, Amos's brother". */
 export function namedIn(f: Family, p: Person): Person | undefined {
-  const near = [...siblings(f, p), ...p.spouses.flatMap((id) => f.get(id) ?? []), ...p.parents.flatMap((q) => f.get(q.id) ?? []), ...f.children(p.id)].filter((x) => x.name.known && x.id !== 'you')
-  const of = near.filter((x) => [x.name.full, x.name.short].some((n) => p.relation.endsWith(` ${n}`))), whose = /, (.+)['’]s? [\w-]+$/.exec(p.relation)?.[1]
+  const parents = p.parents.flatMap((q) => f.get(q.id) ?? []), near = [...siblings(f, p), ...p.spouses.flatMap((id) => f.get(id) ?? []), ...parents, ...f.children(p.id)].filter((x) => x.name.known && x.id !== 'you')
+  const named = (all: Person[]) => all.filter((x) => [x.name.full, x.name.short].some((n) => p.relation.endsWith(` ${n}`)))
+  // A father and a son can share a name, so "A daughter of" somebody looks among the parents before the brothers.
+  const born = /^an? (son|daughter|child) of /i.test(p.relation) ? named(parents.filter((x) => x.name.known && x.id !== 'you')) : [], of = born.length ? born : named(near), whose = /, (.+)['’]s? [\w-]+$/.exec(p.relation)?.[1]
   const all = of.length ? of : whose ? near.filter((x) => firstName(x) === whose || x.name.short === whose) : []
   return all.find((x) => x.back !== null) ?? all[0]
 }
@@ -292,10 +294,11 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
     // "William's mother" is a riddle on William's own page, and so is a child who's only named further down, by the red line.
     const riddle = (line && both === next) || [p, ...p.parents.flatMap((q) => f.get(q.id) ?? [])].some((x) => firstName(x) === firstName(both))
     const they = row(w, riddle ? `Had a ${{ man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, both) ?? '']} with ${first}` : `${own(firstName(both))} ${is}`)
+    if (riddle) { wed.push(they); continue } // that says it by itself, so they come first, like a husband or a wife
     const last = here.findLast((k) => k.person.parents.some((q) => q.id === w.id))?.person
     if (last) beside.set(last, [...(beside.get(last) ?? []), they]); else other.push(they)
   }
   // Somebody who's there because of a child stands right after the children they had.
-  down.push(...wed, ...here.flatMap((k) => [k, ...(beside.get(k.person) ?? [])]), ...other)
-  return [up, down].map((g) => g.filter((r) => !line || 'more' in r || r.person !== next)).concat([rest]).filter((g) => g.length)
+  down.push(...wed, ...here.flatMap((k) => [k, ...(beside.get(k.person) ?? [])]), ...other, ...rest)
+  return [up, down].map((g) => g.filter((r) => !line || 'more' in r || r.person !== next)).filter((g) => g.length)
 }

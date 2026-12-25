@@ -111,13 +111,13 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
     <div class="tl-lives">
       <header class="tl-head" ref={head}>
         {risen
-          ? <><h2 aria-live="polite"><button onClick={() => openPerson(id)}><span>{name}</span></button> and close family</h2><button class={`tl-link${right ? ' tl-cut' : ''}`} inert={!!right || undefined} onClick={() => { lost.current = true; down() }}><span>Everyone</span></button></>
-          : <h2 aria-live="polite">Alive at the same time as <button onClick={() => pick(id)}><span>{name}</span></button></h2>}
+          ? <><h2 aria-live="polite"><button onClick={() => openPerson(id)}><span>{name}</span></button> and Close Family</h2><button class={`tl-link${right ? ' tl-cut' : ''}`} inert={!!right || undefined} onClick={() => { lost.current = true; down() }}><span>Everyone</span></button></>
+          : <h2 aria-live="polite">Alive at the Same Time as <button onClick={() => pick(id)}><span>{name}</span></button></h2>}
       </header>
       <div class="tl-stage" ref={stage}><div class="tl-slide" ref={slide}>
         <div class="tl-scale" aria-hidden="true">{centuries(scale).map((y) => <span key={y} class={cut && yearCut(cut.from + scale.x(y) - cut.by, 20 * (rem / 17), cut.free) ? 'tl-cut' : undefined} style={{ left: `${scale.x(y)}px` }}>{y}</span>)}</div>
         {w > 0 && <i class="tl-band" aria-hidden="true" style={{ left: `${bars[mine].x0}px`, width: `${bars[mine].x1 - bars[mine].x0}px`, top: `${scene.top}px` }} />}
-        {w > 0 && <p class={`tl-others${risen ? ' tl-cut' : ''}`} aria-hidden={risen || undefined} style={{ top: `${scene.stripTop}px` }}>The rest of the family</p>}
+        {w > 0 && <p class={`tl-others${risen ? ' tl-cut' : ''}`} aria-hidden={risen || undefined} style={{ top: `${scene.stripTop}px` }}>The Rest of the Family</p>}
         <canvas ref={canvas} class={over >= 0 ? 'tl-hit' : ''} aria-hidden="true" onPointerMove={(e) => { if (e.pointerType === 'mouse') setOn(under(e)) }} onPointerLeave={() => setOn(-1)} onClick={(e) => { const i = under(e); if (i >= 0) pick(bars[i].life.p.id) }} />
         {!risen && <div class="tl-keys" role="listbox" tabIndex={0} aria-label="Everybody, by when they were born" aria-activedescendant={`tl-at-${now}`} onKeyDown={key} onBlur={() => setOn(-1)} style={{ top: `${scene.stripTop}px` }}>
           <span class="sr" key={now} id={`tl-at-${now}`} role="option" aria-selected={now === mine} aria-setsize={order.length} aria-posinset={nowAt + 1}>{w > 0 && text(now)}</span>
@@ -126,7 +126,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
         {w > 0 && <ol class="tl-close-family" aria-label={risen ? `${name} and close family, oldest first` : `A few people alive at the same time as ${name}, oldest first`}>
           {rows.map(({ r, ...x }, i) => <RowOf key={r.life.p.id} r={r} {...x} w={w} away={cut ? cut.free + cut.by - cut.from : Infinity} top={scene.top + scene.pitch * i} h={scene.pitch} open={person === r.life.p.id} onPress={() => pick(r.life.p.id)} />)}
         </ol>}
-        {risen && scene.more > 0 && <button class={`tl-link tl-rest${right ? ' tl-cut' : ''}`} tabIndex={right ? -1 : undefined} style={{ top: `${scene.top + scene.pitch * scene.close.length}px` }} onClick={() => openPerson(id)}><span>{scene.more} more in the family</span></button>}
+        {risen && scene.more > 0 && <button class={`tl-link tl-rest${right ? ' tl-cut' : ''}`} tabIndex={right ? -1 : undefined} style={{ top: `${scene.top + scene.pitch * scene.close.length}px` }} onClick={() => openPerson(id)}><span>{scene.more} More in the Family</span></button>}
       </div></div>
     </div>
   )

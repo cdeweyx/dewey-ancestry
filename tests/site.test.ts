@@ -18,7 +18,7 @@ import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 // @ts-expect-error plain scripts
-import { packChapters, readChapters } from '../tools/site/chapters.mjs'
+import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
@@ -76,6 +76,8 @@ test('a first visit asks for everything at once, only what its screen needs, and
   const { out } = await make({ parts: { flight } }), on = (who: string) => weigh(out, who).files.map((f: any) => path.basename(f[0]))
   const html = readFileSync(path.join(out, 'index.html'), 'utf8')
   assert.ok(html.indexOf('data-family') < html.indexOf('<script type="module"') && html.includes(`media="${PHONE}"`))
+  // The map's files wait in a template, which loads nothing by itself, and only an address with the map in it takes them out.
+  assert.ok(!html.replace(/<template data-map>.*?<\/template>/s, '').includes('parts/flight')); assert.ok(html.indexOf('</template>') < html.indexOf('<script type="module"'))
   assert.ok(on('phone').includes('small.webp') && !on('phone').includes('big.webp') && on('computer').includes('big.webp') && !on('computer').includes('small.webp'))
   assert.deepEqual(tooHeavy(out), [])
   assert.match(tooHeavy(out, { phone: 3, computer: 6000 }).join(), /first visit on a phone is \d+ KB, over the 3 KB/)
@@ -87,6 +89,11 @@ test('a first visit asks for everything at once, only what its screen needs, and
 test('picture files say nothing: no names, no camera details', async () => {
   const { out } = await make({ finds: { items: [item('one')] } })
   for (const f of all(path.join(out, 'img'))) { assert.match(path.basename(f), /^[a-f0-9]{16}-\d+\.webp$/); assert.ok(!readFileSync(f).includes('camera-secret')) }
+})
+test('a find that’s held back can’t be opened from anywhere on the hosted copy, a story’s own picture included', async () => {
+  const held = [item('two', { where: 'this Mac only', wall: false }), item('one', { where: 'hosted too', hosting: 'not for hosting until somebody decides' })], chapters = [{ slug: 'a', title: 'A', years: '', teaser: '', about: ['p2'], paragraphs: [{ text: 'x', how: [] }], pictures: held.map((x) => ({ id: x.id, caption: 'Porcupine caption', after: 0 })), open: [] }]
+  const { out, site } = await make({ finds: { items: [...held, item('three', { where: 'hosted too', wall: false })] }, chapters, hosted: true }), told = all(path.join(out, 'data')).filter((f) => f.endsWith('.json')).map((f) => readFileSync(f, 'utf8')).join()
+  assert.ok(!/"id":"(one|two)"|Porcupine/.test(told)); assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => [x.id, x.wall]), [['three', false]])
 })
 test('a hosted build leaves out everything marked this Mac only', async () => {
   const items = [item('one'), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' }), item('four', { where: 'hosted too', hosting: 'not for hosting until somebody decides' })]
@@ -496,3 +503,7 @@ test('a record that was already joined shows its own lines, each the full width,
   assert.deepEqual((await joinLines(page, { across: 1600, lines: [{ box: [0, 0, 800, 80], who: { p1: [0, 0.4], p2: [0.4, 0.6] } }] }, out)).rows, { p1: [0, 0.4], p2: [0.4, 0.6] }, 'two lines whose letters touch stay together')
 })
 
+test('a chapter’s title has to be in title case, unless it’s somebody’s own words', () => {
+  for (const t of ['The Crossings', 'The Cook at Oakdale', 'The Farms Around Øystad', 'How We Got Here', '1635 and After', 'I was born and raised here', '“I was born and raised here.”']) assert.ok(isTitled(t), t)
+  for (const t of ['The crossings', 'The farms around Øystad', 'the Cook', 'Born here']) assert.ok(!isTitled(t), t)
+})

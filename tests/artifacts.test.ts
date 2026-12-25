@@ -6,8 +6,8 @@ import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layColumns } from '../app/src/views/artifacts/columns.ts'
 import { layPhone, sizesFor, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
-import { called, dated, gather, halves, named, only, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
-import { goldOf, leadOf, partOf, startOf, pageOf, rowOf, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
+import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
+import { closerOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { COLUMNS, EDGE, LIFT, LINES_TALL, PART_TALL, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
 
@@ -107,9 +107,16 @@ test('gravestones hang with the records, a face with no title stays off, and a f
 test('the gold band goes on the row the title is about, and nowhere else', () => {
   const zoom: Picture['zoom'] = [0.1, 0.2, 0.5, 0.1]
   const all = gather(family([person('p1', [pic('read', 900, 200, { zoom }), pic('listed', 900, 1200, { zoom }), pic('all', 900, 400, { zoom: [0, 0, 1, 1] }), pic('about-it-all', 900, 500, { zoom }), pic('plain', 900, 300), pic('licensed', 900, 700, { zoom, whole: true }), pic('photo', 900, 600, { kind: 'Photo', zoom })])]))
-  const made: Made = { pages: {}, starts: {}, leads: {}, lines: {}, places: {}, first: {}, rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
+  const made: Made = { pages: {}, starts: {}, leads: {}, lines: {}, places: {}, first: {}, together: [], rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
   assert.deepEqual(row('read'), [0, 0.6, 1, 0.2, 0.01], 'read off by eye'); assert.deepEqual(row('listed'), [...zoom, 0], 'from the finds list')
   for (const id of ['all', 'about-it-all', 'plain', 'licensed', 'photo']) assert.equal(row(id), null, id)
+})
+
+test('a picture with a written rule opens whole: nothing marked, no closer look, no other page', () => {
+  const zoom: Picture['zoom'] = [0.1, 0.2, 0.5, 0.1], x = { zoom, year: 1928 }, all = gather(family([person('p1', [pic('team', 900, 1200, x), pic('letter', 900, 700, x)])]))
+  const page: Page = { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'x.webp' }], at: null, lines: [] }, made: Made = { ...NONE, pages: { team: page, letter: page }, rows: { team: [0, 0.6, 1, 0.2, 0] }, together: ['team'] }
+  const says = (id: string) => { const y = all[named(all, id)]; return [rowOf(made, y), closerOf(made, y).length, pageOf(made, y)] }
+  assert.deepEqual(says('team'), [null, 0, null]); assert.deepEqual(says('letter'), [[...zoom, 0], 1, page], 'and any other keeps all three')
 })
 
 // Somebody living may be on these, so they're checked here with made-up ones.
@@ -122,7 +129,7 @@ test('a record about somebody living is never shown, and their photos are', () =
 test('a census page from 1950 or later is never shown whole', () => {
   for (const year of [1950, 1951, 2009, null, undefined]) assert.equal(wholeIsOpen(year), false, `${year}`)
   for (const year of [1949, 1940, 1642]) assert.equal(wholeIsOpen(year), true, `${year}`)
-  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {} }
+  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {}, together: [] }
   const all = gather(family([person('p1', [pic('c50', 900, 200, { year: 1950 }), pic('c40', 900, 300, { year: 1940 })])]))
   assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
 })
@@ -139,7 +146,7 @@ test('the line under a title says the year, and who, when the title leaves it ou
   assert.deepEqual(under('Walter, probably, rowing a boat', { year: 1935, label: 'Probably' })[1], '1935', 'said once')
   assert.deepEqual(under('Bess Tull, from Walter\'s home', { kind: 'Photo', year: 1927, label: 'Probably' })[1], '1927', 'a photo of somebody else never says it’s Walter')
   assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900\u00a0 Probably Walter')
-  assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911\u00a0 From the time')
+  assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911\u00a0 Not from the family')
 })
 
 test('a title gives up the date at its end, however it’s said, and the line under it keeps what that says', () => {
@@ -193,7 +200,7 @@ test('on a phone a strip that nearly fits shows whole, and a longer one is a win
   for (let shape = 2; shape < 24; shape += 0.1) for (const room of [320, 350, 390]) { const { w, h } = cell(shape, room), shown = (room - 10) / w; assert.ok(shown > 0.999 || shown <= 0.661, `${shape.toFixed(1)} at ${room}: ${shown}`); assert.ok(h >= THIN - 0.01) }
 })
 test('the wall may start a strip at another spot, and does without one when there’s none', () => {
-  const all = gather(family([person('p1', [pic('a', 900, 100), pic('b', 900, 90)])])), made: Made = { pages: {}, starts: { a: 0.5, b: 0.2 }, leads: { a: 0 }, rows: {}, lines: {}, places: {}, first: {} }, at = (id: string) => all[named(all, id)]
+  const all = gather(family([person('p1', [pic('a', 900, 100), pic('b', 900, 90)])])), made: Made = { pages: {}, starts: { a: 0.5, b: 0.2 }, leads: { a: 0 }, rows: {}, lines: {}, places: {}, first: {}, together: [] }, at = (id: string) => all[named(all, id)]
   assert.deepEqual([startOf(made, at('a')), leadOf(made, at('a')), leadOf(made, at('b'))], [0.5, 0, 0.2])
 })
 
@@ -203,6 +210,24 @@ test('a picture only one story uses is never on the wall, by its address or behi
   assert.deepEqual(all.map((x) => x.id).sort(), ['plain', 'shared-too']); assert.deepEqual(all[named(all, 'shared-too')].people, ['p2'])
   for (const id of ['list', 'garden', 'shared']) assert.equal(named(all, id), -1, id)
   for (const sort of ['photos', 'records'] as const) assert.ok(only(all, sort).every((x) => x.pic.wall === undefined))
+})
+test('any view’s pictures open in its own order, each once, and a story keeps its own words', () => {
+  const mine = [pic('b', 900, 600), pic('a', 900, 600), pic('b2', 900, 600, { sizes: [{ w: 900, src: 'img/b.webp' }] })], f = family([person('p1', mine)]), out = piecesFor(f, [mine[1], mine[0], mine[1]])
+  assert.deepEqual(out.map((x) => x.id), ['a', 'b']); assert.equal(out[0], gather(f).find((x) => x.id === 'a'), 'with everything the wall says about it')
+  assert.deepEqual(piecesFor(f, [{ ...mine[1], caption: 'What the story says.' }])[0].says.map((y) => y.caption), ['What the story says.'])
+})
+test('a picture only one story uses opens from its story, and still never hangs on the wall', () => {
+  const x = pic('only', 900, 600, { kind: 'Photo', wall: false }), f = family([person('p1', [x, pic('plain', 900, 700)])])
+  assert.deepEqual(piecesFor(f, [x]).map((y) => y.id), ['only']); assert.deepEqual(gather(f).map((y) => y.id), ['plain']); assert.equal(named(gather(f), 'only'), -1)
+})
+test('opened from any view, a whole page comes only from the list, and never from 1950 on, for a page with no year, or when its license says no changes', () => {
+  const all = [pic('listed', 900, 100), pic('not-listed', 900, 100), pic('census-1950', 900, 100, { year: 1950 }), pic('undated', 900, 100, { year: null }), pic('kept-whole', 900, 100, { whole: true }), pic('one-story', 900, 100, { wall: false }), pic('one-story-listed', 900, 100, { wall: false })], f = family([person('p1', all)])
+  const page: Page = { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'x.webp' }], at: null, lines: [] }, pages = Object.fromEntries(['listed', 'census-1950', 'undated', 'kept-whole', 'one-story-listed'].map((id) => [id, page])), made: Made = { pages, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {}, together: [] }
+  assert.deepEqual(piecesFor(f, all).filter((x) => pageOf(made, x)).map((x) => x.id), ['listed', 'one-story-listed'])
+})
+test('a record about somebody living doesn’t open from any view', () => {
+  const x = pic('theirs', 900, 100), photo = pic('photo', 900, 600, { kind: 'Photo' }), f = family([{ ...person('p1', [x, photo]), living: true }])
+  assert.deepEqual(piecesFor(f, [x, photo]).map((y) => y.id), ['photo'])
 })
 test('a very big wall is laid out while nobody notices', () => {
   const all = Array.from({ length: 1200 }, (_, n): Shape => ({ shape: n % 5 === 0 ? 6 : 1.4, strip: n % 5 === 0, cap: 900, year: 2000 - Math.floor(n / 60) * 10 }))
@@ -239,7 +264,7 @@ test('a census opens on the names, and a record that is most of its page opens b
 })
 test('the gold on a page is the family’s lines: read off by eye first, then the finds list, and never the head of the page', () => {
   const lines: Page['lines'] = [[0, 0, 1, 0.1], [0.1, 0.5, 0.8, 0.1]], all = gather(family([person('p1', [pic('a', 900, 200), pic('b', 900, 190), pic('c', 900, 180), pic('d', 900, 170)])])), get = (id: string) => all[named(all, id)]
-  const made: Made = { pages: { a: sheetOf([lines[1]], 4000, 5000, [0.1, 0.5, 0.8, 0.1]), b: sheetOf(lines), c: sheetOf(lines), d: sheetOf(lines) }, starts: {}, leads: {}, rows: { a: [0, 0.5, 1, 0.5, 0], b: [0, 0.5, 1, 0.5, 0] }, lines: { b: [1], c: [[0.2, 0.52, 0.3, 0.02, 0]], d: [] }, places: {}, first: {} }
+  const made: Made = { pages: { a: sheetOf([lines[1]], 4000, 5000, [0.1, 0.5, 0.8, 0.1]), b: sheetOf(lines), c: sheetOf(lines), d: sheetOf(lines) }, starts: {}, leads: {}, rows: { a: [0, 0.5, 1, 0.5, 0], b: [0, 0.5, 1, 0.5, 0] }, lines: { b: [1], c: [[0.2, 0.52, 0.3, 0.02, 0]], d: [] }, places: {}, first: {}, together: [] }
   const gold = (id: string) => goldOf(made, get(id), made.pages[id])
   assert.deepEqual(gold('a'), [[0.1, 0.55, 0.8, 0.05, 0]]); assert.deepEqual(gold('b'), [[...lines[1], 0]], 'pieced together, so a row on it says nothing about the page'); assert.deepEqual(gold('c'), [[0.2, 0.52, 0.3, 0.02, 0]])
   assert.equal(pageOf(made, get('d')), null, 'none of its lines are the family’s, so it’s another page of the book')

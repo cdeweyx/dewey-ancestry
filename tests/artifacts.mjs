@@ -2,6 +2,7 @@
 // It needs a build on this Mac, where ?views shows every view. Pointed at a build with the real family, it prints only counts.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
+import { lend } from './lend.mjs'
 
 const [urlIn, engine = 'chromium', size = '1440x900'] = process.argv.slice(2)
 let server = null, url = urlIn
@@ -9,22 +10,6 @@ if (!url) { server = await startServer({ root: 'build/sample', port: 4331, stay:
 const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views#/artifacts`
 // Whoever opened a browser and is watching its memory can lend it.
 const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
-// The sample has one picture, too few for a wall, so it's lent some: ruled pages in every shape, with nobody on them.
-const SHAPES = [[1200, 800], [800, 1200], [1500, 300], [1000, 1000], [1400, 900], [1600, 220], [900, 1300], [1200, 700]], LENT = Array.from({ length: 24 }, (_, i) => {
-  const [w, h] = SHAPES[i % SHAPES.length], record = i % 3 === 2, src = `img/lent-${w}-${h}-${i}.svg`
-  return { id: `lent-${i}`, kind: record ? 'Record' : 'Photo', people: [`p${1 + (i % 4)}`], title: `${record ? 'A ruled page' : 'A ruled card'} ${i + 1}`, caption: 'Drawn for this test.', why: 'Drawn for this test.', sure: '', label: 'On record', missing: '', source: 'Drawn for this test', url: null, year: 2004 - i * 13, about: i % 5 === 0, zoom: record ? [0.1, 0.3, 0.6, 0.2] : null, reads: record ? 'Ruled lines' : '', max: null, width: w, height: h, sizes: [{ w, src }], face: null }
-})
-const drawn = (url) => { const [, w, h] = /lent-(\d+)-(\d+)/.exec(url).map(Number); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#e9e2cf"/>${Array.from({ length: Math.floor(h / 40) }, (_, n) => `<path d="M20 ${n * 40 + 30}H${w - 20}" stroke="#8a7f66" stroke-width="2"/>`).join('')}</svg>` }
-const lend = async (p) => {
-  await p.route(/\/data\/[^/]*\.json/, async (r) => {
-    const res = await r.fetch(), j = await res.json(), add = (id, who) => { if (who) who.pictures = [...(who.pictures ?? []), ...LENT.filter((x) => x.people[0] === id)] }
-    if (Array.isArray(j.people)) for (const x of j.people) add(x.id, /^p[1-4]$/.test(x.id) ? x : null); else for (const id of ['p1', 'p2', 'p3', 'p4']) if (j.people?.[id]?.pictures) add(id, j.people[id])
-    if (j.format) j.views = { ...j.views, artifacts: 'parts/lent/' }
-    await r.fulfill({ response: res, json: j })
-  })
-  await p.route(/\/img\/lent-/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) }))
-  await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-20': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.7, 0.346], lines: [[0.15, 0.44, 0.5, 0.03]] }, 'lent-5': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.8, 0.085], lines: [[0.15, 0.44, 0.5, 0.03]] } }, first: { 'lent-20': [0, 0.3], 'lent-5': null } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
-}
 const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 // It ends up large and on the screen, and not a speck where it set off from.
 const big = (p) => p.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
@@ -83,6 +68,13 @@ try {
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.ar-open h2'); await W(l, 300); await l.locator('.ar-open .ar-close').click(); ok(await shut(l) && await l.locator('.ar-hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
+  // Left while it's still loading, for the Tree and back, and reloaded on the way. Nothing it had planned to do may run without its wall.
+  const q = await fresh()
+  for (const ms of [0, 8, 16, 33, 60, 120, 250, 500]) {
+    await q.goto(on); await q.reload({ waitUntil: 'commit' }); if (ms > 60) await q.waitForSelector('.view').catch(() => {}); await W(q, ms); await q.evaluate(() => { location.hash = '#/tree' }).catch(() => {}); await W(q, 250)
+    await q.evaluate(() => { location.hash = '#/artifacts' }); await q.waitForSelector('.ar-hung'); await W(q, ms); await q.evaluate(() => { location.hash = '#/tree' }); await W(q, 120); await q.reload(); await q.waitForSelector('.view[data-view="tree"]'); await W(q, 120)
+  }
+  ok(!q.said.length, `left for the Tree mid-load and reloaded, it has nothing to complain about ${[...new Set(q.said)].join(' | ')}`); await q.context().close()
   if (!urlIn) {
     const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ar-ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
     await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()

@@ -23,7 +23,7 @@ export function ListView({ f, id, small, onOpen, onAll, onFly, onPicture, canFly
       <div class={lost ? 'paper reading d-paper' : 'paper'} inert={(p && small) || undefined}>
         <nav class="paper-nav" aria-label="Pages">
           {lost ? <button class="d-text" onClick={onAll}><span>Everyone</span></button> : <span class="paper-title">{f.site.title}</span>}
-          {canFly && !lost && <button class="btn dark" onClick={() => onFly(null)}><Icon name="everyone" />From above</button>}
+          {canFly && !lost && <button class="btn dark" onClick={() => onFly(null)}><Icon name="everyone" />From Above</button>}
         </nav>
         <main id="main">
           {lost ? <article class="page"><h1 ref={head} tabIndex={-1} class="d-title">We can’t find that person</h1><p class="d-read">The link may be old.</p></article>
@@ -50,7 +50,7 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
     const m = new Map<string, Person[]>()
     const add = (k: string, p: Person) => m.set(k, [...(m.get(k) ?? []), p])
     const byName = (a: Person, b: Person) => fold(a.name.last || a.name.full).localeCompare(fold(b.name.last || b.name.full)) || fold(a.name.first).localeCompare(fold(b.name.first)) || (b.born?.year ?? 0) - (a.born?.year ?? 0)
-    if (sort === 'close') for (const p of [...f.shown].sort((a, b) => (a.back ?? 1.5) - (b.back ?? 1.5) || (a.back === null ? closeness(f, a) - closeness(f, b) : 0) || (b.born?.year ?? -1) - (a.born?.year ?? -1))) add(p.back === null ? 'Brothers, sisters, aunts, uncles and cousins' : generation(f, p.back), p)
+    if (sort === 'close') for (const p of [...f.shown].sort((a, b) => (a.back ?? 1.5) - (b.back ?? 1.5) || (a.back === null ? closeness(f, a) - closeness(f, b) : 0) || (b.born?.year ?? -1) - (a.born?.year ?? -1))) add(p.back === null ? 'Brothers, Sisters, Aunts, Uncles and Cousins' : generation(f, p.back), p)
     else if (sort === 'name') for (const p of [...f.shown].filter((x) => x.name.known).sort(byName)) add(fold(p.name.last || p.name.full).charAt(0).toUpperCase(), p)
     else {
       for (const p of [...f.shown].sort(byName)) add(mainPlace(p)?.split(', ').at(-1) ?? 'Place not known', p)
@@ -66,7 +66,7 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
       <p class="lead">{total} people, back to {f.first < 1000 ? 'the earliest' : `about ${Math.round(f.first / 10) * 10}`}{beside ? `, and ${beside} more relatives` : ''}.</p>
       <div class="tools">
         <label class="search"><Icon name="find" /><span class="sr">Find someone by name, place or year</span><input type="search" value={q} placeholder="A name, a place or a year" onInput={(e) => setQ(e.currentTarget.value)} autocomplete="off" autocorrect="off" spellcheck={false} /></label>
-        {!q.trim() && <fieldset class="seg"><legend class="sr">Order</legend>{([['close', 'Closest first'], ['name', 'By name'], ['place', 'By place']] as const).map(([k, t]) => <label key={k}><input type="radio" name="order" checked={sort === k} onChange={() => setSort(k)} /><span>{t}</span></label>)}</fieldset>}
+        {!q.trim() && <fieldset class="seg"><legend class="sr">Order</legend>{([['close', 'Closest First'], ['name', 'By Name'], ['place', 'By Place']] as const).map(([k, t]) => <label key={k}><input type="radio" name="order" checked={sort === k} onChange={() => setSort(k)} /><span>{t}</span></label>)}</fieldset>}
       </div>
       <p class="sr" role="status">{q.trim() ? `${found} found` : ''}</p>
       {!found && <div class="nobody"><p><b>Nobody here matches “{q.trim()}”</b></p><p>Old records spell names many ways. Try the first few letters, or a place.</p></div>}

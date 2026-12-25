@@ -8,7 +8,7 @@ import type { Piece } from './pieces.ts'
 import { sharpest } from './wall.tsx'
 
 /** A place on the screen, in pixels. */
-export interface Box { x: number; y: number; w: number; h: number }
+export interface Box { x: number; y: number; w: number; h: number; /** the part of it that shows, when something cuts it off */ cut?: { x: number; y: number; w: number; h: number } }
 /** What's asked of the stage from outside. */
 export interface StageHandle {
   /** Where the picture is now, wherever it is on its way */
@@ -99,7 +99,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
 
   // The picture's own place in what's on the stage: all of it, or its lines on the page.
   const picIn = ([l, t, w]: number[]): number[] => (spot ? [l + spot[0] * w, t + spot[1] * (w / shape), spot[2] * w] : [l, t, w])
-  const holding = (b: Box): number[] => { const r = box.current!.getBoundingClientRect(), l = b.x - r.left, t = b.y - r.top, w = spot ? b.w / spot[2] : b.w; return [spot ? l - spot[0] * w : l, spot ? t - spot[1] * (w / shape) : t, w, l, t, b.w, b.h] }
+  const holding = (b: Box): number[] => { const r = box.current!.getBoundingClientRect(), l = b.x - r.left, t = b.y - r.top, w = spot ? b.w / spot[2] : b.w, c = b.cut ?? b; return [spot ? l - spot[0] * w : l, spot ? t - spot[1] * (w / shape) : t, w, c.x - r.left, c.y - r.top, c.w, c.h] }
   /** The cut itself lies on its page while it leaves the wall and goes back, so the ink never changes on the way. */
   const lay = (on: boolean) => { const e = cut.current; if (e) e.animate({ opacity: on ? [0, 1] : [1, 0] }, { duration: still ? STILL : CALM, easing: ARRIVE, fill: 'forwards' }) }
 

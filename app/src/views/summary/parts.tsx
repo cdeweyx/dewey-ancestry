@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
-import { firstName, fromTo, middleName, nameFor } from '../../data/words.ts'
+import { firstName, fromTo, kindWord, middleName, nameFor } from '../../data/words.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { fitOf } from '../../ui/fit.ts'
 import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
@@ -73,7 +73,7 @@ export const Ink = ({ lines }: { lines?: string[] }) => lines?.length ? <p class
 
 /** What the picture says and what it is, small and right under it. */
 export function Note({ ink, caption, kind }: { ink?: string[]; caption?: string; kind?: string }) {
-  const from = kind === 'From the time' || kind === 'Drawing' ? kind : ''
+  const from = kind === 'From the time' || kind === 'Drawing' ? kindWord(kind) : ''
   if (!ink?.length && !caption && !from) return null
   return <p class="su-note dw-small">{ink?.map((x) => <span key={x} class="su-reads">{tidy(x)}</span>)}{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span class="dw-quiet">{from}</span>}</p>
 }

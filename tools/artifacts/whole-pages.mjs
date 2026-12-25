@@ -9,13 +9,15 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import sharp from 'sharp'
 import { DATA } from '../site/data-folder.mjs'
-import { goesOnline, hangs, MOST_BYTES, onlyOf, pageOf, whichPages } from './which-pages.mjs'
+import { goesOnline, hangs, MOST_BYTES, onlyOf, pageOf, ruled, whichPages } from './which-pages.mjs'
 
 sharp.concurrency(2)
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), F = path.join(DATA, 'finds')
 const finds = read(path.join(F, 'finds.json')).items
 const PASSED = path.join(DATA, 'parts/views/artifacts-passed.json')
-const list = whichPages(finds, read(path.join(F, 'whole-pages.json')).items)
+// Pictures with a written rule about how they may be shown only ever open whole.
+const RULES = path.join(DATA, 'site-content/picture-rules.json'), together = ruled(read(RULES))
+const list = whichPages(finds, read(path.join(F, 'whole-pages.json')).items).filter((x) => !together.includes(x.id))
 const lookAt = process.argv.includes('--look') ? process.argv[process.argv.indexOf('--look') + 1] : null
 
 const gray = async (s, w, h) => s.removeAlpha().greyscale().resize(w, h, { fit: 'fill' }).blur(0.6).raw().toBuffer()
@@ -97,7 +99,7 @@ if (lookAt) {
   const places = Object.fromEntries(finds.filter((x) => goesOnline(x) && hangs(x) && x.place).map((x) => [x.id, x.place]))
   // A page nothing points at any more doesn't go.
   const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
-  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), first: byHand('first'), places })); writeFileSync(NOTES, JSON.stringify(notes))
+  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), first: byHand('first'), places, together: finds.filter((x) => goesOnline(x) && together.includes(x.id)).map((x) => x.id) })); writeFileSync(NOTES, JSON.stringify(notes))
   // Everything in here goes online by which-pages.mjs, and Conor's lead said yes to that. So it's marked, and the hosted copy takes it.
   writeFileSync(path.join(tmp, 'hosted-ok'), '')
   const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out); rmSync(old, { recursive: true, force: true })

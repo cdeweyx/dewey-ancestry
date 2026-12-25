@@ -30,7 +30,7 @@ const looks = (p) => p.evaluate(() => {
   for (const e of document.querySelectorAll('button, a, input, summary')) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e)
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
-    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
+    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent.trim() || [...e.querySelectorAll('img')].map((i) => i.alt).join(' ')).trim().slice(0, 40)
     if (!name) out.push('a button with no name')
     if (!e.closest('.sheet-scroll, .rows, .find-results, .menu, .page, .every') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
@@ -75,9 +75,9 @@ try {
   const pic = by((x) => x.pictures.length > 1)
   if (pic) {
     await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000)
-    await p.locator('.sheet .print-of').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
-    for (let i = 1; i < pic.pictures.length && await p.locator('.viewer-acts .icon-btn').last().isEnabled(); i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
-    await p.goBack(); await p.waitForTimeout(500); ok(!(await p.locator('.viewer').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
+    await p.locator('.sheet .print-of').first().click(); await p.waitForSelector('.ar-open h2', { timeout: 8000 }); await p.waitForTimeout(700); await tidy(p, 'a picture')
+    for (let i = 1; i < pic.pictures.length && await p.locator('.ar-turns button:not([aria-disabled])').last().getAttribute('aria-label').catch(() => '') === 'Next'; i++) { await p.locator('.ar-turns button').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
+    await p.goBack(); await p.waitForTimeout(1000); ok(!(await p.locator('.ar-open').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
   }
   const place = Object.keys(site.landings)[0]
   if (place && site.parts.landing) {

@@ -1,5 +1,6 @@
 import { picturesOf } from '../data/chapters.ts'
 import type { Label, Person, Picture as Pic } from '../data/types.ts'
+import { kindWord } from '../data/words.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Part } from './fit.ts'
 
@@ -23,7 +24,7 @@ export function Picture({ pic, width, alt, class: cls, part }: { pic: Pic; width
 export const Gap = () => <span class="gap"> </span>
 export const faceOf = (p: Person) => picturesOf(p).find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
-export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
+export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : kindWord(x.kind)))
 export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */
@@ -50,6 +51,9 @@ export const FaceSlot = ({ p }: { p?: Person }) => p && faceOf(p)?.face ? <Face 
 // Safari doesn't give the focus to a button that's pressed, so the last one pressed is remembered here.
 let pressed: { on: HTMLElement | null; at: number } = { on: null, at: 0 }
 addEventListener('click', (e) => { pressed = { on: (e.target as Element | null)?.closest?.<HTMLElement>('button, a[href]') ?? null, at: performance.now() } }, true)
+
+/** The button or link that was pressed last. */
+export const lastPressed = () => pressed.on
 
 /** Moves the reading position to what just opened, and hands it back when it closes. */
 export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
