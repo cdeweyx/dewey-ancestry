@@ -11,9 +11,13 @@ const COMPUTER = '(min-width: 761px) and (min-height: 481px), (min-width: 761px)
 export const LIMITS = { phone: 780, computer: 6000 }
 
 const AS = { '.js': 'script', '.woff2': 'font', '.webp': 'fetch', '.json': 'fetch', '.bin': 'fetch' }
-/** Lists the files at the top of the page. `sets` says who each group is for. */
+/**
+ * Lists the files at the top of the page. `sets` says who each group is for. A browser uses a listed file only when the page then asks for it
+ * the same way. The one way both Chrome and Safari take is no `crossorigin` here and `fetch(…, { mode: 'no-cors', credentials: 'include' })`
+ * there. Any other way it loads twice.
+ */
 export function listFirst(html, { family, still, flight, sets }) {
-  const link = (href, as, media = '', more = '') => `<link rel="${as === 'script' ? 'modulepreload' : 'preload'}" href="${href}"${as === 'script' ? '' : ` as="${as}"`}${as === 'image' ? '' : ' crossorigin'}${media ? ` media="${media}"` : ''}${more}>`
+  const link = (href, as, media = '', more = '') => `<link rel="${as === 'script' ? 'modulepreload' : 'preload'}" href="${href}"${as === 'script' ? '' : ` as="${as}"`}${as === 'image' || as === 'fetch' ? '' : ' crossorigin'}${media ? ` media="${media}"` : ''}${more}>`
   const out = [link(family, 'fetch', '', ' data-family')]
   if (still) out.push(link(still.tall, 'image', '(max-aspect-ratio: 1/1)', ' fetchpriority="high"'), link(still.wide, 'image', '(min-aspect-ratio: 1001/1000)', ' fetchpriority="high"'))
   if (flight && sets) {
