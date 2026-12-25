@@ -1,4 +1,6 @@
 import type { Person, Site, Spot } from './types.ts'
+import { callThem, cap, FAR, kin, nameFor, own } from './words.ts'
+export { callThem, cap, kinWord, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 
@@ -9,24 +11,16 @@ export interface Family {
   beside: Person[]
   /** everyone but You, apart from living people the family file doesn't name */
   shown: Person[]
+  /** Short names that more than one person has */
+  shared: Set<string>
   get(id: string | null | undefined): Person | undefined
   children(id: string): Person[]
   /** From You up to this person, closest first. Prefers a line with a source at every step. */
   line(id: string): Step[]
+  /** "Conor’s grandmother". The other ways to say it are in words.ts. */
   relation(p: Person): string
   first: number
   last: number
-}
-
-const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
-
-/** "Your 2nd great-grandmother", for a file that doesn't say. A parent without a role stays "grandparent". */
-export function relationWord(back: number, role: 'father' | 'mother' | 'parent' | null): string {
-  if (back <= 0) return 'You'
-  const base = role === 'father' ? 'father' : role === 'mother' ? 'mother' : 'parent'
-  if (back === 1) return `Your ${base}`
-  const greats = back - 2
-  return greats === 0 ? `Your grand${base}` : greats === 1 ? `Your great-grand${base}` : `Your ${nth(greats)} great-grand${base}`
 }
 
 export function buildFamily(site: Site): Family {
@@ -73,23 +67,23 @@ export function buildFamily(site: Site): Family {
   }
 
   const shown = all.filter((p) => !p.living || (p.name.known && p.id !== 'you'))
+  const times = new Map<string, number>(); for (const p of all) if (p.name.known) times.set(p.name.short, (times.get(p.name.short) ?? 0) + 1)
+  const shared = new Set([...times].filter(([, n]) => n > 1).map(([s]) => s))
   const years = site.people.filter((p) => !p.living).flatMap((p) => (p.born ? [p.born.year] : []))
-  return {
+  const f: Family = {
     site,
     people: site.people,
     beside: site.relatives ?? [],
     shown,
+    shared,
     get: (id) => (id ? byId.get(id) : undefined),
     children: (id) => kids.get(id) ?? [],
     line,
-    relation: (p) => {
-      if (p.relation && p.id !== 'you') return /^(Married|A )/.test(p.relation) ? p.relation.replace(/, in the tree$/, '') : `Your ${p.relation.charAt(0).toLowerCase()}${p.relation.slice(1)}`
-      const steps = line(p.id)
-      return steps.length ? relationWord(steps.length - 1, steps[steps.length - 1].role) : 'In your family'
-    },
+    relation: (p) => kin(f, p),
     first: years.length ? Math.min(...years) : 1500,
     last: years.length ? Math.max(...years) : 1950,
   }
+  return f
 }
 
 export const isSolid = (p: Person) => p.living || p.back === null || p.proof?.level === 'solid'
@@ -104,8 +98,6 @@ export function lifespan(p: Person): string {
   if (d) return `Died ${d}`
   return 'Dates not known'
 }
-
-export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** The place that says the most about where somebody lived: the home we know best, then where they were born, baptized or died. */
 export function mainSpot(p: Person): Spot | null {
@@ -143,12 +135,19 @@ function parentsIn(site: Site) {
   }
   return r
 }
+/** From how the family file speaks of them: as somebody's father or mother, or as an uncle, a sister. Null when it never says. */
+export function manOrWoman(f: Pick<Family, 'site'>, p: Person): 'man' | 'woman' | null {
+  const { mothers, fathers } = parentsIn(f.site), r = p.relation.split(/, | of /)[0]
+  if (fathers.has(p.id) || /father|uncle|brother|nephew|\bson\b/i.test(r)) return 'man'
+  return mothers.has(p.id) || /mother|aunt|sister|niece|daughter/i.test(r) ? 'woman' : null
+}
 /** Names somebody had by marriage, or that a child of theirs has, each with the words that say how. Only for women, since here it's
  *  the wife's name that changes. We say "married" only when the file does. */
 export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Person): { last: string; say: string }[] {
   const { mothers, fathers } = parentsIn(f.site)
   const she = mothers.has(p.id) || /mother|aunt|sister/i.test(p.relation) || p.spouses.some((id) => fathers.has(id))
-  if (!she || !p.name.known || p.birthNameOnly) return []
+  // Somebody living shows and matches by the name they were born with, and nothing else.
+  if (!she || !p.name.known || p.living || p.birthNameOnly) return []
   const out = new Map<string, string>()
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
@@ -157,8 +156,18 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
   for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
   return [...out].map(([last, say]) => ({ last, say }))
 }
+/** Whose child somebody is, to tell apart two people with one name: "Son of Thomas and Ada Merrow". */
+export function childOf(f: Family, p: Person): string {
+  const known = p.parents.map((q) => (q.id ? f.get(q.id) : undefined)).filter((q): q is Person => !!q?.name.known)
+  if (!known.length) return ''
+  const who = known.length > 1 && known[0].name.last && known[0].name.last === known[1].name.last ? `${firstName(known[0])} and ${known[1].name.short}` : known.map((q) => q.name.short).join(' and ')
+  const is = manOrWoman(f, p)
+  return `${is === 'man' ? 'Son' : is === 'woman' ? 'Daughter' : 'Child'} of ${who}`
+}
+/** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
+export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 /** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
-export const saysMarried = (a: Person, b: Person) => [...a.lines, ...(a.story ? [a.story] : [])].some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n)))
+export function saysMarried(a: Person, b: Person): boolean { return (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) || [...a.lines, ...(a.story ? [a.story] : [])].some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n))) }
 
 /** For somebody who isn't on the map: the closest person who is. */
 export function nearestOnMap(f: Family, p: Person): Person | null {
@@ -175,24 +184,6 @@ export function nearestOnMap(f: Family, p: Person): Person | null {
   }
   return null
 }
-
-/** What to call somebody in a sentence or on a button. */
-export const callThem = (p: Person) => (p.id === 'you' ? 'You' : p.name.known ? p.name.short : p.living ? 'Someone living' : 'Name not known')
-
-/** Brothers and sisters, only when the tree has them. Somebody who shares one parent counts, and we don't say which. */
-export const siblingsOf = (f: Family, p: Person) => [...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id)
-/** "Sister" or "Brother" when the tree says which, from their own relation or from being somebody's mother or father. */
-export function siblingWord(f: Family, p: Person): string {
-  const { mothers, fathers } = parentsIn(f.site)
-  if (mothers.has(p.id) || /^(half-)?sister\b|^(great-)*aunt\b/i.test(p.relation)) return 'Sister'
-  if (fathers.has(p.id) || /^(half-)?brother\b|^(great-)*uncle\b/i.test(p.relation)) return 'Brother'
-  return 'Brother or sister'
-}
-
-/** "2nd great-grandmother": the relation on its own, for a list where everybody is yours. */
-export const kinWord = (f: Pick<Family, 'relation'>, p: Person) => { const r = f.relation(p).replace(/^Your /, ''); return cap(r) }
-/** What to print where a name goes. When nobody knows the name, it's the relation: "Grandfather". */
-export const nameFor = (f: Pick<Family, 'relation'>, p: Person) => (p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.short : kinWord(f, p))
 
 /** Everybody who shares a parent with them, oldest first. */
 export const siblings = (f: Pick<Family, 'children'>, p: Person): Person[] => byBirth([...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id))
@@ -225,4 +216,45 @@ function byWords(r: string): number {
   if (/niece|nephew/.test(r)) return 1.6
   if (/sister|brother|sibling/.test(r)) return 1.2
   return 9
+}
+
+/** Somebody in the family around one person, and what they are to them. Nobody stands for somebody we know was there and can't name. */
+export interface Near { person: Person; name: string; role: string }
+/** One row, or a line that opens several: "7 Brothers and Sisters". */
+export type Kin = Near | { more: string; rows: Near[] }
+const ORDER = ['father', 'mother', 'parent']
+/** With more rows than this, brothers, sisters and the other children wait behind one line each. */
+const MANY = 6
+/** The people around somebody, in two groups: the family they were born into, and the family they had. */
+export function around(f: Family, p: Person): Kin[][] {
+  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role })
+  const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
+  // A parent nobody knows leaves no gap.
+  for (const q of [...p.parents].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role))) {
+    const who = f.get(q.id)
+    if (who) up.push(row(who, cap(q.role === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, who) ?? ''] : q.role)))
+  }
+  const sibs = siblings(f, p), kids = byBirth(f.children(p.id))
+  const sib = sibs.map((x) => row(x, { man: 'Brother', woman: 'Sister', '': 'Brother or sister' }[manOrWoman(f, x) ?? '']))
+  const all = (r: string) => sib.every((x) => x.role === r)
+  const many = up.length + sibs.length + p.spouses.length + kids.length > MANY
+  if (many && sib.length > 1) up.push({ more: `${sib.length} ${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: sib }); else up.push(...sib)
+
+  // Conor's own line runs through one child, who always shows.
+  const steps = f.line(p.id), next = steps[steps.length - 2]?.person
+  const child = kids.map((k) => { const word = { man: 'Son', woman: 'Daughter', '': 'Child' }[manOrWoman(f, k) ?? '']; return row(k, k === next && k.id !== 'you' && k.back !== null && k.back < FAR ? `${word}, ${kin(f, k)}` : word) })
+  const seen = !many || child.length < 3 ? child : child.filter((k) => k.person === next)
+  const rest = child.filter((k) => !seen.includes(k))
+  const had: Kin[] = [...seen, ...(rest.length ? [{ more: `${rest.length} ${seen.length ? 'More ' : ''}Children`, rows: rest }] : [])]
+  // The tree pairs some couples only because they had a child, so nobody is a husband or a wife until a record or the family says so.
+  // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
+  const wed: Kin[] = [], other: Kin[] = []
+  for (const w of p.spouses.flatMap((id) => f.get(id) ?? [])) {
+    if (saysMarried(p, w) || saysMarried(w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Married' }[manOrWoman(f, w) ?? ''])); continue }
+    const both = [...seen, ...rest].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
+    const is = as === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, w) ?? ''] : as
+    other.push(row(w, both ? `${own(firstName(both))} ${is}` : `With ${first}`))
+  }
+  down.push(...wed, ...had, ...other)
+  return [up, down].filter((g) => g.length)
 }

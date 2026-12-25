@@ -15,9 +15,11 @@ test('a view’s address says where you are in it and whose page is open, there 
   const all: Route[] = [
     { at: 'view', view: 'tree', path: [], person: null }, { at: 'view', view: 'timeline', path: ['1880'], person: 'p60' },
     { at: 'view', view: 'places', path: ['Østfold, Norway', 'a/b?c#d'], person: 'p1' }, { at: 'above' }, { at: 'person', id: 'p60' }, { at: 'home', id: 'p60' }, { at: 'list', id: null }, { at: 'list', id: 'p2' },
+    { at: 'person', id: 'p60', chapter: 'the-bet' }, { at: 'view', view: 'tree', path: [], person: 'p1', chapter: 'the-bet' }, { at: 'everyone', id: 'p1', chapter: 'the-bet' }, { at: 'everyone', id: null },
   ]
   for (const r of all) assert.deepEqual(parse(href(r)), r, href(r))
   assert.equal(href(all[0]), '#/tree'); assert.equal(href(all[1]), '#/timeline/1880?person=p60')
+  assert.deepEqual(parse('#/tree?chapter=the-bet'), { at: 'view', view: 'tree', path: [], person: null }, 'a chapter is always on somebody’s page')
 })
 test('a view that isn’t open yet leads to the map', () => {
   openViews(['tree'])
