@@ -91,16 +91,16 @@ function Story({ f, chapter, plain, onPicture }: Common & { chapter: Chapter; /*
   )
 }
 
-/** People, one to a row. When the round picture might not be them, that's said beside the picture, since it's the picture that's in doubt. */
+/** People, one to a row. A small face never says it might not be them. Their own page does. */
 function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common, 'f' | 'person' | 'lit' | 'onPerson'> & { stays: Stay[]; /** the row that takes the focus, once more are showing */ from?: number; /** with their years here */ when?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kinWord(f, p), sure = truth(pic?.label), whose = sure === 'Probably' ? tidy(firstName(p)) : '', says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
+      const p = s.person, face = faceOf(p)?.face, name = nameFor(f, p), who = kinWord(f, p), says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
         <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
-        {face && <span class="pl-face">{sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && ` ${whose}`}</span>}<span class="dw-round is-small"><img loading="lazy" alt="" src={face[0].src} decoding="async" draggable={false} /></span></span>}
+        {face && <span class="dw-round is-small"><img loading="lazy" alt="" src={face[0].src} decoding="async" draggable={false} /></span>}
       </button></li>
     })}</ul>
   )

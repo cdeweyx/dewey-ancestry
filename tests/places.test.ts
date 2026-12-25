@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { leanFor } from '../app/src/views/places/lay.ts'
-import { leaving, nearest, shotBrief, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { leaving, nearest, shotBrief, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
 
@@ -175,6 +175,7 @@ test('past the great-grandparents, the people Conor comes from go before their b
 test('on a phone a caption with a year doesn’t also say it’s from the time', () => {
   const look = (title: string, label: string | null) => ({ pic: { title, label, kind: 'From the time' }, shot: null, land: null }) as unknown as Parameters<typeof shotBrief>[0]
   assert.deepEqual(shotBrief(look('The harbor in the 1890s', 'From the time')), ['The harbor in the 1890s'])
-  assert.deepEqual(shotBrief(look('The harbor', 'From the time')), ['The harbor', 'From the time'])
+  const undated = look('The harbor', 'From the time'); assert.equal(shotBrief(undated).length, 2); assert.deepEqual(shotBrief(undated), shotParts(undated))
+  assert.deepEqual(shotBrief(look('The harbor in the 1890s', null)), ['The harbor in the 1890s'])
   assert.deepEqual(shotBrief(look('The harbor in 1890', 'Probably')), ['The harbor in 1890', 'Probably'])
 })
