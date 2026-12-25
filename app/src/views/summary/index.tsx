@@ -134,8 +134,8 @@ function Years({ all, now, away, onGo, onWide }: { all: Chapter[]; now: string |
   useLayoutEffect(() => { const say = () => onWide(Math.ceil(bar.current!.offsetWidth)), o = new ResizeObserver(say); say(); o.observe(bar.current!); return () => o.disconnect() }, [])
   return (
     <nav ref={bar} class={`su-years${away ? ' is-away' : ''}`} inert={away || undefined} aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
-      <ol class="dw-glass" data-on={i >= 0}>{all.map((c) => (
-        <li key={c.id}><a href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
+      <ol class="dw-years dw-glass" data-on={i >= 0}>{all.map((c) => (
+        <li key={c.id}><a class="dw-years-one" href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
           onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onGo(c.id) }}>{c.year}</a></li>
       ))}</ol>
     </nav>

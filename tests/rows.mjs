@@ -1,4 +1,4 @@
-// The rows a phone lists moments and places in, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]
+// The rows a phone lists moments and places in, the words in every bar, the years down the right, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -25,26 +25,51 @@ try {
     const r = await rows(p, '.tl-rows'), says = await heard(p, '.tl-rows')
     ok(r.length > 5 && !r.some((x) => x.hit || x.off), `${at}: the Timeline’s words stay clear of each other (${r.filter((x) => x.hit).length} touch, ${r.filter((x) => x.off).length} off the screen)`)
     if (w < 500) ok(r.filter((x) => x.above !== null).every((x) => x.above === (text === 200)), `${at}: the year is ${text === 200 ? 'above' : 'beside'} its title`)
-    ok(says.every((x) => (x.match(/\b1[6-9]\d\d\b|\b20\d\d\b/g) ?? []).length === 1 || /back to \d{4}/.test(x)), `${at}: every row says its year once`); if (text === 100 && w < 500) console.log(says.map((x) => `       ${x}`).join('\n'))
+    ok(says.every((x) => (x.match(/\b1[6-9]\d\d\b|\b20\d\d\b/g) ?? []).length === 1), `${at}: every row says its year once`); if (text === 100 && w < 500) console.log(says.map((x) => `       ${x}`).join('\n'))
     await see(p, `timeline-${w}-${text}-end`); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 300); await see(p, `timeline-${w}-${text}-top`)
     await p.evaluate(() => { location.hash = '#/places' }); await p.waitForSelector('.v-places .dw-pic-row').catch(() => {}); await W(p, 900)
     const q = await rows(p, '.v-places'); ok(q.length > 0 && !q.some((x) => x.hit || x.off), `${at}: Places’ rows too (${q.length})`); if (q.length) { await p.locator('.v-places .dw-pic-row').first().scrollIntoViewIfNeeded(); await W(p, 300) } await see(p, `places-${w}-${text}`)
     await p.context().close()
   }
-  for (const text of [100, 200]) {
-    const p = await fresh(1280, 720, false, text), at = `1280 by 720, ${text}% text`; await p.goto(`${url}#/timeline`); await p.waitForSelector('.tl-stories > li'); await W(p, 900)
-    const y = await p.evaluate(() => {
-      const box = (x) => x.getBoundingClientRect(), ink = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect() }, glass = box(document.querySelector('.tl-years')), all = [...document.querySelectorAll('.tl-years button')].map(ink)
-      const right = Math.max(...[...document.querySelectorAll('.tl-stories .dw-columns > :last-child')].map((x) => box(x).right)), over = [...document.querySelectorAll('.tl-stories .dw-columns')].filter((c) => [...c.firstElementChild.querySelectorAll('.dw-year [aria-hidden], h2')].some((x) => ink(x).right > box(c.lastElementChild).left)).length
-      return { wide: Math.round(glass.width), in_: Math.round(Math.min(...all.map((r) => Math.min(r.left - glass.left, glass.right - r.right)))), clear: Math.round(glass.left - right), over, sideways: document.querySelector('.view-in').scrollWidth > document.querySelector('.view-in').clientWidth }
-    })
-    ok(y.in_ >= 5 && (text !== 100 || y.wide === 62), `${at}: the years fit their glass (${y.wide} wide, ${y.in_} to spare)`); ok(y.clear >= 8 && !y.over && !y.sideways, `${at}: the words end ${y.clear} clear of them, and ${y.over} titles run into the words`); await see(p, `years-${text}`); await p.context().close()
+  // The years down the right on a computer: one shape on every view, with the lens the same distance from the glass all round and room on each side of the word in it.
+  for (const [w, h, text] of [[1440, 900, 100], [1280, 720, 100], [1280, 720, 200]]) for (const [view, bar] of [['timeline', '.tl-years'], ['artifacts', '.ar-years'], ['summary', '.su-years ol'], ['places', '.pl-ages']]) {
+    const p = await fresh(w, h, false, text), at = `${w} by ${h}, ${text}% text, ${view}`; await p.goto(`${url}#/${view}`); await p.waitForSelector(bar); await W(p, 900)
+    const ones = p.locator(`${bar} .dw-years-one`), said = [], n = await ones.count()
+    for (const i of [0, n - 1]) {
+      await ones.nth(i).click(); await W(p, 1500)
+      said.push(await p.evaluate(({ bar, i }) => {
+        const strip = document.querySelector(bar), one = strip.querySelectorAll('.dw-years-one')[i], box = (x) => x.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(one); const glass = box(strip), word = r.getBoundingClientRect(), slid = strip.querySelector('.dw-years-lens'), lens = box(slid ?? one)
+        const paint = slid ? getComputedStyle(slid) : getComputedStyle(one).backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(strip, '::before') : getComputedStyle(one)
+        return { on: paint.backgroundColor, wide: Math.round(glass.width), gaps: [lens.left - glass.left, glass.right - lens.right, i ? glass.bottom - lens.bottom : lens.top - glass.top].map((x) => +x.toFixed(1)), beside: Math.min(word.left - lens.left, lens.right - word.right), corners: parseFloat(getComputedStyle(strip).borderRadius) - parseFloat(paint.borderRadius), word: one.textContent }
+      }, { bar, i }))
+      await see(p, `years-${w}-${text}-${view}-${i ? 'last' : 'first'}`)
+    }
+    ok(said.every((x) => x.gaps.every((g) => Math.abs(g - 5) < .6) && x.beside >= 11.5 && x.corners === 5 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(x.on) && (text !== 100 || x.wide === 84)), `${at}: ${said.map((x) => `${x.word}, ${x.wide} wide, ${x.gaps.join(' ')} to the glass, ${x.beside.toFixed(1)} beside the word`).join('; ')}`)
+    const clear = await p.evaluate(({ bar, view }) => { const left = document.querySelector(bar).getBoundingClientRect().left, all = [...document.querySelectorAll({ timeline: '.tl-stories .dw-columns > :last-child', artifacts: '.ar-hung', summary: '.su-page .dw-columns > :last-child', places: '.pl-mark .pl-name' }[view])]; return { n: all.length, by: Math.round(left - Math.max(...all.map((x) => x.getBoundingClientRect()).filter((r) => r.width && (view !== 'places' || (r.bottom > 200 && r.top < innerHeight - 200))).map((r) => r.right))) } }, { bar, view })
+    ok(clear.n > 0 && clear.by >= 8, `${at}: what's beside them ends ${clear.by} clear`); await p.context().close()
+  }
+  // Every bar, on every view but the map, whose bars are the same ones: the words sit .1em under its middle, which is where this type looks centered, at any text size.
+  for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [1280, 720, false]]) for (const text of [100, 200]) {
+    const p = await fresh(w, h, touch, text), at = `${w} by ${h}, ${text}% text`, all = {}; await p.goto(`${url}#/summary`)
+    for (const view of ['summary', 'timeline', 'tree', 'tree/fan', 'artifacts', 'places']) {
+      await p.evaluate((v) => { location.hash = `#/${v}` }, view); await p.waitForSelector('.dw-bar'); await W(p, 900)
+      all[view] = await p.evaluate(() => [...document.querySelectorAll('.dw-bar')].filter((b) => b.checkVisibility()).map((b) => ({ is: b.getAttribute('aria-label'), off: Math.max(...[...b.querySelectorAll(':scope > a, :scope > button')].map((x) => {
+        const r = document.createRange(); r.selectNodeContents(x); const t = r.getBoundingClientRect(), g = x.getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (g.top + g.bottom) / 2 - parseFloat(getComputedStyle(x).fontSize) * .1) })) })))
+      await see(p, `bar-${w}-${text}-${view.replace('/', '-')}`)
+    }
+    const bars = Object.entries(all).flatMap(([v, b]) => b.map((x) => ({ v, ...x }))), low = bars.filter((x) => !(x.off < 1))
+    ok(bars.length >= 8 && !low.length, `${at}: the words sit in the middle of all ${bars.length} bars${low.map((x) => `, not ${x.v} ${x.is} (${x.off.toFixed(1)})`).join('')}`); await p.context().close()
+  }
+  // The Timeline had a second half once. A link to it, or to somebody in it, opens the stories, with whose page it had open.
+  for (const [w, h, touch] of [[390, 844, true], [1440, 900, false]]) for (const old of ['lives', 'lives/p60', 'lives/p60/family?person=p60', 'seven-lives']) {
+    const p = await fresh(w, h, touch); await p.goto(`${url}#/timeline/${old}`); await p.waitForSelector(touch ? '.tl-rows .dw-pic-row' : '.tl-stories > li'); await W(p, 700); const at = await p.evaluate(() => location.hash)
+    ok((old === 'seven-lives' || at === `#/timeline${old.includes('?') ? '?person=p60' : ''}`) && !/\bLives\b/.test(await p.locator('body').innerText()), `${w} wide: an old link to ${old} opens the Timeline (${at})`); if (old === 'lives') await see(p, `stories-${w}`); await p.context().close()
   }
   for (const [name, w, h, touch] of [['a phone', 390, 844, true], ['a computer', 1440, 900, false]]) {
     const p = await fresh(w, h, touch); let gone = true, asked = 0
     await p.route(/view_timeline[^/]*\/moments\.json/, (r) => { asked++; return gone ? r.fulfill({ status: 404, body: 'Not found' }) : r.continue() })
     await p.goto(`${url}#/timeline`); await p.waitForSelector('.tl-bad'); await W(p, 400); const t = await p.locator('.v-timeline').innerText()
-    ok(/didn’t load/.test(t) && !/no stories/.test(t) && await p.locator('.tl-bad button').innerText() === 'Try Again' && !await p.locator('.tl-lives').count(), `${name}: a missing file says so, with Try Again, and Lives doesn’t open in its place`); await see(p, `missing-${w}`)
+    ok(/didn’t load/.test(t) && !/no stories/.test(t) && await p.locator('.tl-bad button').innerText() === 'Try Again', `${name}: a missing file says so, with Try Again`); await see(p, `missing-${w}`)
     await p.locator('.tl-bad button').click(); await W(p, 500); ok(await p.locator('.tl-bad button').count() === 1, `${name}: still missing, it still says so`)
     await p.evaluate(() => { location.hash = '#/summary' }); await W(p, 900); const n = asked; await p.evaluate(() => { location.hash = '#/timeline' }); await p.waitForSelector('.tl-bad'); ok(asked > n, `${name}: coming back asks for it again`)
     gone = false; await p.locator('.tl-bad button').click(); await p.waitForSelector(touch ? '.tl-rows .dw-pic-row' : '.tl-stories > li'); ok(!await p.locator('.tl-bad').count(), `${name}: once it’s there, Try Again brings the stories`)
