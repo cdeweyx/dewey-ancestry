@@ -51,7 +51,7 @@ Run these from `host/`:
 
 ## Credits
 
-The picture viewer shows each picture's source, linked to its page. A Creative Commons picture also names its license and links to it, and one that allows no changes is only ever shown whole. Norwegian records say "through Digitalarkivet". The fonts' license is in `app/public/fonts/OFL.txt` and goes up with them.
+An open picture shows its source under How We Know, linked to its page. A Creative Commons picture also names its license and links to it, and one that allows no changes is only ever shown whole. Norwegian records say "through Digitalarkivet". The fonts' license is in `app/public/fonts/OFL.txt` and goes up with them.
 
 ## Cost
 

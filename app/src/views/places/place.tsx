@@ -24,6 +24,8 @@ function Told({ children: label, means }: { children: string; /** for a kind of 
 export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Part | null }) {
   const { f, places, files } = c, at = part ?? area, stays = at.stays, name = area.wide ? `Somewhere in ${area.name}` : at.name
   const look = lookOf(f, files, area.id, part?.id), words = files.words.places[part ? `${area.id}/${part.id}` : area.id], told = toldAs(stays), under = shotParts(look), wide = '(max-width: 760px) 100vw, 500px'
+  // The arrows go through the place's pictures: its own, then its story's.
+  const pics = [...new Set([look.pic, ...(words?.chapter?.pictures ?? []).map((x) => pictureById(f, x.find))])].filter((x) => !!x)
   const groups = useMemo(() => (part ? [{ part: null, stays }] : byPart(area)), [area, part])
   const next = useMemo(() => { const all = inTurn(places), i = all.indexOf(area); return all[(i + 1) % all.length] }, [area, places])
   const all = groups.map((g) => <People key={g.part?.id ?? 'rest'} {...c} area={area} part={g.part} stays={g.stays} title={g.part ? `${g.part.around ? 'Around ' : ''}${g.part.name}` : groups.length > 1 ? `Elsewhere in ${inside(area.name)}` : 'The Family Here'} />)
@@ -35,12 +37,12 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
         <p class="dw-fact">{held(underSay(area, yearsSay(part ? runsOf(stays) : area.runs)))}{told && <Told>{told}</Told>}</p>
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
-        {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
+        {look.pic ? <button data-pic={look.pic.id} aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture(pics, pics.indexOf(look.pic!))}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
         {under.length > 0 && <figcaption class="dw-small">{c.small ? <Under says={under} /> : <>{tidy(under[0])}{under[1] && <Told means={under[1] === kindWord('From the time') ? NOT_OURS : undefined}>{under[1]}</Told>}</>}</figcaption>}
       </figure>}
       <Nearest {...c} stays={stays}>{all}</Nearest>
       {words && !words.chapter && <div><p class="dw-story">{tidy(words.text)}{words.label && words.label !== told && <Told>{words.label}</Told>}</p></div>}
-      {words?.chapter && <Story {...c} chapter={words.chapter} />}
+      {words?.chapter && <Story {...c} chapter={words.chapter} before={look.pic} />}
       <Left {...c} area={area} part={part} stays={stays} />
       {next && next !== area && <nav class="pl-next" aria-labelledby="pl-next"><p class="dw-small dw-quiet" id="pl-next">Next</p><PlaceRow f={f} files={files} a={next} onPlace={(id) => c.onPlace([id])} /></nav>}
     </article>
@@ -74,7 +76,7 @@ function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: 
 }
 
 /** The first paragraph is there to read. The rest opens in place. */
-function Story({ f, chapter, plain, shown, onPicture }: Common & { chapter: Chapter; /** the page already has this title, and more under it, so only the first lines are there to read */ plain?: boolean; /** the picture that's already at the top of the page */ shown?: string }) {
+function Story({ f, chapter, plain, shown, before, onPicture }: Common & { chapter: Chapter; /** the place's own picture, which the arrows start with */ before?: Picture | null; /** the page already has this title, and more under it, so only the first lines are there to read */ plain?: boolean; /** the picture that's already at the top of the page */ shown?: string }) {
   const [all, setAll] = useState(false), pics = chapter.pictures.flatMap((x) => { const pic = pictureById(f, x.find); return pic ? [{ ...x, pic }] : [] })
   // The button is gone once it's pressed, so the first new paragraph takes the focus.
   const more = useRef<HTMLParagraphElement>(null)
@@ -86,7 +88,7 @@ function Story({ f, chapter, plain, shown, onPicture }: Common & { chapter: Chap
       {(all ? chapter.paragraphs : chapter.paragraphs.slice(0, 1)).flatMap((t, i) => [
         i ? <p key={i} class="dw-story" ref={i === 1 && !rest ? more : undefined} tabIndex={i === 1 && !rest ? -1 : undefined}>{tidy(t)}</p>
           : <p key={i} class="dw-story">{tidy(first)}{all && rest && <span ref={more} tabIndex={-1}> {tidy(rest)}</span>}</p>,
-        ...(all ? pics.filter((x) => x.after === i + 1 && x.find !== shown) : []).map((x) => <figure key={x.find}><button class="dw-print" aria-label={`Open the picture: ${picName(x.pic)}`} onClick={() => onPicture(pics.map((q) => q.pic), pics.indexOf(x))} style={x.pic.max ? { maxWidth: `${x.pic.max}px` } : undefined}><Img pic={x.pic} class="pl-pic" width="(max-width: 760px) 90vw, 700px" alt={altFor(x.pic)} /></button><figcaption class="dw-small">{tidy(x.caption)}</figcaption></figure>),
+        ...(all ? pics.filter((x) => x.after === i + 1 && x.find !== shown) : []).map((x) => <figure key={x.find}><button class="dw-print" data-pic={x.pic.id} aria-label={`Open the picture: ${picName(x.pic)}`} onClick={() => { const all = [...new Set([...(before ? [before] : []), ...pics.map((q) => q.pic)])]; onPicture(all, all.indexOf(x.pic)) }} style={x.pic.max ? { maxWidth: `${x.pic.max}px` } : undefined}><Img pic={x.pic} class="pl-pic" width="(max-width: 760px) 90vw, 700px" alt={altFor(x.pic)} /></button><figcaption class="dw-small">{tidy(x.caption)}</figcaption></figure>),
       ])}
       {!all && (chapter.paragraphs.length > 1 || rest) && <button class="dw-link pl-more" onClick={() => setAll(true)}>Read On</button>}
     </section>
@@ -172,7 +174,7 @@ function Paper({ pic, says, short, onPress }: { pic: Picture; /** only their own
   const cut = pic.whole ? undefined : pic.line?.wide, shape = cut ? pic.line!.shape ?? 2 : pic.width / pic.height, row = pic.line?.row, label = truth(pic.label)
   return (
     <figure class="pl-top pl-paper" style={{ '--at': `50% ${row ? Math.round(100 * Math.min(1, row[0] + row[1] / 2)) : 50}%` }}>
-      <button aria-label={`Open the picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}><Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} /></button>
+      <button data-pic={pic.id} aria-label={`Open the picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}><Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} /></button>
       {says && <figcaption class="dw-small"><Under says={[picName(pic), label].filter(Boolean)} /></figcaption>}
     </figure>
   )

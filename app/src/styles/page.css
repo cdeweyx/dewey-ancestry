@@ -10,7 +10,6 @@
 /* Until the land is on screen the still is all there is: nothing to drag, and no names sliding over it. */
 .sky:not(.drawn) .flight { pointer-events: none; } .sky:not(.drawn) .flight-labels { opacity: 0; } .sky.drawn .flight-labels { transition: opacity .3s .1s; }
 /* Long words scroll under a soft edge, never cut through the middle of a line. */
-@media (max-width: 760px) { .viewer-words { padding-bottom: 1rem; mask: linear-gradient(#000 calc(100% - 1.1rem), transparent); } }
 /* The family's name in the corner is the way back to everyone. The whole box is the target. */
 .plate h1 button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: .6rem 0; margin-block: -.6rem; text-align: left; cursor: pointer; pointer-events: auto; outline: none; }
 .plate h1 button::after { content: ''; position: absolute; inset: 0; border-radius: 24px; transition: background .15s; } .plate h1 button:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -4px; }
