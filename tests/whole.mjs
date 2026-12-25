@@ -34,7 +34,7 @@ const trimmed = (p) => p.evaluate(() => {
     const r = im.getBoundingClientRect(), s = getComputedStyle(im); if (!/\/img\//.test(im.currentSrc) || !im.naturalWidth || r.width < 2 || r.height < 2 || s.visibility === 'hidden') continue
     const n = im.naturalWidth / im.naturalHeight, box = r.width / r.height, name = `${im.currentSrc.replace(/.*\/img\/(\w{4}-?\w{0,5}).*/, '$1')} in .${(im.closest('[class]:not(img)')?.className ?? '').toString().split(' ').join('.')}`; seen.add(im.currentSrc)
     const w = s.objectFit === 'cover' ? Math.max(r.width, r.height * n) : s.objectFit === 'contain' ? Math.min(r.width, r.height * n) : r.width, h = s.objectFit === 'fill' ? r.height : w / n, [px, py] = s.objectPosition.split(' ').map((v) => parseFloat(v) / 100), x = r.left + (r.width - w) * px, y = r.top + (r.height - h) * py
-    if (s.objectFit === 'fill' && Math.abs(box / n - 1) > 0.03) out.push(`${name} is stretched`)
+    if (s.objectFit === 'fill' && Math.abs(box / n - 1) > 0.03 && Math.abs(r.height - r.width / n) > 1.5 /* a thin strip's own height is a whole number of pixels */) out.push(`${name} is stretched`)
     let l = Math.max(x, r.left), t = Math.max(y, r.top), e = Math.min(x + w, r.right), d = Math.min(y + h, r.bottom), round = parseFloat(s.borderRadius) && (s.borderRadius.includes('%') ? parseFloat(s.borderRadius) >= 30 : parseFloat(s.borderRadius) > r.width * 0.3)
     for (let up = im.parentElement; up && up !== document.body && !up.matches('.view-in, .sheet, .page, [role=dialog]'); up = up.parentElement) {
       const q = getComputedStyle(up), a = up.getBoundingClientRect(), hides = (v) => v === 'hidden' || v === 'clip'
