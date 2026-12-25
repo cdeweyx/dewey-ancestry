@@ -317,6 +317,8 @@ export function App({ f: family }: { f: Family }) {
     return p && Number.isFinite(p.sx) ? { x: p.sx, y: p.sy - (p.r0 || p.sr || 0), r: p.r0 || p.sr || 0 } : null
   }
 
+  const spot = (x: number, z: number) => { const v = (globalThis as any).__flight?.proj?.(x, GROUND, z) as number[] | undefined; return v && Number.isFinite(v[0]) ? { x: v[0], y: v[1] } : null }
+
   // ---- learning to fly: each hint goes away once you've done it
   const from = useRef<number | null>(null)
   const [settled, setSettled] = useState(false) // the first moments fly by themselves, and don't count as learning
@@ -404,7 +406,7 @@ export function App({ f: family }: { f: Family }) {
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!away && cover !== 'gone' && <Opening framed={switching} f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} ready={land0} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'everyone', id: null })} onRetry={retry} />}
+      {!away && cover !== 'gone' && <Opening framed={switching} f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} spot={spot} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} ready={land0} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'everyone', id: null })} onRetry={retry} />}
 
       {/* On the opening the name is the big one, and it lands right where this one takes over. */}
       {switching && !showing && !list && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
