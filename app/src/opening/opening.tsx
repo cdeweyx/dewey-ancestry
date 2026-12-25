@@ -26,7 +26,7 @@ interface Finger { x: number; y: number; type: string; first: boolean; far: numb
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
 export interface Hand { eye(): Eye; /** Remembers where the fingers are now. Calling the result gives them to the map, mid-drag. */ pass(to: HTMLElement): () => void }
 
-export interface OpeningProps { hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string, below: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onSettled(): void }
+export interface OpeningProps { hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onSettled(): void }
 
 export function Opening({ f, state, still, waiting, leaving, where, onStart, onFind, onList, onSettled, hand, view }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
@@ -140,7 +140,7 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
       t += last ? Math.min(34, n - last) : 0; last = n
       const m = ease(Math.min(1, t / (HAND * 0.8)))
       for (const [i, e] of seat) {
-        const from = scene.spots[i], to = where(rows[i][0], rows[rows[i][1]]?.[0] ?? '')
+        const from = scene.spots[i], to = where(rows[i][0])
         const R = parseFloat(e.dataset.r!), x = to ? from.x + (to.x - from.x) * m : from.x, y = to ? from.y + (to.y - from.y) * m : from.y
         now[i] = { x, y }; e.style.transform = `translate(${(x - from.x).toFixed(1)}px,${(y - from.y).toFixed(1)}px) scale(${(to?.r ? 1 + (to.r / R - 1) * m : 1).toFixed(3)})`
       }
@@ -151,17 +151,18 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
     return () => cancelAnimationFrame(raf)
   }, [leaving])
 
-  // Faces for the closest family, and for the two who left Norway.
+  // Faces for the closest family, and for the two who left Norway. A place where nobody is known stays quiet: no word, no line.
   const seats = !rows || !scene ? [] : rows.flatMap((r, i) => {
-    const p = f.get(r[0]), gap = !!(r[6] & GAP), crossed = !!(r[6] & FACE), beside = !!(r[6] & BESIDE)
-    if (!(r[2] <= 2 || crossed)) return []
-    const face = p && faceOf(p)?.face
+    const p = f.get(r[0]), crossed = !!(r[6] & FACE), beside = !!(r[6] & BESIDE)
+    if (!p || r[6] & GAP || !(r[2] <= 2 || crossed)) return []
+    const face = faceOf(p)?.face
     if ((crossed || beside) && !face) return []
-    const right = i > 0 && r[3] > rows[r[1]][3]
-    const name = gap ? (right ? 'Grandmother' : 'Grandfather') : (r[2] === 0 && !beside ? p?.ownName?.split(' ')[0] : null) ?? (p?.name.known ? p.name.first || p.name.short : p?.relation ?? '')
-    // On a computer, whoever stands at either end of a row has their name on the outside. A phone has no room there.
-    const row = rows.filter((q) => q[2] === r[2]).map((q) => q[3]), end = shape === 'tall' || gap || r[2] > 2 ? '' : r[3] === Math.min(...row) ? ' left' : r[3] === Math.max(...row) ? ' right' : ''
-    return [{ i, end, last: crossed && !rows.some((q, j) => j !== i && q[6] & FACE && q[3] > r[3]), name, gap, kind: beside ? 'beside' : `g${Math.min(r[2], 3)}`, src: face?.[Math.min(1, face.length - 1)].src, word: beside ? p!.relation.split(',')[0] : '', r: Math.round(SIZE[shape][beside ? 4 : Math.min(r[2], 3)] * unit) }]
+    // Everybody goes by their own name, the one the tree starts from too, since the whole family opens this.
+    const name = (p.id === 'you' ? p.ownName?.split(' ')[0] : null) ?? (p.name.known ? p.name.first || p.name.short : p.relation)
+    // On a computer, whoever stands at either end of a row has their name on the outside. On a phone only a brother or sister does, where there's room.
+    const row = rows.filter((q) => q[2] === r[2]).map((q) => q[3]), last = r[3] === Math.max(...row)
+    const end = r[2] > 2 ? '' : shape === 'tall' ? (beside && !r[2] && last ? ' right' : '') : r[3] === Math.min(...row) ? ' left' : last ? ' right' : ''
+    return [{ i, end, last: crossed && !rows.some((q, j) => j !== i && q[6] & FACE && q[3] > r[3]), name, kind: beside ? 'beside' : `g${Math.min(r[2], 3)}`, src: face?.[Math.min(1, face.length - 1)].src, r: Math.round(SIZE[shape][beside ? 4 : Math.min(r[2], 3)] * unit) }]
   })
   const besides = !rows || !scene ? [] : seats.filter((s) => s.kind === 'beside')
   const near = !rows || !scene ? [] : scene.lines.filter((l) => l.near)
@@ -181,15 +182,16 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
         {leaving && !byHand && !still && ['edge', ''].map((c) => near.map((l) => <path key={c + l.row} class={c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={l.w + (c ? 2.4 * scene!.scale : 0)} />))}
       </svg>
       <div ref={people} class="op-people" aria-hidden="true">
-        {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}${s.gap ? ' gap' : ''}`}>{s.src && <img src={s.src} alt="" />}{s.name && <span class="d-name">{s.name}{s.word && <small>{s.word}</small>}</span>}</div>)}
+        {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <img src={s.src} alt="" />}{s.name && <span class="d-name">{s.name}</span>}</div>)}
       </div>
       <div class="op-title" inert={held || undefined}>
         <h1><Wordmark title={f.site.title} /></h1>
         <p class="d-read">{WORDS.line}</p>
         <div class="op-ways">
           <button class={`d-btn d-onmap${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { if (state === 'bad') return onList(); setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button>
-          <button class="d-text d-onmap" onClick={onFind}><span>{WORDS.find}</span></button>
-          <button class="d-text d-onmap" onClick={onList}><span>{WORDS.all}</span></button>
+          {/* On a phone the row at the bottom already has search and every other way in. */}
+          {shape === 'wide' && <><button class="d-text d-onmap" onClick={onFind}><span>{WORDS.find}</span></button>
+          <button class="d-text d-onmap" onClick={onList}><span>{WORDS.all}</span></button></>}
         </div>
         {f.site.madeUp && <p class="d-small">The Merrows are a made-up family.</p>}
       </div>

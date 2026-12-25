@@ -201,7 +201,9 @@ export function App({ f }: { f: Family }) {
   useEffect(() => { document.title = person ? `${callThem(person)}, ${f.site.title}` : list ? `Everyone, ${f.site.title}` : f.site.title }, [person?.id, list])
 
   const open = (id: string) => go({ at: 'person', id })
-  const home = () => { if (above.current) { above.current = false; tellInset() } if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
+  /** Home always flies. The map wakes with its motion off, so somebody who presses early turns it back on. */
+  const flyHome = (x: Flight) => { x.setReduced(s.still); return x.home(s.still ? { instant: true } : {}) }
+  const home = () => { if (above.current) { above.current = false; tellInset() } if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly(flyHome), 60) } else fly(flyHome) } // after the page has closed, or closing it would stop the flight home
   const picture = (l: Picture[], i: number) => setOver({ is: 'picture', list: l, i })
   useEffect(() => {
     if (route.at !== 'above') { setQuiet(true); if (cover === 'up') setCover('gone'); return }
@@ -227,14 +229,14 @@ export function App({ f }: { f: Family }) {
     above.current = !flyIn.current
     setStarted(true)
     if (!history.state?.over) canvas.current?.focus({ preventScroll: true })
-    if (flyIn.current && live.current.route.at === 'above') flight.current?.home(s.still ? { instant: true } : {})
+    if (flyIn.current && live.current.route.at === 'above') flight.current && flyHome(flight.current)
     const t = setTimeout(() => setCover('gone'), s.still ? 0 : flyIn.current ? HAND : TAKE)
     return () => clearTimeout(t)
   }, [cover])
 
-  /** Where the map has somebody's face right now. An empty place goes by the person below it. */
-  const where = (id: string, below: string) => {
-    const p = ((globalThis as any).__flight?.people as any[] | undefined)?.find((q) => (id ? q.id === id : q.gap && q.id.startsWith(`gap-${below}-`)))
+  /** Where the map has somebody's face right now. */
+  const where = (id: string) => {
+    const p = ((globalThis as any).__flight?.people as any[] | undefined)?.find((q) => q.id === id)
     return p && Number.isFinite(p.sx) ? { x: p.sx, y: p.sy - (p.r0 || p.sr || 0), r: p.r0 || p.sr || 0 } : null
   }
 
@@ -255,7 +257,7 @@ export function App({ f }: { f: Family }) {
   const showStep = (i: number) => {
     setShowAt(i); setStarted(true); setOverNow(null)
     const to = steps[i].go
-    if (to.to === 'home') { go({ at: 'above' }); after(() => fly((x) => x.home())) }
+    if (to.to === 'home') { go({ at: 'above' }); after(() => fly(flyHome)) }
     else if (to.to === 'year') { go({ at: 'above' }); after(() => fly((x) => x.goYear(to.year))) }
     else if (to.to === 'person') { go({ at: 'person', id: to.id }); after(() => fly((x) => toPerson(x, f.get(to.id)!))) }
     else if (to.to === 'land') { const there = live.current.route.at === 'home'; setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }); if (!there) arriving.current = goLow(to.id) }
@@ -266,7 +268,7 @@ export function App({ f }: { f: Family }) {
     if (f.site.parts.landing && steps.some((x) => x.go.to === 'land')) loadLanding(f.site.parts.landing).catch(() => {})
     showStep(0)
   })
-  const endShow = () => { setShowAt(null); setGroundPart(undefined); setOverNow(null); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go({ at: 'above' }); after(() => fly((x) => x.home())) }
+  const endShow = () => { setShowAt(null); setGroundPart(undefined); setOverNow(null); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go({ at: 'above' }); after(() => fly(flyHome)) }
   useEffect(() => { document.documentElement.dataset.show = String(showing); flight.current?.setNames?.(showing); tellInset() }, [showing, state])
 
   useEffect(() => {

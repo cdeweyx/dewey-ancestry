@@ -85,7 +85,7 @@ export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scen
   const spots = rows.map((r, i) => (r[2] < 3 ? { x: flat[i].x, y: ROWS[shape][r[2]] * H } : { x: flat[i].x, y: flat[i].y }))
   const trail = runOf(rows), lines: Line[] = []
   rows.forEach((p, i) => {
-    if (p[1] < 0 || p[6] & BESIDE) return
+    if (p[1] < 0 || p[6] & (BESIDE | GAP)) return
     const c = rows[p[1]], sea = !!(p[6] & SEA), near = p[2] < 3
     let at = new Float32Array((N + 1) * 2), k = 1.3
     if (near) at = nearLine(spots[p[1]], spots[i], clear)

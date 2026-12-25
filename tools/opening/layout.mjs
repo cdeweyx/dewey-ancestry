@@ -15,7 +15,7 @@ const STRIP = [() => [-24, -3], () => [-3, 7], () => [12, 24]]
 // the one below: on the outside of the family, then on the inside. `beside` is where a brother or sister goes.
 const NEAR = {
   wide: { west: -26, you: -9.2, off: [[4.9, 4.9], [2.75, 2.75], [1.4, 1.4]], beside: [3.35, -3.95], z: [1.9, 5.3, 8.4, 12.4, 14.2] },
-  tall: { west: -18, you: -2.6, off: [[6.65, 6.65], [3.75, 3.33], [1.5, 1.5]], beside: [6.65, -6.4], z: [10, 10.6, 11.2, 12.4, 14.6] },
+  tall: { west: -18, you: -2.6, off: [[6.65, 6.65], [4.5, 3.75], [1.5, 1.5]], beside: [7, -7.2], z: [10, 10.6, 11.2, 12.4, 14.6] },
 }
 const B = 0.5
 export function layout(family, { shape = 'wide', inland = null, rounds = 6000, face = () => true } = {}) {
