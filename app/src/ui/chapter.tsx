@@ -37,7 +37,7 @@ export function ChapterBody({ f, c, p, onOpen, onPicture }: { f: Family; c: Chap
         {at(0)}
         {c.paragraphs.map((q, i) => [<Paragraph key={i} q={q} />, ...at(i + 1)])}
       </div>
-      {c.open.length > 0 && <section class="chapter-open"><h3 class="dw-fact">We don’t know</h3><ul>{c.open.map((s) => <li key={s} class="dw-caption">{tidy(s)}</li>)}</ul></section>}
+      {c.open.length > 0 && <section class="chapter-open"><h3 class="dw-fact">What We Don’t Know</h3><ul>{c.open.map((s) => <li key={s} class="dw-caption">{tidy(s)}</li>)}</ul></section>}
       {people.length > 0 && <section class="family"><h3 class="sr">Who it’s about</h3><Rows rows={people} onOpen={onOpen} /></section>}
       <div class="told"><button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">How We Know</span></button>{on && <Claims how={c.paragraphs.flatMap((q) => q.how)} />}</div>
     </>

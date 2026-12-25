@@ -6,7 +6,7 @@
   --panel-gap: 26px;          /* between the parts of a page */
   --panel-row: 39px;          /* a name to press */
   --panel-face: 112px; --panel-face-row: 34px;
-  --panel-years: 6.25rem;      /* the column the dates are in */
+  --panel-years: 5.18rem;      /* 88: the column the dates are in. A page with a longer date has a wider one, up to 6.25rem */
   --find-top: 26px; --find-high: 48px; --find-rest: max(175px, 10.3rem); --find-face: 40px; --find-near: 66px;
   --panel-glass: var(--dw-glass-read);
   --line-dot: 12px; --line-wide: 3px;
@@ -97,7 +97,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .prints .print-of { min-height: 44px; }
 .prints li { flex: var(--shape) 1 10px; min-width: 0; max-width: calc(var(--px, 9999) * .5px + 10px); }
 .prints:not(.is-all) .is-later { display: none; }
-.prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 214px), 100%); }
+.prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 214px), 100%); } .prints.is-all li:only-child { width: 100%; }
 .pictures > .act { margin-top: var(--dw-1); }
 
 /* ---- a chapter: its title on somebody's page, and the whole of it when it's opened */
@@ -108,8 +108,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .how-says a { color: var(--dw-ink); white-space: nowrap; }
 
 /* ---- the dates */
-.dates { display: grid; gap: var(--dw-2); }
-.dates > li { display: grid; grid-template-columns: var(--panel-years) minmax(0, 1fr); column-gap: var(--dw-3); align-items: baseline; } .dates > .is-part { grid-template-columns: minmax(0, 1fr); padding-block: var(--dw-3); }
+.dates { display: grid; grid-template-columns: minmax(var(--panel-years), max-content) minmax(0, 1fr); gap: var(--dw-2) var(--dw-3); }
+.dates > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; } .dates > li > .when { max-width: 6.25rem; } .dates > .is-part { grid-template-columns: minmax(0, 1fr); padding-block: var(--dw-3); }
 .dates .when::first-letter { text-transform: uppercase; } .dates p { text-wrap: pretty; }
 .full-name { margin-top: var(--dw-1); }
 
@@ -144,7 +144,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .found [aria-selected='true'] { background: rgb(21 34 56 / .06); }
 .found mark { background: none; color: inherit; text-decoration: underline 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .find-near { display: flex; flex-wrap: wrap; gap: var(--dw-2) 0; justify-content: space-between; padding: var(--dw-2) 0; }
-.find:not(.is-phone) .find-near { margin-inline: 10px; } /* With large type they go three to a row, as they do on a phone. */ @container (max-width: 24.5rem) { .find:not(.is-phone) .find-near { justify-content: center; row-gap: var(--dw-3); } .find:not(.is-phone) .find-near li { flex: 0 0 33.33%; } } .find-near li { flex: 1 1 0; min-width: min-content; } .find-near button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: var(--dw-1) 2px; border-radius: 16px; text-align: center; }
+.find:not(.is-phone) .find-near { margin-inline: 10px; } .find:not(.is-phone) .find-near li { min-width: 0; } .find:not(.is-phone) .find-near .dw-name { font-size: 1.059rem; /* 18 */ } /* With large type they go three to a row, as they do on a phone. */ @container (max-width: 24.5rem) { .find:not(.is-phone) .find-near { justify-content: center; row-gap: var(--dw-3); } .find:not(.is-phone) .find-near li { flex: 0 0 33.33%; } } .find-near li { flex: 1 1 0; min-width: min-content; } .find-near button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: var(--dw-1) 2px; border-radius: 16px; text-align: center; }
 .find-near .dw-round { --d: var(--find-near); margin-bottom: var(--dw-2); }
 .find-dot { display: grid; place-items: center; height: var(--find-near); margin-bottom: var(--dw-2); } .find-dot::before { content: ''; width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
 
@@ -156,24 +156,32 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find.is-phone.is-here .find-field { position: relative; flex: none; height: 52px; margin: 8px 16px 10px; } .find.is-phone.is-here .find-open { right: auto; padding-left: 18px; }
 .find.is-phone.is-here input { font-size: max(16px, var(--dw-t-fact)); }
 .find.is-phone .find-results { position: static; width: auto; max-height: none; min-height: 0; flex: 1; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 18px) var(--dw-2) 0; border-radius: 0; background: none; box-shadow: none; }
+.find.is-phone .find-results:has(.found) { padding-bottom: 28px; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .find.is-phone .found li { min-height: 64px; padding-inline: 12px; } .find.is-phone .found [aria-selected='true'] { background: none; } .find.is-phone .find-none { padding-inline: 12px; }
 .find.is-phone .find-results > .act { flex: none; align-self: flex-start; padding-inline: 12px; } .find.is-phone .find-results > .find-all { align-self: center; margin-top: auto; }
 .find.is-phone.is-short { --find-near: 56px; }
 /* Close family stands right over the field, three to a row, with the last row nearest the thumb. */
-.find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; }
+.find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; } .find.is-phone .find-near .dw-name { padding-inline: 5px; /* apart at double-size type */ }
 
 /* What stands behind the open search would show through its glass. */
 .dock { transition: opacity var(--dw-close); } .hud:has(~ .find.is-open:not(.is-phone)) :is(.dock, .years-bar) { opacity: 0; pointer-events: none; }
 
 /* ---- everyone's name on one page */
 .every { z-index: 5; /* under the bar and Find Someone */ color-scheme: light; }
-.every-in { padding: var(--dw-page-top) 32px 140px; }
+.every-in { padding: var(--dw-page-top) 32px 140px; container: everyone / inline-size; }
 .every-in h1 { font-weight: 400; letter-spacing: 0; margin: 0 0 var(--dw-5); }
-.every-in section { display: grid; grid-template-columns: 14.7rem minmax(0, 1fr); column-gap: 32px; margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: 2.5px; }
-/* An open page covers the third column whole, never half of one. */
-.every-in ul { max-width: calc(51.15rem + 64px); columns: 17.05rem 3; column-gap: 32px; } .every-in li { break-inside: avoid; }
+/* Each generation at the left, and its names in up to three columns. A name has its line under it, and a face stands left of the two, in the space between the columns. */
+.every-in section { display: grid; grid-template-columns: 14.7rem minmax(0, 1fr); column-gap: 8px; margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: .5px; }
+.every-in ul { --face: 40px; max-width: calc(58.24rem + 28px); columns: 17rem 3; column-gap: 14px; /* a line never runs closer than 12px to the next column's face */ } .every-in li { break-inside: avoid; }
+.every-in li button { position: relative; display: grid; align-content: start; width: calc(100% + 2px); min-height: 3.353rem; /* 57 */ padding: 5px 0 5px calc(var(--face) + 12px); }
+.every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
+.every-in .dw-round { --d: var(--face); position: absolute; left: 0; top: calc((3.353rem - var(--face)) / 2); }
+/* Without the room for both, the generation goes over its names, and a face stands at the end of its row. */
+@container everyone (max-width: 32.1rem) {
+  .every-in section { grid-template-columns: minmax(0, 1fr); row-gap: var(--dw-2); margin-top: var(--dw-6); }
+  .every-in li button { width: 100%; padding-inline: 0 calc(var(--face) + 12px); } .every-in .dw-round { left: auto; right: 0; }
+}
 .every-out { margin-top: var(--dw-7); } .every-out a { text-decoration: none; min-height: 44px; }
-.every-in li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; width: 100%; min-height: var(--panel-row); padding: 7px 0; } .every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
 .every-in [aria-current] .dw-name { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -199,13 +207,14 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* ---- the sheet on a phone. sheet.tsx moves it, and it goes on 4rem below the screen, so pulling it past the top never shows its end. */
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
   .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px - env(safe-area-inset-top) + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
+  .sheet[data-tall] { min-height: calc(100dvh - 64px - env(safe-area-inset-top) + 4rem); }
   .sheet::before { border-radius: var(--panel-round) var(--panel-round) 0 0; }
   :root { --sheet-end: var(--panel-glass); --panel-fade: calc(var(--edge-of-bar) + 76px); --panel-out: var(--edge-of-bar); } /* gone before it reaches the bar, so nothing is read through the glass */
   /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
   [data-dim] :is(.view, .hud) > .sheet { --panel-end: #000; } [data-dim] :is(.view, .hud) > .sheet-dim { background: none; }
   .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
-  .sheet-x { background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
-  .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 38px; /* clear of the × */ }
+  .sheet-x { top: 14px; right: 16px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+  .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 36px; /* 12 under the × */ }
   .sheet.is-past .sheet-scroll { --to: calc(62px + var(--name-high, 30px)); }
   .sheet-scroll > :not(.who) ~ :is(.family, .pictures, .life, .line-of) { margin-top: -5px; }
   .sheet-bar { display: block; position: absolute; left: 50%; top: 9px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
@@ -218,8 +227,13 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
   .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
-  .every-in { padding: var(--dw-page-top) 20px 120px; } .every-in section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
+  .every-in { padding: var(--dw-page-top) 20px 120px; }
 }
+/* With room beside it, the list ends 24px before an open page or search. */
+@media (min-width: 761px), (max-height: 480px) and (min-width: 561px) {
+  .every-in[data-beside] { padding-right: calc(var(--panel-wide) + var(--panel-side) + 24px); }
+}
+@media (min-width: 761px) and (min-height: 481px) { .every-in h1 { padding-top: 18px; margin-bottom: calc(var(--dw-5) - 18px); } }
 /* A phone on its side has the panel beside the view, and every row counts. */
 @media (max-height: 480px) and (min-width: 561px) {
   :root, :root.framed { --panel-wide: min(420px, 52vw); --panel-side: max(16px, env(safe-area-inset-right)); --panel-top: 10px; --panel-foot: var(--foot, 10px); --panel-pad: 20px; --find-top: 10px; --panel-face: 84px; }

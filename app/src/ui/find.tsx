@@ -26,7 +26,7 @@ const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; why: string } {
   const p = h.person
   const why = h.also ? cap(h.also) : h.why || (twin ? childOf(f, p) : '') || (!years(p) || !p.name.last ? childOf(f, p) || sayPlace(mainSpot(p)) || '' : '')
-  return { who: tidy(kinWord(f, p)), when: lower(years(p)), why: tidy(why) }
+  const who = tidy(kinWord(f, p)); return { who, when: who ? lower(years(p)) : years(p), why: tidy(why) }
 }
 
 /**
@@ -34,7 +34,7 @@ function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; w
  * it is behind it. On a phone it takes the screen, with the field on the keyboard and the best match at the top.
  */
 export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, onOffer, onEveryone, onLit, onInset }: {
-  f: Family; /** What the view that's showing has besides people */ offers: Offer[] | null; onOffer(o: Offer): void; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; onEveryone(): void
+  f: Family; /** What the view that's showing has besides people */ offers: Offer[] | null; onOffer(o: Offer): void; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; /** Nothing on Everyone itself */ onEveryone: (() => void) | null
   /** Everybody who matches, so a view can keep them bright, or null when nobody is being looked for */ onLit(ids: ReadonlySet<string> | null): void
   /** The room it takes at the right, the same way an open page says so */ onInset(i: Partial<Inset>): void
 }) {
@@ -78,7 +78,7 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
     else if (e.key === 'Enter' && chosen && !e.isComposing) { e.preventDefault(); if (spot) onOffer(spot); else onPick(picked!.id) }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
   }
-  const everyone = <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
+  const everyone = onEveryone && <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
   return (
     <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find someone" inert={inert || undefined} ref={box}
       onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
@@ -89,9 +89,9 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
         <button class="find-x dw-tap" onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}><Icon name="close" /></button>
       </div>
       {here && <div class="find-results">
-        <p class="sr" role="status">{typed ? [spots.map((o) => o.name).join(', '), hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : spots.length ? '' : 'Nobody found'].filter(Boolean).join('. ') : ''}</p>
+        <p class="sr" role="status">{typed ? [spots.map((o) => o.name).join(', '), hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : spots.length ? '' : 'Nothing found'].filter(Boolean).join('. ') : ''}</p>
         {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span></button></li>)}</ul>}
-        {typed && !hits.length && !spots.length && <p class="find-none dw-name">{/\d/.test(typed) ? `Nobody from ${typed}.` : `Nobody called ${typed}.`}</p>}
+        {typed && !hits.length && !spots.length && <p class="find-none dw-name">Nothing found for “{typed}”.</p>}
         {total > 0 && <ul class="found" id="found" role="listbox" aria-label={spots.length ? 'Places and people' : 'People'} ref={list}>{spots.map((o, i) => (
           <li key={o.id} id={`spot-${o.id}`} role="option" aria-selected={i === at} aria-label={[o.name, o.under].filter(Boolean).join(', ')} onClick={() => onOffer(o)}><span><span class="dw-name">{matched(tidy(o.name), typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{o.under}</span></span></li>
         ))}{rows.map((h, i) => {
