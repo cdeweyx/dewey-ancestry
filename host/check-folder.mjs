@@ -44,7 +44,8 @@ const OURS = [/\/Users\/|cdewey|\.nosync|dewey-ancestry-data|\.context\/|~\/|fil
 for (const f of files) {
   if (/(^|\/)\.|\.map$|\.(md|py|sh|log|bak|orig)$/i.test(rel(f))) wrong.push(`A file that shouldn't go up: ${rel(f)}`)
   if (!/\.(js|mjs|json|html|css|svg|txt|webmanifest)$/i.test(f)) continue
-  const t = readFileSync(f, 'utf8')
+  let t = readFileSync(f, 'utf8')
+  if (rel(f) === 'fonts/OFL.txt') t = t.replace('chemoelectric@chemoelectric.org', '') // the type designer's own public notice, which the font's license says to keep
   for (const id of HELD) if (new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(t)) wrong.push(`The id of a held-back find, ${id}, is in ${rel(f)}`)
   for (const re of OURS) { const all = [...t.matchAll(new RegExp(re, re.flags + 'g'))]; if (all.length) (/^assets\//.test(rel(f)) && /this Mac|localhost|127/.test(all[0][0]) ? warn : wrong).push(`${all.length} × "${all[0][0]}" in ${rel(f)}: …${t.slice(Math.max(0, all[0].index - 60), all[0].index + 60).replace(/\s+/g, ' ')}…`) }
 }
