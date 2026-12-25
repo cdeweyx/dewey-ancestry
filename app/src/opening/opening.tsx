@@ -11,7 +11,7 @@ import type { Row, Spot } from './scene.ts'
 import '../styles/system.css'
 import '../styles/opening.css'
 
-const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start Here', find: 'Find Someone', bad: 'The map didn’t open.', again: 'Try Again', list: 'See the List' }
+const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start Here', find: 'Find Someone', bad: 'The map didn’t open.', again: 'Try Again', list: 'Everyone' }
 const LOOK = { line: '#a82e1c', edge: '#fafbfa' }
 // Everyone is there from the first frame. Then one line thickens, back through the family and over the ocean, and the picture is still.
 const WAIT = 100, RUN = 900
