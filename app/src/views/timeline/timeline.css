@@ -45,6 +45,7 @@
 .v-timeline .tl li.tl-faded { opacity: .4; }
 .v-timeline .tl-whom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+.v-timeline .tl-who .dw-round { flex: none; } /* a long name goes onto two lines before it squeezes a face */
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 
 @keyframes timeline-in { from { opacity: 0; } }
