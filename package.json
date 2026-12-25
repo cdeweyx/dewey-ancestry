@@ -15,6 +15,7 @@
     "build:hosted": "node app/src/views/timeline/moments.mjs && tsc --noEmit && vite build && node tools/site/pack.mjs --family --hosted",
     "sample": "node samples/make.mjs",
     "start": "node server/server.mjs --site build/sample --open",
+    "stills": "vite build && node tools/still/retake.mjs",
     "check:private": "node tools/site/check-private.mjs",
     "setup": "node tools/site/setup-hook.mjs",
     "test": "node --test 'tests/*.test.ts' && node tools/site/check-private.mjs",

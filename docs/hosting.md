@@ -27,7 +27,7 @@ The names, dates and places of everyone in the family file are in the hosted cop
 ## Putting a new version up
 
 1. `python3 -I site-content/mark-hosted.py`, in the data folder. New pictures start as "this Mac only", and this marks the ones that may go up.
-2. When the map, or a face or name of the closest family, has changed: `node tools/still/take.mjs <a running build with that map> <data folder>/parts/still`, then mark the folder. The build stops if a still shows an older face or name.
+2. When the family file, the map or a face has changed: `npm run stills`, with no other browser open. It takes the stills of the Overview again and puts them in `site/stills/opening/overview` in the data folder. Look at them, then add an empty `hosted-ok` file there. The build stops if any of the three has changed since they were taken.
 3. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
 4. It stops if a view that's on is missing its files, or the stills of the Overview are missing, or their `hosted-ok` mark.
 5. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.

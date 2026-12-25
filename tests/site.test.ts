@@ -14,6 +14,10 @@ import { censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, lice
 // @ts-expect-error plain scripts
 import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
+import { changed, stampOf } from '../tools/still/stamp.mjs'
+// @ts-expect-error plain scripts
+import { facesOnly } from '../tools/still/retake.mjs'
+// @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
@@ -115,6 +119,12 @@ test('the stills of the Overview go up only when their folder is marked, and onl
   assert.ok(existsSync(path.join(out, src)) && html.includes(`href="${src}" as="image" media="(max-width: 760px)"`) && html.indexOf('data-stills') < html.indexOf('<script type="module"'), 'it’s asked for at the top of the page')
   assert.deepEqual(Object.keys(said[0]).sort(), ['at', 'ground', 'media', 'people', 'src']); assert.ok(weigh(out, 'phone').files.some((f: any) => f[0] === src) && !weigh(out, 'computer').files.some((f: any) => f[0] === src))
   assert.ok(!readFileSync(path.join(out, /data\/first-[^"]+/.exec(html)![0]), 'utf8').includes('stills'))
+  const map = path.join(box, 'map-now'), family = path.join(box, 'family-now.json'), face = path.join(box, 'face-now'); mkdirSync(map); writeFileSync(path.join(map, 'flight.js'), 'one'); writeFileSync(family, '{}'); writeFileSync(face, 'a')
+  const stamp = (crops = {}) => stampOf({ family, map, faces: [{ id: 'p2', face }], crops }), then = stamp(), go = (o = {}) => make({ parts: { still }, hosted: true, taken: stamp(), ...o })
+  await assert.rejects(go(), /from before a change in the family file and the map’s files and the faces/, 'stills that don’t say what they were taken from')
+  writeFileSync(path.join(still, 'stamp.json'), JSON.stringify(then)); assert.equal((await go()).site.stills.length, 1); writeFileSync(path.join(map, 'hosted-ok'), ''); assert.deepEqual(stamp(), then, 'the mark for hosting is no change')
+  assert.deepEqual(changed(then, stamp({ p2: [0, 0, 1] })), ['the faces'])
+  for (const [file, says] of [[path.join(map, 'flight.js'), 'the map’s files'], [family, 'the family file'], [face, 'the faces']]) { const was = readFileSync(file); writeFileSync(file, '{"new":1}'); await assert.rejects(go(), new RegExp(`from before a change in ${says}: take them again with npm run stills`)); assert.deepEqual((await go({ trying: true })).site.stills, [], 'a trial leaves them out'); writeFileSync(file, was) }
   say({ names: { p2: 'Somebody Else' } }); await assert.rejects(make({ parts: { still }, hosted: true }), /older picture or name of p2/)
   say({ faces: { p2: '0123456789abcdef-1.webp' } }); await assert.rejects(make({ parts: { still }, hosted: true }), /older picture or name of p2/)
 })
@@ -417,6 +427,10 @@ test('each file needs its own yes to go online: a held face, a page with a hold 
   assert.deepEqual(heldFiles(family.people, { items: [item('two', { where: up, hosting: '' })], sections: [section] }, dirs).map((f: string) => path.basename(f)).sort(), ['extra.jpg', 'held-face.jpg', 'three.jpg', 'two.jpg'])
   const src = await sharp(at('extra.jpg')).png().toBuffer(), sneaked = path.join(extra.out, 'img', `${createHash('sha256').update(src).digest('hex').slice(0, 16)}-500.webp`); writeFileSync(sneaked, 'x')
   assert.ok(verify(extra.out, { everyone: [...family.people, ...(family.relatives ?? [])], macOnly: [src] }).some((x: string) => /marked this Mac only is in the hosted build/.test(x)))
+})
+test('the stills are taken with the faces that may go online, and no other picture', () => {
+  const up = { file: 'a.jpg', full: 'big.jpg', more: [{ file: 'b.jpg' }], together: 'c.jpg', where: 'hosted too' }, { family, finds } = facesOnly({ people: [{ id: 'you', photo: up, pages: [{}] }, { id: 'p2', photo: { ...up, where: 'this Mac only' } }, { id: 'p3', photo: { ...up, hosting: 'ask first' } }] }, { sections: [{}], items: [{ id: 'one', face: 'f.jpg', where: 'hosted too' }, { id: 'two', where: 'hosted too' }, { id: 'three', face: 'f.jpg' }] })
+  assert.deepEqual(JSON.parse(JSON.stringify(family.people)), [{ id: 'you', photo: { file: 'a.jpg', where: 'hosted too' } }, { id: 'p2' }, { id: 'p3' }]); assert.deepEqual([finds.sections.length, finds.items.map((x: any) => x.id)], [0, ['one']])
 })
 test('a phone on its side is weighed with a phone’s map and its own still', () => {
   const at = mkdtempSync(path.join(box, 'side-')), big = (n: string, kb: number) => writeFileSync(path.join(at, n), Buffer.alloc(kb * 1024))
