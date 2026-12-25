@@ -78,7 +78,7 @@
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .v-places .pl-ages > label { position: relative; cursor: pointer; }
 .v-places .pl-ages input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.v-places .pl-ages input:checked + span { background: var(--dw-lens-pale); }
+.v-places .pl-ages input:checked + span { background: var(--lens); }
 .v-places .pl-ages input:focus-visible + span { outline: 2px solid var(--dw-ink); outline-offset: 1px; }
 .v-places .pl .pl-lost { position: absolute; z-index: 3; left: var(--side); bottom: 30px; min-height: 44px; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); text-shadow: 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 8px var(--cream), 0 0 13px var(--cream); }
 

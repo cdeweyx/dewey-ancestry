@@ -153,7 +153,7 @@
 /* ---- the years */
 .v-summary .su-years { position: fixed; z-index: 2; right: 32px; top: max(96px, calc(50vh - var(--n) * 22px - 5px)); }
 .v-summary .su-years ol { position: relative; right: auto; top: auto; translate: none; max-height: calc(100vh - 210px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; }
-.v-summary .su-years ol::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 44px; border-radius: 22px; background: var(--dw-lens-pale); translate: 0 calc(var(--at) * 44px); opacity: 0; }
+.v-summary .su-years ol::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 44px; border-radius: 22px; background: var(--lens); translate: 0 calc(var(--at) * 44px); opacity: 0; }
 .v-summary .su-years ol[data-on='true']::before { opacity: 1; }
 
 /* Somebody's page, or a search, takes the right side: the story slides left until it's clear of it, and the year it slides over fades out. */

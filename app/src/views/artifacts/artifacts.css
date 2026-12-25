@@ -28,7 +28,7 @@
 .v-artifacts .ar-choices button::before { content: ''; position: absolute; inset: -5px 0; }
 .v-artifacts .ar-years { z-index: 1; }
 .v-artifacts .ar-years button { transition: background-color var(--dw-press); }
-.v-artifacts .ar-years button[aria-current] { background: var(--dw-lens-pale); }
+.v-artifacts .ar-years button[aria-current] { background: var(--lens); }
 
 /* ---- one picture open */
 /* Over another view, or somebody's page: under a phone's row, and over everything else. */
@@ -149,5 +149,5 @@
   .v-artifacts .is-wide .ar-close:hover { background: color-mix(in srgb, var(--dw-ink) 6%, transparent); }
   .v-artifacts .ar-hung button:hover .dw-caption, .v-artifacts .ar-people button:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
   .v-artifacts .ar-ways button:hover .dw-link { text-decoration-color: currentColor; }
-  .v-artifacts .ar-years button:not([aria-current]):hover { background: color-mix(in srgb, var(--dw-lens-pale) 50%, transparent); }
+  .v-artifacts .ar-years button:not([aria-current]):hover { background: color-mix(in srgb, var(--lens) 50%, transparent); }
 }

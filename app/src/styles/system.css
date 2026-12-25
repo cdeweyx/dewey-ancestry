@@ -76,10 +76,10 @@
 .dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: 1px 1px 4px rgb(20 35 55 / .12); }
 
 /* The years down the right edge, and Today or All with them. The chosen one's lens is 5px in from the glass on every side, so its corners are 5 tighter, and a word has 12px or more
-   on each side of it. A view paints the lens on the chosen word, or slides a `dw-years-lens` there. */
-.dw-years { position: fixed; right: 32px; top: 50%; translate: 0 -50%; display: grid; min-width: 84px; box-sizing: border-box; padding: 5px; border-radius: 27px; }
+   on each side of it. A view paints the lens, in --lens, on the chosen word, or slides a `dw-years-lens` there. */
+.dw-years { --lens: var(--dw-lens-pale); position: fixed; right: 32px; top: 50%; translate: 0 -50%; display: grid; min-width: 84px; box-sizing: border-box; padding: 5px; border-radius: 27px; }
 .dw-years .dw-years-one { position: relative; display: grid; place-items: center; align-content: center; height: 44px; box-sizing: border-box; padding: .2em 12px 0; border: 0; border-radius: 22px; background: none; color: var(--dw-ink); font: 400 1.118rem/1 var(--dw-serif); font-variant-numeric: lining-nums; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.dw-years-lens { position: absolute; inset-inline: 5px; top: 0; height: 44px; border-radius: 22px; background: var(--dw-lens-pale); }
+.dw-years-lens { position: absolute; inset-inline: 5px; top: 0; height: 44px; border-radius: 22px; background: var(--lens); }
 
 .dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
 /* The drawn glass is 19px across, or 21 in the round one, and the space round it in its own box doesn't count. */
