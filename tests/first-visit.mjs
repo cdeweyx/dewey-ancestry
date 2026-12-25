@@ -9,15 +9,15 @@ const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), serv
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && x.pictures.length && x.lines.length) ?? site.people.find((x) => x.pictures.length)
-const fresh = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(new URL(r.url()).pathname.slice(1))); return p }
+const fresh = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.at = new Map(); p.on('request', (r) => { const f = new URL(r.url()).pathname.slice(1); p.got.push(f); if (!p.at.has(f)) p.at.set(f, Date.now()) }); return p }
 const start = '.opening .btn.main:not([disabled])', W = (p, n) => p.waitForTimeout(n), isRest = /data\/rest-/
 
 try {
   { // The same files, over a slow connection. Our own server doesn't squeeze them, so the speed is raised by as much as squeezing saves.
     const p = await fresh(), w = weigh(root, 'phone'), listed = new Set(w.files.map((f) => f[0]))
     if (engine === 'chromium') { const s = await p.context().newCDPSession(p); await s.send('Network.enable'); const raw = (await Promise.all([...listed].map(async (f) => +(await fetch(url + f, { method: 'HEAD' })).headers.get('content-length')))).reduce((x, y) => x + y, 0); await s.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8 * raw / (w.KB * 1024), uploadThroughput: 7.5e5 / 8 }) }
-    const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector(start, { timeout: 60000 }); const took = (Date.now() - t) / 1000
-    const before = p.got.filter((f) => f && !f.startsWith('data:') && f !== 'alive' && f !== 'icon.svg'), extra = before.filter((f) => !listed.has(f) && !isRest.test(f) && !f.startsWith('img/')) // the faces fade in after
+    const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector(start, { timeout: 60000 }); const ready = Date.now(), took = (ready - t) / 1000
+    const before = p.got.filter((f) => f && !/^\w*:/.test(f) && f !== 'alive' && f !== 'icon.svg'), extra = before.filter((f) => !listed.has(f) && !isRest.test(f) && !f.startsWith('img/') && !(/^parts\/flight/.test(f) && (engine !== 'chromium' || ready - p.at.get(f) < 600))) // the faces fade in after, and the map's sharper pieces come once it has drawn itself
     console.log(`      ${w.KB} KB at the start. ${w.files.slice(0, 6).map(([f, n]) => `${f.replace(/^.*\//, '')} ${Math.round(n / 1024)}`).join(', ')}`)
     ok(engine !== 'chromium' || took < 5.5, `Start here works after ${took.toFixed(1)} seconds on a slow phone`)
     ok(!extra.length, `everything it needed was asked for at the top of the page ${[...new Set(extra)].slice(0, 6)}`)

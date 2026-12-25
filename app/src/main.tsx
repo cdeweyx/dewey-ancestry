@@ -23,7 +23,7 @@ async function start() {
   root.innerHTML = '<p class="boot">Opening the family…</p>'
   try {
     // The top of the page already asked for the first part, so this gets that same copy.
-    const res = await fetch(document.querySelector('link[data-family]')?.getAttribute('href') ?? 'data/site.json')
+    const res = await fetch(document.querySelector('link[data-family]')?.getAttribute('href') ?? 'data/site.json', { mode: 'no-cors', credentials: 'include' }) // the same way the page listed it, or Safari loads it twice
     if (!res.ok) throw new Error(String(res.status))
     const site = (await res.json()) as Site
     if (site.format !== 1 || !Array.isArray(site.people)) throw new Error('format')
