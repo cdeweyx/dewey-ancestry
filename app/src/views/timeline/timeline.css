@@ -9,7 +9,7 @@
 /* The two pieces of glass. They step aside while somebody's page is open. */
 .v-timeline .tl-two { position: fixed; z-index: 3; top: 26px; left: 50%; translate: -50% 0; transition: opacity var(--dw-press); }
 .v-timeline .tl-two button::before { content: ''; position: absolute; inset: -5px 0; }
-.v-timeline .tl-years { position: fixed; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 62px; padding: 5px; transition: opacity var(--dw-press); }
+.v-timeline .tl-years { position: fixed; z-index: 3; right: 32px; top: 50%; translate: 0 -50%; display: grid; width: 62px; padding: 5px; transition: opacity var(--dw-press); }
 .v-timeline .tl-years button { position: relative; height: 44px; font: 400 1.118rem/1 var(--dw-serif); text-align: center; }
 .v-timeline .tl-years .tl-now { font-size: 1rem; }
 .v-timeline .tl-lens { position: absolute; left: 5px; right: 5px; top: 0; height: var(--h); translate: 0 var(--y); border-radius: 99px; background: var(--dw-lens-pale); }
@@ -102,7 +102,7 @@
 .v-timeline .tl-dim { z-index: 1; animation: timeline-in var(--dw-close) var(--dw-ease); transition: opacity var(--dw-close); }
 .v-timeline .tl-dim.tl-gone { opacity: 0; pointer-events: none; }
 /* It goes on below the screen, so pulling it up past its top never shows its end. */
-.v-timeline .tl-sheet { --tl-under: 48px; z-index: 1; inset: auto 0 calc(-1 * var(--tl-under)); max-height: calc(100dvh - 34px - env(safe-area-inset-top)); display: flex; padding: 0; overflow: hidden; background: var(--sheet-end, var(--dw-wall-light)); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
+.v-timeline .tl-sheet { --tl-under: 48px; z-index: 1; inset: auto 0 calc(-1 * var(--tl-under)); max-height: calc(100dvh - 34px - env(safe-area-inset-top)); display: flex; padding: 0; overflow: hidden; background: var(--sheet-end, var(--dw-glass-read)); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
 .v-timeline .tl-inner { isolation: isolate; container-type: inline-size; position: relative; flex: 1; min-width: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 34px 20px calc(var(--row, 92px) + 66px); }
 .v-timeline .tl-sheet::after { content: ''; position: absolute; inset: 0 0 var(--tl-under); pointer-events: none; background: inherit; mask-image: var(--under-bar); transition: opacity .2s; }
 .v-timeline .tl-sheet[data-end]::after { opacity: 0; }
