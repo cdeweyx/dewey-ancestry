@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
-import { apart, firstName, fromTo, kinLine, middleName, nameFor, own } from '../data/words.ts'
+import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears } from '../data/words.ts'
 import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
@@ -11,15 +11,18 @@ interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list
 
 const picturesOf = (p: Person) => p.pictures
 
+/** "1876 to 1951", and after it how sure we are when that isn't on record. Only at the top of a page: a face, a card and search have the years alone. */
+export const Years = ({ p }: { p: Person }) => { const sure = truth(sureOfYears(p)); return p.born || p.died ? <p class="dw-fact">{lifespan(p)}{sure && <span class="dw-small">, {sure}</span>}</p> : null }
+
 /** Whose page this is: the name, then who they are to Conor, then their years, with their picture at the right. */
 export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' | 'heading' | 'onPicture'>) {
-  const face = faceOf(p), when = p.born || p.died ? lifespan(p) : '', kin = tidy(kinLine(f, p))
+  const face = faceOf(p), kin = tidy(kinLine(f, p))
   return (
     <header class={`who${face ? ' has-face' : ''}`}>
       <div>
         <h2 ref={heading} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2>
         {kin && <p class="dw-fact">{kin}</p>}
-        {when && <p class="dw-fact">{when}</p>}
+        <Years p={p} />
       </div>
       {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{probably(face.label, p)}</span>}</button>}
     </header>

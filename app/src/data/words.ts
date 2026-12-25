@@ -1,5 +1,5 @@
 import { type Family, firstName, manOrWoman, namedIn, saysMarried } from './family.ts'
-import type { Person, When } from './types.ts'
+import type { Label, Person, When } from './types.ts'
 
 /**
  * Who somebody is to Conor, in words. Every view and both sizes say it with these, so "Conor's grandmother" reads the same everywhere.
@@ -28,6 +28,9 @@ export function lifespan(p: Person): string {
   const b = p.born && yearOf(p.born), d = p.died && yearOf(p.died)
   return b && d ? `${cap(b)} to ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : 'Dates not known'
 }
+/** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. */
+const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
+export const sureOfYears = (p: Person): Label | null => LESS[Math.max(...[p.born, p.died].map((w) => (w?.label ? LESS.indexOf(w.label) : -1)))] ?? null
 const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 
 /** The person everybody else is related to: "Conor". */

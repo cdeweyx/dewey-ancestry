@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side } from '../app/src/data/words.ts'
+import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sureOfYears } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -53,6 +53,11 @@ test('a relative who isn’t on the line has a page and no line', () => {
   assert.equal(f.relation(aunt), 'Wren’s aunt')
   assert.equal(f.line(aunt.id).length, 0)
   assert.ok(f.children('p1').includes(aunt))
+})
+test('years say how sure we are once, with the less certain of the two', () => {
+  const p = (b?: string, d?: string) => ({ born: { year: 1, about: false, text: '1876', label: b }, died: d === 'none' ? null : { year: 2, about: false, text: '1951', label: d } }) as unknown as Person
+  assert.equal(sureOfYears(p()), null); assert.equal(sureOfYears(p('Probably')), 'Probably'); assert.equal(sureOfYears(p('Probably', 'Family story')), 'Family story')
+  assert.equal(sureOfYears(p('Family story', 'none')), 'Family story'); assert.equal(sureOfYears(p('On record', 'Probably')), 'Probably'); assert.equal(sureOfYears({ born: null, died: null } as Person), null)
 })
 test('dates never fill in what we don’t know', () => {
   const p = (born: any, died: any) => lifespan({ living: false, born, died } as Person)
