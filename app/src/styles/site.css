@@ -1,7 +1,7 @@
-.boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5); text-align: center; text-wrap: balance; font: 400 var(--d-s)/1.2 var(--dw-serif); color: #10242c; } .boot .btn { font: 620 var(--t)/1.15 Hanken, system-ui, sans-serif; }
+.boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5); text-align: center; text-wrap: balance; font: 400 var(--dw-t-part)/1.2 var(--dw-serif); color: var(--dw-ink); } .boot .btn { font: 620 var(--t)/1.15 Hanken, system-ui, sans-serif; }
 
 /* ---- the flight */
-.sky { position: fixed; inset: 0; background: linear-gradient(#a9c3d1, #7fa3b3); }
+.sky { position: fixed; inset: 0; background: var(--water); }
 .sky.covered { visibility: hidden; }
 .sky[data-state='loading'] .flight { opacity: 0; } .flight { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline-offset: -6px; }
 .flight:active { cursor: grabbing; }

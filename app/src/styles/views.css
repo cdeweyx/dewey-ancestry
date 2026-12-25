@@ -8,10 +8,13 @@
 /* The same at the top once it has moved, so no words show beside the name and the choices: gone by 80px down, or on a phone by the clock's space and 62px more. In between it goes in eased steps, since an even fade cuts a word in half. A view can set both numbers for itself. */
 :root { --head-gone: 80px; --head-clear: 116px; }
 @property --foot-fade { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --foot-up { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --head-fade { syntax: '<number>'; inherits: false; initial-value: 0; }
-.view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; --head-over: calc(var(--head-clear) - var(--head-gone)); transition: --foot-fade .2s, --head-fade .2s;
-  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) var(--head-gone), rgb(0 0 0 / calc(.97 * var(--head-fade))) calc(var(--head-gone) + .2 * var(--head-over)), rgb(0 0 0 / calc(.86 * var(--head-fade))) calc(var(--head-gone) + .4 * var(--head-over)), rgb(0 0 0 / calc(.6 * var(--head-fade))) calc(var(--head-gone) + .6 * var(--head-over)), rgb(0 0 0 / calc(.22 * var(--head-fade))) calc(var(--head-gone) + .8 * var(--head-over)), transparent var(--head-clear)); }
+.view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; --head-over: calc(var(--head-clear) - var(--head-gone)); transition: --foot-fade .2s, --foot-up .2s, --head-fade .2s;
+  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) calc(var(--edge-of-bar) + var(--foot-up)), transparent calc(var(--edge-of-bar) + var(--foot-up) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) var(--head-gone), rgb(0 0 0 / calc(.97 * var(--head-fade))) calc(var(--head-gone) + .2 * var(--head-over)), rgb(0 0 0 / calc(.86 * var(--head-fade))) calc(var(--head-gone) + .4 * var(--head-over)), rgb(0 0 0 / calc(.6 * var(--head-fade))) calc(var(--head-gone) + .6 * var(--head-over)), rgb(0 0 0 / calc(.22 * var(--head-fade))) calc(var(--head-gone) + .8 * var(--head-over)), transparent var(--head-clear)); }
 .view:has(.view-in[data-end])::after { --foot-fade: 0; }
+/* Beside an open page they're gone by the page's own bottom edge, so half a name never shows right under its last line. */
+.view:has(> .sheet:not(.leaving))::after { --foot-up: max(0px, var(--panel-foot) - var(--edge-of-bar)); }
 .view:has(.view-in[data-moved])::after { --head-fade: 1; }
 
 .name, nav.views, nav.pair, .row { position: fixed; z-index: 7; }
@@ -87,6 +90,6 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
   .hud::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mask-image: var(--under-bar); opacity: 0; transition: opacity .2s; }
   /* And what has moved up behind the name and the choices is covered in the wall's own color, dimmed. */
   [data-dim] .view:has(.view-in[data-moved])::before { --head-over: calc(var(--head-clear) - var(--head-gone)); background: linear-gradient(rgb(166 173 182) calc(var(--head-gone) + 2px), rgb(166 173 182 / .97) calc(var(--head-gone) + 2px + .2 * var(--head-over)), rgb(166 173 182 / .86) calc(var(--head-gone) + 2px + .4 * var(--head-over)), rgb(166 173 182 / .6) calc(var(--head-gone) + 2px + .6 * var(--head-over)), rgb(166 173 182 / .22) calc(var(--head-gone) + 2px + .8 * var(--head-over)), rgb(166 173 182 / 0) calc(var(--head-clear) + 2px)), rgb(21 34 56 / .34); }
-  [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
+  [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --foot-up: 0px; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
 }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }
