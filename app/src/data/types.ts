@@ -107,6 +107,8 @@ export interface Site {
   /** The first view as a still, for the moment before the maps are ready */
   opening?: { wide: string; tall: string } | null
   show: ShowStep[]
+  /** Pictures with one place in the story. Nobody's `pictures` has them, so only the view that asks for one by its id shows it */
+  apart?: Picture[]
   parts: { flight: string | null; landing: string | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string

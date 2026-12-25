@@ -47,8 +47,13 @@ test('a label or a picture changes on the next build, and nothing is left behind
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
   assert.deepEqual(pics(c).map((x: any) => x.id), ['two'])
 })
+test('a picture kept for one place in the story is on nobody’s page', async () => {
+  const { out, site } = await make({ finds: { items: [item('one'), item('two', { wall: false })] } })
+  assert.deepEqual(site.people.find((p: any) => p.id === 'p2').pictures.map((x: any) => x.id), ['one'])
+  assert.deepEqual(site.apart.map((x: any) => x.id), ['two']); assert.ok(existsSync(path.join(out, site.apart[0].sizes[0].src)))
+})
 test('the family file comes in two parts, and together they’re the whole of it', async () => {
-  const { out, site } = await make({ finds: { items: [item('one'), item('two')] } }), names = readdirSync(path.join(out, 'data'))
+  const { out, site } = await make({ finds: { items: [item('one'), item('two'), item('three', { wall: false })] } }), names = readdirSync(path.join(out, 'data'))
   const read = (kind: string) => JSON.parse(readFileSync(path.join(out, 'data', names.find((n) => n.startsWith(`${kind}-`))!), 'utf8'))
   const first = read('first'), rest = read('rest')
   assert.equal(first.rest, `data/${names.find((n) => n.startsWith('rest-'))}`)
