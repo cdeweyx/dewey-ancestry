@@ -125,6 +125,14 @@ A flat photo in a thin gilt edge, with light painted over it. Never bend, stretc
 
 Photos and records everywhere, panels included: the real shape, square corners, a 5px white edge and one shadow (`dw-print`). They hang straight, never tilted. Rows share a left and a right edge. The title is under the print in Goudy and its year is in Hanken below. When the words beside a print already say its title, leave the title off. Photos stand about 300px tall and strips of handwriting about 120.
 
+**The Artifacts wall on a computer** is one kind of row, from the left edge to the right edge, all the way down. That holds on Everything, Photos and Records.
+
+- **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone. Every column in a row comes to the same height, so the row fills the wall.
+- **The years stay in order.** Read a row left to right, and a column top to bottom. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
+- **Small scans stay sharp,** since no picture passes half its own pixels. A small one shares a column instead of leaving the row short.
+- **Rows are chosen together,** not one at a time, so a short one is rare. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall.
+- **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
+
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
 **One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
