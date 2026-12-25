@@ -12,7 +12,7 @@ import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
 import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
-import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
+import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
@@ -342,4 +342,11 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
   const sea = [40, 90, 120, 255], land = [230, 215, 175, 255]
   assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
   assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
+})
+test('the first moment is the opening’s own: its color, its light, and its name drawn where it stays', () => {
+  const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = at('app/index.html'), opening = at('app/src/opening/opening.tsx'), named = nameFirst(page, 'The Deweys')
+  assert.ok(!/bodoni/i.test(page)); assert.ok(page.includes(/const FIRST = '(.+)'/.exec(at('app/src/main.tsx'))![1])); assert.ok(page.indexOf('class="opening first') < page.indexOf('<script src="./first.js"'))
+  // The words that hold the name's place are the opening's own, so it stands in the same spot.
+  for (const k of ['line', 'start']) assert.ok(named.includes(`>${new RegExp(`${k}: '([^']+)'`).exec(opening)![1]}<`), k)
+  assert.ok(named.includes('<path')); assert.equal(nameFirst(page, 'The Merrows'), page); assert.throws(() => nameFirst('<p>', 'The Deweys'), /first moment/)
 })

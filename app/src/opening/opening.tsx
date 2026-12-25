@@ -27,6 +27,9 @@ const YEARS = [1900, 1800, 1700, 1600]
 /** How big a face is, half across: You, parents, grandparents, the ones who crossed, and a brother or sister. */
 const SIZE = { wide: [44, 40, 35, 27, 29], tall: [24, 22, 20, 15, 17] }
 
+/** The land is asked for at the top of the page. If it still isn't here, it comes up softly when it is. */
+const arrive = (e: HTMLImageElement | null) => { if (!e || e.complete || e.classList.contains('late')) return; e.classList.add('late'); const here = () => e.classList.add('here'); e.decode().then(here, here) }
+
 interface Finger { x: number; y: number; type: string; first: boolean; far: number }
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
 export interface Hand { eye(): Eye; /** The ground in the middle of the screen */ middle(): { x: number; z: number }; /** Remembers where the fingers are now. Calling the result gives them to the map, mid-drag. */ pass(to: HTMLElement): () => void }
@@ -195,7 +198,7 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
     <main ref={main} onWheel={wheel} onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} class={`opening dw${leaving ? ' leaving' : ''}${byHand ? ' by-hand' : ''}${held ? ' held' : ''}${thin ? ' thin' : ''}`} id="main" data-shape={shape}>
       <div class="op-ground" aria-hidden="true">
         <div class="op-land">
-        {plate && <img src={plate} alt="" fetchpriority="high" class={up0 > 1 ? 'high' : ''} style={{ top: `${-up0}px` }} />}
+        {plate && <img src={plate} alt="" fetchpriority="high" ref={arrive} class={up0 > 1 ? 'high' : ''} style={{ top: `${-up0}px` }} />}
         {YEARS.map((y) => <div key={y} class="op-year" style={{ top: `${yearAt(shape, box.W, box.H, y)}px` }}><span>{y}</span></div>)}
         </div>
       </div>

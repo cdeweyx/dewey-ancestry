@@ -10,7 +10,7 @@ import { runInNewContext } from 'node:vm'
 import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
 import { packChapters, readChapters } from './chapters.mjs'
-import { listFirst, tooHeavy } from './first-visit.mjs'
+import { listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { split } from './split.mjs'
 import { fingerprint, verify } from './verify.mjs'
 import { layout, packed } from '../opening/layout.mjs'
@@ -310,7 +310,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const { first, rest } = split(site)
   const flightDir = has.flight && path.posix.dirname(has.flight), list = flightDir && path.join(tmp, flightDir, 'first.json')
   const page = path.join(tmp, 'index.html')
-  writeFileSync(page, listFirst(readFileSync(page, 'utf8'), { family: named('first', { ...first, rest: named('rest', rest) }), still: tree.ground, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
+  writeFileSync(page, listFirst(nameFirst(readFileSync(page, 'utf8'), title), { family: named('first', { ...first, rest: named('rest', rest) }), still: tree.ground, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
 
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
   const wrong = verify(tmp, { everyone, heldPrints, never: never.filter((f) => existsSync(f)), macOnly: [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f)), known })
