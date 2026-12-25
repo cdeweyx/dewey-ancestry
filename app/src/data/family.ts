@@ -7,7 +7,7 @@ export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | n
 
 /** What's said about one step, from a parent to their child, when it isn't on record. A line is broken there, on a person's page and in the Summary. */
 export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
-/** The same, for somebody listening. It comes after the child's name: "probably Lillian’s child". */
+/** The same, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
 export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
 
 export interface Family {
