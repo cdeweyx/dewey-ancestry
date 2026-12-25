@@ -1,0 +1,75 @@
+// Signing out with the site open in two tabs, in a real browser, behind the hosted copy's own door: node tests/tabs.mjs [site folder] [chromium|webkit]
+// The door is host/src/worker.js as it is (or DOOR=<file>), run here with a made-up password. It needs a build of the made-up family.
+import { execFileSync } from 'node:child_process'
+import { createHmac, randomBytes } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import https from 'node:https'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import * as pw from 'playwright'
+
+const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), HERE = import.meta.dirname, T = mkdtempSync(path.join(tmpdir(), 'tabs-')), WORD = 'three made up words'
+const door = readFileSync(process.env.DOOR ?? path.join(HERE, '../host/src/worker.js'), 'utf8')
+  .replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}').replace(/^import PAGE .*$/m, () => `const PAGE = ${JSON.stringify(readFileSync(path.join(HERE, '../host/src/sign-in.html'), 'utf8'))}`)
+writeFileSync(path.join(T, 'door.mjs'), door); const worker = (await import(pathToFileURL(path.join(T, 'door.mjs')))).default
+const PASSWORD_KEY = randomBytes(32).toString('hex'), KIND = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' }
+const env = {
+  PASSWORD_KEY, COOKIE_KEY: randomBytes(32).toString('hex'), PASSWORD_PRINT: createHmac('sha256', PASSWORD_KEY).update(`password:${WORD}`).digest('hex'),
+  GUESSES: { idFromName: (x) => x, get: () => ({ take: async () => 0, right: async () => {} }) },
+  ASSETS: { fetch: async (r) => {
+    const name = decodeURI(new URL(r.url).pathname), f = path.join(root, name === '/' ? 'index.html' : name); if (!existsSync(f) || !statSync(f).isFile()) return new Response('no', { status: 404 })
+    const b = readFileSync(f), json = /^\/data\/(first-|site)/.test(name) // the made-up build is made for this Mac, and says so in one word
+    return new Response(json ? b.toString().replace('"hosted":false', '"hosted":true') : b, { headers: { 'Content-Type': KIND[name === '/' ? 'html' : path.extname(f).slice(1)] ?? 'application/octet-stream' } })
+  } },
+}
+execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', path.join(T, 'k'), '-out', path.join(T, 'c')], { stdio: 'ignore' })
+let slowOut = 0 // how long the door takes to answer a sign-out
+const server = https.createServer({ key: readFileSync(path.join(T, 'k')), cert: readFileSync(path.join(T, 'c')) }, async (q, s) => {
+  const parts = []; for await (const x of q) parts.push(x)
+  if (q.url === '/sign-out' && slowOut) await new Promise((r) => setTimeout(r, slowOut))
+  const r = await worker.fetch(new Request(`https://${q.headers.host}${q.url}`, { method: q.method, headers: Object.entries(q.headers).filter(([k]) => !k.startsWith(':')), ...(parts.length ? { body: Buffer.concat(parts) } : {}) }), env)
+  s.writeHead(r.status, [...r.headers].filter(([k]) => k !== 'set-cookie').concat(r.headers.getSetCookie().map((c) => ['Set-Cookie', c])).flat()); s.end(q.method === 'HEAD' ? undefined : Buffer.from(await r.arrayBuffer()))
+})
+await new Promise((r) => server.listen(0, '127.0.0.1', r)); const url = `https://localhost:${server.address().port}/`
+
+const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
+const bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, W = (n) => new Promise((r) => setTimeout(r, n))
+const covered = (p) => p.evaluate(() => document.documentElement.classList.contains('covered')).catch(() => false), site = (p) => p.locator('.every-in h1').isVisible().catch(() => false), closed = (p) => p.locator('#p').isVisible().catch(() => false)
+const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return Date.now() - t; await W(15) } return null }
+/** Two tabs of one signed-in visit, both on Everyone, which is where Sign Out is. `deaf`: the second never hears the first, like a tab the browser put to sleep. */
+async function two(deaf = false) {
+  const c = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 800 } }), one = await c.newPage(); one.setDefaultTimeout(20000)
+  await one.goto(url); await one.fill('#p', WORD); await one.click('button'); await one.waitForSelector('#root'); await one.goto(`${url}#/everyone`); await one.waitForSelector('.every-out')
+  const other = await c.newPage(); if (deaf) await other.addInitScript(() => { delete window.BroadcastChannel; delete window.cookieStore; addEventListener('storage', (e) => e.stopImmediatePropagation(), true) })
+  other.loads = 0; other.on('domcontentloaded', () => other.loads++); await other.goto(`${url}#/everyone`); await other.waitForSelector('.every-out'); await W(300); other.loads = 0
+  return { c, one, other, press: () => one.click('a[href="/sign-out"]', { noWaitAfter: true }).catch(() => {}) }
+}
+/** What a tab hears when somebody comes back to it. A browser with no window never hides one, so it's told. */
+const back = (p) => p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) }).catch(() => {})
+
+try {
+  {
+    const { c, one, other, press } = await two(); slowOut = 1200; await press()
+    const hid = await until(async () => !(await site(other)), 1000); ok(hid !== null && await covered(other), `the other tab is covered at once, before the door has answered (${hid} ms)`)
+    let seen = 0; const gone = await until(async () => { if (await site(other)) seen++; return closed(other) }, 8000); ok(gone !== null && !seen, `then it's the password page, and nothing of the family showed on the way (${gone} ms)`)
+    ok(await closed(one), 'the tab that signed out is on the password page'); await W(2500); ok(other.loads === 1, `it loaded once (${other.loads})`); slowOut = 0
+    await other.fill('#p', WORD); await other.click('button'); await other.waitForSelector('.op-start, .every-out', { timeout: 15000 }); await W(1500); ok(!(await covered(other)) && !(await closed(other)), 'signing in again opens it, and it stays open'); await c.close()
+  }
+  {
+    const { c, one, other, press } = await two(true); await back(other); await W(700); ok(await site(other) && !(await covered(other)) && !other.loads, 'coming back to a tab while still signed in changes nothing')
+    await press(); await until(() => closed(one), 8000); ok(await site(other), 'a tab that was asleep heard nothing'); let seen = 0; await back(other)
+    const gone = await until(async () => { if (await site(other)) seen++; return closed(other) }, 8000); ok(gone !== null && !seen, `coming back to it covers it before anything shows, and brings the password page (${gone} ms)`)
+    await one.goBack().catch(() => {}); await W(1200); ok(!(await site(one)), 'Back in the first tab shows nothing of the family'); await c.close()
+  }
+  {
+    const { c, one, other, press } = await two(); await c.setOffline(true); await back(other); await W(1500); ok(await site(other) && !(await covered(other)) && !other.loads, 'with no connection, coming back to a tab signs nobody out')
+    await press(); const hid = await until(() => covered(other), 1500); ok(hid !== null, 'a sign-out with no connection covers the other tab'); const open = await until(async () => await site(other) && !(await covered(other)), 14000); ok(open !== null && !other.loads, `and it opens again when the door never answers (${open} ms)`)
+    await c.setOffline(false); await back(other); await W(900); ok(await site(other), 'back online it’s still signed in, since the door never heard'); void one; await c.close()
+  }
+  {
+    const { c, one, other, press } = await two(true); await press(); await until(() => closed(one), 8000); await c.setOffline(true); await back(other); const hid = await until(async () => !(await site(other)), 1500)
+    ok(hid !== null, 'signed out elsewhere, then no connection: coming back still shows nothing'); await c.close()
+  }
+} catch (e) { bad.push(e.message); console.log('BAD  ', e.message) } finally { await b.close(); server.close(); server.closeAllConnections(); rmSync(T, { recursive: true, force: true }) }
+console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)
