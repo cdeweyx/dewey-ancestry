@@ -9,7 +9,6 @@ import { PersonBody, PersonHead } from '../ui/person.tsx'
 import { Sheet } from '../ui/sheet.tsx'
 import { isOld, loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
-import { taken } from './switcher.tsx'
 import type { View } from './view.ts'
 import '../styles/views.css'
 
@@ -69,9 +68,8 @@ export function Frame({ f, route, under, last, start, small, still, inert, onShe
 
   // The page changes under the bar, which holds still.
   useLayoutEffect(() => { if (view) box.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 150 : 260, easing: 'ease-out' }) }, [view])
-  useEffect(() => { taken(small ? 0 : inset.right) }, [inset, small]); useEffect(() => () => taken(0), [])
   // The fade over the end of a long page goes away at the end, so the last line can be read.
-  const ending = () => { const b = box.current; if (b) b.toggleAttribute('data-end', b.scrollHeight - b.scrollTop - b.clientHeight < 8) }
+  const ending = () => { const b = box.current; if (!b) return; b.toggleAttribute('data-end', b.scrollHeight - b.scrollTop - b.clientHeight < 8); b.toggleAttribute('data-moved', b.scrollTop > 4) }
   useEffect(() => { ending(); const o = new ResizeObserver(ending); o.observe(box.current!); for (const c of box.current!.children) o.observe(c); return () => o.disconnect() }, [view, here])
 
   useEffect(() => { document.documentElement.classList.add('on-paper'); return () => document.documentElement.classList.remove('on-paper') }, [])

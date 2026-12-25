@@ -2,32 +2,36 @@
    view's own look is in its folder. Everything here waits for the first view to be switched on (`framed`). */
 .view { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .view-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-/* A long page goes under the bar, so its end fades into the wall. */
-.view::after { content: ''; position: absolute; inset: auto 0 0; height: 140px; pointer-events: none; background: linear-gradient(rgb(233 238 242 / 0), var(--dw-wall)); }
-.view:has(.view-in[data-end])::after { opacity: 0; }
+/* A long page goes under the bar. It's gone by the bar's top edge and clear 72px above that, and it's the wall itself that covers it. */
+:root { --edge-of-bar: 80px; --under-bar: linear-gradient(to top, #000 var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)); }
+/* The same at the top once it has moved, so no words show beside the name and the choices: gone by 80px down. */
+@property --foot-fade { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --head-fade { syntax: '<number>'; inherits: false; initial-value: 0; }
+.view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: inherit; transition: --foot-fade .2s, --head-fade .2s;
+  mask-image: linear-gradient(to top, rgb(0 0 0 / var(--foot-fade)) var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)), linear-gradient(to bottom, rgb(0 0 0 / var(--head-fade)) 80px, transparent 116px); }
+.view:has(.view-in[data-end])::after { --foot-fade: 0; }
+.view:has(.view-in[data-moved])::after { --head-fade: 1; }
 
 .name, nav.views, nav.pair, .views-find, .row { position: fixed; z-index: 7; }
 .dw-bar > a, .row > .dw-find { min-width: 44px; box-sizing: border-box; }
 /* A word is a little lower than its glass, and can be pressed over all of it. */
 .dw-bar > a::before { content: ''; position: absolute; inset: -5px 0; }
 .dw-bar[data-unlit] > .dw-lens { opacity: 0; } .dw-bar:not([data-set]) > .dw-lens { transition: none; }
-.dw-find .icon { width: 1.3rem; height: 1.3rem; }
 
-/* A computer. With a page open, the bar moves to the middle of what's left and the choices step aside. */
-.views { left: calc((100vw - var(--taken, 0px)) / 2); bottom: 26px; translate: -50% 0; }
+/* A computer. They hold still whatever opens, and an open page stops 16px above the bar. */
+.views { left: 50%; bottom: 26px; translate: -50% 0; }
 .pair { left: 50%; top: 26px; translate: -50% 0; }
 .views-find { top: 26px; right: 32px; }
 .name { left: 32px; top: 26px; display: block; z-index: 6; }
-[data-taken] .pair:not(.row ~ *) { visibility: hidden; }
 
 /* The map in the case. Pointed at, its edge slips out. Pressed, it opens in four folds and folds away again. */
 .name { --fold: 52px; text-decoration: none; }
 .name-map { position: absolute; left: calc(100% - 6px); top: 8.5%; height: 80%; pointer-events: none; filter: drop-shadow(1px 3px 3px rgb(20 35 55 / .2)); }
 .name-fold { position: absolute; left: 100%; top: 0; height: 100%; width: 0; }
-.name-fold::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 30 44 / var(--dark)), rgb(12 30 44 / var(--dark))), var(--strip, linear-gradient(#f7f2e2, #ece3c9)); background-size: 100% 100%, 400% 100%; background-position: 0 0, calc(var(--i) * 33.333%) 0; --dark: .2; clip-path: polygon(0 0, 100% 3.5%, 100% 96.5%, 0 100%); }
-.name-fold > .name-fold::before { --dark: .02; clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 96.5%); }
-.name-fold > .name-fold > .name-fold::before { --dark: .2; clip-path: polygon(0 0, 100% 3.5%, 100% 96.5%, 0 100%); }
-.name-fold > .name-fold > .name-fold > .name-fold::before { --dark: .02; clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 96.5%); }
+.name-fold::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 30 44 / var(--dark)), rgb(12 30 44 / var(--dark))), var(--strip, linear-gradient(#f7f2e2, #ece3c9)); background-size: 100% 100%, 400% 100%; background-position: 0 0, calc(var(--i) * 33.333%) 0; --dark: .08; clip-path: polygon(0 0, 100% 3.5%, 100% 96.5%, 0 100%); }
+.name-fold > .name-fold::before { --dark: 0; clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 96.5%); }
+.name-fold > .name-fold > .name-fold::before { --dark: .08; clip-path: polygon(0 0, 100% 3.5%, 100% 96.5%, 0 100%); }
+.name-fold > .name-fold > .name-fold > .name-fold::before { --dark: 0; clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 96.5%); }
 .name .dw-case { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
   .name-fold { transition: width .26s var(--dw-ease); }
@@ -39,32 +43,41 @@
 @media (prefers-reduced-motion: reduce) { .name:is(:hover, :focus-visible, .is-out) .dw-case { filter: brightness(1.18); } }
 
 /* What's on the map keeps clear of them. An open page is still in the older look, with its light words, and nothing fades over it. */
-.view > .sheet { z-index: 1; color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; }
-.framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: 88px; right: 32px; max-height: calc(100dvh - 112px); }
-.framed .hud > .dock { top: 26px; right: 222px; }
-.framed .years-bar.upright { left: auto; right: 24px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * 7 + 26px); padding: 26px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
+.view > .sheet { z-index: 2; color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; }
+.framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: 88px; right: 32px; max-height: calc(100dvh - 184px); }
+.framed .years-bar.upright { left: auto; right: 24px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * (var(--steps) - 1) + 68px); padding: 34px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
 .framed .years-bar .years-track { width: 100%; }
 .framed .years-bar .tick { left: 50%; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); }
-.framed .years-bar .bead { left: 50%; min-width: 0; width: 52px; height: 38px; border-radius: 19px; background: var(--dw-lens-pale); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: none; }
+.framed .years-bar .bead { left: 50%; min-width: 0; width: 54px; height: 38px; border-radius: 19px; background: var(--dw-lens-pale); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: 0 1px 4px rgb(20 35 55 / .16); }
+.framed .years-bar .is-word { font-size: 16px; }
 
 /* Something that covers the page has it to itself. A phone keeps its row. */
 html:has([data-cover]) :is(.pair, .views, .views-find) { visibility: hidden; }
 
 /* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  :root { --edge-of-bar: calc(52px + max(16px, env(safe-area-inset-bottom))); }
   html:has(.row:not([hidden])) { --row: calc(52px + max(16px, env(safe-area-inset-bottom)) + 12px); --foot: calc(var(--row) + 4px); }
+  .name { --w: clamp(130px, calc(46.67vw - 38px), 144px); }
   .row { left: 50%; translate: -50% 0; bottom: max(16px, env(safe-area-inset-bottom)); width: min(calc(100vw - 32px), 430px); display: flex; gap: 10px; }
   .row[hidden] { display: none; }
   .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; } .row > .dw-find { flex: none; width: 52px; height: 52px; }
   .name { left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); height: 44px; display: grid; align-items: center; --fold: 22px; }
-  .name .dw-case { --w: clamp(130px, calc(46.67vw - 38px), 144px); } .name-map { top: 20%; height: 60%; }
-  .pair, [data-taken] .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; visibility: visible; }
-  .is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto 0; top: 50%; height: calc(100% * 47 / 60); translate: 0 -50%; border-radius: 2px; }
+  .name .dw-case { --w: inherit; } .name.is-out { z-index: 8; } .name-map { top: 20%; height: 60%; }
+  .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; }
+  /* Somebody's page dims all that's behind it. */
+  .view::before, .hud::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgb(21 34 56 / .34); opacity: 0; transition: opacity .26s; } .hud::before { z-index: auto; }
+  [data-dim] :is(.view, .hud)::before { opacity: 1; }
+  .is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto 0; top: 50%; height: calc(var(--w) * 47 / 196); translate: 0 -50%; border-radius: 2px; }
   .framed .opening { padding-bottom: calc(var(--foot) + 2.6rem); } .framed .opening .acts > .btn:not(.main) { display: none; }
   .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }
   /* An open page goes on behind the row, with room left at its end. */
-  .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: auto; right: 0; max-height: none; } .row ~ main .sheet-scroll { padding-bottom: calc(var(--row) + 2rem); }
+  .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: auto; right: 0; max-height: none; } .row ~ main .sheet-scroll { padding-bottom: calc(var(--row) + 4.5rem); }
 }
-@media (max-width: 375px) { .pair.dw-bar > a { padding: 0 7px; font-size: 1rem; } }
+/* Upright, an open page comes up from the bottom, and its words are gone by the row too. It covers itself, in its own color (`--sheet-end`), whatever its height is just then. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hud::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mask-image: var(--under-bar); opacity: 0; transition: opacity .2s; }
+  [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
+}
 @media (max-height: 480px) and (min-width: 561px) { .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: calc(var(--top) + 3.2rem); right: var(--edge); bottom: var(--foot); } }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }

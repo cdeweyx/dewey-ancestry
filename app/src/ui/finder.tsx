@@ -31,7 +31,8 @@ export function Finder({ f, onOpen, onClose, onList, leaving = false }: { f: Fam
   // Before anybody types: the last three generations, each named once.
   const close = useMemo(() => [1, 2, 3].flatMap((n): Row[] => {
     const here = f.people.filter((p) => p.back === n && f.shown.includes(p)).map((person): Row => ({ person, name: nameFor(f, person), kin: '', note: '' }))
-    const gone = f.people.filter((p) => p.back === n - 1).flatMap((p) => p.parents.filter((q) => !q.id && q.role !== 'parent').map((q): Row => ({ person: null, name: cap(relationWord(n, q.role).replace('Your ', '')), kin: '', note: '' })))
+    // Somebody living says nothing here about a parent who isn't in the file.
+    const gone = f.people.filter((p) => p.back === n - 1 && !p.living).flatMap((p) => p.parents.filter((q) => !q.id && q.role !== 'parent').map((q): Row => ({ person: null, name: cap(relationWord(n, q.role).replace('Your ', '')), kin: '', note: '' })))
     const also = !BESIDE[n - 1] ? [] : byBirth(f.shown.filter((p) => p.back === null && (Math.abs(closeness(f, p) - n - 0.2) < 0.01 || (n === 2 && /^(aunt|uncle)\b/i.test(p.relation))))).map((person): Row => ({ person, name: nameFor(f, person), kin: '', note: '' }))
     return [[NEAR[n], [...here, ...gone]] as const, [BESIDE[n - 1] ?? '', also] as const].flatMap(([say, rs]) => rs.map((r, i) => ({ ...r, kin: i ? '' : say })))
   }), [f])

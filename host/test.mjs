@@ -22,7 +22,7 @@ const front = await get('/'), html = await front.text()
 ok('front page is the password page', front.status === 401 && html.includes('<label for="p">Password</label>'))
 ok('it names only the Deweys', !/ancestry|family/i.test(html.replace(/<style>[\s\S]*<\/style>/, '')))
 ok('search engines told to stay out', /noindex/.test(front.headers.get('x-robots-tag')) && html.includes('name="robots" content="noindex,nofollow'))
-ok('nothing kept by shared caches', front.headers.get('cache-control') === 'no-store')
+ok('nothing kept by shared caches', /^no-store/.test(front.headers.get('cache-control')))
 
 const w = await signIn('not the password', from('10.0.0.1'))
 ok('wrong password refused', w.status === 401 && jar(w).length === 0, w.status)
@@ -35,6 +35,7 @@ ok('cookies are locked down', a.headers.getSetCookie().every((c) => /^__Host-/.t
 const visit = A[0], device = A[1]
 const inside = await get('/', { Cookie: A.join('; ') }); ok('signed in, the site answers', inside.status === 200, inside.status)
 ok('signed-in pages stay private', /^private/.test(inside.headers.get('cache-control')))
+{ const h = await (await get('/', { Cookie: visit, Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' })).text(); ok('nothing added to our pages on the way', !/cloudflareinsights|beacon\.min/.test(h + html)) }
 const file = await get('/data/site.json', { Cookie: visit }); ok('signed in, a file answers', file.status === 200 && /^private/.test(file.headers.get('cache-control')), file.status)
 const tag = file.headers.get('etag')
 if (tag) { ok('a kept copy is checked, signed in', (await get('/data/site.json', { Cookie: visit, 'If-None-Match': tag })).status === 304); ok('and refused, signed out', (await get('/data/site.json', { 'If-None-Match': tag })).status === 401) }
@@ -48,6 +49,12 @@ for (const [what, c] of [['with a later end', `${name}=${Number(ends) + 86400000
 const b = await signIn(right, from('10.0.0.2')), B = jar(b)
 ok('second device signs in on its own', b.status === 303 && B[1] !== device)
 ok('both stay signed in', (await get('/', { Cookie: visit })).status === 200 && (await get('/', { Cookie: B[0] })).status === 200)
+
+const o = await get('/sign-out', { Cookie: visit, 'Sec-Fetch-Site': 'same-origin' }), gone = o.headers.getSetCookie()
+ok('signing out ends the visit and goes to the password page', o.status === 303 && o.headers.get('location') === '/' && gone.length === 1 && /^__Host-visit=;.*Max-Age=0/.test(gone[0]) && /cache/.test(o.headers.get('clear-site-data')))
+ok('after it, the page and the family data refuse', (await get('/', { Cookie: jar(o).join('; ') })).status === 401 && (await get('/data/site.json', { Cookie: jar(o).join('; ') })).status === 401)
+ok('signing out while signed out is harmless', (await get('/sign-out')).status === 303)
+ok('another site can’t sign someone out', (await get('/sign-out', { Cookie: visit, 'Sec-Fetch-Site': 'cross-site' })).headers.getSetCookie().length === 0)
 
 if (guess) {
   const many = await Promise.all(Array.from({ length: 40 }, (_, i) => signIn(`guess ${i}`, from('10.0.0.9'))))

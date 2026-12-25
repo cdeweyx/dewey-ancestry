@@ -29,7 +29,7 @@
   --dw-glass: rgb(252 253 251 / .8);
   --dw-glass-read: rgb(252 253 251 / .96);
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
-  --dw-glass-fall: 1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18);
+  --dw-glass-fall: 1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165);
 
   --dw-ease: cubic-bezier(.22, 1, .36, 1);
   --dw-press: 150ms; --dw-lens-move: 360ms; --dw-open: 460ms; --dw-close: 260ms;
@@ -59,15 +59,17 @@
 
 /* The six views, along the bottom. Set --x and --w on the bar to the chosen word's left edge and width. */
 .dw-bar { position: relative; display: inline-flex; height: 54px; padding: 5px; }
-.dw-bar > a, .dw-bar > button { position: relative; display: grid; place-items: center; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color var(--dw-press); }
-.dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: var(--dw-lens); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 3px rgb(10 30 25 / .4); }
+.dw-bar > a, .dw-bar > button { position: relative; display: grid; place-items: center; padding: 1px 20px 0; border: 0; border-radius: 999px; background: none; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); text-decoration: none; white-space: nowrap; cursor: pointer; transition: color var(--dw-press); }
+.dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: linear-gradient(#2f4742, var(--dw-lens) 85%); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16), inset 0 1.25px .5px rgb(255 255 255 / .3), 0 1px 3px rgb(10 30 25 / .4); }
 .dw-bar > [aria-current], .dw-bar > [aria-pressed='true'] { color: #fff; }
 /* A view's own choices, along the top: the same bar, smaller, with a pale lens. */
 .dw-bar.is-choice { height: 46px; }
-.dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 18px; font-size: 1.118rem; color: var(--dw-ink); }
-.dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: inset 0 0 0 .75px rgb(21 34 56 / .08); }
+.dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 1px 18px 0; font-size: 1.118rem; color: var(--dw-ink); }
+.dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: 1px 1px 4px rgb(20 35 55 / .12); }
 
 .dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
+/* The drawn glass is 19px across, or 21 in the round one, and the space round it in its own box doesn't count. */
+.dw-find .icon { width: 25px; height: 25px; margin: 0 -2.6px 0 -3.4px; }
 .dw-find.is-open { width: 500px; background: var(--dw-glass-read); }
 
 /* It stops 16px above the bar, which never moves. */
@@ -107,22 +109,26 @@
 .dw-pic-row:has(> .dw-print) { grid-template-columns: 106px 1fr; min-height: 84px; }
 .dw-pic-row .dw-print { width: 106px; height: 84px; }
 .dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
-@media (max-width: 700px) {
+/* A phone, held either way. The same words as `small` in settings.ts. */
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   .dw { --dw-t-person: 1.824rem; --dw-t-part: 1.47rem; --dw-t-story: 1.235rem; }
   .dw-bar { height: 52px; }
-  .dw-bar > a, .dw-bar > button { flex: 1 0 auto; padding: 0 clamp(7px, 2.6vw, 11px); font-size: clamp(1.118rem, 5.2vw, 1.176rem); }
+  .dw-bar > a, .dw-bar > button { flex: 1 0 auto; padding: 1px clamp(7px, 2.6vw, 11px) 0; font-size: clamp(1.118rem, 5.2vw, 1.176rem); }
   .dw-bar.is-choice { height: 44px; padding: 4px; }
   .dw-bar.is-choice > .dw-lens { inset-block: 4px; }
-  .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 11px; font-size: 1.059rem; }
+  .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 1px 11px 0; font-size: 1.059rem; }
   .dw-find.is-round { justify-content: center; width: 52px; height: 52px; padding: 0; }
+  .dw-find.is-round .icon { width: 27.7px; height: 27.7px; margin: 0; stroke-width: 2.04; }
 }
 @media (max-width: 374px) {
-  .dw-bar > a, .dw-bar > button { padding: 0 8px; }
-  .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 7px; font-size: 1rem; }
+  .dw-bar > a, .dw-bar > button { padding: 1px 8px 0; }
+  .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 1px 7px 0; font-size: 1rem; }
 }
 
 .dw-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .dw :focus-visible { outline: 2px solid var(--dw-ink); outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 255 255 / .85); }
+/* A heading takes focus so a screen reader starts there. Nobody can press it, so it draws no ring. */
+:is(h1, h2)[tabindex='-1']:focus-visible { outline: none; box-shadow: none; }
 
 @media (hover: hover) {
   .dw-link:hover { text-decoration-color: currentColor; }
