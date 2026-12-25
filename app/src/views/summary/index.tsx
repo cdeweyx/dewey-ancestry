@@ -55,8 +55,8 @@ export default function Summary(props: ViewProps) {
       const by = FORWARD.includes(e.key) && !(e.key === ' ' && e.shiftKey) ? 1 : BACK.includes(e.key) || e.key === ' ' ? -1 : 0
       if (by && !(e.key === 'Backspace' && !full)) {
         e.preventDefault()
-        // Steps taller than the screen are read down like any page, and the side arrows still go a step at a time.
-        if (page.current!.dataset.fits !== 'true' && !full && !/Left|Right/.test(e.key)) box().scrollBy({ top: by * (e.key.startsWith('Arrow') ? 60 : box().clientHeight * .7) })
+        // Steps taller than the screen are read down like any page, in Full Screen too, and the side arrows still go a step at a time.
+        if (page.current!.dataset.fits !== 'true' && !/Left|Right/.test(e.key)) { if (e.key.startsWith('Arrow') && page.current!.dataset.moves !== 'true') box().scrollBy({ top: by * 60 }); else d.read(by) }
         else if (!e.repeat) d.by(by)
       } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); d.go(e.key === 'Home' ? 0 : n - 1) }
       else if (e.key === 'Escape' && full) { e.preventDefault(); leave() }
@@ -89,7 +89,7 @@ export default function Summary(props: ViewProps) {
     </section></div>
   )
   return (
-    <div class="su-page dw" ref={page} data-small={small} data-cover={full || undefined} onClick={full ? (e) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) run.current?.by(1) } : undefined}>
+    <div class="su-page dw" ref={page} data-small={small} data-cover={full || undefined} onClick={full ? (e) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) run.current?.read(1) } : undefined}>
       <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}</div>
       <div class="su-ways">
         {!full && <button class="su-next dw-glass" aria-label={`Next, ${at + 1} of ${n}`} hidden={at === n - 1} style={{ '--part': (at + 1) / n }} onClick={() => run.current?.by(1)}><svg class="su-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.4" /><circle cx="24" cy="24" r="22.4" pathLength="1" /></svg><Icon name="down" /></button>}

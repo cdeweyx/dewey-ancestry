@@ -9,6 +9,8 @@
 @media (pointer: coarse) {
   .v-summary:has(.su-page[data-moves='true']:not([data-moving])) { scroll-snap-type: y mandatory; }
   .v-summary .su-room { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* A step a little taller than the screen stops at its end too, or its last lines would never hold still. */
+  .v-summary [data-fits='false'] .su-step { scroll-snap-align: end; scroll-snap-stop: always; }
 }
 
 /* ---- the names that slide, over everything, and what goes to the next step */
@@ -43,7 +45,7 @@
 .v-summary a.su-name::before { content: ''; position: absolute; inset: min(0px, (100% - 44px) / 2) -6px; }
 .v-summary .su-name.is-other { color: var(--other); }
 .v-summary .su-title { max-width: none; color: var(--dw-ink-3); font-size: 1.4rem; line-height: 1.1; }
-.v-summary .su-bold { font: 400 1.65rem/1.2 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-wrap: balance; }
+.v-summary .su-bold { overflow-wrap: break-word; font: 400 min(1.65rem, 13cqw)/1.2 var(--dw-serif); font-synthesis: none; color: var(--dw-ink); text-wrap: balance; }
 .v-summary .su-small { margin-top: .5rem; font: 400 1.176rem/1.32 var(--dw-serif); font-synthesis: none; font-variant-numeric: lining-nums; color: var(--dw-ink); text-wrap: pretty; }
 .v-summary .su-bold { font-variant-numeric: lining-nums; }
 .v-summary .su-note { margin-top: .6rem; font: 400 .8824rem/1.3 var(--dw-sans); color: var(--dw-ink-3); }
@@ -117,7 +119,7 @@
 /* ---- a computer, and a TV */
 @container su (min-width: 700px) {
   .v-summary .su-step { --edge: 6.6cqw; padding: 88px var(--edge) 104px; }
-  .v-summary .su-title { position: absolute; inset-inline: 0; margin-top: -46px; text-align: center; font-size: max(1.4rem, min(2.1cqw, 3.4cqh)); pointer-events: none; }
+  .v-summary .su-title { position: absolute; inset-inline: 0; margin-top: -46px; text-align: center; font-size: min(3.4cqw, max(1.4rem, min(2.1cqw, 3.4cqh))); pointer-events: none; }
   .v-summary .su-bold { font-size: max(1.6rem, min(2.64cqw, 4.3cqh)); }
   .v-summary .su-small { font-size: max(1.12rem, min(1.8cqw, 2.9cqh)); margin-top: .5em; }
   .v-summary .su-note { font-size: max(.8824rem, min(1.25cqw, 2cqh)); margin-top: .8em; }
@@ -193,8 +195,12 @@
    own buttons. Whoever's waiting is in the corners, beside the bars, so a step still fits without scrolling. */
 @container su (min-width: 560px) and (max-height: 480px) {
   .v-summary[class] .su-page { --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); --top: 62px; --under: 68px; }
+  @media not (pointer: coarse) { .v-summary[class] .su-page { --under: 80px; } }
   .v-summary[class] .su-page[data-cover] { --top: 20px; --under: 74px; }
-  .v-summary[class] .su-page[data-fits='false']:not([data-cover]) { --top: 92px; --under: calc(var(--row, 98px) + 12px); } /* read by scrolling, so its first and last lines stop clear of the haze */
+  .v-summary[class] .su-page[data-fits='false'] { --top: 92px; --under: max(var(--row, 98px) + 12px, 28px + 2.4rem); }
+  .v-summary[class] .su-page[data-fits='false'][data-cover] { --top: calc(26px + 1.2rem); --under: max(74px, 28px + 2.4rem); }
+  .v-summary[class] .su-page[data-fits='false'] .su-step:not(.is-photo) { grid-template-columns: minmax(min-content, 32cqw) minmax(0, 1fr); }
+  /* read by scrolling, so its first and last lines stop clear of the haze */
   .v-summary [data-flying] .su-lines { opacity: var(--late, 1); }
   .v-summary[class] .su-page .su-step { display: grid; grid-template: 1fr / minmax(0, 32cqw) minmax(0, 1fr); column-gap: 3.6cqw; align-items: center; justify-content: stretch; padding: var(--top) calc(var(--edge) + 72px) var(--under) var(--edge); }
   .v-summary[class] .su-page[data-cover] .su-step { padding-right: calc(var(--edge) + 24px); }
@@ -205,6 +211,7 @@
   .v-summary .su-page .su-present { margin-top: .8rem; }
   .v-summary[class] .su-page .su-title { position: absolute; inset-inline: 0; top: 30px; margin: 0; font-size: 1.3rem; text-align: center; pointer-events: none; } .v-summary[class] .su-page[data-cover] .su-title { top: 12px; }
   /* With no room between the name and the two words up there, the title goes under them. */
+  .v-summary[class] .su-page[data-fits='false'][data-cover] .is-open { --top: calc(26px + 1.6rem); }
   .v-summary[class] .su-page[data-fits='false']:not([data-cover]) .su-title { top: 66px; left: var(--edge); text-align: left; } .v-summary[class] .su-page[data-fits='false']:not([data-cover]) .is-open { --top: calc(76px + 1.6rem); }
   .v-summary .su-page .su-next { top: calc(50cqh - 24px); left: auto; right: var(--edge); width: 48px; height: 48px; }
 

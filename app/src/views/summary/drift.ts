@@ -40,7 +40,7 @@ export function pushes() {
 }
 
 const TAKES = 950
-export interface Drift { go(i: number): void; by(n: number): void; jump(i: number): void; stop(): void }
+export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; stop(): void }
 /** Runs the page. `onStep` hears which step it's on, once it's there. */
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), held = steps.filter((s) => s.matches('.is-plain')), air = [...page.querySelectorAll<HTMLElement>('.su-flyer')]
@@ -59,7 +59,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     const zero = box.getBoundingClientRect()
     tops = all.map((r) => r.top - zero.top + box.scrollTop); over = all.map((r) => (r.height > high + 1.5 ? r.height - high : 0)); fits = !over.some(Boolean)
     // A thumb goes down a step that's a little taller like any page, and the names leave from its end.
-    moves = fits || (touch && wide < high && over.every((x) => x < high * .4)); if (!moves) { page.dataset.fits = 'false'; delete page.dataset.tight; for (const s of steps) s.style.removeProperty('--n'); all = rooms.map((s) => s.getBoundingClientRect()); tops = all.map((r) => r.top - zero.top + box.scrollTop) }
+    moves = fits || (touch && wide < high && over.every((x) => x < high * .4)); if (!moves) { page.dataset.fits = 'false'; delete page.dataset.tight; for (const s of steps) s.style.removeProperty('--n'); all = rooms.map((s) => s.getBoundingClientRect()); tops = all.map((r) => r.top - zero.top + box.scrollTop); over = all.map((r) => (r.height > high + 1.5 ? r.height - high : 0)) }
     page.dataset.fits = String(fits); page.dataset.moves = String(moves); page.dataset.still = String(still || !moves)
     widths = air.map((e) => e.offsetWidth); places = []; pairs = steps.map((s) => [...s.querySelectorAll<HTMLElement>('.su-pair .su-round')])
     for (const [n, s] of steps.entries()) places.push(air.map((_, k): Place => {
@@ -109,6 +109,14 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   const jump = (i: number) => { halt(); box.scrollTop = tops[i]; at = i; draw() }
   const by = (n: number) => go((goal >= 0 ? goal : Math.max(0, at)) + n)
 
+  // Less than half a screen at a time, since the bars cover some of it, so no line is ever passed over.
+  const read = (n: number) => {
+    if (fits) return by(n)
+    const y = box.scrollTop, i = where(y), top = tops[i], end = top + over[i]
+    if (n > 0) { if (y < end - 2) box.scrollTop = Math.min(end, y + high * .4); else if (i < tops.length - 1) box.scrollTop = tops[i + 1] }
+    else if (y > top + 2) box.scrollTop = Math.max(top, y - high * .4); else if (i) box.scrollTop = tops[i - 1] + over[i - 1]
+  }
+
   // A drag of the scroll bar can stop between two steps. It goes on the way it was going.
   const settle = () => {
     if (!fits || goal >= 0 || touched) return
@@ -132,7 +140,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   measure(); box.scrollTop = tops[first]; draw()
   // A name is another width once its own letters have come.
   document.fonts?.ready.then(() => { if (!gone) measure() })
-  return { go, by, jump, stop() {
+  return { go, by, read, jump, stop() {
     gone = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
     box.removeEventListener('touchstart', down); removeEventListener('touchend', up); removeEventListener('touchcancel', up); page.removeEventListener('focusin', onFocus)
   } }
