@@ -151,7 +151,8 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
   const out = new Map<string, string>()
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
-    out.set(s.name.last, saysMarried(p, s) || saysMarried(s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `with ${callThem(s)}`)
+    const both = f.children(p.id).filter((k) => k.parents.some((q) => q.id === id)).length
+    out.set(s.name.last, saysMarried(p, s) || saysMarried(s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `${both ? `had ${both === 1 ? 'a child' : 'children'} ` : ''}with ${callThem(s)}`)
   }
   for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
   return [...out].map(([last, say]) => ({ last, say }))
@@ -249,13 +250,19 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   const had: Kin[] = [...here, ...(rest.length ? [{ more: `${rest.length} ${here.length ? 'More ' : seen.length ? 'Other ' : ''}Children`, rows: rest }] : [])]
   // The tree pairs some couples only because they had a child, so nobody is a husband or a wife until a record or the family says so.
   // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
-  const wed: Kin[] = [], other: Kin[] = []
+  const wed: Kin[] = [], other: Kin[] = [], beside = new Map<Person, Kin[]>()
   for (const w of p.spouses.flatMap((id) => f.get(id) ?? [])) {
-    if (saysMarried(p, w) || saysMarried(w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Married' }[manOrWoman(f, w) ?? ''])); continue }
+    if (saysMarried(p, w) || saysMarried(w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Spouse' }[manOrWoman(f, w) ?? ''])); continue }
     const both = [...seen, ...rest].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
     const is = as === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, w) ?? ''] : as
-    other.push(row(w, both ? `${own(firstName(both))} ${is}` : `With ${first}`))
+    if (!both) { other.push(row(w, `With ${first}`)); continue }
+    // "William's mother" is a riddle on William's own page.
+    const riddle = [p, ...p.parents.flatMap((q) => f.get(q.id) ?? [])].some((x) => firstName(x) === firstName(both))
+    const they = row(w, riddle ? `Had a ${{ man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, both) ?? '']} with ${first}` : `${own(firstName(both))} ${is}`)
+    const last = here.findLast((k) => k.person.parents.some((q) => q.id === w.id))?.person
+    if (last) beside.set(last, [...(beside.get(last) ?? []), they]); else other.push(they)
   }
-  down.push(...wed, ...had, ...other)
+  // Somebody who's there because of a child stands right after the children they had, before the ones who are folded.
+  down.push(...wed, ...had.flatMap((k) => ('more' in k ? [k] : [k, ...(beside.get(k.person) ?? [])])), ...other)
   return [up, down].filter((g) => g.length)
 }
