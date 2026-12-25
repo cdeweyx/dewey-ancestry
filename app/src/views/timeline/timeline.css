@@ -32,7 +32,7 @@
 .v-timeline .tl-one h2 { font: 400 var(--dw-t-person)/1.08 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
 .v-timeline .tl-more { margin-top: 18px; text-wrap: pretty; }
 /* How sure it is, at the end of the words. A press says what that means. */
-.v-timeline .tl-sure button { position: relative; margin-left: 8px; white-space: nowrap; font: 450 var(--dw-t-small)/1.2 var(--dw-sans); color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.v-timeline .tl-sure button { position: relative; margin-left: .35em; white-space: nowrap; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .v-timeline .tl-sure button::before { content: ''; position: absolute; inset: -13px -10px; }
 .v-timeline .tl-means { display: block; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 .v-timeline .tl-means:not(:empty) { margin-top: 8px; }
@@ -45,10 +45,16 @@
 .v-timeline .tl-stories .tl-who .dw-round { --d: 72px; order: -1; }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
-/* A long strip of ink runs the whole width with its words under it. With no picture it's the words alone, set the same way, led by the year. */
+/* A long strip of ink runs the whole width with its words under it. */
 .v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
 .v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--tl-gap); }
 .v-timeline :is(.tl-strip, .tl-words) .tl-more { margin-top: -6px; }
+/* With no picture it's a short beat between two big ones: the words are wide and low, and the rows around it come closer. */
+.v-timeline .tl-stories .tl-words .tl-say { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); }
+.v-timeline .tl-stories .tl-words .dw-story { max-width: 44rem; }
+.v-timeline .tl-stories .tl-words .tl-who { margin-top: 12px; }
+.v-timeline .tl-stories .tl-words .tl-who .dw-round { --d: 48px; }
+.v-timeline .tl-stories > li:has(.tl-words) { margin-block: calc(var(--tl-between) * -.25); }
 /* A small print stands beside its words, so the words keep the same edge all the way down. */
 .v-timeline .tl-small figure { width: 340px; justify-self: end; }
 

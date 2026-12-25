@@ -15,6 +15,9 @@ export interface Life {
   guess: boolean
 }
 
+/** Three dots after a death this recent would run past today, so the line ends at the year the family gave. */
+export const RECENT = 5
+
 export const unsure = (w: When | null) => !w || w.about || w.label === 'Family story' || w.label === "We don't know" || /[a-z]/i.test(w.text)
 const says = (w: When | null, word: string) => !!w && new RegExp(`\\b${word}\\b`, 'i').test(w.text)
 
@@ -27,6 +30,7 @@ function seenAlive(f: Family, p: Person): number[] {
   return out
 }
 
+/** A living person's line is always solid and says nothing about doubt. With no birth year in the file it's a mark at today, the one year we're sure of. */
 function lifeOf(f: Family, p: Person, now: number): Life | null {
   const b = p.born, d = p.living ? null : p.died
   const bornSure = !unsure(b), diedSure = !unsure(d)
@@ -40,7 +44,7 @@ function lifeOf(f: Family, p: Person, now: number): Life | null {
   const last = p.living ? now : d && !says(d, 'before') ? d.year : null
   const from = bornSure ? b!.year : says(b, 'after') && seen.length ? Math.min(...seen) : Math.min(...(b ? [b.year] : []), ...seen, ...(b || seen.length ? [] : [d ? d.year : now]))
   const to = p.living ? now : diedSure ? d!.year : Math.max(from, last ?? from, ...seen)
-  return { p, from: Math.min(from, to), to, start: bornSure ? 'known' : 'dots', end: p.living ? 'today' : diedSure ? 'known' : 'dots', guess: false }
+  return { p, from: Math.min(from, to), to, start: bornSure || p.living ? 'known' : 'dots', end: p.living ? 'today' : diedSure || (d && !says(d, 'before') && now - to < RECENT) ? 'known' : 'dots', guess: false }
 }
 
 /** Everybody in the family, oldest first. Whoever nothing can place in time comes back in `lost`, so nobody goes missing quietly. */
@@ -134,19 +138,20 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
 const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`
 /** How far apart they were, in a few words: "31 when Ann was born", "4 years older", "Died 3 years before Ann was born". Nothing at all when a date is missing. */
 export function apart(f: Family, k: Kin, me: Person, first: string): string {
-  const p = k.life.p, about = (...w: (When | null)[]) => (w.some(unsure) ? 'about ' : '')
+  const p = k.life.p, vague = (w: When | null, who: Person) => (who.living ? !!w?.about : unsure(w)), about = (sure: boolean) => (sure ? '' : 'about ')
   const plain = (w: When | null) => w && !says(w, 'before') && !says(w, 'after') ? w : null
   const mine = plain(me.born), theirs = plain(p.born), gone = p.living ? null : plain(p.died)
   if (!mine) return ''
+  const exact = !vague(theirs, p) && !vague(mine, me)
   const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
   if (k.near !== 1.1 && (f.children(p.id).includes(me) || /father|mother|parent/i.test(k.word))) {
-    if (gone && gone.year < mine.year) return Cap(`${about(gone, mine) ? 'died about' : 'died'} ${years(mine.year - gone.year)} before ${first} was born`)
-    return theirs && mine.year > theirs.year ? Cap(`${about(theirs, mine)}${mine.year - theirs.year} when ${first} was born`) : ''
+    if (gone && gone.year < mine.year) return Cap(`${vague(gone, p) || vague(mine, me) ? 'died about' : 'died'} ${years(mine.year - gone.year)} before ${first} was born`)
+    return theirs && mine.year > theirs.year ? Cap(`${about(exact)}${mine.year - theirs.year} when ${first} was born`) : ''
   }
   if (!theirs) return ''
-  if (/(child|son|daughter)$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${about(theirs, mine)}${theirs.year - mine.year}` : ''
+  if (/(child|son|daughter)$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${about(exact)}${theirs.year - mine.year}` : ''
   const d = theirs.year - mine.year
-  return d === 0 ? (about(theirs, mine) ? 'About the same age' : 'Born the same year') : Cap(`${about(theirs, mine)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
+  return d === 0 ? (!exact ? 'About the same age' : 'Born the same year') : Cap(`${about(exact)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
 }
 
 // ---- Lives that reach back, one overlapping the next

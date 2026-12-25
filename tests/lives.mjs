@@ -2,17 +2,18 @@
 // It prints counts only, never a name, so it can run on the real file on this Mac.
 import { readFileSync } from 'node:fs'
 import { buildFamily } from '../app/src/data/family.ts'
-import { allLives, chain, closeFamily, opensOn, pack, scaleFor, together, unsure } from '../app/src/views/timeline/lives.ts'
+import { allLives, chain, closeFamily, opensOn, pack, scaleFor, together, RECENT, unsure } from '../app/src/views/timeline/lives.ts'
 
 const f = buildFamily(JSON.parse(readFileSync(process.argv[2] ?? 'build/sample/data/site.json', 'utf8')))
 const all = [...f.people, ...f.beside], now = new Date().getFullYear(), { lives, lost } = allLives(f, now), at = new Map(lives.map((l) => [l.p.id, l])), bad = []
 const ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 
 ok(lives.length + lost.length === all.length && new Set(lives.map((l) => l.p.id)).size === lives.length, `nobody missing: ${all.length} people, ${lives.length} lines, ${lost.length} nothing can place`)
-ok(lives.every((l) => (l.start === 'dots') === unsure(l.p.born)), `every birth we aren't sure of is marked: ${lives.filter((l) => l.start === 'dots').length}`)
-ok(lives.every((l) => (l.end === 'dots') === (!l.p.living && unsure(l.p.died))), `every death we aren't sure of is marked: ${lives.filter((l) => l.end === 'dots').length}`)
+ok(lives.every((l) => (l.start === 'dots') === (!l.p.living && unsure(l.p.born))), `every birth we aren't sure of is marked: ${lives.filter((l) => l.start === 'dots').length}`)
+ok(lives.every((l) => (l.end === 'dots') === (!l.p.living && unsure(l.p.died) && now - l.to >= RECENT)), `every death we aren't sure of is marked: ${lives.filter((l) => l.end === 'dots').length}`)
 ok(lives.every((l) => (l.end === 'today') === l.p.living && Number.isFinite(l.from) && l.from <= l.to && l.to <= now), 'every line runs forward, and only the living reach today')
 ok(lives.every((l) => (unsure(l.p.born) || l.from === l.p.born.year) && (l.p.living || unsure(l.p.died) || l.to === l.p.died.year)), 'a year we know is exactly where it should be')
+ok(lives.every((l) => !l.p.living || (l.start === 'known' && l.end === 'today' && !l.guess)), `nobody living has a line in dots: ${lives.filter((l) => l.p.living).length}`)
 console.log(`     drawn only in dots: ${lives.filter((l) => l.guess).length}`)
 
 for (const [name, width, k] of [['1440', 1360, { dots: 11, gap: 4, least: 3 }], ['1280', 1200, { dots: 11, gap: 4, least: 3 }], ['phone', 358, { dots: 7, gap: 2, least: 2 }]]) {

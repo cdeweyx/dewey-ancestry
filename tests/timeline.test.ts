@@ -32,6 +32,17 @@ test('a line is solid only between years somebody was surely living, and every o
   assert.deepEqual(line('Bo'), [1850, 1880, 'dots', 'dots']); assert.deepEqual(line('Cy'), [1800, 1800, 'known', 'dots'])
   assert.deepEqual(line('Di'), [1702, 1702, 'dots', 'dots']); assert.deepEqual(line('Ed'), [1640, 1640, 'dots', 'dots']); assert.equal(lost.length, 0)
 })
+test('a living person’s line is always solid, and their age carries no doubt from a label', () => {
+  const { f, at } = family({ you: { born: '1990', living: true, back: 0, from: [['Ma', 'mother']] }, Ma: { born: 'about 1960', living: true }, Sib: { living: true } })
+  for (const l of at.values()) assert.deepEqual([l.start, l.end, l.guess], ['known', 'today', false], l.p.id)
+  assert.equal(at.get('Sib')!.from, NOW, 'with no birth year, only the year we’re sure of')
+  f.get('you')!.born!.label = 'Family story'; const ma = f.get('Ma')!; ma.born = { ...ma.born!, about: false, text: '1960', label: 'Family story' }
+  assert.equal(apart(f, closeFamily(f, at, 'you').find((k) => k.life.p === ma)!, f.get('you')!, 'Kit'), '30 when Kit was born')
+})
+test('no line runs past today: a death we aren’t sure of, but this recent, ends at its year', () => {
+  const { at } = family({ Gran: { born: '1939', died: `about ${NOW}` }, Old: { born: '1880', died: 'about 1950' } })
+  assert.deepEqual([at.get('Gran')!.end, at.get('Gran')!.to], ['known', NOW]); assert.equal(at.get('Old')!.end, 'dots')
+})
 test('a child’s birth says a mother was living that year and a father the year before', () => {
   const { at } = family({ you: { born: '1990', living: true, back: 0 }, Kid: { born: '1850', died: '1900', from: [['Ma', 'mother'], ['Pa', 'father']] }, Ma: { born: '1820' }, Pa: { born: '1815' } })
   assert.equal(at.get('Ma')!.to, 1850); assert.equal(at.get('Pa')!.to, 1849)
