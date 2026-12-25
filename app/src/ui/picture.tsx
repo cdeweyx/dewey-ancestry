@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import type { Picture } from '../data/types.ts'
-import { isOld } from '../views/load.ts'
+import { renew } from '../news.ts'
 
 // One way to open a picture, everywhere: the one Artifacts has. Its code is a file of its own that no page waits for.
 const fetchIt = async (base: string | null) => { const m = await import('../views/artifacts/over.tsx'); return { Over: m.default, made: base ? await m.fetchMade(base) : m.NONE } }
@@ -17,7 +17,7 @@ export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Famil
   useEffect(() => {
     if (got) return
     let gone = false; const t = setTimeout(() => setSlow(true), 400)
-    askForPictures(f).then((x) => { if (!gone) setGot(x) }, async (e) => { console.warn('The picture did not open:', e); if (await isOld()) return location.reload(); if (!gone) setBad(true) })
+    askForPictures(f).then((x) => { if (!gone) setGot(x) }, async (e) => { console.warn('The picture did not open:', e); if (await renew()) return; if (!gone) setBad(true) })
     return () => { gone = true; clearTimeout(t) }
   }, [])
   useEffect(() => { if (leaving && !got) onGone() }, [leaving])

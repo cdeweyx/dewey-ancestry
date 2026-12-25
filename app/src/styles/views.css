@@ -2,6 +2,12 @@
    view's own look is in its folder. Everything here waits for the first view to be switched on (`framed`). */
 .view { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .view-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+/* What a view says while it opens, or when it can't: in the middle, clear of the name above and the bar below, on any screen. */
+.view-say { position: absolute; inset: 0; box-sizing: border-box; padding: var(--head-gone) 24px var(--edge-of-bar); margin: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; } .view-say p { margin: 0; }
+.view-say > div { display: grid; justify-items: center; gap: 14px; }
+/* Try Again is on the pale wall wherever it shows, so it's the same white as the search button there. */
+:is(.boot, .view-say) .btn.main { background: #fcfdfb; color: var(--dw-ink); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+:is(.boot, .view-say) .btn.main:active { background: var(--dw-lens-pale); }
 /* A long page goes under the bar. It's gone by the bar's top edge and clear 72px above that, and it's the wall itself that covers it. */
 :root { --row-high: 52px; } :root[data-two-rows] { --row-high: 104px; }
 :root { --edge-of-bar: 80px; --under-bar: linear-gradient(to top, #000 var(--edge-of-bar), transparent calc(var(--edge-of-bar) + 72px)); }
@@ -54,7 +60,7 @@
 .framed .years-bar .is-word { font-size: 16px; }
 
 /* A picture that's slow to come, or didn't. */
-.picture-wait { position: fixed; z-index: 13; inset: 0; } .picture-wait .view-say { position: absolute; }
+.picture-wait { position: fixed; z-index: 13; inset: 0; }
 /* Something that covers the page has it to itself. A phone keeps its row. */
 html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; opacity: 0; transition: none; } /* hidden alone, Chrome still drew the cloth's shadow */
 /* Held sideways there's no room for it, so what covers the page has all of the screen. Somebody's page over that brings the row back. */

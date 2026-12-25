@@ -20,7 +20,7 @@ interface Props {
   cut?: [number, number, number] | null
   /** That place in a file of its own */
   made?: Cut | null
-  /** What stands where the picture goes when there isn't one, like a year. With neither, the row starts at the words. */
+  /** What stands where the picture goes when there isn't one, like a year. It's read out like the rest, so leave it out of `under`. With neither, the row starts at the words. */
   stand?: string
   onPress(): void
 }
@@ -34,7 +34,7 @@ function Window({ pic, cut, made }: { pic: Pic; cut: [number, number, number]; m
 /** One row of a list on a phone: a small print, a title and one quiet line. The whole row is the button. The Timeline and Places both use it, inside `dw`. */
 export const PictureRow = ({ title, under, pic, cut, made, stand, onPress }: Props) => (
   <button class={`dw-pic-row${pic || stand ? '' : ' is-bare'}`} onClick={onPress}>
-    {pic ? <span class={`dw-print${pic.whole ? ' is-whole' : pic.kind === 'Photo' && pic.height > pic.width * 1.2 ? ' is-tall' : ''}`}>{cut && !pic.whole ? <Window pic={pic} cut={cut} made={made} /> : <Picture pic={cutOf(pic)} alt="" width={`${WIDE}px`} />}</span> : stand ? <span class="dw-pic-stand" aria-hidden="true">{stand}</span> : null}
+    {pic ? <span class={`dw-print${pic.whole ? ' is-whole' : pic.kind === 'Photo' && pic.height > pic.width * 1.2 ? ' is-tall' : ''}`}>{cut && !pic.whole ? <Window pic={pic} cut={cut} made={made} /> : <Picture pic={cutOf(pic)} alt="" width={`${WIDE}px`} />}</span> : stand ? <span class="dw-pic-stand">{stand}</span> : null}
     <span class="dw-pic-say"><span class="dw-pic-title">{whole(tidy(title))}</span>{under && <span class="dw-small">{tidy(under)}</span>}</span>
   </button>
 )

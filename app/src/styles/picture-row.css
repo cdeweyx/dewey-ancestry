@@ -1,7 +1,10 @@
 /* What system.css's picture row (dw-pic-row) holds: the words, and a year where there's no picture. ui/picture-row.tsx draws it. */
 .dw-pic-row { width: 100%; }
 .dw-pic-row:last-child { margin-bottom: 0; }
-.dw-pic-row:not(.is-bare):has(.dw-pic-stand) { grid-template-columns: 106px 1fr; }
+/* A year stands beside its title, as wide as a picture, and above it when the text is too large for both. */
+.dw-pic-row:not(.is-bare):has(.dw-pic-stand) { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.dw-pic-row .dw-pic-stand { flex: none; min-width: 106px; }
+.dw-pic-row .dw-pic-stand + .dw-pic-say { flex: 1 1 8rem; }
 .dw-pic-row.is-bare { grid-template-columns: minmax(0, 1fr); }
 .dw-pic-row .dw-print > img { object-position: 50% 36%; }
 /* This shape would cut a tall portrait through the face, so its print is as narrow as it is. */
@@ -14,4 +17,4 @@
 .dw-pic-title { font: 400 1.294rem/1.12 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
 /* In one piece on its line, unless the line itself is too short for it. */
 .dw-whole { display: inline-block; max-width: 100%; }
-@media (max-width: 374px) { .dw-pic-row { gap: 14px; } }
+@media (max-width: 374px) { .dw-pic-row { column-gap: 14px; } }

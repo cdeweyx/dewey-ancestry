@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { censusTitles, cleanPerson, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+import { censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
@@ -19,10 +19,11 @@ import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/firs
 import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
+import { isNewer } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
-import { fingerprint, traces } from '../tools/site/verify.mjs'
+import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
 import { buildFamily } from '../app/src/data/family.ts'
@@ -384,6 +385,47 @@ test('an original that’s only shown covered stops any build it gets into', asy
   await go(true, { finds: null })
 })
 
+test('each file needs its own yes to go online: a held face, a page with a hold and an unmarked photo stay home', async () => {
+  const photos = path.join(box, 'held-photos'); mkdirSync(photos, { recursive: true }); const family = sample(), [a, b] = [family.people[2], family.people[3]], up = 'hosted too', rights = 'Public domain'
+  const draw = (name: string, color: string, w = 500, h = 500) => sharp({ create: { width: w, height: h, channels: 3, background: color } }).jpeg().toFile(path.join(photos, name))
+  await Promise.all([draw('held-face.jpg', '#123456'), draw('tall-face.jpg', '#234567', 400, 700), draw('open-face.jpg', '#345678'), draw('extra.jpg', '#456789'), draw('extra-yes.jpg', '#56789a')])
+  for (const p of [...family.people, ...(family.relatives ?? [])]) p.photo = null
+  const has = async (out: string, file: string) => { const h = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 16); return all(out).some((f) => path.basename(f).startsWith(h)) }, dirs = { photos, finds }, at = (n: string) => path.join(photos, n), go = (o: any) => make({ family, dirs, hosted: true, ...o }), of = (site: any, id: string) => [...site.people, ...site.relatives].find((p: any) => p.id === id).pictures
+  // A couple's picture may go up, and one of the two small faces it takes the place of may not. The square one, and one that gets cut square first.
+  const couple = { items: [item('one', { people: [a.id, b.id], where: up })] }
+  for (const file of ['held-face.jpg', 'tall-face.jpg']) {
+    a.photo = { file, caption: '', where: 'this Mac only' }; b.photo = { file: 'open-face.jpg', caption: '', where: up }
+    const { out, site } = await go({ finds: couple }); assert.equal(await has(out, at(file)), false, file); assert.equal(of(site, a.id)[0].face, null); assert.ok(of(site, b.id)[0].face.length); assert.ok(await has(out, at('open-face.jpg')))
+    assert.ok(of((await go({ finds: couple, hosted: false })).site, a.id)[0].face.length, 'on this Mac it’s still their face')
+  }
+  // A picture that's held keeps standing in for the small copies of it, so holding one never lets another out.
+  a.photo.where = up; a.photo.file = 'held-face.jpg'; const kept = await go({ finds: { items: [item('one', { people: [a.id, b.id], where: 'this Mac only' })] } }); assert.deepEqual([of(kept.site, a.id), of(kept.site, b.id)], [[], []])
+  // A hold beside a yes is still a hold, on a page in a section, on a find and on a family photo, even an empty one.
+  a.photo = b.photo = null; const page = (id: string, extra = {}) => ({ id, name: id, year: 1901, text: 'A line.', file: `ready/${id}.jpg`, where: up, rights, ...extra })
+  const section = { id: 's', people: [a.id], year: 1901, label: 'Probably', title: 'Two pages', text: '', where: up, named: [page('one'), page('two', { hosting: 'Ask first' })], census: { year: 1900, text: '', label: 'Probably', rights, pages: [page('three', { hosting: '' })] } }
+  const held = await go({ finds: { items: [], sections: [section] } }), s = [...held.site.people, ...held.site.relatives].find((p: any) => p.id === a.id).sections[0]
+  assert.deepEqual([!!s.named[0].scan, s.named[1].scan, s.census.pages], [true, null, []]); for (const [n, yes] of [['one', true], ['two', false], ['three', false]] as const) assert.equal(await has(held.out, path.join(finds, `ready/${n}.jpg`)), yes, n)
+  // An extra photo doesn't take its yes from the first one.
+  a.photo = { file: 'open-face.jpg', caption: '', where: up, more: [{ file: 'extra.jpg', caption: 'No mark' }, { file: 'extra-yes.jpg', caption: 'Marked', where: up }] }; b.photo = { file: 'held-face.jpg', caption: '', where: up, hosting: 'Ask first' }
+  const extra = await go({}); assert.deepEqual([of(extra.site, a.id).map((x: any) => x.caption), of(extra.site, b.id)], [['', 'Marked'], []]); assert.equal(await has(extra.out, at('extra.jpg')), false); assert.ok(await has(extra.out, at('extra-yes.jpg')))
+  // The list the last check uses comes straight from the files, and that check finds a held one whatever put it there.
+  assert.deepEqual(heldFiles(family.people, { items: [item('two', { where: up, hosting: '' })], sections: [section] }, dirs).map((f: string) => path.basename(f)).sort(), ['extra.jpg', 'held-face.jpg', 'three.jpg', 'two.jpg'])
+  const src = await sharp(at('extra.jpg')).png().toBuffer(), sneaked = path.join(extra.out, 'img', `${createHash('sha256').update(src).digest('hex').slice(0, 16)}-500.webp`); writeFileSync(sneaked, 'x')
+  assert.ok(verify(extra.out, { everyone: [...family.people, ...(family.relatives ?? [])], macOnly: [src] }).some((x: string) => /marked this Mac only is in the hosted build/.test(x)))
+})
+test('a phone on its side is weighed with the wide picture', () => {
+  const at = mkdtempSync(path.join(box, 'side-')), big = (n: string, kb: number) => writeFileSync(path.join(at, n), Buffer.alloc(kb * 1024))
+  big('tall.webp', 100); big('wide.webp', 900); big('map.bin', 50); big('big.bin', 3000)
+  writeFileSync(path.join(at, 'index.html'), listFirst('<!doctype html><script type="module" src="x.js"></script>', { family: 'f.json', still: { tall: 'tall.webp', wide: 'wide.webp' }, flight: '.', sets: { phone: ['map.bin'], computer: ['big.bin'] } })); writeFileSync(path.join(at, 'x.js'), ''); writeFileSync(path.join(at, 'f.json'), '{}')
+  const of = (who: string) => weigh(at, who).files.map((f: any) => path.basename(f[0])).filter((f: string) => /webp|bin/.test(f)).sort()
+  assert.deepEqual([of('phone'), of('phone on its side'), of('computer')], [['map.bin', 'tall.webp'], ['map.bin', 'wide.webp'], ['big.bin', 'wide.webp']])
+  assert.match(tooHeavy(at).join(), /first visit on a phone on its side is 95\d KB/); assert.ok(!/on a phone is|computer/.test(tooHeavy(at).join()))
+})
+test('a new release is noticed by its code or its family file', () => {
+  const page = '<script type="module" src="./assets/a1.js"></script><link href="data/first-11.json" data-family>'
+  assert.equal(isNewer(['./assets/a1.js', 'data/first-11.json'], page), false); assert.equal(isNewer(['./assets/a1.js', 'data/first-10.json'], page), true); assert.equal(isNewer(['./assets/a0.js', 'data/first-11.json'], page), true)
+  assert.equal(isNewer(['./assets/a1.js'], ''), false, 'no answer isn’t news'); assert.equal(isNewer([], page), false)
+})
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
   const go = (rights: string | undefined, hosted = true) => make({ finds: { items: [item('one', { where: 'hosted too', rights })] }, hosted })
   for (const r of ['Unclear', 'Not checked, so keep it on this Mac', 'Printed in 1931. Not checked for a renewed copyright', 'The photographer owns it. Keep it on this Mac', 'Not stated. The state holds the record', 'Unclear. Ada chose to show it on the private site', undefined]) {

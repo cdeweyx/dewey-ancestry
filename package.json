@@ -18,7 +18,7 @@
     "check:private": "node tools/site/check-private.mjs",
     "setup": "node tools/site/setup-hook.mjs",
     "test": "node --test 'tests/*.test.ts' && node tools/site/check-private.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/views.mjs && node tests/first-visit.mjs"
+    "test:browser": "node tests/browser.mjs && node tests/views.mjs && node tests/rows.mjs && node tests/first-visit.mjs && node tests/stuck.mjs && node tests/tabs.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0",

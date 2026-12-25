@@ -18,9 +18,3 @@ export function loadView(id: ViewId): Promise<View> {
   if (!p) { p = id === bare ? import('./plain.tsx').then((m) => m.plain(id)) : files[`./${id}/index.tsx`](); had.set(id, p); p.catch(() => had.delete(id)) }
   return p
 }
-/** Whether the site has been published again since this page was opened, which takes away the files it would ask for. */
-export async function isOld(): Promise<boolean> {
-  const mine = document.querySelector<HTMLScriptElement>('script[type=module][src]')?.getAttribute('src')
-  const now = await fetch(location.pathname, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''), () => '')
-  return !!mine && !!now && !now.includes(mine)
-}
