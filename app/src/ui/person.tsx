@@ -73,12 +73,15 @@ function Ink({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says strip={small} /></div>
 }
 
+/** How wide a picture is for its height, as a panel shows it. */
+const wideOf = (x: Pic) => (x.whole || !x.line ? x.width / x.height : x.line.shape ?? 2)
+
 /** A photo or a page in its real shape. A record with a line worth reading shows that line, and the whole page is one press away. */
 export function Print({ pic: x, p, onPress, says, whole, strip }: { pic: Pic; p?: Person; onPress(): void; says?: boolean; /** The page itself, when it's wide enough to read at this size */ whole?: boolean; /** Only a few lines of a record, for a phone */ strip?: boolean }) {
-  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : (strip && x.line?.strip) || x.line?.wide, long = !!cut && cut === x.line?.strip, shape = long ? 3.9 : cut ? 2 : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : probably(x.label, p)
-  const ink = <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: long ? 256 : 500 } : x} width={says || whole ? '430px' : '320px'} alt={altFor(x, p)} />
+  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : (strip && x.line?.strip) || x.line?.wide, long = !!cut && cut === x.line?.strip, shape = long ? 3.9 : cut ? wideOf(x) : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : probably(x.label, p)
+  const ink = <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : x} width={says || whole ? '430px' : '320px'} alt={altFor(x, p)} />
   // The gold band is on their own row, so a page cut for somebody else has none here.
-  const row = cut && p && x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.row) : undefined
+  const row = cut && p && x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.rows ? x.line.rows[p.id] : x.line?.row) : undefined
   const title = picName(x), year = x.year && !title.includes(String(x.year)) ? `${x.about ? 'About ' : ''}${x.year}` : ''
   return (
     <button class="print-of" data-pic={x.id} onClick={onPress} style={{ '--shape': shape, '--px': cut ? cut[cut.length - 1].w * 2 /* a line can be as wide as its scan */ : x.width, ...(x.max && !cut ? { '--most': `${x.max}px` } : {}) }}>
@@ -92,7 +95,7 @@ const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1
 /** The ones that stand side by side across a panel: up to three photos, or two records, so a record's line can be read. */
 function abreast(show: Pic[]): Set<Pic> {
   const on = new Set<Pic>(); let wide = 0
-  for (const x of show) { const w = x.whole || !x.line ? x.width / x.height : 2; if (on.size < 3 && (!on.size || wide + w <= 4.2)) { on.add(x); wide += w } }
+  for (const x of show) { const w = wideOf(x); if (on.size < 3 && (!on.size || wide + w <= 4.2)) { on.add(x); wide += w } }
   return on
 }
 /** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
@@ -104,7 +107,7 @@ function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }
   return (
     <section class="pictures">
       <h3 class="sr">Pictures</h3>
-      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': x.whole || !x.line ? x.width / x.height : 2, '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2 }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
+      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': wideOf(x), '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2 }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
       {!wide && (show.length > 2 || on.size < show.length) && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
     </section>
   )

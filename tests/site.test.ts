@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, lineCuts, listPictures, lostMark, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+import { credit, joinLines, licenseOf, lineCuts, listPictures, lostMark, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -336,3 +336,11 @@ test('a record’s small picture is close to the row it’s about, and says wher
   assert.equal((await lineCuts(await page(2000, 1500), [0.02, 0.1, 0.9, 0.7], out)).row, undefined, 'most of a page has no one row')
   rmSync(out, { recursive: true })
 })
+
+test('a record that was already joined shows its own lines, each the full width, and knows whose is whose', async () => {
+  const out = mkdtempSync(path.join(box, 'joined-')); mkdirSync(path.join(out, 'img')); const page = await sharp({ create: { width: 1600, height: 600, channels: 3, background: '#777' } }).png().toBuffer()
+  const c = await joinLines(page, { across: 800, lines: [{ box: [10, 10, 400, 20] }, { box: [10, 60, 200, 20], who: 'p2' }, { box: [10, 200, 200, 20], who: 'p1' }] }, out)
+  assert.equal(c.shape, Math.round(1e6 / 274) / 1000); assert.deepEqual(c.rows, { p2: [0.226, 0.365], p1: [0.635, 0.365] }); assert.equal(c.wide.at(-1).w, 1000)
+  assert.deepEqual((await joinLines(page, { across: 1600, lines: [{ box: [0, 0, 800, 80], who: { p1: [0, 0.4], p2: [0.4, 0.6] } }] }, out)).rows, { p1: [0, 0.4], p2: [0.4, 0.6] }, 'two lines whose letters touch stay together')
+})
+

@@ -79,7 +79,7 @@ export interface Picture {
   /** The widest a small scan should ever be shown, in pixels */
   max?: number | null
   /** For a record with a part worth reading: that line, cut small, square and twice as wide as it is tall */
-  line?: { square: { w: number; src: string }[]; wide: { w: number; src: string }[]; /** Where their row is on the wide one, 0 to 1: its top and its height. Left out when it's most of the cut */ row?: [number, number]; /** A few lines only, 3.9 times as wide as they're tall, for a phone */ strip?: { w: number; src: string }[]; stripRow?: [number, number] } | null
+  line?: { square?: { w: number; src: string }[]; wide: { w: number; src: string }[]; /** Where their row is on the wide one, 0 to 1: its top and its height. Left out when it's most of the cut */ row?: [number, number]; /** A few lines only, 3.9 times as wide as they're tall, for a phone */ strip?: { w: number; src: string }[]; stripRow?: [number, number]; /** A record joined from several lines: how wide it is for its height, and whose line is where on it */ shape?: number; rows?: Record<string, [number, number]> } | null
   /** Opens and moves without any animation */
   calm?: boolean
 }
