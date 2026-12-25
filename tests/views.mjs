@@ -53,14 +53,23 @@ try {
   // Nothing in the frame lies on anything else in it.
   const crossed = () => p.evaluate(() => { const all = [...document.querySelectorAll('.name, .pair, .views, .find, .row > *')].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => [e.className || e.tagName, e.getBoundingClientRect()]), hit = []; for (const [i, [n, a]] of all.entries()) for (const [m, c] of all.slice(i + 1)) if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) hit.push(`${n} on ${m}`); return hit })
   for (const at of ['#/', '#/tree', '#/artifacts', '#/places']) { await go(p, at, 700); const hit = await crossed(); if (hit.length) ok(false, `${at}: ${hit}`) }
-  await go(p, '#/summary'); await p.locator('.name').click(); await W(p, 1500); ok(await hash(p) === '#/' && await p.locator('.sky').isVisible(), 'the name goes home from a view')
+  // What scrolls under the bar can't be read through it.
+  await go(p, '#/tree'); ok(await p.evaluate(() => { const v = document.querySelector('.view'), a = getComputedStyle(v, '::after'), bar = [...document.querySelectorAll('.views, .row')].find((x) => x.checkVisibility()).getBoundingClientRect(); const solid = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--edge-of-bar')) || innerHeight - bar.top; return a.opacity === '1' && a.maskImage !== 'none' && Math.abs(innerHeight - bar.top - solid) < 3 }), 'a page is gone by the time it reaches the bar')
+  await go(p, '#/summary'); await p.locator('.name').click(); await W(p, 100); ok(await p.evaluate(() => /^url/.test(document.querySelector('.name-map').style.getPropertyValue('--strip'))), 'the name unfolds a real piece of the map, even from another view'); await W(p, 1500); ok(await hash(p) === '#/' && await p.locator('.sky').isVisible(), 'the name goes home from a view')
   // Closer without a wheel: the map pressed twice, and plus and minus from anywhere.
   if (!touch) {
     const d = () => p.evaluate(() => window.__flight.cam.d), d0 = await d(); await p.mouse.dblclick(width * .72, height * .6); await W(p, 1600); const d1 = await d(); ok(d1 < d0 * .8, `pressing the map twice goes closer (${d0.toFixed(1)} to ${d1.toFixed(1)})`)
     await p.locator('.name').focus(); await p.keyboard.press('-'); await W(p, 1500); const d2 = await d(); await p.keyboard.press('+'); await W(p, 1500); ok(d2 > d1 * 1.2 && await d() < d2 * .85, 'and so do plus and minus, wherever the focus is')
   }
+  // The room the map keeps for the frame, in pixels, with 76 more under the first tip.
+  const pad = () => p.evaluate(() => { const i = window.__flight.inset?.(); return i && [i.top, i.right, i.bottom - (document.querySelector('.hint') ? 76 : 0), i.left].join() }); await go(p, '#/', 1200)
+  if (await pad()) {
+    const at = await pad(); ok(at === (small ? '0,0,98,0' : '76,0,104,0'), `the map keeps room for the frame and nothing else (${at})`)
+    if (small) { await p.setViewportSize({ width: height, height: width }); await W(p, 700); const over = await pad(); await p.setViewportSize({ width, height }); await W(p, 700); ok(over === '54,0,68,0' && await pad() === at, `and only what the name and the row take when it's held sideways (${over})`) }
+  }
   if (small) {
     await go(p, `#/tree?person=${who.id}`, 900); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
+    ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('.view'), '::after'), s = getComputedStyle(document.querySelector('.view .sheet')); return a.opacity === '1' && a.zIndex > s.zIndex && a.backgroundColor === s.backgroundColor }), 'the open page ends before the row, in its own color')
     const top = await p.evaluate(() => { const r = document.querySelector('.row').getBoundingClientRect(); return !!document.elementFromPoint(r.left + 60, r.top + 20)?.closest('.row') }); ok(top, 'the row is on top of the open page'); await go(p, '#/person/' + who.id, 2000)
     const seen = () => p.locator('.row').isVisible(), upright = await seen(); await p.locator('.sheet .who-face, .sheet .print-of').first().click(); await p.waitForSelector('.viewer', { timeout: 8000 }); const over = await seen(); await p.setViewportSize({ width: height, height: width }); await W(p, 400); const side = await seen(); await p.goBack(); await W(p, 900); const after2 = await seen(); await p.setViewportSize({ width, height }); await W(p, 400); ok(upright && !side && after2, `a picture on a phone held sideways has the screen to itself, and the row comes back (${[upright, over, side, after2]})`)
     await go(p, `#/person/${who.id}`, 2500); const behind = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), r = document.querySelector('.row').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(r.top)] }); ok(behind[0] > behind[1], `an open page goes on behind the row (${behind})`); ok(await p.evaluate(() => { const s = document.querySelector('.sheet-scroll'); s.scrollTop = 1e6; return s.lastElementChild.getBoundingClientRect().bottom <= document.querySelector('.row').getBoundingClientRect().top + 1 }), 'and its last line can be scrolled clear of it')
@@ -69,6 +78,8 @@ try {
 
   // A person's page over a view.
   await go(p, '#/tree'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
+  const fades = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('.view'), '::after'); return [+c.getPropertyValue('--head-fade'), +c.getPropertyValue('--foot-fade')].join() }); await W(p, 300); const mid1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 1e6 }); await W(p, 500); const end1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 500); const top1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 300)
+  ok(`${top1} ${mid1} ${end1}` === '0,1 1,1 1,0', `words fade under the name once they've moved, and before the bar until the end (${top1} ${mid1} ${end1})`)
   const button = p.locator('.view-in button').nth(12); await button.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 600)
   ok(/^#\/tree\?person=/.test(await hash(p)) && await focus(p) === 'H2', 'a page opens over the view, with the name in focus'); const steps = await p.evaluate(() => history.length)
   await p.keyboard.press('Escape'); await W(p, 700)
@@ -78,7 +89,7 @@ try {
   if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/tree?person=${who.id}`, 'Find someone opens their page over the view') }
   // The room the page takes reaches the view, as the numbers a view would slide by.
   const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(innerWidth - s.offsetLeft) : 0 })
-  if (!touch) { await go(p, `#/tree?person=${who.id}`, 1200); const gap = await p.evaluate(() => Math.round(document.querySelector('.views').getBoundingClientRect().top - document.querySelector('.view .sheet').getBoundingClientRect().bottom)); ok(gap >= 15, `the page stops above the bar (${gap})`); const w = await room(), has = await p.evaluate(() => document.querySelector('.view-in').dataset.inset); ok(w > 24 && has === `${w} 0`, `the view knows the room a page takes (${has})`); await go(p, '#/tree', 900); ok(await p.evaluate(() => document.querySelector('.view-in').dataset.inset) === '0 0', 'and that it’s given back') }
+  if (!touch) { await go(p, `#/tree?person=${who.id}`, 1200); const mid = await p.evaluate(() => { const b = document.querySelector('.views').getBoundingClientRect(), s = document.querySelector('.view .sheet').getBoundingClientRect(); const c = document.querySelector('.pair').getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top - s.bottom), Math.round(s.top - c.bottom)] }); ok(Math.abs(mid[0] - width / 2) <= 1 && mid[1] >= 15 && mid[2] >= 0 && await p.locator('.pair').isVisible(), `the bar and the choices hold still, and a page stops above the one and below the other (${mid})`); const w = await room(), has = await p.evaluate(() => document.querySelector('.view-in').dataset.inset); ok(w > 24 && has === `${w} 0`, `the view knows the room a page takes (${has})`); await go(p, '#/tree', 900); ok(await p.evaluate(() => document.querySelector('.view-in').dataset.inset) === '0 0', 'and that it’s given back') }
   ok(!p.said.length, `no errors${p.said.length ? `: ${[...new Set(p.said)].join(' | ')}` : ''}`); await p.context().close()
 
   // A shared link, with nothing before it.
@@ -86,6 +97,13 @@ try {
   ok(await focus(s) === 'H2', 'a link to a page over a view opens both'); ok(!s.got.some((u) => /parts\/flight/.test(u)), 'and doesn’t load the map')
   await s.locator('.view .sheet-x').click(); await W(s, 600); ok(await hash(s) === '#/timeline/1880', 'closing it stays in the view')
   await go(s, '#/summary?person=nobody-here', 600); ok(/can.t find/i.test(await s.locator('.view').innerText()), 'an old link says so'); await s.context().close()
+
+  // Somebody living has a parent who isn't in the file: nothing on the page says so.
+  const g = await fresh(), lone = []; await g.route(/data\/first-[^/]*\.json/, async (r) => { const x = await (await r.fetch()).json(); for (const q of x.people) if (q.living && q.back === 1) for (const y of q.parents) if (!y.id) { y.role = 'father'; lone.push(q.id) } await r.fulfill({ json: x }) })
+  await g.goto(`${on}#/tree`); await g.waitForSelector('.view h1'); await g.click('.find-open'); await g.waitForSelector('.find-near li'); await W(g, 300)
+  const alone = (q) => g.locator(q).evaluateAll((all) => [all.length, all.filter((x) => /^\W*(grand|step)?(father|mother|parent)\W*$/i.test(x.innerText)).length])
+  const near = await alone('.find-near li'); await g.keyboard.type('grandfather'); await W(g, 500); const typed = await alone('.found li'); await go(g, '#/everyone', 900); const every = await alone('.every li')
+  ok(lone.length && [near, every].every((x) => x[0] > 1) && ![near, typed, every].some((x) => x[1]), `Find Someone and Everyone have no row for a missing parent of somebody living (${near} ${typed} ${every})`); await g.context().close()
 
   // One view's files never come.
   const n = await fresh(); await n.goto(`${on}#/tree`); await n.waitForSelector('.view h1'); await n.route(/assets\/places-[^/]*\.js/, (r) => r.abort()); await go(n, '#/places', 1500)
