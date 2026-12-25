@@ -8,7 +8,7 @@ const slid = (y: number) => `translate3d(0,${y}px,0)`
 export function MomentSheet({ label, leaving, covered, onClose, children }: { label: string; /** closed, and on its way out */ leaving: boolean; /** somebody's page is open over it */ covered: boolean; onClose(): void; children: ComponentChildren }) {
   const box = useRef<HTMLElement>(null), inner = useRef<HTMLDivElement>(null), run = useRef<Moving | null>(null), held = useRef(0), speed = useRef(0)
   const g = useRef<{ id: number; x: number; y: number; from: number; moved: boolean; pace: Pace } | null>(null), hush = useRef(0)
-  const pos = () => run.current?.now().x[0] ?? held.current, tall = () => box.current!.offsetHeight
+  const pos = () => run.current?.now().x[0] ?? held.current, tall = () => Math.max(box.current!.offsetHeight, innerHeight - box.current!.offsetTop) // held sideways it ends above the row, and goes all the way down
   const put = (y: number) => { held.current = y; box.current!.style.transform = y ? slid(y) : '' }
   const slide = (from: number, to: number, v: number) => { run.current?.stop(); put(to); run.current = settle(box.current!, [from], [to], [v], ([y]) => ({ transform: slid(y) }), () => { run.current = null }) }
 
@@ -63,7 +63,7 @@ export function MomentSheet({ label, leaving, covered, onClose, children }: { la
   return (
     <>
       <div class={`dw-dim tl-dim${leaving || covered ? ' tl-gone' : ''}`} aria-hidden="true" onClick={onClose} />
-      <section ref={box} class={`dw-sheet tl-sheet${covered ? ' tl-covered' : ''}`} aria-label={label} inert={leaving || covered || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <section ref={box} class={`dw-sheet is-beside tl-sheet${covered ? ' tl-covered' : ''}${leaving ? ' is-leaving' : ''}`} aria-label={label} inert={leaving || covered || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div class="tl-inner" ref={inner} onScroll={look}>
           <i class="tl-grip" aria-hidden="true" />
           <button class="tl-close dw-glass dw-tap" aria-label="Close and go back to the timeline" onClick={onClose}><Icon name="close" /></button>

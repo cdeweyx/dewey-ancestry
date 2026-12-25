@@ -4,7 +4,7 @@
 .op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
-.held .op-ground img, .op-ground img.high { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); } .opening:not(.held) .op-ground img.high { --end: 24%; }
+.held .op-ground img, .leaving .op-ground img, .op-ground img.high { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); } .opening:not(.held, .leaving) .op-ground img.high { --end: 24%; }
 .op-haze { position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(#eff3f6, rgb(239 243 246 / .55) 32%, transparent); pointer-events: none; }
 .op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; } .op-ties .story { stroke-dasharray: 3.4 2.4; }
 .op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(21 34 56 / .2); }
@@ -14,8 +14,8 @@
 .first { background: var(--water); } .first .op-title > :not(h1) { visibility: hidden; white-space: nowrap; } html:not([data-first]) .first .op-title { visibility: hidden; }
 @media (max-aspect-ratio: 999/1000) { .first .op-haze { height: 120px; } } @media (max-height: 480px) and (pointer: coarse) and (min-aspect-ratio: 1/1) { .first .op-haze { height: 90px; } }
 .first-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* On a slow connection the land comes up out of the sea when it arrives. */
-.op-land img.late { opacity: 0; } .op-land img.late.here { opacity: 1; transition: opacity .5s ease; }
+/* On a slow connection the land comes up out of the sea when it arrives, with its years and the far lines, so no line ever crosses empty water. */
+:where(.opening[data-land]) :is(.op-land, .op-lines) { transition: opacity .24s ease; } .opening[data-land='late'] :is(.op-land, .op-lines) { opacity: 0; }
 
 /* Faces are flat photos in a thin gilt edge. Names stand under them, or on the outside at the end of a row. No line goes there. */
 .op-seat { position: absolute; width: 0; height: 0; }
@@ -40,12 +40,12 @@
 @media (max-height: 800px) { .op-title { bottom: 96px; } .op-title .dw-case { --w: clamp(230px, 34vh, 270px); } .op-title p, .op-ways { margin-top: 12px; } .op-start { min-height: 48px; } }
 
 /* A phone keeps the bottom for the row every view shares: 52px of glass, and the room under it. Nothing on the opening goes there. */
-.opening[data-shape='tall'] .op-title { left: 20px; right: 20px; bottom: calc(var(--row-high, 52px) + 16px + max(0px, env(safe-area-inset-bottom) - 16px) + 16px); }
+.opening[data-shape='tall'] .op-title { left: 16px; right: 16px; bottom: calc(var(--row-high, 52px) + 16px + max(0px, env(safe-area-inset-bottom) - 16px) + 16px); }
 .opening[data-shape='tall'] .dw-case { --w: 232px; }
 .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 12px; }
 .opening[data-shape='tall'] .op-start { width: 100%; min-height: 48px; text-align: center; }
 .opening[data-shape='tall'] .op-haze { height: 120px; }
-.opening[data-shape='tall'] .op-year span { right: calc(60vw + 3px); letter-spacing: -.02em; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
+.opening[data-shape='tall'] .op-year span { font-size: 15px; right: calc(60vw + 3px); letter-spacing: -.02em; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
 .opening[data-shape='tall'] .op-seat:not(.right, .g3) span { top: calc(var(--r) + 3px); }
 /* The two who crossed are far away, so their names are a little smaller. Hers fits between her two lines, and his hangs just under 1900. */
 .opening[data-shape='tall'] .op-seat.g3 span { font-size: max(15px, calc(var(--name) * .86)); left: auto; right: calc(var(--r) + 4px); top: calc(var(--r) * -.12); translate: 0 0; }
@@ -73,15 +73,17 @@
 .held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }
 .held .op-title { pointer-events: none; }
 
-/* Setting off: the words go first and the closest family travels to where the map has them. Only then does the ground give way, so nobody is ever there twice. */
+/* Setting off: the words go first and the closest family travels to where the map has them. The ground and its lines go where the map goes, and turn into it on the way, so nobody is ever there twice. */
 .opening.leaving { pointer-events: none; }
 .held .op-title p, .held .op-ways, .leaving .op-title p, .leaving .op-ways { opacity: 0; transition: opacity .16s ease; }
-.leaving .op-haze, .leaving .op-ground { opacity: 0; transition: opacity .28s ease .3s; } .leaving .op-lines { opacity: 0; transition: opacity .24s ease .16s; }
+/* Its years go at once, since the map has its own. */
+.leaving .op-year { opacity: 0; transition: opacity .16s ease; }
+.leaving :is(.op-haze, .op-ground, .op-ties) { opacity: 0; transition: opacity .62s ease-in-out .28s; } .leaving .op-lines:not(.op-run) { opacity: 0; transition: opacity .4s ease-in-out .12s; }
 /* The map has no thick line, so it goes first and leaves the same line as the map draws it. */
 .opening .op-run { transition: opacity .28s ease; } .opening.thin .op-run { opacity: 0; transition: opacity .28s ease; }
 .leaving .op-seat { will-change: transform; } .leaving .op-seat span, .leaving .op-seat.g3 { opacity: 0; transition: opacity .2s ease; }
-.leaving .op-ties { opacity: 0; transition: opacity .2s ease .3s; } .leaving .op-people { opacity: 0; transition: opacity .24s ease .68s; }
-.leaving.by-hand > :not(.op-title, .op-find, .op-people) { opacity: 0; transition: opacity .18s ease .26s; } .leaving.by-hand .op-people { transition: opacity .1s ease .45s; } .leaving.by-hand .op-lines { transition: opacity .18s ease .26s; } .leaving.by-hand .op-seat span, .leaving.by-hand .op-seat.g3 { transition: opacity .2s ease; }
+.leaving .op-people { opacity: 0; transition: opacity .24s ease .68s; }
+.leaving.by-hand :is(.op-haze, .op-ground, .op-ties) { transition: opacity .5s ease-in-out .24s; } .leaving.by-hand .op-people { transition: opacity .16s ease .58s; } .leaving.by-hand .op-seat span, .leaving.by-hand .op-seat.g3 { transition: opacity .2s ease; }
 @media (hover: hover) { .op-start:hover { color: #000; } }
 @media (prefers-reduced-motion: no-preference) { .op-start { transition: scale var(--dw-press) ease-out; } .op-start:active { scale: .96; } }
 @media (prefers-reduced-motion: reduce) { .opening.leaving *, .opening .op-run { transition: none !important; } }

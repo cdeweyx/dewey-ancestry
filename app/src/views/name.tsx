@@ -20,9 +20,14 @@ export function takeStrip(canvas: HTMLCanvasElement | null) {
     try {
       const people = ((globalThis as any).__flight?.people ?? []) as { sx: number; sy: number; r0?: number; sr?: number }[]
       if (!canvas?.width || !canvas.clientWidth) return
-      const k = canvas.width / canvas.clientWidth, w = W / 2, h = H / 2, near = people.filter((p) => (p.r0 || p.sr || 0) > 8)
-      const free = (x: number, y: number) => near.every((p) => { const dx = Math.max(x - p.sx, 0, p.sx - x - w), dy = Math.max(y - p.sy, 0, p.sy - y - h); return Math.hypot(dx, dy) > (p.r0 || p.sr || 0) * 1.5 + 30 })
-      const spots = [.42, .5, .34, .6, .7, .26].flatMap((y) => [.4, .55, .25, .7, .1].map((x) => [x * canvas.clientWidth, y * canvas.clientHeight])).filter(([x, y]) => x + w < canvas.clientWidth && free(x, y))
+      const k = canvas.width / canvas.clientWidth, near = people.filter((p) => (p.r0 || p.sr || 0) > 8)
+      // A phone full of faces may have no room for a whole strip, so then it takes a smaller piece, a little closer to them.
+      const spotsFor = ([w, h, far, more]: number[]) => {
+        const free = (x: number, y: number) => near.every((p) => { const dx = Math.max(x - p.sx, 0, p.sx - x - w), dy = Math.max(y - p.sy, 0, p.sy - y - h); return Math.hypot(dx, dy) > (p.r0 || p.sr || 0) * far + more })
+        return [.42, .5, .34, .6, .7, .26, .8, .18].flatMap((y) => [.4, .55, .25, .7, .1].map((x) => [x * canvas.clientWidth, y * canvas.clientHeight])).filter(([x, y]) => x + w < canvas.clientWidth && free(x, y))
+      }
+      let w = W / 2, h = H / 2, spots = spotsFor([w, h, 1.5, 30])
+      if (!spots.length) { w = W / 4; h = H / 4; spots = spotsFor([w, h, 1.2, 10]) }
       const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = W; c.height = H
       // The whole map, small, read once: how much of each spot is sea.
       const s = document.createElement('canvas'), t = s.getContext('2d')!, n = 144 / canvas.clientWidth; s.width = 144; s.height = Math.max(1, Math.round(canvas.clientHeight * n)); t.drawImage(canvas, 0, 0, s.width, s.height)

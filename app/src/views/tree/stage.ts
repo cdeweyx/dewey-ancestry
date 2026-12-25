@@ -278,7 +278,6 @@ export class Stage {
   private warm(root: string | null) {
     for (const [k, s] of this.hot) s.to = k === root ? 1 : 0
     if (root && !this.hot.has(root)) { const s = new Spring(0); s.to = 1; this.hot.set(root, s) }
-    for (const b of this.bodies.values()) b.el?.classList.toggle('is-hot', b.key === root)
     this.wake()
   }
 

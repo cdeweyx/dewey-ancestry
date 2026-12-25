@@ -16,10 +16,10 @@ function useLens(now: unknown, upright = false) {
 }
 
 /** A view's own choices, in the top middle. */
-export function Choice({ label, all, now, away, onPick }: { label: string; all: string[]; now: number; away: boolean; onPick(i: number): void }) {
+export function Choice({ label, all, now, onPick }: { label: string; all: string[]; now: number; onPick(i: number): void }) {
   const bar = useLens(now)
   return (
-    <div class={`tl-two dw-bar is-choice dw-glass${away ? ' tl-away' : ''}`} role="group" aria-label={label} inert={away || undefined} ref={bar as preact.RefObject<HTMLDivElement>}>
+    <div class="tl-two dw-bar is-choice dw-glass" role="group" aria-label={label} ref={bar as preact.RefObject<HTMLDivElement>}>
       <span class="dw-lens" aria-hidden="true" />
       {all.map((x, i) => <button key={x} aria-pressed={i === now} onClick={() => i !== now && onPick(i)}>{x}</button>)}
     </div>

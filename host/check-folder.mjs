@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
+import { pageOf, whichPages } from '../tools/artifacts/which-pages.mjs'
 const [, , SITE, DATA] = process.argv
 const wrong = [], warn = []
 const finds = JSON.parse(readFileSync(path.join(DATA, 'finds/finds.json'), 'utf8'))
@@ -38,6 +39,36 @@ await Promise.all(Array.from({ length: 4 }, async () => { while (at < pictures.l
 const index = path.join(DATA, 'parts/records/index.json')
 if (existsSync(index)) { const inSite = new Set(files.filter((f) => /parts\/records/.test(f)).map((f) => createHash('sha256').update(readFileSync(f)).digest('hex')))
   for (const r of Object.values(JSON.parse(readFileSync(index, 'utf8')))) { const f = path.join(DATA, 'parts/records', path.basename(r.file)); if (HELD.includes(r.find) && existsSync(f) && inSite.has(createHash('sha256').update(readFileSync(f)).digest('hex'))) wrong.push(`A record print made from held-back ${r.find}: ${path.basename(f)}`) } }
+
+// The whole pages in Artifacts. Each file has to be a page somebody looked at and passed, by its contents: the page is found again in the
+// data folder, its bytes give the name, and what's in the picture is compared with it (its own page is under 4 of 255 apart, another one over 20). Every page on the list has to be here, and nothing else.
+const wall = readdirSync(path.join(SITE, 'parts')).find((n) => /^view_artifacts-/.test(n))
+if (wall) {
+  const passed = read('parts/views/artifacts-passed.json', {}), sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 12), at = path.join(SITE, 'parts', wall)
+  const list = read('finds/whole-pages.json', { items: [] }).items, allowed = new Map(), source = new Map()
+  for (const x of whichPages(finds.items, list)) { const f = path.join(DATA, pageOf(x).file); if (!existsSync(f)) { wrong.push(`Can't find the page ${x.id} was passed for`); continue } const h = sha(f); if (passed[x.id] === h) { allowed.set(x.id, h); source.set(h, f) } }
+  const index = JSON.parse(readFileSync(path.join(at, 'index.json'), 'utf8')).pages, here = new Set(), size = async (f) => sharp(f, { limitInputPixels: false }).rotate().flatten({ background: '#fff' }).greyscale().resize(96, 96, { fit: 'fill' }).blur(1).raw().toBuffer()
+  for (const id of Object.keys(index)) if (!allowed.has(id)) wrong.push(`The whole page of ${id} is in Artifacts, and it isn't on the list of passed pages`)
+  for (const id of allowed.keys()) if (!index[id]) wrong.push(`The whole page of ${id} was passed and isn't in Artifacts`)
+  for (const [id, x] of Object.entries(index)) for (const y of x.sizes) if (!y.src.startsWith(`${allowed.get(id)}-`)) wrong.push(`${id} points at a page that isn't its own: ${y.src}`)
+  const looks = new Map(await Promise.all([...source].map(async ([h, f]) => [h, await size(f)]))), told = new Set(Object.values(index).flatMap((x) => x.sizes.map((y) => y.src))); let furthest = 0
+  // Any other page, whatever it's called here, that stays on this Mac.
+  const stay = [...new Set(list.flatMap((x) => [...(x.pages ?? []).map((p) => p.file), ...(x.online?.file ? [x.online.file] : [])]))].map((f) => path.join(DATA, f)).filter((f) => existsSync(f) && !source.has(sha(f)))
+  const away = await Promise.all(stay.map(async (f) => [path.basename(f), await size(f)])), mean = (a) => a.reduce((n, v) => n + v, 0) / a.length
+  // Making a gray scan into a web picture can lighten it all over, so only the difference beyond that counts.
+  const off = (a, b) => { const by = mean(a) - mean(b); let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i] - by); return n / a.length }
+  for (const n of readdirSync(at)) {
+    if (n === 'index.json' || n === 'hosted-ok') continue
+    const h = n.split('-')[0], f = path.join(at, n); here.add(h)
+    if (!looks.has(h) || !told.has(n)) { wrong.push(`A picture in Artifacts that isn't a passed page: ${n}`); continue }
+    const look = await size(f), mine = off(look, looks.get(h)); furthest = Math.max(furthest, mine)
+    if (mine > 8) wrong.push(`${n} has a passed page's name and doesn't show that page (${mine.toFixed(1)})`)
+    // A covered copy looks nearly the same as the page it was made from, so the nearer of the two has to be the passed one.
+    const [near] = away.map(([name, other]) => [off(look, other), name]).sort((a, b) => a[0] - b[0]); if (near && near[0] < mine) wrong.push(`${n} looks more like a page that stays on this Mac: ${near[1]}`)
+  }
+  for (const h of source.keys()) if (!here.has(h)) wrong.push(`A passed page has no picture in Artifacts: ${h}`)
+  console.log(`whole pages in Artifacts: ${Object.keys(index).length} records on ${here.size} pages, ${allowed.size} on the list. Each picture matched its page, at most ${furthest.toFixed(2)} of 255 apart, and was compared with ${away.length} pages that stay.`)
+}
 
 // 2. Our own words, in every readable file.
 const OURS = [/\/Users\/|cdewey|\.nosync|dewey-ancestry-data|\.context\/|~\/|file:\/\//i, /conductor|worktree|\bsubagent|\bclaude\b|\banthropic\b|\blinear\.app|\bANC-\d/i, /Build The Site|Find Family Pictures|Redesign The|Set Up Linear|Plan The Hosting|Family Photos\b|\bthe Lead\b/i, /this Mac|on the Mac|keep it here|before sharing|not for hosting|"hosting"|hosted too/i, /finds\.json|family\.json|keep-off|\bTODO\b|\bFIXME\b|localhost|127\.0\.0\.1/i, /[\w.+-]+@[\w-]+\.\w{2,}/, /\b\d{3}-\d{2}-\d{4}\b/]

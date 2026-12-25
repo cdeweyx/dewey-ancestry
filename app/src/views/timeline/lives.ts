@@ -2,7 +2,7 @@
 import type { Family } from '../../data/family.ts'
 import { byBirth, firstName, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
 import type { Label, Person, When } from '../../data/types.ts'
-import { cap, kin as kinTo, lower, middleName, nameFor, relationWord } from '../../data/words.ts'
+import { cap, kin as kinTo, kinWord, lower, middleName, nameFor, relationWord } from '../../data/words.ts'
 
 /** How a line ends: at a year, in three dots because the file has no plain year, or at today. The dots show in somebody's own row. In the crowd every line is solid. */
 export type End = 'known' | 'dots' | 'today'
@@ -137,6 +137,16 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
   return [...out.values()].sort((a, b) => a.near - b.near)
 }
 
+/** A family from the first born to the last. Whoever has no dates comes after the ones they belong with who do, like the brothers and sisters. */
+export function inOrder(rows: Kin[]): Kin[] {
+  const out = rows.filter((r) => !r.life.guess).sort((a, b) => a.life.from - b.life.from || a.near - b.near)
+  for (const r of rows.filter((x) => x.life.guess)) {
+    const kind = out.findLastIndex((o) => o.near === r.near), later = out.findIndex((o) => o.life.from > r.life.from)
+    out.splice(kind >= 0 ? kind + 1 : later >= 0 ? later : out.length, 0, r)
+  }
+  return out
+}
+
 const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`
 /** How far apart they were, in a few words: "31 when Ann was born", "4 years older", "Died 3 years before Ann was born". Nothing at all when a date is missing. */
 export function apart(f: Family, k: Kin, me: Person, first: string): string {
@@ -156,10 +166,12 @@ export function apart(f: Family, k: Kin, me: Person, first: string): string {
   return d === 0 ? (!exact ? 'About the same age' : 'Born the same year') : Cap(`${about(exact)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
 }
 
-/** The small words after a name in a row, the fullest first: who they are, then how far apart they were from the picked person. People who are there for being alive at the same time all say who they are to Conor, so one list never means two people by "great-grandfather". */
-export function rowWords(f: Family, k: Kin, me: Person, first: string, years: string): string[] {
-  const p = k.life.p, who = !k.only ? k.word : p.id === 'you' ? '' : kinTo(f, p), rest = (k.word && apart(f, k, me, first)) || years
-  const full = who && rest ? `${who}, ${lower(rest)}` : who || rest
+/** The small words after a name in a row, the fullest first: who they are, then how far apart they were from the picked person. People who are there for being alive at the same time all say who they are to Conor, so one list never means two people by "great-grandfather". `bare` leaves out the "Conor's". */
+/** How sure we are never follows a comma: it stands a little apart, as on a person's page. */
+export const apartFrom = (words: string, label: string) => [words, label].filter(Boolean).join('\u2002')
+export function rowWords(f: Family, k: Kin, me: Person, first: string, years: string, bare = false): string[] {
+  const p = k.life.p, who = !k.only ? k.word : p.id === 'you' ? '' : bare ? kinWord(f, p) : kinTo(f, p), rest = (k.word && apart(f, k, me, first)) || years
+  const full = !who || !rest ? who || rest : rest.startsWith('Probably') ? apartFrom(who, rest) : `${who}, ${lower(rest)}`
   return [full, k.only ? rest : who || rest]
 }
 
@@ -171,13 +183,13 @@ export function shorter(f: Family, p: Person): string {
   return p.name.known && name.length > first.length + last.length + 1 ? `${first} ${last}` : name
 }
 /** About how wide a letter is, at the size of a name in a row, the picked name and the small words. */
-const WIDE = { name: 10.5, picked: 13.5, small: 7.4 }
-/** The words for a row and the side of the line they go on. With too little room the middle name goes first, and then the less important half of the small words, and last the rest of them. `whole` is all of it, for a screen reader. */
-export function beside(f: Family, k: Kin, me: Person, years: string, b: Pick<Bar, 'a' | 'z'>, w: number, gap: number, want: 'before' | 'after', size = 1) {
+const WIDE = { name: 10.5, picked: 13.5, small: 7.1 }
+/** The words for a row and the side of the line they go on. With too little room the middle name goes first, and then the less important half of the small words, and last the rest of them. `whole` is all of it, for a screen reader, and `full` says nothing small was left out. Words before a line start no farther left than `floor`. */
+export function beside(f: Family, k: Kin, me: Person, years: string, b: Pick<Bar, 'a' | 'z'>, w: number, gap: number, want: 'before' | 'after', size = 1, bare = false, floor = 0) {
   const long = (name: string, small: string) => (name.length * (k.word ? WIDE.name : WIDE.picked) + small.length * WIDE.small + 9) * size + gap
-  const words = rowWords(f, k, me, firstName(me) || called(f, me), years), ways = [...words, ''].flatMap((small) => [called(f, k.life.p), shorter(f, k.life.p)].map((name) => ({ name, small, long: long(name, small) })))
-  const way = ways.find((x) => b.a >= x.long || w - b.z >= x.long) ?? ways.at(-1)!
-  return { ...way, whole: [called(f, k.life.p), words[0]].filter(Boolean).join(', '), side: besideOf(b, w, way.long, want), fits: b.a >= way.long || w - b.z >= way.long }
+  const say = (b: boolean) => rowWords(f, k, me, firstName(me) || called(f, me), years, b), words = say(bare), ways = [...words, ''].flatMap((small) => [called(f, k.life.p), shorter(f, k.life.p)].map((name) => ({ name, small, long: long(name, small) })))
+  const way = ways.find((x) => b.a - floor >= x.long || (besideOf(b, w, x.long, want) === 'after' && w - b.z >= x.long)) ?? ways.at(-1)!
+  return { ...way, full: way.small === words[0], whole: [called(f, k.life.p), say(false)[0]].filter(Boolean).join(', ').replace(/\u2002+/g, ', '), side: besideOf(b, w, way.long, want), fits: b.a >= way.long || w - b.z >= way.long }
 }
 
 // ---- Lives that reach back, one overlapping the next
