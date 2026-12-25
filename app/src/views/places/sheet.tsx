@@ -38,7 +38,7 @@ export function PlaceSheet({ id, name, small, still, onClose, children }: { id: 
       {small && <div class={`dw-dim pl-dim${leaving ? ' is-leaving' : ''}`} onClick={leaving ? undefined : onClose} />}
       <section ref={box} class={`${small ? 'dw-sheet' : 'dw-glass is-read'} pl-sheet${leaving ? ' is-leaving' : ''}${past ? ' is-past' : ''}`} aria-label={now.name} inert={leaving || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <p class="pl-past dw-part" aria-hidden="true">{now.name}</p>
-        <button class="dw-glass dw-tap pl-close" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+        <button class={`${small ? 'dw-glass ' : ''}dw-tap pl-close`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         <div class="pl-sheet-in" key={now.id} onScroll={(e) => setPast(e.currentTarget.scrollTop > PAST)}>{small && <i class="pl-grip" aria-hidden="true" />}{now.children}</div>
       </section>
     </>
