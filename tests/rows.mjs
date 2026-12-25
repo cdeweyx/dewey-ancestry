@@ -1,0 +1,45 @@
+// The rows a phone lists moments and places in, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]
+import * as pw from 'playwright'
+import { startServer } from '../server/server.mjs'
+
+const [engine = 'chromium', shots] = process.argv.slice(2), server = await startServer({ root: 'build/sample', port: 4333, stay: true }), url = 'http://localhost:4333/?views'
+const b = await (process.env.BROWSER_AT ? pw[engine].connect(process.env.BROWSER_AT) : pw[engine].launch()), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, W = (p, n) => p.waitForTimeout(n)
+const fresh = async (width, height, touch, text = 100) => {
+  const p = await (await b.newContext({ viewport: { width, height }, hasTouch: touch, deviceScaleFactor: 2, ...(touch && engine === 'chromium' ? { isMobile: true } : {}) })).newPage(); p.setDefaultTimeout(9000)
+  if (text !== 100) await p.addInitScript((n) => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `html{font-size:${n}% !important}`; document.head.append(s) }), text)
+  return p
+}
+const see = (p, name) => shots && p.screenshot({ path: `${shots}/${engine}-${name}.png` })
+/** Each row: what a screen reader says for it, and whether any of its words run into each other or off the screen. */
+const rows = (p, in_) => p.evaluate((in_) => [...document.querySelectorAll(`${in_} .dw-pic-row`)].map((e) => {
+  /* as wide as its words, as tall as its lines */ const ink = (x) => { if (!x) return null; const r = document.createRange(); r.selectNodeContents(x); const w = r.getBoundingClientRect(), l = x.getBoundingClientRect(); return { left: w.left, right: w.right, top: l.top, bottom: l.bottom } }, parts = [e.querySelector('.dw-pic-stand') ? ink(e.querySelector('.dw-pic-stand')) : e.querySelector('.dw-print')?.getBoundingClientRect(), ink(e.querySelector('.dw-pic-title')), ink(e.querySelector('.dw-pic-say .dw-small'))].filter(Boolean)
+  const hit = parts.some((a, i) => parts.slice(i + 1).some((c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1)), year = e.querySelector('.dw-pic-stand')
+  return { hit, off: parts.some((r) => r.right > innerWidth + 1 || r.left < 0), above: year ? parts[0].bottom <= parts[1].top + 1 : null }
+}), in_)
+const heard = async (p, in_) => { const all = []; for (const e of await p.locator(`${in_} .dw-pic-row`).all()) all.push((await e.ariaSnapshot()).split('\n')[0].replace(/^- button "?|"?:?$/g, '')); return all }
+
+try {
+  for (const [w, h] of [[390, 844], [844, 390]]) for (const text of [100, 200]) {
+    const p = await fresh(w, h, true, text), at = `${w} by ${h}, ${text}% text`
+    await p.goto(`${url}#/timeline`); await p.waitForSelector('.tl-rows .dw-pic-row'); await W(p, 700)
+    const r = await rows(p, '.tl-rows'), says = await heard(p, '.tl-rows')
+    ok(r.length > 5 && !r.some((x) => x.hit || x.off), `${at}: the Timeline’s words stay clear of each other (${r.filter((x) => x.hit).length} touch, ${r.filter((x) => x.off).length} off the screen)`)
+    if (w < 500) ok(r.filter((x) => x.above !== null).every((x) => x.above === (text === 200)), `${at}: the year is ${text === 200 ? 'above' : 'beside'} its title`)
+    ok(says.every((x) => (x.match(/\b1[6-9]\d\d\b|\b20\d\d\b/g) ?? []).length === 1 || /back to \d{4}/.test(x)), `${at}: every row says its year once`); if (text === 100 && w < 500) console.log(says.map((x) => `       ${x}`).join('\n'))
+    await see(p, `timeline-${w}-${text}-end`); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 300); await see(p, `timeline-${w}-${text}-top`)
+    await p.evaluate(() => { location.hash = '#/places' }); await p.waitForSelector('.v-places .dw-pic-row').catch(() => {}); await W(p, 900)
+    const q = await rows(p, '.v-places'); ok(q.length > 0 && !q.some((x) => x.hit || x.off), `${at}: Places’ rows too (${q.length})`); if (q.length) { await p.locator('.v-places .dw-pic-row').first().scrollIntoViewIfNeeded(); await W(p, 300) } await see(p, `places-${w}-${text}`)
+    await p.context().close()
+  }
+  for (const [name, w, h, touch] of [['a phone', 390, 844, true], ['a computer', 1440, 900, false]]) {
+    const p = await fresh(w, h, touch); let gone = true, asked = 0
+    await p.route(/view_timeline[^/]*\/moments\.json/, (r) => { asked++; return gone ? r.fulfill({ status: 404, body: 'Not found' }) : r.continue() })
+    await p.goto(`${url}#/timeline`); await p.waitForSelector('.tl-bad'); await W(p, 400); const t = await p.locator('.v-timeline').innerText()
+    ok(/didn’t load/.test(t) && !/no stories/.test(t) && await p.locator('.tl-bad button').innerText() === 'Try Again' && !await p.locator('.tl-lives').count(), `${name}: a missing file says so, with Try Again, and Lives doesn’t open in its place`); await see(p, `missing-${w}`)
+    await p.locator('.tl-bad button').click(); await W(p, 500); ok(await p.locator('.tl-bad button').count() === 1, `${name}: still missing, it still says so`)
+    await p.evaluate(() => { location.hash = '#/summary' }); await W(p, 900); const n = asked; await p.evaluate(() => { location.hash = '#/timeline' }); await p.waitForSelector('.tl-bad'); ok(asked > n, `${name}: coming back asks for it again`)
+    gone = false; await p.locator('.tl-bad button').click(); await p.waitForSelector(touch ? '.tl-rows .dw-pic-row' : '.tl-stories > li'); ok(!await p.locator('.tl-bad').count(), `${name}: once it’s there, Try Again brings the stories`)
+    await p.context().close()
+  }
+} catch (e) { bad.push(e.message); console.log('BAD  ', e.message.split('\n')[0], e.stack?.split('\n').find((x) => /rows\.mjs/.test(x)) ?? '') } finally { await b.close(); await server.close?.() }
+console.log(bad.length ? `${bad.length} not right` : 'all right'); process.exit(bad.length ? 1 : 0)

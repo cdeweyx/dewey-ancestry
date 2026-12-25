@@ -102,7 +102,7 @@
 /* A phone: rows, and one moment at a time. The frame's name and its two choices sit over the top. */
 .v-timeline .tl-rows { padding: var(--dw-page-top) 20px 26px; }
 /* The sheet is over the frame's own fades and under a person's page, which is at 3 with its dimming at 1. While a page is open the frame dims the rows, and the sheet dims itself. */
-.v-timeline .tl-rows li + li { margin-top: 18px; }
+.v-timeline .tl-rows li + li { margin-top: calc(18rem / 17); }
 .v-timeline .tl-dim { z-index: 1; animation: timeline-in var(--dw-close) var(--dw-ease); transition: opacity var(--dw-close); }
 .v-timeline .tl-dim.tl-gone { opacity: 0; pointer-events: none; }
 /* It goes on below the screen, so pulling it up past its top never shows its end. */
