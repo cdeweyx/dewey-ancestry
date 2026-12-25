@@ -42,7 +42,7 @@ const look = async (passed) => {
 /** Reads the whole story with Page Down, and every line has to be clear in one of the places it stopped. */
 async function walk(p, at) {
   await p.keyboard.press('Home'); await p.waitForTimeout(250); const stops = [0], y = () => p.evaluate(() => document.querySelector('.v-summary').scrollTop)
-  for (let n = 0; n < 150; n++) { await p.keyboard.press('PageDown'); await p.waitForTimeout(50); const now = await y(); if (now === stops.at(-1)) break; stops.push(now) }
+  for (let n = 0; n < 400; n++) { await p.keyboard.press('PageDown'); await p.waitForTimeout(50); const now = await y(); if (now === stops.at(-1)) break; stops.push(now) }
   const r = await p.evaluate(look, stops); ok(!r.out.length && r.lines > 40, `${at}: Page Down shows every line, in ${stops.length} stops${r.out.length ? `: ${r.out.length} not, ${r.out.slice(0, 4).join(' | ')}` : ''}`)
 }
 async function one([what, width, height, touch], text) {

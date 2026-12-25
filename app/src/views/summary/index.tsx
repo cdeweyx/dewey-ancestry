@@ -6,12 +6,12 @@ import { Icon } from '../../ui/icons.tsx'
 import type { ViewProps } from '../view.ts'
 import { drift, type Drift } from './drift.ts'
 import { One } from './steps.tsx'
-import { loadStory, pathOf, stepAt, storyHere } from './story.ts'
+import { endsOf, loadStory, pathOf, shapeOf, stepAt, storyHere } from './story.ts'
 import './summary.css'
 
 const FORWARD = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'], BACK = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace']
 
-/** How three people who had nothing to do with each other became one family: a step to a screen, and their names closer on each. */
+/** Where a family comes from, and how three people who had nothing to do with each other became one: a step to a screen, and their names closer on each. */
 export default function Summary(props: ViewProps) {
   const { f, base, heading, path, setPath, openPerson, openPicture, small, still, lit, person, inset, start } = props
   const [story, setStory] = useState(() => storyHere(base)), [bad, setBad] = useState(false), [tryNo, setTry] = useState(0)
@@ -80,6 +80,7 @@ export default function Summary(props: ViewProps) {
   // The arrows go through the story's own pictures, in the order it's told.
   const all = useMemo(() => [...new Set((story?.steps ?? []).flatMap((s) => [...(s.lines ?? []), s.photo].flatMap((x) => (x && whole.get(x.id)) || [])))], [story, whole])
   const onPicture = (id: string) => { const x = whole.get(id); return x ? () => openPicture(all, all.indexOf(x)) : null }
+  const towns = useMemo(() => [...new Set(steps.flatMap((s) => (shapeOf(s) ? s.big.map((b) => b.text) : [])))], [story]), ends = useMemo(() => endsOf(steps), [story])
   const title = <h1 class="su-title dw-story" ref={heading} tabIndex={-1}>{tidy(story?.title || f.site.title)}</h1>
 
   if (!story) return (
@@ -90,7 +91,7 @@ export default function Summary(props: ViewProps) {
   )
   return (
     <div class="su-page dw" ref={page} data-small={small} data-cover={full || undefined} onClick={full ? (e) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) run.current?.read(1) } : undefined}>
-      <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}</div>
+      <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}{towns.map((t) => <span key={t} class="su-flyer is-town" data-town={t} data-to={ends.indexOf(t) + 1 || undefined}>{tidy(t)}</span>)}</div>
       <div class="su-ways">
         {!full && <button class="su-next dw-glass" aria-label={`Next, ${at + 1} of ${n}`} hidden={at === n - 1} style={{ '--part': (at + 1) / n }} onClick={() => run.current?.by(1)}><svg class="su-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.4" /><circle cx="24" cy="24" r="22.4" pathLength="1" /></svg><Icon name="down" /></button>}
         {full && <div class="su-keys dw-glass" role="group" aria-label={tidy(story.title)} tabIndex={-1}>

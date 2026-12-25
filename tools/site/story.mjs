@@ -1,11 +1,11 @@
-// The Summary's story, "How We Got Here": twelve steps, one to a screen. Three names start far apart, and each marriage and child brings them closer.
+// The Summary's story, "How We Got Here", one step to a screen. It starts with the places the family comes from. Then three names start far apart, and each marriage and child brings them closer.
 // It's made fresh for each copy of the site. Every picture in it has to be in that copy already, so one that stays on this Mac stops the hosted copy.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 
-const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], KINDS = ['names', 'quote', 'plain', 'faces', 'name and face', 'photo']
+const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], KINDS = ['places', 'names', 'quote', 'plain', 'faces', 'name and face', 'photo']
 const LINE = [480, 860, 1290], COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const str = (v) => (typeof v === 'string' ? v.trim() : ''), list = (v) => (Array.isArray(v) ? v : [])
 /** Words as they read, without the marks around a linked name. */
@@ -62,7 +62,7 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
   const steps = [], had = new Set(); let old = 0
   // A step's own word in the address, so a link still opens it when steps are added in front. It can be given as `at`.
   const wordOf = (s) => {
-    const big = list(s.big), faces = list(s.faces).map((x) => str(x.name)), all = { names: big, faces, quote: faces, 'name and face': [...big, ...faces], plain: big.every((t) => /^\p{L}+$/u.test(t)) ? big : [`${COUNT[big.length] ?? 'some'} people`], photo: ['together'] }[s.kind] ?? big
+    const big = list(s.big), years = list(s.years).some(Boolean), faces = list(s.faces).map((x) => str(x.name)), all = { places: years || big.length < 3 ? [big[0], big.at(-1)] : [`${COUNT[big.length] ?? 'some'} places`], names: big, faces, quote: faces, 'name and face': [...big, ...faces], plain: big.every((t) => /^\p{L}+$/u.test(t)) ? big : [`${COUNT[big.length] ?? 'some'} people`], photo: ['together'] }[s.kind] ?? big
     const slug = (str(s.at) || (all.length > 1 ? `${all.slice(0, -1).join(' ')} and ${all.at(-1)}` : all[0] ?? '')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '') || 'step'
     let at = /^\d+$/.test(slug) ? `step-${slug}` : slug; for (let n = 2; had.has(at); n++) at = `${slug}-${n}`
     had.add(at); return at
@@ -72,6 +72,9 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
     if (!KINDS.includes(s.kind)) throw new Error(`${where} is a kind of step we don't have (${s.kind})`)
     for (const id of [...ids, ...list(s.faces).map((x) => x.person)]) if (!byId.has(id)) throw new Error(`${where} lists somebody who isn't in the family file (${id})`)
     const label = str(s.label).replace('\u2019', "'"); if (label && !LABELS.includes(label)) throw new Error(`${where}: "${label}" isn't one of the four labels`)
+    // Where a family was, and when. The places are in the order they were lived in, and each step says which of the names its places lead to.
+    if (s.kind === 'places' && (list(s.years).length !== list(s.big).length || !list(s.big).length)) throw new Error(`${where} needs a year, or null, for each of its places`)
+    const leads = s.kind === 'places' ? list(s.leads_to).map((n) => { const at = three.indexOf(n); if (at < 0) throw new Error(`${where} leads to ${n}, who isn't one of the ${three.length} names`); return at }) : null
     const together = s.together ? s.together.map((g) => g.map((n) => { const at = three.indexOf(n); if (at < 0) throw new Error(`${where} has ${n} together with somebody, who isn't one of the ${three.length} names`); return at })) : null
     if (together && together.flat().sort().join() !== three.map((_, n) => n).join()) throw new Error(`${where} doesn't say where each of the names is`)
     const faces = []
@@ -80,6 +83,8 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
     if (s.photo) { const x = picture(s.photo.find, where); photo = { id: x.id, alt: words(x.alt || x.title, where), caption: words(s.photo.caption, where), own: await color(x.id), w: x.width, h: x.height, sizes: x.sizes } } else if (s.kind === 'photo') throw new Error(`${where} has no photo`)
     // The lines of a record are picked by eye on one file. When that file is replaced they could be the wrong lines, so the build stops.
     const at = wordOf(s), number = s.kind === 'places' ? null : ++old, look = looks[at] ?? looks[number], lines = []
+    // Its key could name another step once steps are added, so it has to be the record this step is about.
+    if (look && str(s.record) && look.find !== s.record) throw new Error(`${where} is about ${s.record}, and the lines picked for it are from ${look.find}`)
     if (look) {
       const x = picture(look.find, where), file = readFileSync(from(x.id)), mark = createHash('sha256').update(file).digest('hex').slice(0, 12)
       if (x.whole) throw new Error(`${x.id} may only be shown whole`)
@@ -92,10 +97,10 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
       }
     }
     // A name that's already large on the screen, or under its own face, opens that page. The words link the others.
-    const big = list(s.big).map((t) => ({ text: words(t, where), id: ['names', 'name and face'].includes(s.kind) ? called(t, ids) : null }))
+    const big = list(s.big).map((t, k) => ({ text: words(t, where), ...(leads && str(s.years[k]) ? { year: words(s.years[k], where) } : {}), id: ['names', 'name and face'].includes(s.kind) ? called(t, ids) : null }))
     const has = new Set([...big.map((x) => x.id), ...faces.map((x) => x.person), ...(together && s.kind !== 'names' && s.kind !== 'quote' && s.kind !== 'name and face' ? names.map((x) => x.id) : [])]), others = ids.filter((id) => !has.has(id))
     steps.push({
-      kind: s.kind, big, ...(faces.length ? { faces } : {}), ...(photo ? { photo } : {}), ...(lines.length ? { lines } : {}), ...(s.places ? { places: three.map((n) => words(s.places[n], where)) } : {}),
+      kind: s.kind, big, ...(leads ? { leads } : {}), ...(faces.length ? { faces } : {}), ...(photo ? { photo } : {}), ...(lines.length ? { lines } : {}), ...(s.places ? { places: three.map((n) => words(s.places[n], where)) } : {}),
       bold: words(s.bold, where), ...(s.print_bold === false ? { quiet: true } : {}), words: linkNames(words(s.words, where), others, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`)),
       note: [label, words(s.source, where)].filter(Boolean).join(': '), together, people: ids, at, ...(number ? { old: number } : {}),
     })

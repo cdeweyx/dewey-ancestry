@@ -276,7 +276,11 @@ The same painted land and sea as the Overview, seen from straight above, still a
 
 ## The Summary
 
-One step to a screen, and nothing on it that isn't the step. The largest thing is always names, faces or what somebody said, in Goudy, straight on the page. There are no cards, columns or years.
+One step to a screen, and nothing on it that isn't the step. The largest thing is always places, names, faces or what somebody said, in Goudy, straight on the page. There are no cards and no columns.
+
+- **It opens on places,** before anybody's name. East is on the right and west on the left, so every move goes right to left. An ocean is a wide empty gap. The place a family gets to is the largest and in ink. The ones before it are smaller and in slate, with the year beside each in Goudy 18 (25 on a computer). Two places on the same ground stand one right on top of the other.
+- **A place whose turn hasn't come** waits at the edge, the same as a name does, and so does one a family has reached. They're there to be seen, so a screen reader doesn't hear them on every step.
+- **The places give way to the names.** The last place of each family goes to where its name will stand and shrinks to the small line under it, and the name comes in above. No place crosses another on the way.
 
 - **The three names** are the same three things all the way down. The one a step is about is the largest: about 100px on a phone, and an eighth of the width on a computer. The others wait at the edges, small (about 24px and 43px), in the same ink. They stand closer as the story goes on, and names that have come together wait together.
 - **Somebody beside one of the three** is a little smaller and in slate (`--dw-ink-3`), so nobody takes them for one of the three.
@@ -287,7 +291,7 @@ One step to a screen, and nothing on it that isn't the step. The largest thing i
 - **The last step** is one photo, whole, with the three names large and stepped: beside it on a computer, above it on a phone.
 - **Going on:** scroll, swipe, the arrow keys, or the round glass button. It's at the right on a computer and at the bottom on a phone. A thin ring on it fills as the story goes, and that's all that says how far along it is. The names start to move with the first touch.
 - **With a person's page open** on a computer, the step fits itself to the room that's left.
-- **Full Screen** is the same page for a whole room, with Back, "3 of 12", Next and Leave in one glass bar at the bottom. A press anywhere goes on.
+- **Full Screen** is the same page for a whole room, with Back, "3 of 17", Next and Leave in one glass bar at the bottom. A press anywhere goes on.
 - **A phone held sideways** has the names on the left and the words beside them, never smaller than 15px. Next is at the right edge, and whoever's waiting is in the corners beside the bars. A strip along the bottom belongs to the bar, or to Full Screen's buttons, and no words go under it. A screen too short for that scrolls like any page.
 
 ## Motion
@@ -297,7 +301,7 @@ Things move to show where they came from. Nothing plays by itself, and nothing f
 | What | How | With less motion |
 | --- | --- | --- |
 | Press | Scale to .96, 150ms | No scale |
-| The Summary goes to the next step | The three names slide from their old places to their new ones, with the finger, or in 950ms after a wheel, a key or a button | Each step is just there |
+| The Summary goes to the next step | The three names, or the places before them, slide from where they were to where they are next, with the finger, or in 950ms after a wheel, a key or a button. A new place comes in from the east. The step where places become names takes 1.8 seconds | Each step is just there |
 | The lens moves to another word | Spring .43 / .76, or 360ms `--dw-ease` | It's just there |
 | Glass opens: search, a panel | Grows from what you pressed, spring .41 / .81, or 460ms | Fades, 150ms |
 | Glass closes | Back the way it came, spring .35 / .95, or 260ms | Fades, 150ms |

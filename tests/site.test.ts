@@ -34,7 +34,8 @@ import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 import { startServer } from '../server/server.mjs'
 import { areMarried, buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
 import { apart, between, pushes } from '../app/src/views/summary/drift.ts'
-import { pathOf, spotsOf, stepAt } from '../app/src/views/summary/story.ts'
+import { endsOf, pathOf, shapeOf, spotsOf, stepAt, waitsOf } from '../app/src/views/summary/story.ts'
+import { comes, travel } from '../app/src/views/summary/towns.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -186,7 +187,7 @@ test('a view’s own files never name a record that stays on this Mac', async ()
   assert.deepEqual(read(await make({ parts: { views }, finds: { items }, hosted: true })), { moments: [{ id: 'a', text: 'Kept' }, { id: 'b', picture: 'one' }], looks: { one: 2 }, list: ['one'] })
   assert.equal(read(await make({ parts: { views }, finds: { items } })).moments.length, 3, 'and this Mac has them all')
 })
-// ---- the Summary's story, twelve steps in the site and as few as a test needs here.
+// ---- the Summary's story, seventeen steps in the site and as few as a test needs here.
 const step = (o: any = {}) => ({ kind: 'names', big: ['Walter'], faces: [], bold: 'A plain line.', words: 'A plain sentence.', label: 'On record', source: 'A book', together: [['Walter'], ['Raymond']], people: ['p1', 'p409'], ...o })
 const tale = (...steps: any[]) => ({ title: 'T', names: ['Walter', 'Raymond'], steps: [step({ big: ['Walter', 'Raymond'], places: { Walter: 'here', Raymond: 'there' } }), ...steps] })
 const trio = { items: [item('one', { where: 'hosted too' }), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' })] }
@@ -228,11 +229,25 @@ test('the made-up story brings its three names together: apart, then two, then a
   const out = path.join(box, 'merrows'), read = (f: string) => JSON.parse(readFileSync(path.join(samples, f), 'utf8'))
   await pack({ family: read('family.json'), finds: read('finds.json'), story: read('steps.json'), looks: read('steps-looks.json'), title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds: samples }, dist, out })
   const site = JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')), story = JSON.parse(readFileSync(path.join(out, site.views.summary, 'story.json'), 'utf8')), f = buildFamily(site), spots = story.steps.map((_: any, i: number) => spotsOf(f, story, i))
-  assert.equal(story.steps.length, 12); assert.deepEqual(story.steps.map((s: any) => s.together?.length ?? 0), [3, 3, 3, 3, 3, 0, 2, 2, 0, 2, 1, 1])
-  assert.deepEqual([0, 1, 5, 6, 11].map((i) => [story.steps[i].at, story.steps[i].old]), [['joseph-ida-and-daniel', 1], ['joseph-and-anthi', 2], [story.steps[5].at, 6], ['walter-and-josephine', 7], ['together', 12]]); assert.equal(new Set(story.steps.map((s: any) => s.at)).size, 12); for (const s of story.steps) assert.match(s.at, /^[a-z][a-z0-9-]*$/)
-  assert.deepEqual([spots[0], spots[5], spots[8], spots[11]], [Array(3).fill('open'), Array(3).fill(null), Array(3).fill(null), Array(3).fill('beside')])
-  assert.deepEqual([spots[6][0], spots[6][1]], ['over 0', 'over 1'], 'each name is over the face it leads down to'); assert.equal(spots[10][2], 'over 1'); assert.equal(spots[10][0], spots[10][1])
-  for (const [i, s] of story.steps.entries()) if (s.kind === 'names' && i) assert.equal(spots[i].filter((x: string) => x === 'big').length, 1, `step ${i + 1} is about one of the three`)
+  assert.equal(story.steps.length, 17); assert.deepEqual(story.steps.map((s: any) => s.together?.length ?? 0), [0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 0, 2, 2, 0, 2, 1, 1])
+  assert.deepEqual(story.steps.slice(0, 6).map((s: any) => [s.at, s.old, shapeOf(s)]), [['four-places', undefined, 'apart'], ['england-and-kentucky', undefined, 'west'], ['south-carolina-and-missouri', undefined, 'ground'], ['norway-and-wisconsin', undefined, 'ocean'], ['germany-and-boston', undefined, 'ocean'], ['joseph-ida-and-daniel', 1, null]])
+  assert.deepEqual(endsOf(story.steps), ['Wisconsin', 'Missouri', 'Boston'], 'the place each family gets to is where its name will stand'); assert.deepEqual(story.steps.slice(0, 6).map((_: any, i: number) => waitsOf(story.steps, i).map((x) => `${x.text} ${x.spot}`)), [[], ['South Carolina top left', 'Norway right', 'Germany right'], ['Norway right', 'Germany right'], ['Germany right', 'Missouri left'], ['Wisconsin top left', 'Missouri right'], []])
+  assert.equal(story.steps[6].lines.length, 2, 'the record is on the step it was picked for, with five new ones in front'); assert.deepEqual([5, 6, 10, 11, 16].map((i) => [story.steps[i].at, story.steps[i].old]), [['joseph-ida-and-daniel', 1], ['joseph-and-anthi', 2], [story.steps[10].at, 6], ['walter-and-josephine', 7], ['together', 12]]); assert.equal(new Set(story.steps.map((s: any) => s.at)).size, 17); for (const s of story.steps) assert.match(s.at, /^[a-z][a-z0-9-]*$/)
+  assert.deepEqual([spots[5], spots[10], spots[13], spots[16]], [Array(3).fill('open'), Array(3).fill(null), Array(3).fill(null), Array(3).fill('beside')])
+  assert.deepEqual([spots[11][0], spots[11][1]], ['over 0', 'over 1'], 'each name is over the face it leads down to'); assert.equal(spots[15][2], 'over 1'); assert.equal(spots[15][0], spots[15][1])
+  for (const [i, s] of story.steps.entries()) if (s.kind === 'names' && i > 5) assert.equal(spots[i].filter((x: string) => x === 'big').length, 1, `step ${i + 1} is about one of the three`)
+})
+test('a step of places says when and which name it leads to, and a record’s lines never land on another step', async () => {
+  const places = { kind: 'places', big: ['Norway', 'Ohio'], years: ['1848', null], leads_to: ['Raymond'], together: null, people: ['p409'] }, s = await second(places)
+  assert.deepEqual([s.big, s.leads, s.together, s.old, s.at], [[{ text: 'Norway', id: null, year: '1848' }, { text: 'Ohio', id: null }], [1], null, undefined, 'norway-and-ohio'])
+  await assert.rejects(second({ ...places, years: ['1848'] }), /a year, or null, for each/); await assert.rejects(second({ ...places, leads_to: ['Nobody'] }), /leads to Nobody/)
+  const looks = { 2: { find: 'one', lines: [{ at: [0, 0.5, 0.5, 0.1], alt: 'One line' }] } }; assert.equal((await second({ record: 'one' }, { looks })).lines.length, 1); await assert.rejects(second({ record: 'three' }, { looks }), /about three, and the lines picked for it are from one/)
+})
+test('a place slides from step to step, a new one comes from the east, and each becomes the line under its name', () => {
+  const at = (x: number, y: number, k = .24, wide = 100) => ({ x, y, k, wide, color: [0, 0, 0] }), all = (trip: any) => Array.from({ length: 51 }, (_, i) => travel(trip, i / 50, 390))
+  const go = all({ from: at(280, 700), to: at(200, 130, .6, 170), at: [0, 1] }); assert.deepEqual([go[0], go[50]].map((p) => [p.x, p.y, p.k, p.clear]), [[280, 700, .24, 1], [200, 130, .6, 1]]); for (const [i, p] of go.entries()) { assert.ok(!i || p.y <= go[i - 1].y); assert.ok(p.x + p.wide <= 381, 'its right edge stays by the edge of the page') }
+  const come = all(comes(at(200, 130), at(20, 300, .6, 250), 1, 1, false)); assert.equal(come[0].clear, 0); assert.ok(come[0].x > 20 && come[50].x === 20 && come[50].clear === 1); for (const [i, p] of come.entries()) assert.ok(!i || p.x <= come[i - 1].x, 'west all the way')
+  const give = all({ from: at(20, 340, .98, 250), by: at(20, 420, .6, 150), to: at(24, 500, .19, 48), at: [.1, .42] }); assert.equal(give[0].k, .98); assert.ok(Math.abs(give[25].k - .6) < .01, 'it stops at the size of a name'); assert.deepEqual([give[50].k, give[50].clear], [.19, 0], 'and is gone once the words under the name are there')
 })
 test('doubt stays on the step of a line it’s about, and is said in words', () => {
   const at = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } }), line = [at('a'), at('b', 'a', 'Probably'), at('c', 'b', 'On record'), at('d', 'c')]

@@ -10,6 +10,150 @@
  "steps": [
   {
    "step": 1,
+   "kind": "places",
+   "big": [
+    "England",
+    "Norway",
+    "Germany",
+    "South Carolina"
+   ],
+   "years": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "leads_to": [
+    "Joseph",
+    "Ida",
+    "Daniel"
+   ],
+   "faces": [],
+   "bold": "Here are four places the Merrows come from.",
+   "print_bold": true,
+   "words": "The oldest page we have is a parish book from the 1600s. The South Carolina side kept no books until much later. By 1870 all of it had come down to three children: Joseph, Ida and Daniel.",
+   "label": "Probably",
+   "source": "Church register, Little Marrow, England, 1604",
+   "together": null,
+   "record": null,
+   "people": [
+    "p3",
+    "p314",
+    "p542"
+   ]
+  },
+  {
+   "step": 2,
+   "kind": "places",
+   "big": [
+    "England",
+    "Salem",
+    "Hartford",
+    "Vermont",
+    "Kentucky"
+   ],
+   "years": [
+    null,
+    "1641",
+    "1668",
+    "about 1770",
+    "1802"
+   ],
+   "leads_to": [
+    "Ida"
+   ],
+   "faces": [],
+   "bold": "Ida's father's people, the Vosses, moved inland five times before anybody stayed.",
+   "print_bold": true,
+   "words": "They caught fish, then cut timber, then kept bees. In Hartford they lost a barn to the river, twice. Nobody knows why they left Vermont. In Kentucky a Voss won a mule in a raffle, and named it Governor.",
+   "label": "Probably",
+   "source": "Salem records, 1641",
+   "together": null,
+   "record": null,
+   "people": [
+    "p314"
+   ]
+  },
+  {
+   "step": 3,
+   "kind": "places",
+   "big": [
+    "South Carolina",
+    "Missouri"
+   ],
+   "years": [
+    null,
+    "1853"
+   ],
+   "leads_to": [
+    "Ida"
+   ],
+   "faces": [],
+   "bold": "Ida's parents met in Missouri in 1853, at a fair neither of them had meant to go to.",
+   "print_bold": true,
+   "words": "Her father, Edmund Voss, was selling honey there. Her mother, Nell Hale, had walked over from the next farm to complain about a goat.",
+   "label": "Probably",
+   "source": "Marriage book, 1853",
+   "together": null,
+   "record": null,
+   "people": [
+    "p314"
+   ]
+  },
+  {
+   "step": 4,
+   "kind": "places",
+   "big": [
+    "Norway",
+    "Wisconsin"
+   ],
+   "years": [
+    "1848",
+    "1849"
+   ],
+   "leads_to": [
+    "Joseph"
+   ],
+   "faces": [],
+   "bold": "Joseph's family built boats in Norway, and none of them had ever lived away from the water.",
+   "print_bold": true,
+   "words": "They sailed in 1848 with nine children and a stove. The stove went over the side in a storm. In Wisconsin they found a lake, and built boats again. The first one sank with a piano on it, in 1851, and people still look for it when the water is low.",
+   "label": "Probably",
+   "source": "Quebec passenger list, 1848",
+   "together": null,
+   "record": null,
+   "people": [
+    "p3"
+   ]
+  },
+  {
+   "step": 5,
+   "kind": "places",
+   "big": [
+    "Germany",
+    "Boston"
+   ],
+   "years": [
+    "1838",
+    "1849"
+   ],
+   "leads_to": [
+    "Daniel"
+   ],
+   "faces": [],
+   "bold": "Daniel's grandfather, Anton Lockwood, tuned church bells in Germany.",
+   "print_bold": true,
+   "words": "He came over in 1838 with his tools in a violin case. In Boston he found work on clocks, since the bells there were rung by hand. His daughter kept the shop's books and later ran it. She was Daniel's mother.",
+   "label": "Probably",
+   "source": "1840 and 1850 censuses, Boston",
+   "together": null,
+   "record": null,
+   "people": [
+    "p542"
+   ]
+  },
+  {
+   "step": 6,
    "kind": "names",
    "big": [
     "Joseph",
@@ -46,7 +190,7 @@
    }
   },
   {
-   "step": 2,
+   "step": 7,
    "kind": "names",
    "big": [
     "Joseph",
@@ -75,7 +219,7 @@
    ]
   },
   {
-   "step": 3,
+   "step": 8,
    "kind": "names",
    "big": [
     "Joseph",
@@ -103,7 +247,7 @@
    ]
   },
   {
-   "step": 4,
+   "step": 9,
    "kind": "names",
    "big": [
     "Ida",
@@ -133,7 +277,7 @@
    ]
   },
   {
-   "step": 5,
+   "step": 10,
    "kind": "quote",
    "big": [
     "I heard the bell before I saw the sea."
@@ -168,7 +312,7 @@
    ]
   },
   {
-   "step": 6,
+   "step": 11,
    "kind": "plain",
    "big": [
     "Hob",
@@ -189,7 +333,7 @@
    ]
   },
   {
-   "step": 7,
+   "step": 12,
    "kind": "faces",
    "big": [],
    "faces": [
@@ -227,7 +371,7 @@
    ]
   },
   {
-   "step": 8,
+   "step": 13,
    "kind": "names",
    "big": [
     "Daniel",
@@ -254,7 +398,7 @@
    ]
   },
   {
-   "step": 9,
+   "step": 14,
    "kind": "plain",
    "big": [
     "41",
@@ -276,7 +420,7 @@
    ]
   },
   {
-   "step": 10,
+   "step": 15,
    "kind": "name and face",
    "big": [
     "Daniel"
@@ -309,7 +453,7 @@
    ]
   },
   {
-   "step": 11,
+   "step": 16,
    "kind": "faces",
    "big": [],
    "faces": [
@@ -345,7 +489,7 @@
    ]
   },
   {
-   "step": 12,
+   "step": 17,
    "kind": "photo",
    "big": [],
    "faces": [],
