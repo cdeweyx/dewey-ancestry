@@ -24,7 +24,7 @@ export function takeStrip(canvas: HTMLCanvasElement | null) {
       // A phone full of faces may have no room for a whole strip, so then it takes a smaller piece, a little closer to them.
       const spotsFor = ([w, h, far, more]: number[]) => {
         const free = (x: number, y: number) => near.every((p) => { const dx = Math.max(x - p.sx, 0, p.sx - x - w), dy = Math.max(y - p.sy, 0, p.sy - y - h); return Math.hypot(dx, dy) > (p.r0 || p.sr || 0) * far + more })
-        return [.42, .5, .34, .6, .7, .26, .8, .18].flatMap((y) => [.4, .55, .25, .7, .1].map((x) => [x * canvas.clientWidth, y * canvas.clientHeight])).filter(([x, y]) => x + w < canvas.clientWidth && free(x, y))
+        return [.42, .5, .34, .6, .7, .26, .8, .18].flatMap((y) => [.4, .55, .25, .7, .1].map((x) => [x * canvas.clientWidth, y * canvas.parentElement!.clientHeight])).filter(([x, y]) => x + w < canvas.clientWidth && free(x, y))
       }
       let w = W / 2, h = H / 2, spots = spotsFor([w, h, 1.5, 30])
       if (!spots.length) { w = W / 4; h = H / 4; spots = spotsFor([w, h, 1.2, 10]) }

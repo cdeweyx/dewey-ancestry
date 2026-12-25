@@ -5,6 +5,20 @@ export const sink = () => px('--sink')
 /** How far a phone's sheet goes on under the window. */
 export const below = () => px('--below')
 
+/** The map as the window shows it, without what's drawn below, for the land that carries on from its last picture. */
+export function inWindow<T extends { sim(s: number, f?: number): void }>(canvas: HTMLCanvasElement, map: T): { canvas: HTMLCanvasElement; flight: T } {
+  if (canvas.clientHeight <= canvas.parentElement!.clientHeight) return { canvas, flight: map }
+  const cut = document.createElement('canvas'), g = cut.getContext('2d')!
+  // The map can change its own size each time it draws, so this measures again each time too.
+  const draw = () => {
+    const w = canvas.width, h = Math.round((canvas.height * canvas.parentElement!.clientHeight) / canvas.clientHeight)
+    if (cut.width !== w) cut.width = w
+    if (cut.height !== h) cut.height = h
+    g.drawImage(canvas, 0, 0)
+  }
+  return { canvas: cut, flight: { ...map, sim(s: number, f?: number) { map.sim(s, f); draw() } } }
+}
+
 const scrolls = (e: Element) => { const s = getComputedStyle(e), on = (v: string) => v === 'auto' || v === 'scroll'; return (on(s.overflowY) && e.scrollHeight > e.clientHeight + 1) || (on(s.overflowX) && e.scrollWidth > e.clientWidth + 1) }
 /** Whether a finger that starts here has something of its own to move: a list, a row of pictures, or the box you type in. */
 const owns = (e: Element | null) => { for (; e && e !== document.body; e = e.parentElement) if (e.matches('input') || scrolls(e)) return true; return false }

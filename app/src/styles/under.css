@@ -19,8 +19,9 @@
     :root :is(.sky, .first, .view, .hud) { position: absolute; isolation: isolate; }
     :root .hud { bottom: auto; height: var(--tall); }
     :root .view-in { margin-bottom: var(--sink); }
-    /* Everything on the map is laid out for the window, so nobody on it moves. */
+    /* Everything on the map is laid out for the window. Only its drawing goes on below, once it says it can (`data-under`), so nobody on it moves. */
     :root .sky { bottom: auto; height: var(--tall); }
+    .flight[data-under] { height: calc(100% + var(--sink)); }
     /* The still is laid for the window. Under it, its own mirror image carries the ground on until the map is here. */
     :root .first img { height: var(--tall); -webkit-box-reflect: below; }
     /* A clear strip where Safari looks. It isn't pinned, so whatever sheet or search is under it, no flat color is laid over the strip. It's lower than anything there is to press. */
