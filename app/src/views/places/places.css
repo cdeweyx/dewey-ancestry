@@ -173,10 +173,13 @@
   /* A name and who they are share a line when they fit, and a name on its own line keeps its second line close. */
   .v-places .pl .pl-person { min-height: 44px; padding-block: 8px; }
   .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-  /* Under the picture, like a caption, so the word is about the picture and not the relation. The name is still read aloud. */
-  .v-places .pl-face { display: grid; justify-items: center; gap: 3px; }
-  .v-places .pl-face > .pl-whose { order: 1; }
-  .v-places .pl-of { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Whose picture it probably is goes right under it, like a caption, and the name has the whole first line. */
+  .v-places .pl-person:has(.pl-whose) > :is(.pl-who-is, .pl-face) { display: contents; }
+  .v-places .pl-person:has(.pl-whose) { row-gap: 3px; }
+  .v-places .pl-person:has(.pl-whose) .dw-name { grid-area: 1 / 1 / 2 / -1; padding-right: 46px; align-self: end; }
+  .v-places .pl-person:has(.pl-whose) .dw-round { grid-area: 1 / 2; justify-self: end; }
+  .v-places .pl-person:has(.pl-whose) .pl-who-is > .dw-small { grid-area: 2 / 1; align-self: start; }
+  .v-places .pl-person .pl-whose { grid-area: 2 / 2; align-self: start; text-align: right; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
   .v-places .pl-first > .pl-shot { height: 50vh; }

@@ -2,7 +2,7 @@ import type { ComponentChildren, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { closeness, type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { kin, nameFor } from '../../data/words.ts'
+import { kinWord, nameFor } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, unplaced } from './count.ts'
@@ -96,10 +96,10 @@ function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common,
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, whose = sure === 'Probably' ? tidy(firstName(p)) : '', says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
+      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kinWord(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, whose = sure === 'Probably' ? tidy(firstName(p)) : '', says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
         <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
-        {face && <span class="pl-face">{sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && <span class="pl-of"> {whose}</span>}</span>}<span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
+        {face && <span class="pl-face">{sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && ` ${whose}`}</span>}<span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
       </button></li>
     })}</ul>
   )
