@@ -1,4 +1,5 @@
 // The lines themselves, as corners or points, from wherever everybody happens to be. The drawing uses it on people in motion, and the checks on people at rest.
+import { look } from './look.ts'
 import type { Link, Node } from './scene.ts'
 
 export type Pt = [number, number]
@@ -6,8 +7,9 @@ export interface Spot { x: number; y: number; r: number; node: Node }
 /** `round` lines turn with a small corner. The rest are smooth already. */
 export interface Stroke { pts: Pt[]; round: boolean }
 
-export const topOf = (s: Spot) => (s.node.kind === 'more' ? s.y - 10 : s.y - s.r - (s.node.kind === 'face' && !s.node.forest ? 5 : 0))
-const edge = (s: Spot, side: 1 | -1) => s.x + side * (s.node.kind === 'word' ? s.node.label!.w / 2 + 9 : s.node.kind === 'face' ? s.r + 7 : 0)
+export const topOf = (s: Spot) => (s.node.kind === 'name' || s.node.kind === 'more' ? s.y - s.node.label!.size * 0.5 - look.off + 2 : s.y - s.r - (s.node.kind === 'face' && !s.node.forest ? look.off : 0))
+const wideOf = (n: Node, r: number) => (n.kind === 'name' || n.kind === 'more' ? n.label!.w / 2 + look.off : n.kind === 'face' ? r + look.off : 0)
+const edge = (s: Spot, side: 1 | -1) => s.x + side * wideOf(s.node, s.r)
 /** Where somebody's own two lines part, just above them. */
 export const partAt = (s: Spot, stem: number) => s.y - s.r - stem
 
@@ -17,7 +19,7 @@ const smooth = (a: Pt, b: Pt, n = 12): Pt[] => {
   return out
 }
 /** How far somebody reaches on each side, name included. The drop between a couple is in the middle of what's left. */
-export const reach = (n: Node, r: number) => Math.max(n.kind === 'word' ? n.label!.w / 2 + 9 : n.kind === 'face' ? r + 7 : 0, n.label && n.label.at === 'under' ? n.label.w / 2 : 0)
+export const reach = (n: Node, r: number) => Math.max(wideOf(n, r), n.label && n.label.at === 'under' ? n.label.w / 2 : 0)
 const dropX = (ps: Spot[]) => { if (ps.length === 1) return ps[0].x; const [a, b] = ps[0].x < ps[1].x ? ps : [ps[1], ps[0]]; return (a.x + reach(a.node, a.r) + b.x - reach(b.node, b.r)) / 2 }
 
 export function strokes(l: Link, at: (key: string) => Spot | undefined): Stroke[] {

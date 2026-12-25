@@ -1,15 +1,13 @@
 // Who's next to whom, how you get from one person to another, and what order to read them in.
 // Nothing here knows about a screen, so any drawing of the family can start from it.
 import type { Family } from '../../data/family.ts'
-import { byBirth, cap, kinWord, nameFor, relationWord } from '../../data/family.ts'
+import { byBirth, cap, kinWord, relationWord } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
 
 /** One place on the line. Somebody you come from twice has a place for each, and `again` marks the later ones. */
 export interface Slot {
   key: string
-  person: Person | null
-  /** what to print when nobody knows who stood here: "Grandfather" */
-  word: string
+  person: Person
   back: number
   role: 'father' | 'mother' | null
   child: Slot | null
@@ -45,6 +43,8 @@ export interface Kin {
   /** the person on the line they hang from, and everybody between, closest to the line first */
   hangs(id: string): { slot: Slot; chain: Person[] } | null
   name(p: Person): string
+  /** the oldest year up somebody's line that has a source behind every step, or null */
+  backTo(s: Slot): number | null
   /** everybody once, close family first, then back a generation at a time */
   reading: ReadingGroup[]
 }
@@ -69,25 +69,24 @@ export function buildKin(f: Family): Kin {
 
   // ---- the line, one generation at a time
   const seen = new Map<string, Slot>(), slots: Slot[] = []
-  const put = (person: Person | null, back: number, role: Slot['role'], child: Slot | null, word: string): Slot => {
-    const again = !!person && seen.has(person.id)
-    const s: Slot = { key: person ? person.id + (again ? `~${child!.key}` : '') : `${child!.key}>${role}`, person, word, back, role, child, left: null, right: null, branch: null, again, own: again }
-    if (person && !again) seen.set(person.id, s)
+  const put = (person: Person, back: number, role: Slot['role'], child: Slot | null): Slot => {
+    const again = seen.has(person.id)
+    const s: Slot = { key: person.id + (again ? `~${child!.key}` : ''), person, back, role, child, left: null, right: null, branch: null, again, own: again }
+    if (!again) seen.set(person.id, s)
     slots.push(s)
     return s
   }
   const root = f.get('you') ?? f.people[0]
-  const you = put(root, 0, null, null, own(root))
+  const you = put(root, 0, null, null)
   for (let level = [you]; level.length;) {
     const next: Slot[] = []
     for (const s of level) {
-      if (!s.person || onWay(s)) continue
+      if (onWay(s)) continue
       const link = { father: s.person.parents.find((q) => q.role === 'father'), mother: s.person.parents.find((q) => q.role === 'mother') }
       for (const q of s.person.parents) if (q !== link.father && q !== link.mother) { if (!link.father) link.father = q; else link.mother ??= q }
       const who = { father: f.get(link.father?.id), mother: f.get(link.mother?.id) }
-      // Close to you, a parent nobody can name still has a place beside the other one. Farther back, the line just ends.
-      const shown = (r: 'father' | 'mother') => who[r] || (s.back < 2 && (who.father || who.mother))
-      const made = (['father', 'mother'] as const).map((r) => (shown(r) ? put(who[r] ?? null, s.back + 1, r, s, cap(relationWord(s.back + 1, r).replace(/^Your /, ''))) : null))
+      // A parent nobody can name isn't drawn at all: the line just goes to the other one.
+      const made = (['father', 'mother'] as const).map((r) => (who[r] ? put(who[r], s.back + 1, r, s) : null))
       const swap = flips(s, made[0], made[1])
       s.left = made[swap ? 1 : 0]; s.right = made[swap ? 0 : 1]
       next.push(...[s.left, s.right].filter((x) => !!x))
@@ -98,10 +97,10 @@ export function buildKin(f: Family): Kin {
   function onWay(s: Slot) { for (let c = s.child; c; c = c.child) if (c.person === s.person) return true; return false }
   /** Whoever had children with somebody else goes on the outside, so those children's line doesn't cross this one. */
   function flips(c: Slot, a: Slot | null, b: Slot | null) {
-    if (!a?.person || !b?.person || c.back > 3) return false
+    if (!a || !b || c.back > 3) return false
     const more = (x: Person, y: Person) => f.children(x.id).some((k) => !parents(k).includes(y))
     const outer = c === c.child?.left ? a : b, inner = outer === a ? b : a
-    return more(inner.person!, outer.person!) && !more(outer.person!, inner.person!)
+    return more(inner.person, outer.person) && !more(outer.person, inner.person)
   }
   slots.sort((a, b) => a.back - b.back || order(a) - order(b))
   function order(s: Slot): number { let v = 0, w = 0.5; const up: Slot[] = []; for (let c: Slot | null = s; c?.child; c = c.child) up.unshift(c); for (const c of up) { if (c.child!.right === c) v += w; w /= 2 } return v }
@@ -123,12 +122,27 @@ export function buildKin(f: Family): Kin {
     }
     return null
   }
+  // Sixty people share a short name with somebody, so those go by the whole one. Whoever has none goes by the person they were with.
+  const short = new Map<string, number>(); for (const p of all) if (p.name.known) short.set(p.name.short, (short.get(p.name.short) ?? 0) + 1)
+  const name = (p: Person): string => {
+    if (p === root) return own(p)
+    if (p.name.known) return short.get(p.name.short)! > 1 ? p.name.full : p.name.short
+    const s = seen.get(p.id), word = kinWord(f, p); if (!s || s.back < 3) return word
+    const mate = partners(p).find((x) => x.name.known), kid = f.children(p.id).find((x) => x.name.known)
+    return mate ? `${s.role === 'mother' ? 'Wife' : 'Husband'} of ${mate.name.short}` : kid ? `${s.role === 'mother' ? 'Mother' : 'Father'} of ${kid.name.short}` : word
+  }
   const via = (a: Person, b: Person): Via => (parents(a).includes(b) ? 'parent' : parents(b).includes(a) ? 'child' : siblings(a).includes(b) ? 'sibling' : 'partner')
   const path = (id: string): Step[] => {
     const h = hangs(id); if (!h) return []
     const way = [...h.chain].reverse()
-    for (let s: Slot | null = h.slot; s; s = s.child) if (s.person) way.push(s.person)
+    for (let s: Slot | null = h.slot; s; s = s.child) way.push(s.person)
     return way.slice(1).map((to, i) => ({ from: way[i], to, via: via(way[i], to) }))
+  }
+
+  const backTo = (s: Slot): number | null => {
+    const p = s.person; if (s.back > 0 && !p.living && p.proof?.level !== 'solid') return null
+    const years = [p.born?.year, s.left && backTo(s.left), s.right && backTo(s.right)].filter((y): y is number => typeof y === 'number')
+    return years.length ? Math.min(...years) : null
   }
 
   // ---- the order to read them in: you, your brothers and sisters, your parents, theirs, and so on back
@@ -139,13 +153,13 @@ export function buildKin(f: Family): Kin {
   const last = slots.at(-1)!.back
   const words = (n: number) => { const w = relationWord(n, 'parent').replace(/^Your /, ''); return cap(w) + 's' }
   for (let n = 1; n <= last; n++) {
-    const row = slots.filter((s) => s.back === n && !s.again && s.person)
+    const row = slots.filter((s) => s.back === n && !s.again)
     say(words(n), row.map((s) => s.person))
-    say(`${words(n)}: their brothers and sisters`, row.flatMap((s) => [...partners(s.person!), ...homes(siblings(s.person!))]))
+    say(`${words(n)}: their brothers and sisters`, row.flatMap((s) => [...partners(s.person), ...homes(siblings(s.person))]))
   }
   say('Also in the family', all)
 
-  return { family: f, you, slots, slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? own(p) : nameFor(f, p)), reading }
+  return { family: f, you, slots, slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name, backTo, reading }
 }
 
 /** "Your grandmother, 1939 to 2026" and nothing we'd have to guess. */

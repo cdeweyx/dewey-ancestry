@@ -8,38 +8,39 @@ export interface Branch { root: Slot; leaves: Leaf[]; /** the left and right edg
 
 const NONE = 1e9
 /** How far above somebody their two lines part. */
-export const STEM = 3
-export const markOf = (s: Slot) => (s.person!.pictures.some((q) => q.face) ? look.forestFace : look.forestDot)
+export const STEM = 1.5
+/** Everybody out here is a dot from afar. Whoever has a picture shows it once you're close enough for their name. */
+export const markOf = (_: Slot) => look.forestDot
 /** The parents this drawing goes on to. Somebody who's already in it isn't drawn twice. */
-export const ups = (s: Slot) => [s.left, s.right].filter((p): p is Slot => !!p?.person && !s.again && (!p.again || p.own))
-export function countUp(s: Slot, seen = new Set<string>()): number { if (s.again) return 0; let n = 0; for (const p of [s.left, s.right]) if (p?.person && !seen.has(p.person.id)) { seen.add(p.person.id); n += 1 + countUp(p, seen) } return n }
+export const ups = (s: Slot) => [s.left, s.right].filter((p): p is Slot => !!p && !s.again && (!p.again || p.own))
+export function countUp(s: Slot, seen = new Set<string>()): number { if (s.again) return 0; let n = 0; for (const p of [s.left, s.right]) if (p && !seen.has(p.person.id)) { seen.add(p.person.id); n += 1 + countUp(p, seen) } return n }
 
 /**
  * Heights go by the year somebody was born, so a line that goes back farther stands taller. Nobody is ever level with their own child.
  * `top` is the height there is, and everything is squeezed to fit it.
  */
-export function heights(roots: Slot[], height: number): { y: Map<Slot, number>; at(year: number): number; first: number; last: number } {
+export function heights(roots: Slot[], height: number): { y: Map<Slot, number>; at(year: number): number; /** how much height a century gets. Under 16 there's no use in a scale */ century: number; first: number; last: number } {
   const all: Slot[] = [], year = new Map<Slot, number>()
   const walk = (s: Slot, was: number) => {
-    const b = s.person!.born?.year, kids = ups(s).flatMap((p) => p.person!.born?.year ?? [])
+    const b = s.person.born?.year, kids = ups(s).flatMap((p) => p.person.born?.year ?? [])
     const mine = b ?? (kids.length ? Math.round((was + Math.max(...kids)) / 2) : was - 30)
     year.set(s, mine); all.push(s)
     for (const p of ups(s)) walk(p, mine)
   }
-  for (const r of roots) for (const p of ups(r)) walk(p, r.person!.born?.year ?? 1880)
-  if (!all.length) return { y: new Map(), at: () => 0, first: 0, last: 0 }
+  for (const r of roots) for (const p of ups(r)) walk(p, r.person.born?.year ?? 1880)
+  if (!all.length) return { y: new Map(), at: () => 0, century: 0, first: 0, last: 0 }
   const last = Math.max(...year.values()), first = Math.min(...year.values())
   const deep = (s: Slot): number => Math.max(0, ...ups(s).map((p) => 1 + deep(p)))
-  const most = Math.max(...roots.map(deep)), least = Math.min(9, (height - 6) / (most + 1))
+  const most = Math.max(...roots.map(deep)), least = Math.min(9, (height - 10) / Math.max(1, most - 1))
   const place = (k: number) => {
     const y = new Map<Slot, number>()
-    const put = (s: Slot, under: number, r: number) => { const mine = markOf(s), v = Math.max(under + Math.max(least, r + mine > 6 ? r + mine + 3 : 0), 6 + (last - year.get(s)!) * k); y.set(s, v); for (const p of ups(s)) put(p, v, mine) }
-    for (const r of roots) for (const p of ups(r)) put(p, 6 - least, 0)
+    const put = (s: Slot, under: number) => { const v = Math.max(under + least, 6 + (last - year.get(s)!) * k); y.set(s, v); for (const p of ups(s)) put(p, v) }
+    for (const r of roots) for (const p of ups(r)) put(p, 6 - least)
     return { y, top: Math.max(...y.values()) }
   }
   let lo = 0, hi = Math.min(1.1, height / Math.max(1, last - first))
   if (place(hi).top > height) for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (place(m).top > height) hi = m; else lo = m } else lo = hi
-  return { y: place(lo).y, at: (v) => 6 + (last - v) * lo, first, last }
+  return { y: place(lo).y, at: (v) => 6 + (last - v) * lo, century: lo * 100, first, last }
 }
 
 /** The curve from somebody up to one parent, as points: straight up out of the child, and straight up into the parent. */
@@ -61,7 +62,7 @@ export function grow(root: Slot, y: Map<Slot, number>, height: number, gap: numb
 
   /** Everything above somebody, with them at 0. `foot` is where their two lines part. */
   const above = (s: Slot, foot: number): Part => {
-    const both = [s.left, s.right].filter((p): p is Slot => !!p?.person), here = ups(s)
+    const both = [s.left, s.right].filter((p): p is Slot => !!p), here = ups(s)
     const twice = both.filter((p) => p.again && !p.own)
     if (twice.length && !s.again) {
       const kid = here.length ? null : twice[0].person
@@ -106,10 +107,10 @@ export const span = (b: Branch) => { let lo = 0, hi = 0; for (let i = 0; i < b.l
 
 /** How many times the lines that join somebody a second time would cross another line, or run through somebody. */
 export function tangles(b: Branch): number {
-  const at = new Map(b.leaves.filter((l) => !l.slot.again).map((l) => [l.slot.person!.id, l])), foot = (s: Slot): [number, number] => { const l = s === b.root ? null : at.get(s.person!.id)!; return l ? [l.x, l.y + markOf(s) + STEM] : [0, 0] }
+  const at = new Map(b.leaves.filter((l) => !l.slot.again).map((l) => [l.slot.person.id, l])), foot = (s: Slot): [number, number] => { const l = s === b.root ? null : at.get(s.person.id)!; return l ? [l.x, l.y + markOf(s) + STEM] : [0, 0] }
   let n = 0
   for (const a of b.again) {
-    const to = at.get(a.parent.person!.id), from = foot(a.kid); if (!to) { n++; continue }
+    const to = at.get(a.parent.person.id), from = foot(a.kid); if (!to) { n++; continue }
     const pts = curve(from[0], from[1], to.x, to.y), x0 = Math.min(from[0], to.x), x1 = Math.max(from[0], to.x), y0 = Math.min(from[1], to.y), y1 = Math.max(from[1], to.y)
     for (const l of b.leaves) {
       if (l !== to && l.slot !== a.kid && l.x > x0 - 3 && l.x < x1 + 3 && l.y > y0 - 3 && l.y < y1 + 3 && pts.some((p, i) => i && Math.abs(p[1] - l.y) < 4 && (p[0] - l.x) * (pts[i - 1][0] - l.x) <= 0)) n++
