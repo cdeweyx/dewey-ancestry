@@ -1,4 +1,4 @@
-import { type Family, manOrWoman, saysMarried } from './family.ts'
+import { type Family, firstName, manOrWoman, saysMarried } from './family.ts'
 import type { Person } from './types.ts'
 
 /**
@@ -15,11 +15,9 @@ const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', '
 export const own = (name: string) => `${name}’s`
 
 /** The person everybody else is related to: "Conor". */
-export const middleName = (f: Pick<Family, 'get'>) => first(f.get('you'))
+export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
 const conor = (p: Person) => p.ownName ?? p.name.short
-const first = (p: Person | undefined) => (p?.id === 'you' ? conor(p).split(' ')[0] : p?.name.known ? p.name.first || p.name.short : '')
-/** One word for somebody in a sentence: "Mari". Without a name it's nothing, so say something else. */
-export const firstName = (p: Person | undefined) => first(p)
+export { firstName }
 /** "Conor’s". */
 export const whose = (f: Pick<Family, 'get'>) => own(middleName(f))
 

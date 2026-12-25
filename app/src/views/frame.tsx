@@ -1,12 +1,11 @@
 import { Component, type ComponentChildren } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { nameFor, type Family } from '../data/family.ts'
+import type { Family } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
-import { came, go, href, type Route } from '../route.ts'
+import { came, go, href, shutChapter, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
-import { PersonBody, PersonHead } from '../ui/person.tsx'
-import { Sheet } from '../ui/sheet.tsx'
+import { Page } from '../ui/page.tsx'
 import { isOld, loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
 import type { View } from './view.ts'
@@ -16,7 +15,7 @@ type At = Extract<Route, { at: 'view' }>
 
 /** How far down each page of a view was. For this visit only. */
 const depths = new Map<string, number>()
-const bare = (r: At): At => ({ ...r, person: null })
+const bare = (r: At): At => ({ ...r, person: null, chapter: undefined })
 
 /** One view's mistake stays in that view. Everything else goes on working. */
 class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { bad: boolean }> {
@@ -75,7 +74,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
   // A page that was opened from here closes with a step back. One that came with the address just closes.
   const close = () => { if (came.byPress && under?.at === 'view' && href(under) === here) history.back(); else go(bare(route), true) }
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) close() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) { if (route.chapter) shutChapter(route, under); else close() } }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   })
 
@@ -85,19 +84,19 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit}
+            openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
         {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" onClick={() => location.reload()}>Try again</button></div>}
       </div>
-      <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p })} onClose={close} onInset={takes} />
+      <PersonOver f={f} id={route.person} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter(route, under))} onClose={close} onInset={takes} />
     </main>
   )
 }
 
 /** The same page a person has on the map. It stays a moment after it's closed, so it can be seen leaving. */
-function PersonOver({ f, id, small, onOpen, onClose, onPicture, onInset }: { f: Family; id: string | null; small: boolean; onOpen(id: string): void; onClose(): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
+function PersonOver({ f, id, chapter, small, onOpen, onClose, onChapter, onPicture, onInset }: { f: Family; id: string | null; chapter?: string; small: boolean; onOpen(id: string): void; onClose(): void; onChapter(slug: string | null): void; onPicture: Props['onPicture']; onInset(i: Partial<Inset>): void }) {
   const p = id ? f.get(id) : undefined
   const [leaving, setLeaving] = useState<Person | null>(null)
   const was = useRef<Person | undefined>(undefined)
@@ -106,13 +105,8 @@ function PersonOver({ f, id, small, onOpen, onClose, onPicture, onInset }: { f: 
     if (p || !old) return setLeaving(null)
     setLeaving(old); const t = setTimeout(() => setLeaving(null), 300); return () => clearTimeout(t)
   }, [p])
-  const head = useFocusHere<HTMLHeadingElement>(p?.id, !!p)
   const page = p ?? leaving
   if (id && !p) return <div class="view-say" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={onClose}>Close</button></div>
   if (!page) return null
-  return (
-    <Sheet id={page.id} leaving={!p} small={small} label={nameFor(f, page)} closeText="Close and go back" onClose={onClose} onInset={onInset} head={<PersonHead f={f} p={page} heading={head} onPicture={onPicture} />}>
-      <PersonBody f={f} p={page} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
-    </Sheet>
-  )
+  return <Page f={f} p={page} chapter={chapter} leaving={!p} small={small} closeText="Close and go back" onClose={onClose} onChapter={onChapter} onInset={onInset} onOpen={onOpen} onPicture={onPicture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
 }

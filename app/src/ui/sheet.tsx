@@ -145,7 +145,9 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
       else slide(y, rest(live.current.full), now?.v[0] ?? 0, () => put(null))
     }
   }, [leaving])
-  return { box, full, go, on: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onFocusIn: focus } }
+  /** Something else is on it now. If a pull took it down, it comes back up. */
+  const back = () => { if (low() && !gone.current && (run.current || held.current !== null)) slide(pos(), rest(live.current.full), run.current?.now().v[0] ?? 0, () => put(null)) }
+  return { box, full, go, back, on: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onFocusIn: focus } }
 }
 
 /** The bar on top. A tap or a key opens the sheet all the way, and again puts it back. */
@@ -191,13 +193,13 @@ const depths = new Map<string, number>()
  */
 export function Sheet({ id, small, label, onClose, closeText, onInset, children, head, swap: inPlaceOf, leaving = false }: { id: string; swap?: boolean; /** Closed, and on its way out. It's taken away 300 ms after. */ leaving?: boolean; small: boolean; label: string; onClose(): void; closeText: string; onInset(i: Partial<Inset>): void; head: ComponentChildren; children: ComponentChildren }) {
   const [inPlace] = useState(!!inPlaceOf) // taking over from the sheet on the ground, so it's simply there
-  const { box, on } = usePull({ small, enter: !inPlace, shut: onClose, fill: true, leaving })
+  const { box, on, back } = usePull({ small, enter: !inPlace, shut: onClose, fill: true, leaving })
   const scroll = () => box.current?.querySelector<HTMLElement>(':scope > .sheet-scroll')
   // The last person's words, taken just before they're replaced.
   const shown = useRef(id), old = useRef<{ nodes: Element[]; top: number; high: number } | null>(null)
   if (shown.current !== id) { const e = box.current, s = scroll(); if (e && s) { old.current = { nodes: [s], top: s.scrollTop, high: e.offsetHeight }; depths.set(shown.current, s.scrollTop) } shown.current = id }
   useLayoutEffect(() => {
-    const o = old.current; old.current = null; if (o) swap(box.current!, o)
+    const o = old.current; old.current = null; if (o) { swap(box.current!, o); back() }
     // Walking on to somebody starts at their name. Going Back finds the page where it was left.
     if (!came.byPress) scroll()!.scrollTop = depths.get(id) ?? 0
   }, [id])

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, childOf, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { fromTo, generation, kin, kinInside, kinLine, kinWord, nameFor, side } from '../app/src/data/words.ts'
+import { fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, side } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -34,7 +34,13 @@ test('a relation is said the way the family says it', () => {
   assert.equal(kin(f, near), 'Wren’s grandparent'); assert.equal(kinInside(f, near), 'Wren’s grandparent')
   assert.equal(kin(told, far), '7 generations back'); assert.equal(kinLine(told, far), '7 generations back, on Wren’s father’s side'); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.match(kinWord(told, far), /^5th great-grand(father|mother)$/)
   assert.equal(generation(f, 2), 'Wren’s grandparents'); assert.equal(generation(f, 9), '9 generations back')
-  assert.equal(fromTo(f, near), `From ${near.name.first} to Wren`)
+  assert.equal(fromTo(f, near), `From ${firstName(near)} to Wren`)
+})
+test('a first name is the start of the name they went by, and never a second one', () => {
+  const p = f.get('p1')!
+  assert.equal(firstName({ ...p, name: { ...p.name, first: 'Bartholomew', short: 'Bart Merrow' } }), 'Bart')
+  assert.equal(firstName({ ...p, name: { ...p.name, known: false } }), '')
+  assert.equal(middleName(f), 'Wren')
 })
 test('nobody on the site is ever you', () => {
   for (const p of [...f.people, ...f.beside]) for (const s of [kinLine(f, p), nameFor(f, p), kinWord(f, p), fromTo(f, p), ...around(f, p).flat().map((r) => ('more' in r ? r.more : `${r.name} ${r.role}`))]) assert.doesNotMatch(s, /\byou(r|rs)?\b/i, `${p.id}: ${s}`)

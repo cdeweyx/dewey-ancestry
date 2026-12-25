@@ -6,17 +6,16 @@ import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
 import type { LandStep } from './landing.ts'
 import { loadLanding } from './landing.ts'
-import { came, go, useRoute, type Route } from './route.ts'
+import { came, go, shutChapter, useRoute, type Route } from './route.ts'
 import { useSettings, useSmall, useTall } from './settings.ts'
-import { faceOf, useFocusHere } from './ui/bits.tsx'
+import { faceOf } from './ui/bits.tsx'
 import { kinInside, ledTo } from './data/words.ts'
 import { Everyone } from './ui/everyone.tsx'
 import { Find } from './ui/find.tsx'
 import { Ground } from './ui/ground.tsx'
 import { Icon } from './ui/icons.tsx'
 import { ListView } from './ui/list.tsx'
-import { PersonBody, PersonHead } from './ui/person.tsx'
-import { Sheet } from './ui/sheet.tsx'
+import { Page } from './ui/page.tsx'
 import { Show } from './ui/show.tsx'
 import { Viewer } from './ui/viewer.tsx'
 import { YearBar } from './ui/yearbar.tsx'
@@ -221,7 +220,9 @@ export function App({ f }: { f: Family }) {
   }, [route.at, person?.id, state])
   useEffect(() => { document.title = person ? `${nameFor(f, person)}, ${f.site.title}` : list || every ? `Everyone, ${f.site.title}` : view ? `${view.person && f.get(view.person) ? nameFor(f, f.get(view.person)!) : labelOf(view.view)}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view])
 
-  const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id } : { at: 'person', id })
+  const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id, chapter: undefined } : { at: 'person', id })
+  /** Reads a chapter in the page that's open, or closes the one being read. */
+  const read = (slug: string | null) => { if (route.at !== 'person' && route.at !== 'everyone') return; if (slug) go({ ...route, chapter: slug }); else shutChapter(route, under.current) }
   const home = () => { if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
   // The lit word: back to how this view opens, with nobody's page over it.
   const [starts, setStarts] = useState(0)
@@ -274,13 +275,13 @@ export function App({ f }: { f: Family }) {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey && finds) { e.preventDefault(); return setOver({ is: 'find' }) }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === '/' && finds) { e.preventDefault(); setOver({ is: 'find' }) }
+      else if (e.key === 'Escape' && (route.at === 'person' || route.at === 'everyone') && route.chapter) read(null)
       else if (e.key === 'Escape' && route.at === 'person') go({ at: 'above' })
       else if (e.key === 'Escape' && (route.at === 'list' || route.at === 'everyone') && route.id) go({ at: route.at, id: null })
     }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [over, showing, route, finds])
 
-  const head = useFocusHere<HTMLHeadingElement>(person?.id, !!person && route.at === 'person' && !showing)
   const upright = tall
   // What just closed stays a moment, so it can go back to where it came from instead of blinking out.
   // Worked out while drawing, so the same window carries on and never starts over.
@@ -323,9 +324,7 @@ export function App({ f }: { f: Family }) {
           {state === 'ok' && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
-          ? <Sheet id={page.id} leaving={!onPage} small={small} swap={!!down} label={nameFor(f, page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>
-              <PersonBody f={f} p={page} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
-            </Sheet>
+          ? <Page f={f} p={page} chapter={route.at === 'person' ? route.chapter : undefined} leaving={!onPage} small={small} swap={!!down} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onChapter={(c) => read(c)} onInset={(i) => { insets.current = i; tellInset() }} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
           : <div class="center-say pane" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={home}>See everyone</button></div>)}
         {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See everyone</button></div>}
       </main>}
@@ -335,7 +334,7 @@ export function App({ f }: { f: Family }) {
       {view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onPicture={picture} />}
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
-      {every && <Everyone f={f} id={every.id} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
+      {every && <Everyone f={f} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
       {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture'} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={() => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {top?.is === 'picture' && <Viewer leaving={leaving} key={`${top.list[top.i]?.id} ${showing ? top.list[top.i]?.only ?? '' : ''}`} list={top.list} start={top.i} still={s.still} showing={showing} onClose={() => (showing ? endShow() : setOver(null))} />}
     </>

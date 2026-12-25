@@ -30,7 +30,7 @@ export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
 /** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. The sizes are in panel.css. */
 export const Round = ({ p, big }: { p: Person; big?: boolean }) => {
   const f = faceOf(p)
-  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '108px' : '40px'} loading="lazy" decoding="async" draggable={false} /></span> : null
+  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '112px' : '40px'} loading="lazy" decoding="async" draggable={false} /></span> : null
 }
 
 /** Two letters at most, and none at all when we don't have the name. */

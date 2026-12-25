@@ -3,8 +3,7 @@ import { type Family, closeness, lifespan } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
 import { generation, kinWord, nameFor } from '../data/words.ts'
 import { tidy, useFocusHere } from './bits.tsx'
-import { PersonBody, PersonHead } from './person.tsx'
-import { Sheet } from './sheet.tsx'
+import { Page } from './page.tsx'
 
 const BESIDE = ['', 'Brothers and sisters', 'Aunts, uncles and cousins']
 /** The whole family by generation, closest first: whoever leads to Conor, then the brothers, sisters and cousins beside them. */
@@ -24,9 +23,9 @@ function generations(f: Family): { say: string; people: Person[]; beside: boolea
 }
 
 /** Everybody's name on one plain page. It's only made when somebody asks for it, and it's the page for a keyboard or a screen reader. */
-export function Everyone({ f, id, small, canFly, inert, onOpen, onClose, onSee, onPicture }: { f: Family; id: string | null; small: boolean; canFly: boolean; inert: boolean; onOpen(id: string): void; onClose(): void; onSee(id: string): void; onPicture(l: Picture[], i: number): void }) {
+export function Everyone({ f, id, chapter, small, canFly, inert, onOpen, onClose, onChapter, onSee, onPicture }: { f: Family; id: string | null; chapter?: string; small: boolean; canFly: boolean; inert: boolean; onOpen(id: string): void; onClose(): void; onChapter(slug: string | null): void; onSee(id: string): void; onPicture(l: Picture[], i: number): void }) {
   const groups = useMemo(() => generations(f), [f]), p = f.get(id)
-  const top = useFocusHere<HTMLHeadingElement>('everyone', !p), head = useFocusHere<HTMLHeadingElement>(id, !!p)
+  const top = useFocusHere<HTMLHeadingElement>('everyone', !p)
   return (
     <main class="every dw dw-wall" id="main" inert={inert || undefined}>
       <div class="every-in" inert={(p && small) || undefined}>
@@ -37,9 +36,7 @@ export function Everyone({ f, id, small, canFly, inert, onOpen, onClose, onSee, 
           <ul>{g.people.map((x) => { const when = x.born || x.died ? lifespan(x) : ''; return <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{tidy([g.beside ? kinWord(f, x) : '', when].filter(Boolean).join('. '))}</span></button></li> })}</ul>
         </section>)}
       </div>
-      {p && <Sheet id={p.id} small={small} label={nameFor(f, p)} closeText="Close and go back to everyone" onClose={onClose} onInset={() => {}} head={<PersonHead f={f} p={p} heading={head} onPicture={onPicture} />}>
-        <PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />
-      </Sheet>}
+      {p && <Page f={f} p={p} chapter={chapter} small={small} closeText="Close and go back to everyone" onClose={onClose} onChapter={onChapter} onInset={() => {}} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />}
     </main>
   )
 }

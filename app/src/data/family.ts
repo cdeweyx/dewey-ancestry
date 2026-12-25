@@ -1,5 +1,5 @@
 import type { Person, Site, Spot } from './types.ts'
-import { callThem, cap, FAR, firstName, kin, nameFor, own } from './words.ts'
+import { callThem, cap, FAR, kin, nameFor, own } from './words.ts'
 export { callThem, cap, kinWord, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
@@ -160,10 +160,12 @@ export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Pers
 export function childOf(f: Family, p: Person): string {
   const known = p.parents.map((q) => (q.id ? f.get(q.id) : undefined)).filter((q): q is Person => !!q?.name.known)
   if (!known.length) return ''
-  const who = known.length > 1 && known[0].name.last && known[0].name.last === known[1].name.last ? `${known[0].name.first} and ${known[1].name.short}` : known.map((q) => q.name.short).join(' and ')
+  const who = known.length > 1 && known[0].name.last && known[0].name.last === known[1].name.last ? `${firstName(known[0])} and ${known[1].name.short}` : known.map((q) => q.name.short).join(' and ')
   const is = manOrWoman(f, p)
   return `${is === 'man' ? 'Son' : is === 'woman' ? 'Daughter' : 'Child'} of ${who}`
 }
+/** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
+export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 /** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
 export function saysMarried(a: Person, b: Person): boolean { return (/^Married to\b/.test(a.relation) && !!b.name.last && a.relation.includes(b.name.last)) || [...a.lines, ...(a.story ? [a.story] : [])].some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n))) }
 
