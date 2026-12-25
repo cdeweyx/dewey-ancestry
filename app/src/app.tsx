@@ -264,6 +264,17 @@ export function App({ f }: { f: Family }) {
     showStep(0)
   })
   const endShow = () => { setShowAt(null); setGroundPart(undefined); setOverNow(null); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go({ at: 'above' }); after(() => fly((x) => x.home())) }
+  // Without a wheel, pressing the map twice goes closer. The first press may have opened somebody, and then that's all it does.
+  const wasAt = useRef(''), downAt = useRef<string[]>([])
+  wasAt.current = route.at === 'person' ? route.id : ''
+  useEffect(() => {
+    const c = canvas.current
+    if (!switching || !c) return
+    const down = () => { downAt.current = [...downAt.current, wasAt.current].slice(-2) }
+    const twice = () => { if (!small && downAt.current[0] === wasAt.current) flight.current?.zoom(1.6) }
+    c.addEventListener('pointerdown', down, true); c.addEventListener('dblclick', twice)
+    return () => { c.removeEventListener('pointerdown', down, true); c.removeEventListener('dblclick', twice) }
+  }, [tryNo, small])
   useEffect(() => { document.documentElement.dataset.show = String(showing); flight.current?.setNames?.(showing); tellInset() }, [showing, state])
 
   useEffect(() => {
@@ -271,7 +282,8 @@ export function App({ f }: { f: Family }) {
       if (over || showing || e.defaultPrevented) return
       const typing = (e.target as HTMLElement).closest?.('input,textarea,select')
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === '/' && !list) { e.preventDefault(); setOver({ is: 'find' }) }
+      if (switching && !away && started && e.target !== canvas.current && /^[-+=]$/.test(e.key)) { e.preventDefault(); flight.current?.zoom(e.key === '-' ? 1 / 1.4 : 1.4) }
+      else if (e.key === '/' && !list) { e.preventDefault(); setOver({ is: 'find' }) }
       else if (e.key === 'Escape' && route.at === 'person') go({ at: 'above' })
       else if (e.key === 'Escape' && route.at === 'list' && route.id) go({ at: 'list', id: null })
     }
@@ -311,7 +323,7 @@ export function App({ f }: { f: Family }) {
       {!away && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={retry} />}
 
       {switching && !showing && !list && route.at !== 'home' && (started || small) && <Name title={f.site.title} dim={dim} inert={!!over || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={() => { if (!started) begin(); home() }} />}
-      {!showing && (started || small) && <Nav route={route} small={small} early={!started && !away} dim={dim} inert={!!over} finding={over?.is === 'find'} onFind={() => setOver({ is: 'find' })} onStart={() => { if (started || away) toStart(); else begin() }} />}
+      {!showing && (started || small) && <Nav route={route} small={small} early={!started && !away} dim={dim} inert={!!over} finding={over?.is === 'find'} picture={over?.is === 'picture'} onFind={() => setOver({ is: 'find' })} onStart={() => { if (started || away) toStart(); else begin() }} />}
 
       {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
