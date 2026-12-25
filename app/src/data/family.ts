@@ -233,7 +233,7 @@ export function toConor(f: Family, p: Person, been: ReadonlySet<string> = new Se
   while (level.length) {
     const next: Person[][] = []
     for (const way of level) { const x = way[way.length - 1]; for (const y of [...siblings(f, x), ...x.spouses.flatMap((id) => f.get(id) ?? []), ...x.parents.flatMap((q) => f.get(q.id) ?? []), ...f.children(x.id)]) if (!met.has(y.id)) { met.add(y.id); next.push([...way, y]) } }
-    const on = next.filter((w) => f.line(w[w.length - 1].id).length).sort((a, b) => (a[a.length - 1].back ?? 0) - (b[b.length - 1].back ?? 0))[0]
+    const on = next.filter((w) => f.line(w[w.length - 1].id).length).sort((a, b) => f.line(a[a.length - 1].id).length - f.line(b[b.length - 1].id).length)[0]
     if (on) return [...f.line(on[on.length - 1].id), ...on.slice(0, -1).reverse().map((person) => ({ person, role: null }))]
     level = next
   }
