@@ -6,8 +6,10 @@
 .view::after { content: ''; position: absolute; inset: auto 0 0; height: 140px; pointer-events: none; background: linear-gradient(rgb(233 238 242 / 0), var(--dw-wall)); }
 .view:has(.view-in[data-end])::after { opacity: 0; }
 
-.name, .views, .pair, .views-find, .row { position: fixed; z-index: 7; }
+.name, nav.views, nav.pair, .views-find, .row { position: fixed; z-index: 7; }
 .dw-bar > a, .row > .dw-find { min-width: 44px; box-sizing: border-box; }
+/* A word is a little lower than its glass, and can be pressed over all of it. */
+.dw-bar > a::before { content: ''; position: absolute; inset: -5px 0; }
 .dw-bar[data-unlit] > .dw-lens { opacity: 0; } .dw-bar:not([data-set]) > .dw-lens { transition: none; }
 .dw-find .icon { width: 1.3rem; height: 1.3rem; }
 
@@ -36,9 +38,10 @@
 @keyframes name-fold { 0%, 100% { width: 0; } 38%, 62% { width: var(--fold); } }
 @media (prefers-reduced-motion: reduce) { .name:is(:hover, :focus-visible, .is-out) .dw-case { filter: brightness(1.18); } }
 
-/* What's on the map keeps clear of them. */
+/* What's on the map keeps clear of them. An open page is still in the older look, with its light words, and nothing fades over it. */
+.view > .sheet { z-index: 1; color: var(--cream); font: 450 1rem/1.45 Hanken, system-ui, sans-serif; }
 .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: 88px; right: 32px; max-height: calc(100dvh - 112px); }
-.framed .hud > .dock { top: 26px; right: 214px; }
+.framed .hud > .dock { top: 26px; right: 222px; }
 .framed .years-bar.upright { left: auto; right: 24px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * 7 + 26px); padding: 26px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
 .framed .years-bar .years-track { width: 100%; }
 .framed .years-bar .tick { left: 50%; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); }
@@ -52,14 +55,16 @@ html:has([data-cover]) :is(.pair, .views, .views-find) { visibility: hidden; }
   html:has(.row:not([hidden])) { --row: calc(52px + max(16px, env(safe-area-inset-bottom)) + 12px); --foot: calc(var(--row) + 4px); }
   .row { left: 50%; translate: -50% 0; bottom: max(16px, env(safe-area-inset-bottom)); width: min(calc(100vw - 32px), 430px); display: flex; gap: 10px; }
   .row[hidden] { display: none; }
-  .row > .dw-bar { flex: 1; display: flex; min-width: 0; } .row > .dw-find { flex: none; }
+  .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; } .row > .dw-find { flex: none; width: 52px; height: 52px; }
   .name { left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); height: 44px; display: grid; align-items: center; --fold: 22px; }
   .name .dw-case { --w: clamp(130px, calc(46.67vw - 38px), 144px); } .name-map { top: 20%; height: 60%; }
   .pair, [data-taken] .pair { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); translate: none; visibility: visible; }
   .is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto 0; top: 50%; height: calc(100% * 47 / 60); translate: 0 -50%; border-radius: 2px; }
+  .framed .opening { padding-bottom: calc(var(--foot) + 2.6rem); } .framed .opening .acts > .btn:not(.main) { display: none; }
   .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }
   /* An open page goes on behind the row, with room left at its end. */
   .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: auto; right: 0; max-height: none; } .row ~ main .sheet-scroll { padding-bottom: calc(var(--row) + 2rem); }
 }
 @media (max-width: 375px) { .pair.dw-bar > a { padding: 0 7px; font-size: 1rem; } }
 @media (max-height: 480px) and (min-width: 561px) { .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: calc(var(--top) + 3.2rem); right: var(--edge); bottom: var(--foot); } }
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }

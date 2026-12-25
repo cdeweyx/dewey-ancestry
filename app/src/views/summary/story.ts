@@ -34,10 +34,10 @@ export function stepsOf(s: Story): Step[] {
 
 /** The line that closes a chapter, oldest first. Only a chapter whose story names somebody has one. */
 export const lineOf = (f: Pick<Family, 'line'>, c: Pick<Chapter, 'line'>) => (c.line ? f.line(c.line).toReversed() : [])
-/** The least sure step on a line, in words. */
-export function surenessOf(line: Kin[]): Label | '' {
+/** The least sure step on a line, in words. A line is never surer than the chapter it closes, since a screen can doubt what the tree takes as given. */
+export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[] = []): Label | '' {
   const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
-  const said = line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? [])
+  const said = [...line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? []), ...screens.flatMap((s) => s.label ?? [])]
   return said.reduce<Label | ''>((a, b) => (!a || RANK.indexOf(b) > RANK.indexOf(a) ? b : a), '')
 }
 

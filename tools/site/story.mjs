@@ -74,7 +74,7 @@ async function cut(img, part, widths, write) {
   const c = await write(await sharp(img.data).extract({ left, top, width, height }).png().toBuffer(), widths)
   return { w: c.width, h: c.height, sizes: c.sizes }
 }
-/** A line too long for a phone, cut between its words and set in rows. White shows between the pieces, so it never looks like one piece of the page. */
+/** A line too long for the page, cut between its words and set in rows. White shows between the pieces, so it never looks like one piece of the page. */
 async function stack(img, rows, widths, write) {
   const W = img.info.width, H = img.info.height, width = Math.round(Math.max(...rows.map((r) => r[2])) * W), gap = Math.max(2, Math.round(width * GAP))
   let top = 0
@@ -114,12 +114,12 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     const mark = createHash('sha256').update(file).digest('hex').slice(0, 12), said = looks[key] ?? {}, old = !!said.of && said.of !== mark
     if (old) warn(`The picture for ${key} has changed since its crop was picked. Look again (it's ${mark} now)`)
     const at = old ? {} : said
-    for (const k of ['look', 'phone']) if (at[k] && !(Array.isArray(at[k][0]) ? k === 'phone' && at[k].every(inside) : inside(at[k]))) throw new Error(`The ${k} for ${key} isn't inside the picture`)
+    for (const k of ['look', 'phone']) if (at[k] && !(Array.isArray(at[k][0]) ? at[k].every(inside) : inside(at[k]))) throw new Error(`The ${k} for ${key} isn't inside the picture`)
     if (x.whole && (at.look || at.phone)) throw new Error(`${id} may only be shown whole`)
     const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
-    const all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
+    const flat = (r) => (Array.isArray(r[0]) ? r[0] : r), all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
     const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); return { ...c, max: Math.min(c.w, x.max ? Math.round(x.max * Math.max(...(Array.isArray(r[0]) ? r : [r]).map((q) => q[2]))) : Infinity) } }
-    const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(look, W, H)), PHONE) }
+    const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(flat(look), W, H)), PHONE) }
     made.set(key, p); return p
   }
   const kindOf = (s) => { const k = /^(ink|face|place)\b/.exec(str(s.kind))?.[1]; return k ?? (s.find ? (pics.get(s.find)?.kind === 'Record' ? 'ink' : 'place') : 'words') }

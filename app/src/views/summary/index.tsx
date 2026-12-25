@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
 import type { ViewProps } from '../view.ts'
-import { Down, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
+import { Down, Ink, isFull, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
 import { lineOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
@@ -67,7 +67,7 @@ export default function Summary(props: ViewProps) {
           {c.screens.map((s, i) => <One key={i} s={s} small={small} title={i ? '' : c.title}
             shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
             words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} label={s.label} source={s.source} />} />)}
-          <Down f={f} line={lineOf(f, c)} at={at} onPerson={openPerson} />
+          <Down f={f} line={lineOf(f, c)} screens={c.screens} at={at} onPerson={openPerson} />
         </section>
       ))}
       {story && showing && <Present f={f} story={story} steps={stepsOf(story)} at={Number(path[1]) - 1} still={still} onStep={(i) => setPath(['show', String(i + 1)], 'replace')}
@@ -84,7 +84,7 @@ const said = (a: string, b: string) => { const bare = (t: string) => t.toLowerCa
 function One({ s, title, small, shot, words }: { s: Screen; title: string; small: boolean; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
   const c = s.pic && (small ? s.pic.phone : s.pic.wide)
   return (
-    <div class={`screen is-${c ? shapeOf(c) : 'words'}${s.hold ? ' hold' : ''}`}>
+    <div class={`screen is-${c ? shapeOf(c) : 'words'}${c && isFull(c) ? ' full' : ''}${s.hold ? ' hold' : ''}`}>
       {s.pic && <div class="seen">{shot}<Note caption={s.caption} kind={s.pic.kind} /></div>}
       <div class="under">
         <Ink lines={s.ink?.filter((x) => !said(x, title))} />

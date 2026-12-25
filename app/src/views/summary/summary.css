@@ -36,7 +36,7 @@
 .v-summary .how[hidden] { display: none; }
 
 /* ---- the cover */
-.v-summary .cover { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); column-gap: var(--dw-7); align-items: center; }
+.v-summary .cover { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); column-gap: var(--dw-7); align-items: center; align-content: start; min-height: calc(100vh - 104px - var(--chapters)); /* so the first year starts under the fold, not cut by it */ }
 .v-summary .cover .shot { --tall: min(70vh, 42rem); grid-area: 1 / 1; }
 .v-summary .cover .of-cover { grid-area: 2 / 1; padding-top: 0; }
 .v-summary .cover-words { grid-area: 1 / 2; display: grid; gap: var(--dw-4); justify-items: start; }
@@ -59,6 +59,8 @@
 /* As wide as the picture, so a long caption wraps under it and never pushes the words away. */
 .v-summary .is-side .seen { flex: none; width: min-content; min-width: 14rem; }
 .v-summary .is-side .shot { width: min(64cqw, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
+/* These come close to filling the column and never quite the same, so the column is held and the words start on one edge. */
+.v-summary .is-side.full .seen { width: 64cqw; }
 .v-summary .is-side .under { flex: 1; min-width: 0; padding: 0; }
 
 /* ---- how a chapter's people lead to the family now. The line between the names is the family's red, paler further back */
@@ -85,13 +87,13 @@
 .v-summary [data-small='true'] h2 { padding-bottom: var(--dw-4); }
 .v-summary [data-small='true'] .under { padding-top: var(--dw-4); gap: var(--dw-3); }
 .v-summary [data-small='true'] .screen.is-side { display: block; }
-.v-summary [data-small='true'] .is-side .seen { width: auto; }
+.v-summary [data-small='true'] .screen.is-side .seen { width: auto; }
 .v-summary [data-small='true'] .is-side .shot { width: min(100%, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
 .v-summary [data-small='true'] .is-side .under { padding-top: var(--dw-4); }
 .v-summary [data-small='true'] .screen.hold { margin-top: var(--dw-6); }
 .v-summary [data-small='true'] .down { padding-top: var(--dw-5); }
 .v-summary [data-small='true'] .down li:not(:last-child)::after { width: 1rem; margin-inline: var(--dw-2); }
-.v-summary [data-small='true'] .cover { display: block; position: relative; }
+.v-summary [data-small='true'] .cover { display: block; position: relative; min-height: 0; }
 .v-summary [data-small='true'] .cover .shot { width: 100%; }
 .v-summary [data-small='true'] .cover[data-faces='true'] { padding-top: 108px; }
 /* With nobody in it, the first picture runs up behind the name and the two choices, and fades into the wall there. */

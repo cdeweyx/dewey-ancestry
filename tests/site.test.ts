@@ -155,15 +155,17 @@ test('a chapter ends with the line down to today only when the story asks, and i
   assert.deepEqual(lineOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
   const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
   assert.equal(surenessOf([step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record')]), 'Probably')
+  assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')
   await assert.rejects(told({ ...one, chapters: [{ ...one.chapters[0], line: 'p777' }] }), /p777/)
 })
-test('a crop goes with the words it is for, whatever the order, and a long line can be set in rows on a phone', async () => {
+test('a crop goes with the words it is for, whatever the order, and a long line can be set in rows', async () => {
   const cook = screen({ kind: 'ink', words: 'The cook was a widow.' }), kids = screen({ kind: 'ink', words: 'Six children lived there.' })
   const looks = { one: { look: [0, 0, 1, 0.2], for: 'children' }, 'one#2': { look: [0, 0.5, 1, 0.1], for: 'cook' } }
   const tall = async (...s: any[]) => JSON.parse((await told(tale(...s), { looks })).text).chapters[0].screens.map((x: any) => x.pic?.wide.h)
   assert.deepEqual(await tall(cook, kids), [70, 140]); assert.deepEqual(await tall(kids, cook), [140, 70])
   const rows = [[0, 0, 0.5, 0.1], [0.5, 0, 0.4, 0.1]], p = JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look: [0, 0, 1, 0.1], phone: rows } } })).text).chapters[0].screens[0].pic
   assert.deepEqual([p.wide.w, p.wide.h, p.phone.w, p.phone.h], [900, 70, 450, 147])
+  const both = JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look: rows } } })).text).chapters[0].screens[0].pic; assert.deepEqual([both.wide.w, both.wide.h], [450, 147])
   await assert.rejects(told(tale(screen({ kind: 'ink' })), { looks: { one: { phone: [[0.5, 0, 0.6, 0.1]] } } }), /isn't inside/)
 })
 test('the same story keeps its name, and a held picture is made once', async () => {

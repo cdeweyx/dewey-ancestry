@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { nameFor, type Family, type Step as Kin } from '../../data/family.ts'
 import type { Label, Person } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
-import { piecesOf, surenessOf, type Cut, type StoryPicture } from './story.ts'
+import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
 
 /** One watcher for every picture on the page. It says when one is about a screen away. */
 let watch: { io: IntersectionObserver; root: Element; says: Map<Element, () => void> } | null = null
@@ -23,6 +23,8 @@ export const srcset = (c: Cut) => c.sizes.map((s) => `${s.src} ${s.w}w`).join(',
 export const biggest = (c: Cut) => c.sizes[c.sizes.length - 1].src
 /** How a picture sits on a computer: a line of ink across the page, a big one across it, or beside its words. */
 export const shapeOf = (c: Cut) => (c.w / c.h >= 3 ? 'strip' : c.w / c.h >= 1.6 && c.max >= 1000 ? 'wide' : 'side')
+/** A picture wider than it's tall, with the pixels to fill its column. Their words all start on one edge. */
+export const isFull = (c: Cut) => shapeOf(c) === 'side' && c.w / c.h >= 1.15 && c.max >= 640
 /** A few words can be larger, but never as large as the chapter's title. */
 const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
@@ -69,9 +71,9 @@ export function Note({ caption, kind }: { caption?: string; kind?: string }) {
 }
 
 /** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line, which is paler further back. */
-export function Down({ f, line, at, onPerson }: { f: Family; line: Kin[]; at: string; onPerson(id: string): void }) {
+export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[]; screens: Screen[]; at: string; onPerson(id: string): void }) {
   if (line.length < 2) return null
-  const sure = surenessOf(line), whole = (p: Person) => nameFor(f, p), first = (p: Person) => (p.name.known || p.id === 'you' ? whole(p).split(' ')[0] : whole(p)), n = line.length
+  const sure = surenessOf(line, screens), whole = (p: Person) => nameFor(f, p), first = (p: Person) => (p.name.known || p.id === 'you' ? whole(p).split(' ')[0] : whole(p)), n = line.length
   const says = `From ${first(line[0].person)} to ${first(line[n - 1].person)}`
   return (
     <div class="down">
