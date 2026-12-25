@@ -26,7 +26,7 @@ const look = () => {
 }
 
 try {
-  const c = await b.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true }), p = await c.newPage(); p.on('pageerror', (e) => bad.push(e.message))
+  const c = await b.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, `an error on the page: ${e.message}`))
   await p.goto(`http://localhost:${port}/`); await p.waitForSelector('.row .dw-bar'); await p.waitForSelector('nav.pair')
   for (const wide of [320, 340, 359, 360]) for (const size of ['', '20px', '24px', '34px']) {
     const wrong = []; await p.evaluate((x) => { document.documentElement.style.fontSize = x }, size); await p.setViewportSize({ width: wide, height: 640 })
@@ -40,7 +40,7 @@ try {
   const dots = (s) => sharp(s).removeAlpha().raw().toBuffer(), differs = async (a, b) => { const [x, y] = await Promise.all([a, b].map(dots)); let n = 0; for (let i = 0; i < x.length; i += 3) if (Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2])) > 3) n++; return n }
   const who = (await (await fetch(`http://localhost:${port}/data/site.json`)).json()).people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)
   for (const [wide, size, tall = 740, by = ''] of [[320, ''], [375, ''], [390, ''], [390, '34px'], [1280, '', 800], [1440, '', 900], [1440, '', 900, 'beside'], [1440, '', 900, 'searching']]) {
-    const beside = by === 'beside', searching = by === 'searching', phone = wide < 760, c = await b.newContext({ viewport: { width: wide, height: tall }, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1 }), p = await c.newPage(); await lend(p); p.on('pageerror', (e) => bad.push(e.message))
+    const beside = by === 'beside', searching = by === 'searching', phone = wide < 760, c = await b.newContext({ viewport: { width: wide, height: tall }, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1 }), p = await c.newPage(); await lend(p); p.on('pageerror', (e) => ok(false, `an error on the page: ${e.message}`))
     await p.goto(`http://localhost:${port}/?views#/artifacts${beside ? `?person=${who.id}` : ''}`); await p.waitForSelector('.ar-hung button'); if (beside) await p.waitForSelector('[data-beside] .ar-hung'); if (searching) { await p.locator('.find-open').first().click(); await p.locator('.find input').fill(who.name.short); await p.waitForSelector('.ar-hung.is-dim', { state: 'attached' }) } await p.evaluate((x) => { document.documentElement.style.fontSize = x }, size); await p.waitForTimeout(700)
     const style = (id, css) => p.evaluate(([id, css]) => { document.getElementById(id)?.remove(); if (css) document.head.insertAdjacentHTML('beforeend', `<style id="${id}">${css}</style>`) }, [id, css]), WORDS = '.ar-wall .dw-caption, .ar-wall .dw-small, .ar-wall h2 { visibility: hidden !important }', PRINTS = '.ar-wall .dw-print { visibility: hidden !important }'
     const top = await p.evaluate(([phone, beside]) => (beside ? innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-foot')) : Math.ceil(document.querySelector(phone ? '.row .dw-bar' : 'nav.views').getBoundingClientRect().top)), [phone, beside]), two = phone && await p.evaluate(() => document.querySelector('.row .dw-bar').classList.contains('is-two')); await style('no-row', '.row, nav.views, .sheet, .find, .ar-years { visibility: hidden !important }')

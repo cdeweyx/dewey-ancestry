@@ -46,10 +46,10 @@ export interface Drift { go(i: number): void; by(n: number): void; /** On or bac
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), held = steps.filter((s) => s.matches('.is-plain')), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
   const touch = matchMedia('(pointer: coarse)').matches
-  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0
+  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0
 
   const measure = () => {
-    const was = tops, y = box.scrollTop, i = where(y), part = was.length ? (y - was[i]) / Math.max(1, (was[i + 1] ?? was[i] + high) - was[i]) : 0
+    const was = tops, y = box.scrollTop, size = [wide, high].join()
     rest(); delete page.dataset.fits; delete page.dataset.still; delete page.dataset.moves
     wide = box.clientWidth; high = box.clientHeight
     // On a short screen everything gives up a little, the same on every step, before any step is let run past it.
@@ -73,8 +73,15 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     // The first time the names come, each comes clear where it stands.
     for (const k of air.keys()) { const n = places.findIndex((p) => p[k].here); for (let j = 0; j < n; j++) places[j][k] = { ...places[n][k], here: false } }
     trips = steps.map((s, i) => (steps[i + 1] ? journeys(s, steps[i + 1], i, all, zero.left) : new Map()))
-    // The page keeps its place when the window changes under it.
-    if (was.length && !touched) { const now = tops[i] + part * ((tops[i + 1] ?? tops[i] + high) - tops[i]); if (Math.abs(now - box.scrollTop) > 1) box.scrollTop = moves ? tops[Math.max(0, goal >= 0 ? goal : at)] : now }
+    long = page.offsetHeight
+    // The page keeps its step, and how far down it was, when the window or the text changes size under it. Where it's scrolled to by now can't say which step that was.
+    const turned = size !== [wide, high].join()
+    if (was.length && (turned || !touched)) {
+      const k = goal >= 0 ? goal : at, tall = rooms[k].offsetHeight, end = tops[k + 1] ?? Infinity
+      const down = goal >= 0 ? 0 : part
+      const now = !turned && tops.every((x, n) => Math.abs(x - was[n]) <= 1) ? y : moves ? tops[k] + Math.min(over[k], Math.max(0, down) * tall) : down < 0 ? tops[k] + down * high : Math.max(tops[k], Math.min(tops[k] + down * tall, end - high * .4 - 2))
+      if (Math.abs(now - box.scrollTop) > 1) box.scrollTop = now
+    }
     alone(at); if (was.length) draw()
   }
   const spot = (e: HTMLElement, top: number, left: number): Spot => { const r = e.getBoundingClientRect(), c = getComputedStyle(e), z = parseFloat(c.fontSize); return { x: r.left - left, y: r.top - top + (r.height - z) / 2, k: z / DRAWN, wide: r.width, color: (c.color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) } }
@@ -87,7 +94,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
       const t = e.dataset.town!, p = on(a, t), q = on(b, t), k = big.indexOf(q!), n = Number(e.dataset.to) - 1, line = b.querySelector<HTMLElement>(`[data-where="${n}"]`), name = b.querySelector<HTMLElement>(`[data-name="${n}"]`)
       if (p && line && name) {
         const to = here(b, line), at = here(b, name), z = at.k * .8, wide = e.offsetWidth, right = at.x + at.wide / 2 > innerWidth / 2 ? 1 : 0, end = { ...to, wide: wide * to.k, x: to.x + right * (to.wide - wide * to.k) }
-        out.set(e, { from: here(a, p), to: end, by: { ...at, k: z, wide: wide * z, x: at.x + right * (at.wide - wide * z), y: at.y + DRAWN * at.k * .16 }, at: right ? [.24, .54] : [.1, .42] })
+        out.set(e, { from: here(a, p), to: end, by: { ...at, k: z, wide: wide * z, x: at.x + right * (at.wide - wide * z), y: at.y + DRAWN * at.k * .16 }, at: right ? [.2, .55] : p.closest('.su-town') ? [.16, .38] : [.1, .42] })
       } else if (p && q && !(a.matches('.is-apart') && k < 0)) out.set(e, { from: here(a, p), to: here(b, q), at: [.12, k < 0 ? .84 : big.length > 2 ? .46 : .68] })
       else if (!p && q && k > 0) out.set(e, comes(here(b, big[k - 1]), here(b, q), k, big.length - 1, b.matches('.is-ground')))
     }
@@ -97,7 +104,9 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; steps[i].style.removeProperty('--late'); steps[i].style.translate = ''; for (const r of pairs[i] ?? []) r.style.transform = ''; for (const e of steps[i].querySelectorAll<HTMLElement>('[data-gone]')) delete e.dataset.gone } lit = [] }
   // The words with the page to themselves hold still (`su-hold`) and only fade, so on every other step they're there and clear as glass.
   const alone = (...shown: number[]) => { for (const s of held) { const no = page.dataset.fits === 'true' && page.dataset.still === 'false' && !shown.some((i) => steps[i] === s); if (no) s.dataset.away = ''; else delete s.dataset.away } }
-  const arrive = (i: number) => { if (i !== at) { at = i; onStep(i) } }
+  const arrive = (i: number) => { const y = box.scrollTop - tops[i]; part = y / (y < 0 ? high : rooms[i].offsetHeight || 1); if (i !== at) { at = i; onStep(i) } }
+  /** The page has changed size since it was measured, so where it's scrolled to means nothing until it has been again. */
+  const stale = () => box.clientWidth !== wide || box.clientHeight !== high || page.offsetHeight !== long
 
   const draw = () => {
     const y = box.scrollTop, i = where(y), next = tops[i + 1], start = tops[i] + over[i], t = next === undefined ? 0 : Math.max(0, (y - start) / (next - start))
@@ -131,7 +140,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     }
     frame = requestAnimationFrame(tick)
   }
-  const jump = (i: number) => { halt(); box.scrollTop = tops[i]; at = i; draw() }
+  const jump = (i: number) => { halt(); box.scrollTop = tops[i]; arrive(i); draw() }
   const by = (n: number) => go((goal >= 0 ? goal : Math.max(0, at)) + n)
 
   // About half of what the bars leave clear at a time, so no line is ever passed over.
@@ -144,29 +153,38 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
 
   // A drag of the scroll bar can stop between two steps. It goes on the way it was going.
   const settle = () => {
-    if (!fits || goal >= 0 || touched) return
+    if (stale() || !fits || goal >= 0 || touched) return
     const y = box.scrollTop, i = where(y), next = tops[i + 1]; if (next === undefined) return
     const t = (y - tops[i]) / (next - tops[i]); if (t < .003 || t > .997) return
     go(y > from ? (t > .1 ? i + 1 : i) : t < .9 ? i : i + 1)
   }
-  const onScroll = () => { draw(); clearTimeout(idle); if (!touch) idle = window.setTimeout(() => { settle(); from = box.scrollTop }, 170) }
+  const onScroll = () => { if (stale()) return; draw(); clearTimeout(idle); if (!touch) idle = window.setTimeout(() => { settle(); from = box.scrollTop }, 170) }
   const push = pushes()
   const onWheel = (e: WheelEvent) => {
     if (!fits || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
     e.preventDefault(); const n = push(e.deltaMode ? e.deltaY * 40 : e.deltaY, performance.now(), still ? 350 : TAKES * .8); if (n) by(n)
   }
   const down = () => { touched = true; if (goal >= 0) halt() }, up = () => { touched = false }
-  // Tab goes to the step that has what's next.
-  const onFocus = (e: FocusEvent) => { const i = steps.findIndex((s) => s.contains(e.target as Node)); if (i >= 0 && fits && i !== (goal >= 0 ? goal : at)) go(i) }
+  // Tab goes to the step that has what's next. When it comes in from the rest of the page, that's the step on the screen, and not the first one or the last.
+  const onKey = (e: KeyboardEvent) => { tab = e.type === 'keydown' && e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0 }, onPress = () => { tab = 0 }
+  // The browser goes to what Tab landed on first, so the page is put back before anybody sees it.
+  const hold = (i: number) => { if (!fits || goal >= 0) return; goal = i; requestAnimationFrame(() => { if (gone || goal !== i || frame) return; goal = -1; box.scrollTop = tops[i]; draw() }) }
+  const onFocus = (e: FocusEvent) => {
+    const now = goal >= 0 ? goal : at, i = steps.findIndex((s) => s.contains(e.target as Node)); if (i < 0 || i === now) return
+    if (tab && !steps.some((s) => s.contains(e.relatedTarget as Node | null))) { const all = [...steps[now].querySelectorAll<HTMLElement>('a[href], button')].filter((x) => x.checkVisibility({ visibilityProperty: true })); (all.at(tab > 0 ? 0 : -1) ?? steps[now].querySelector<HTMLElement>('h2'))?.focus({ preventScroll: fits }); hold(now) }
+    else if (fits) go(i)
+  }
 
-  const size = new ResizeObserver(() => measure()); size.observe(box); for (const s of steps) size.observe(s)
+  const size = new ResizeObserver(() => measure()); size.observe(box); for (const s of steps) size.observe(s, { box: 'border-box' }) // the room they leave the bar counts too
   box.addEventListener('scroll', onScroll, { passive: true }); box.addEventListener('wheel', onWheel, { passive: false })
   box.addEventListener('touchstart', down, { passive: true }); addEventListener('touchend', up); addEventListener('touchcancel', up); page.addEventListener('focusin', onFocus)
+  addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true); addEventListener('pointerdown', onPress, true)
   measure(); box.scrollTop = tops[first]; draw()
-  // A name is another width once its own letters have come.
-  document.fonts?.ready.then(() => { if (!gone) measure() })
+  // A name is another width once its own letters have come. Not in this same moment: the frame has just put a new page at its top, and that isn't the step it opens at.
+  document.fonts?.ready.then(() => requestAnimationFrame(() => { if (!gone) measure() }))
   return { go, by, read, jump, stop() {
     gone = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
     box.removeEventListener('touchstart', down); removeEventListener('touchend', up); removeEventListener('touchcancel', up); page.removeEventListener('focusin', onFocus)
+    removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); removeEventListener('pointerdown', onPress, true)
   } }
 }

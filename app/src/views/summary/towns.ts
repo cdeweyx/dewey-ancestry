@@ -9,23 +9,24 @@ export interface Trip {
   /** It's new here, so it comes clear as it goes */ fresh?: true
 }
 const part = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a))), soft = (t: number) => t * t * (3 - 2 * t), mix = (a: number, b: number, t: number) => a + (b - a) * t
-/** Goes from one spot to another by the edge that's nearer to the side of the page it ends at. It shrinks early and grows late, so it's small while it passes the others. */
-function slide(a: Spot, b: Spot, t: number, page: number) {
-  const grow = b.k > a.k ? t ** 4 : 1 - (1 - t) ** 2
+/** Goes from one spot to another by the edge that's nearer to the side of the page it ends at. It shrinks early and grows late, so it's small while it passes the others. `round` goes over to its side first and up or down after, around whatever stands between. */
+function slide(a: Spot, b: Spot, t: number, page: number, round = false) {
+  const grow = b.k > a.k ? t ** (round ? 8 : 4) : 1 - (1 - t) ** 2
   const right = b.x + b.wide / 2 > page / 2 ? 1 : 0, k = mix(a.k, b.k, grow), wide = mix(a.wide, b.wide, grow)
-  return { x: mix(a.x + right * a.wide, b.x + right * b.wide, t) - right * wide, y: mix(a.y, b.y, t), k, wide }
+  const over = round ? 1 - (1 - t) ** 2 : t, down = round ? t ** 2 : t
+  return { x: mix(a.x + right * a.wide, b.x + right * b.wide, over) - right * wide, y: mix(a.y, b.y, down), k, wide }
 }
 /** Where a place is a share `t` of the way between two steps, and how clear. */
 export function travel({ from, to, by, at, fresh }: Trip, t: number, page: number) {
   if (by) {
-    const a = soft(part(t, ...at)), b = soft(part(t, .55, .71)), p = b ? slide(by, to, b, page) : slide(from, by, a, page)
-    return { ...p, clear: 1 - part(t, .73, .8), color: from.color.map((c, i) => mix(c, to.color[i], b)) }
+    const a = soft(part(t, ...at)), b = soft(part(t, .55, .71)), p = b ? slide(by, to, b, page) : slide(from, by, a, page, true)
+    return { ...p, clear: 1 - part(t, .71, .78), color: from.color.map((c, i) => mix(c, to.color[i], b)) }
   }
   const e = fresh ? 1 - (1 - part(t, ...at)) ** 3 : soft(part(t, ...at)) * .55 + part(t, ...at) * .45
   return { ...slide(from, to, e, page), clear: fresh ? part(t, at[0], mix(at[0], at[1], .6)) : 1, color: from.color.map((c, i) => mix(c, to.color[i], e)) }
 }
 /** A new place starts part of the way back to the one before it, and each a little after the last. */
 export const comes = (before: Spot, to: Spot, k: number, of: number, still: boolean): Trip => {
-  const start = of < 2 ? .56 : .4 + (k - 1) * .32 / (of - 1), back = still ? 0 : of < 2 ? .5 : .35
+  const start = of < 2 ? still ? .65 : .56 : .4 + (k - 1) * .32 / (of - 1), back = still ? 0 : of < 2 ? .5 : .35
   return { from: { ...to, x: mix(to.x, before.x, back), k: to.k * .86, wide: to.wide * .86 }, to, at: [start, of < 2 ? 1 : start + .28], fresh: true }
 }

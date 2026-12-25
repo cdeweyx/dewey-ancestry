@@ -44,11 +44,11 @@ export const pathOf = (steps: Pick<Step, 'at'>[], i: number) => (i ? [steps[i].a
 export const shapeOf = (s: Step) => (s.kind !== 'places' ? null : !s.big.some((b) => b.year) ? 'apart' : s.big.length > 2 ? 'west' : s.big[0].year ? 'ocean' : 'ground')
 /** The last place each of the three families comes to before the names do. It's where that name will stand. */
 export const endsOf = (steps: Step[]) => { const all: string[] = []; for (const s of steps) if (s.leads?.length === 1) all[s.leads[0]] = s.big[s.big.length - 1].text; return all }
-/** The places waiting at the edges of a step: the ones still to come, and the ones a family has reached. */
+/** The places waiting at the edges of a step: the ones still to come, and the ones a family has reached. What's across the ocean waits on the right, and what's here on the left. */
 export function waitsOf(steps: Step[], i: number): { text: string; spot: 'top left' | 'left' | 'right' }[] {
   if (steps[i].kind !== 'places') return []
-  const here = steps[i].big.map((b) => b.text), seen = new Set(steps.slice(0, i).flatMap((s) => (s.leads ? s.big.map((b) => b.text) : []))), later = steps.slice(i + 1).flatMap((s) => (s.leads ? s.big.map((b) => ({ text: b.text, spot: shapeOf(s) === 'ground' ? 'top left' as const : 'right' as const })) : [])).filter((x) => seen.has(x.text) && !here.includes(x.text))
-  const right = later.some((x) => x.spot === 'right'), reached = endsOf(steps).flatMap((text, k) => (here.includes(text) || !seen.has(text) ? [] : [{ text, spot: k === 0 ? 'top left' as const : k === 1 && !right ? 'right' as const : 'left' as const }]))
+  const here = steps[i].big.map((b) => b.text), seen = new Set(steps.slice(0, i).flatMap((s) => (s.leads ? s.big.map((b) => b.text) : []))), later = steps.slice(i + 1).flatMap((s) => (s.leads ? s.big.map((b) => ({ text: b.text, spot: shapeOf(s) === 'ground' ? 'left' as const : 'right' as const })) : [])).filter((x) => seen.has(x.text) && !here.includes(x.text))
+  const reached = endsOf(steps).flatMap((text, k) => (here.includes(text) || !seen.has(text) ? [] : [{ text, spot: k ? 'left' as const : 'top left' as const }]))
   return [...later, ...reached]
 }
 

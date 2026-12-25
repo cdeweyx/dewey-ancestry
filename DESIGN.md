@@ -279,7 +279,7 @@ The same painted land and sea as the Overview, seen from straight above, still a
 One step to a screen, and nothing on it that isn't the step. The largest thing is always places, names, faces or what somebody said, in Goudy, straight on the page. There are no cards and no columns.
 
 - **It opens on places,** before anybody's name. East is on the right and west on the left, so every move goes right to left. An ocean is a wide empty gap. The place a family gets to is the largest and in ink. The ones before it are smaller and in slate, with the year beside each in Goudy 18 (25 on a computer). Two places on the same ground stand one right on top of the other.
-- **A place whose turn hasn't come** waits at the edge, the same as a name does, and so does one a family has reached. They're there to be seen, so a screen reader doesn't hear them on every step.
+- **A place whose turn hasn't come** waits at the edge, the same as a name does, and so does one a family has reached. They're small and in slate, across the ocean on the right and already here on the left, and none of them changes sides. They're there to be seen, so a screen reader doesn't hear them on every step.
 - **The places give way to the names.** The last place of each family goes to where its name will stand and shrinks to the small line under it, and the name comes in above. No place crosses another on the way.
 
 - **The three names** are the same three things all the way down. The one a step is about is the largest: about 100px on a phone, and an eighth of the width on a computer. The others wait at the edges, small (about 24px and 43px), in the same ink. They stand closer as the story goes on, and names that have come together wait together.
