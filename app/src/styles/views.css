@@ -68,7 +68,7 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
   .name { --w: clamp(130px, calc(46.67vw - 38px), 144px); }
   .row { left: 50%; translate: -50% 0; bottom: max(16px, env(safe-area-inset-bottom)); width: min(calc(100vw - 32px), 430px); padding-right: 62px; /* Find Someone's round button, 10px along */ box-sizing: border-box; display: flex; }
   .row[hidden] { display: none; }
-  .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; }
+  .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; padding-block: 4px; /* each word is 44px tall to press, and the lens keeps its own 5 */ }
   /* In large text the four words don't fit in one line, so they go in two rows of two. switcher.tsx says when. */
   .row > .dw-bar.is-two { display: grid; grid-template: 47px 47px / 1fr 1fr; height: var(--row-high); padding: 5px; box-sizing: border-box; border-radius: 26px; }
   /* They're as large as fits, so a phone that enlarges words after that leaves these alone. */
