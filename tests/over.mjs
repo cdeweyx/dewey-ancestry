@@ -93,7 +93,7 @@ try {
     same(await backs('<', '<', '>', '>'), ['#/summary', '#/tree', '#/summary', to], 'one Back closes them, the next leaves the view, and Forward goes the same way')
   }
   await go(p, '#/tree', 1300); await go(p, '#/summary', 1300); const all = await pick(() => p.locator('.find-all').click()); same([all, ...await backs('<', '<', '>', '>')], ['#/everyone', '#/summary', '#/tree', '#/summary', '#/everyone'], 'See Everyone is one step too')
-  await go(p, '#/timeline', 1300); await go(p, '#/tree?person=p2', 1300); await p.locator('.sheet [data-pic="merrow-directory"]').first().click(); await comes(p); await p.locator('.ar-room .ar-people button').last().click(); await W(p, 1300); const who = await hash(p)
+  await go(p, '#/timeline', 1300); await go(p, '#/tree?person=p2', 1300); const more = p.locator('.sheet .pictures > button'); if (await more.count()) await more.click(); await p.locator('.sheet [data-pic="merrow-directory"]').first().click(); await comes(p); await p.locator('.ar-room .ar-people button').last().click(); await W(p, 1300); const who = await hash(p)
   same([who, ...await backs('<', '<', '>', '>')], ['#/tree?person=p3', '#/tree?person=p2', '#/timeline', '#/tree?person=p2', '#/tree?person=p3'], 'somebody in a picture is one step too')
   // A step whose picture isn't here any more: the page is simply there, and the next one opens and closes like any other.
   await go(p, '#/tree?person=p1', 1300); await p.evaluate(() => history.pushState({ over: { is: 'picture', visit: 1, ids: ['nobody-has-this'], i: 0, from: 0 } }, '')); await p.reload(); await p.waitForSelector('.sheet .print-of'); await W(p, 1200)
