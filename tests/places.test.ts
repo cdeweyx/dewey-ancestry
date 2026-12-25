@@ -167,11 +167,11 @@ test('a name leans a little to clear a control, and stays put when that isn’t 
 test('a ship names whoever Conor comes from, and says how many more there were', () => {
   const p = (id: string, back: number | null, ...parents: string[]) => ({ id, back, parents: parents.map((q) => ({ id: q })) }) as unknown as Person
   const two = [p('father', 6), p('mother', 6)], kids = [p('ann', null, 'father', 'mother'), p('ben', null, 'father')], say = (all: Person[]) => { const got = aboard(all); return [got.named.map((x) => x.id).join(), got.more] }
-  assert.deepEqual(say([...two, ...kids]), ['father,mother', 'and 2 children'])
-  assert.deepEqual(say([...two, kids[0], p('cora', 5, 'father', 'mother'), kids[1]]), ['father,mother,cora', 'and 2 more children'])
+  assert.deepEqual(say([...two, ...kids]), ['father,mother', '2 Children'])
+  assert.deepEqual(say([...two, kids[0], p('cora', 5, 'father', 'mother'), kids[1]]), ['father,mother,cora', '2 More Children'])
   // One more is named, and somebody who isn't their child is never called one.
   assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here')]), ['dan,eve', ''])
-  assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here'), p('fay', null, 'dan')]), ['dan', 'and 2 more people'])
+  assert.deepEqual(say([p('dan', 4), p('eve', null, 'nobody here'), p('fay', null, 'dan')]), ['dan', '2 More People'])
 })
 test('years on their own wait for the place’s page when there’s a longer run', () => {
   assert.equal(yearsSay([[1500, 1671], [1760, 1760]]), '1500 to 1671 and 1760')
