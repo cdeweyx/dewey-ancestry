@@ -88,6 +88,61 @@ test('a view’s own files come along, and go up only with their mark', async ()
   assert.deepEqual((await make({ parts: { views }, hosted: true })).site.views, {})
   writeFileSync(path.join(views, 'tree/hosted-ok'), ''); assert.ok((await make({ parts: { views }, hosted: true })).site.views.tree)
 })
+// ---- the Summary's story. Private screens are left out while the hosted copy is made, so these read every file in it.
+const screen = (o: any = {}) => ({ kind: 'place', find: 'one', words: 'A plain sentence.', label: 'On record', people: ['p1'], hosted: null, ...o })
+const tale = (...screens: any[]) => ({ title: 'T', opening: 'O', cover: { find: 'one', caption: 'Nobody knows whose this is.' }, chapters: [{ year: 1900, title: 'C', screens }] })
+const three = { items: [item('one', { where: 'hosted too' }), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' })] }
+const told = (story: any, o: any = {}) => make({ story, finds: three, ...o }).then((x: any) => ({ ...x, text: x.site.views.summary ? readFileSync(path.join(x.out, x.site.views.summary, 'story.json'), 'utf8') : '' }))
+const everyWord = (out: string) => all(out).map((f) => f + (/\.(json|js|html|txt)$/.test(f) ? readFileSync(f, 'utf8') : '')).join('\n')
+const cutsIn = (text: string) => [...text.matchAll(/img\/([0-9a-f]{16})-/g)].map((m) => m[1])
+
+test('the hosted story never has a private screen’s words, picture or id, and shows what may go up in its place', async () => {
+  const story = tale(screen({ kind: 'ink', find: 'two', words: 'The secret porcupine sentence.', ink_words: 'Porcupine ink', caption: 'Porcupine caption', why: 'x', hosted: { find: 'three', file: 'ready/three.jpg', words: 'The public sentence.', ink_words: null } }),
+    screen({ find: 'two', words: 'Kept words.', ink_words: 'Porcupine ink', hosted: { find: null, file: null, words: null } }))
+  const mac = await told(story), up = await told(story, { hosted: true }), s = JSON.parse(up.text), words = everyWord(up.out)
+  assert.match(mac.text, /secret porcupine/); assert.match(mac.text, /"id":"two"/)
+  assert.doesNotMatch(words, /porcupine/i); assert.doesNotMatch(words, /"two"|two\.jpg/)
+  assert.deepEqual(s.chapters[0].screens.map((x: any) => [x.kind, x.words, x.pic?.id ?? null]), [['place', 'The public sentence.', 'three'], ['words', 'Kept words.', null]])
+  const own = JSON.parse(mac.text).chapters[0].screens[0].pic.wide.sizes[0].src.slice(4, 20)
+  assert.ok(cutsIn(mac.text).includes(own)); assert.ok(!all(up.out).some((f) => f.includes(own)), 'nor any size of the picture')
+  assert.ok(existsSync(path.join(up.out, up.site.views.summary, 'hosted-ok'))); assert.notEqual(up.site.views.summary, mac.site.views.summary)
+})
+test('a screen that doesn’t say what goes online stops the hosted copy, and only that one', async () => {
+  const s: any = screen(); delete s.hosted
+  await assert.rejects(told(tale(screen(), s), { hosted: true }), /Screen 2 of 1900 doesn't say what goes online/); assert.ok((await told(tale(screen(), s))).text)
+  await assert.rejects(told(tale(screen({ hosted: undefined })), { hosted: true }), /doesn't say/); await assert.rejects(told(tale(screen({ hosted: {} })), { hosted: true }), /can't read/); await assert.rejects(told(tale(screen({ hosted: false })), { hosted: true }), /can't read/)
+})
+test('a picture that stays on this Mac stops the hosted copy, and so does a strip cut from one', async () => {
+  await assert.rejects(told(tale(screen({ find: 'two' })), { hosted: true }), /isn't going online/)
+  await assert.rejects(told(tale(screen({ kind: 'ink', find: 'two' })), { hosted: true, looks: { two: { look: [0.1, 0.4, 0.8, 0.1] } } }), /isn't going online/)
+  await assert.rejects(told({ ...tale(screen()), cover: { find: 'two' } }, { hosted: true }), /isn't going online/)
+})
+test('with no story, or a folder of its own files, the build is what it was', async () => {
+  const { site } = await make({ finds: three }); assert.deepEqual(site.views, {})
+  const views = path.join(box, 'views-too'); mkdirSync(path.join(views, 'summary'), { recursive: true })
+  await assert.rejects(told(tale(screen()), { parts: { views } }), /Keep one/)
+})
+test('a picture that may only be shown whole is never cut, a small scan never grows, and a crop for a replaced file isn’t used', async () => {
+  const whole = { items: [item('one', { where: 'hosted too', rights: 'CC BY-ND 4.0' })] }, look = [0.1, 0.4, 0.8, 0.1]
+  await assert.rejects(told(tale(screen()), { finds: whole, looks: { one: { look } } }), /only be shown whole/)
+  const kept = JSON.parse((await told(tale(screen({ kind: 'ink' })), { finds: { items: [{ ...whole.items[0], zoom: look }] } })).text).chapters[0].screens[0].pic
+  assert.deepEqual([kept.wide.w, kept.wide.h, kept.phone.w], [900, 700, 900])
+  const small = JSON.parse((await told(tale(screen()), { finds: { items: [item('one', { missing: 'Show it no wider than about 300 pixels.' })] }, looks: { one: { look: [0, 0, 0.5, 0.5] } } })).text).chapters[0].screens[0].pic
+  assert.equal(small.wide.max, 150)
+  assert.equal(JSON.parse((await told(tale(screen()), { looks: { one: { of: 'another file', look } } })).text).chapters[0].screens[0].pic.wide.h, 700)
+})
+test('the story links only the people a screen lists, keeps the cover’s caption, and refuses what can’t be shown', async () => {
+  const s = JSON.parse((await told(tale(screen({ words: 'Walter met Josephine Merrow and Raymond.', people: ['p1', 'p194'] }), screen({ find: 'three', words: 'Here is [the welder](p1), Walter.' })))).text)
+  assert.equal(s.chapters[0].screens[0].words, '[Walter](p1) met [Josephine Merrow](p194) and Raymond.'); assert.equal(s.chapters[0].screens[1].words, 'Here is [the welder](p1), Walter.')
+  assert.equal(s.cover.caption, 'Nobody knows whose this is.')
+  for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ words: '[Nobody](p777)' }, /p777/]] as const) await assert.rejects(told(tale(screen(bad))), why)
+})
+test('the same story keeps its name, and a held picture is made once', async () => {
+  const story = tale(screen({ kind: 'ink' }), screen({ kind: 'ink, same picture held', words: 'Mary was 16.' })), a = await told(story), b = await told(story), s = JSON.parse(a.text).chapters[0].screens
+  assert.equal(a.site.views.summary, b.site.views.summary); assert.equal(s[1].hold, true); assert.equal(s[1].pic, undefined)
+  const less = tale(screen(), screen({ find: 'three', removable: true }), screen({ find: 'one' })); less.chapters[0].screens.splice(1, 1); assert.equal(JSON.parse((await told(less)).text).chapters[0].screens.length, 2)
+})
+
 test('a picture’s license is named, linked, and kept to', () => {
   assert.deepEqual(licenseOf('CC BY-NC-ND 4.0: free with credit, no changes'), { license: { name: 'CC BY-NC-ND 4.0', url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/deed.en' }, whole: true })
   assert.equal(licenseOf('CC BY-SA 3.0').whole, undefined)

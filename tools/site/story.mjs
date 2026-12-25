@@ -1,0 +1,150 @@
+// The family's story for the Summary view: words, and pictures cut to the one part worth looking at.
+// It's made fresh for each copy of the site. The hosted copy gets only what each screen says may go online, so a private
+// picture, its id and its words are never in it. A screen that doesn't say stops the hosted copy.
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import sharp from 'sharp'
+
+const LABELS = ['On record', 'Probably', 'Family story', "We don't know"]
+const WIDE = [720, 1440, 2200], PHONE = [480, 860, 1290]
+export const MOST_WORDS = 40
+const str = (v) => (typeof v === 'string' ? v.trim() : '')
+/** Words as they read, without the marks around a linked name. */
+export const plain = (t) => str(t).replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+const count = (t) => plain(t).split(/\s+/).filter(Boolean).length
+
+/** What one screen shows in this copy. In the hosted copy, whatever the private version had is gone from here on. */
+export function screenFor(s, hosted, where) {
+  if (!hosted) return s
+  if (!('hosted' in s) || s.hosted === undefined) throw new Error(`${where} doesn't say what goes online`)
+  const h = s.hosted
+  if (h === null) return s
+  if (typeof h !== 'object' || !('file' in h || 'find' in h)) throw new Error(`${where} has something in "hosted" we can't read`)
+  // Only what's safe by itself comes across. What the ink says, the caption and the kind all belong to the picture that stayed home.
+  return { hosted: h, find: h.find ?? null, kind: h.kind ?? '', words: h.words ?? s.words, ink_words: h.ink_words ?? null, caption: h.caption ?? '', label: h.label ?? s.label, people: h.people ?? s.people, why: s.why }
+}
+
+const L = '\\p{L}\\p{M}'
+const safe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** Links the people a screen lists, the first time its words name them. A first name two of them share is left alone. */
+export function linkNames(words, ids, people, tell = () => {}) {
+  let out = str(words)
+  const who = [...new Set(ids ?? [])].map((id) => people.get(id)).filter((p) => p && (p.id === 'you' ? p.ownName : p.name.known))
+  const first = (p) => (p.id === 'you' ? p.ownName.split(' ')[0] : p.name.first.split(' ')[0])
+  for (const p of who) {
+    if (out.includes(`](${p.id})`)) continue
+    const shared = who.some((q) => q !== p && first(q) === first(p))
+    const names = [...new Set([p.id === 'you' ? p.ownName : p.name.full, p.id === 'you' ? '' : p.name.short, shared ? '' : first(p)])].filter((n) => n.length > 1)
+    const parts = out.split(/(\[[^\]]+\]\([^)\s]+\))/)
+    const hit = names.some((n) => parts.some((t, i) => {
+      if (t.startsWith('[')) return false
+      // A first name takes a last name with it, since a married name isn't always the one in the file.
+      const m = new RegExp(`(?<![${L}])${safe(n)}(?:(?<=${safe(first(p))}) \\p{Lu}[${L}]+)?(?![${L}])`, 'u').exec(t)
+      if (!m) return false
+      parts[i] = `${t.slice(0, m.index)}[${m[0]}](${p.id})${t.slice(m.index + m[0].length)}`
+      return true
+    }))
+    if (hit) out = parts.join('')
+    else if (shared) tell(p.id)
+  }
+  return out
+}
+
+const inside = (r) => Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number') && r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 1.001 && r[1] + r[3] <= 1.001
+/** The part to show on a phone when nobody has picked one: a long strip gets taller around the same line, or shorter from its start. */
+export function phonePart([x, y, w, h], W, H) {
+  if ((w * W) / (h * H) <= 2.2) return [x, y, w, h]
+  const tall = Math.min(1, (w * W) / 2 / H), top = Math.min(1 - tall, Math.max(0, y + h / 2 - tall / 2))
+  return [x, top, Math.min(w, (tall * H * 2.2) / W), tall]
+}
+
+async function cut(img, [x, y, w, h], widths, write) {
+  const W = img.info.width, H = img.info.height
+  const left = Math.round(x * W), top = Math.round(y * H), width = Math.max(1, Math.min(W - left, Math.round(w * W))), height = Math.max(1, Math.min(H - top, Math.round(h * H)))
+  const c = await write(await sharp(img.data).extract({ left, top, width, height }).png().toBuffer(), widths)
+  return { w: c.width, h: c.height, sizes: c.sizes }
+}
+
+/** A picture's own average color. It holds the picture's place until it's here. */
+const ownColor = async (img) => [...(await sharp(img.data).flatten({ background: '#fff' }).resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer())].slice(0, 3)
+
+/**
+ * `ready` is the pictures already in this copy of the site, so in the hosted copy nothing held back is in it. `from` says which file
+ * each came from, and `write` puts a cut in the site's own picture folder, where the last check looks at every file.
+ */
+export async function packStory({ story, looks = {}, ready, from, write, people, hosted = false, out, warn = console.warn }) {
+  const byId = new Map(people.map((p) => [p.id, p])), pics = new Map(ready.map((x) => [x.id, x])), made = new Map()
+  const words = (t, where) => {
+    const v = str(t)
+    if (/[\u2014\u2015]/.test(v)) throw new Error(`${where} has an em dash`)
+    if (/politis/i.test(v)) throw new Error(`${where} has a name we don't use`)
+    if (/\b\d{3}-\d{2}-\d{4}\b/.test(v)) throw new Error(`${where} has something like a Social Security number`)
+    for (const [, id] of v.matchAll(/\]\(([^)\s]+)\)/g)) if (!byId.has(id)) throw new Error(`${where} links to somebody who isn't in the family file (${id})`)
+    return v
+  }
+  const picture = async (id, where, kind) => {
+    const x = pics.get(id)
+    if (!x) { if (hosted) throw new Error(`${where} names a picture that isn't going online`); warn(`${where} names a picture we don't have ready, so it's words alone`); return null }
+    if (made.has(id)) return made.get(id)
+    const file = readFileSync(from(id)), img = await sharp(file).rotate().toBuffer({ resolveWithObject: true }), W = img.info.width, H = img.info.height
+    // A crop is picked by eye on one file. When that file has been replaced, the crop could be on the wrong line, so it isn't used.
+    const mark = createHash('sha256').update(file).digest('hex').slice(0, 12), said = looks[id] ?? {}, old = !!said.of && said.of !== mark
+    if (old) warn(`The picture for ${id} has changed since its crop was picked. Look again (it's ${mark} now)`)
+    const at = old ? {} : said
+    for (const k of ['look', 'phone']) if (at[k] && !inside(at[k])) throw new Error(`The ${k} for ${id} isn't inside the picture`)
+    if (x.whole && (at.look || at.phone)) throw new Error(`${id} may only be shown whole`)
+    const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
+    const all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
+    const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); return { ...c, max: Math.min(c.w, x.max ? Math.round(x.max * r[2]) : Infinity) } }
+    const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(look, W, H)), PHONE) }
+    made.set(id, p); return p
+  }
+  const kindOf = (s) => { const k = /^(ink|face|place)\b/.exec(str(s.kind))?.[1]; return k ?? (s.find ? (pics.get(s.find)?.kind === 'Record' ? 'ink' : 'place') : 'words') }
+  const caption = (s, p) => words(s.caption, 'A caption') || (p && p.title.length <= 80 ? p.title : '')
+  const lines = (t, where) => words(t, where).split(/\s+\/\s+/).filter(Boolean)
+
+  for (const s of (story.chapters ?? []).flatMap((c) => c.screens ?? [])) for (const id of [...(s.people ?? []), ...(s.hosted?.people ?? [])]) if (!byId.has(id)) throw new Error(`The story lists somebody who isn't in the family file (${id})`)
+  const chapters = [], used = new Map()
+  for (const c of story.chapters ?? []) {
+    if (!Number.isInteger(c.year)) throw new Error('A chapter has no year')
+    const again = used.get(c.year) ?? 0; used.set(c.year, again + 1)
+    const screens = []
+    let last = null // the picture before this one, so a held one isn't made or shown twice
+    for (const [i, raw] of (c.screens ?? []).entries()) {
+      const where = `Screen ${i + 1} of ${c.year}`
+      const s = screenFor(raw, hosted, where), kind = kindOf(s)
+      const hold = !!last && (s.hold === true || /held/.test(str(s.kind)) || (!!s.find && s.find === last.find)) && (s.find ?? null) === (last.find ?? null)
+      const p = s.find && !hold ? await picture(s.find, where, kind) : null
+      const label = str(s.label).replace('’', "'")
+      if (label && !LABELS.includes(label)) throw new Error(`${where}: "${label}" isn't one of the four labels`)
+      if (count(s.words) > MOST_WORDS) warn(`${where} has ${count(s.words)} words. ${MOST_WORDS} is the most`)
+      if (!hold && last && kind === 'ink' && last.kind === 'ink' && !str(s.why)) warn(`${where} is a second record in a row, with no reason given`)
+      const text = linkNames(words(s.words, where), s.people, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`))
+      // A record's own words go under its picture. Without the picture they'd have nothing to stand under.
+      const ink = !hosted || s.find ? lines(s.ink_words, where) : []
+      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}) })
+      last = { find: s.find ?? null, kind }
+    }
+    if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), ...(looks.calm?.includes(c.year) ? { calm: true } : {}), screens })
+  }
+  const c = story.cover, front = c && hosted && c.hosted ? { ...c.hosted } : c
+  const shown = front?.find ? await picture(front.find, 'The cover', 'face') : null
+  // What the cover's picture is and isn't goes wherever the picture goes.
+  const cover = shown && { ...shown, ...(str(front.caption) ? { caption: words(front.caption, "The cover's caption") } : {}) }
+  const done = { format: 1, title: words(story.title, 'The title'), opening: words(story.opening, 'The opening'), cover, chapters }
+
+  // The last look before it's written. This is what the promise rests on, so it reads the finished words and not the steps above.
+  const text = JSON.stringify(done), has = (t) => text.includes(JSON.stringify(t).slice(1, -1))
+  if (hosted) for (const c of story.chapters ?? []) for (const s of c.screens ?? []) {
+    if (!s.hosted) continue
+    if (s.find && s.hosted.find !== s.find && !pics.has(s.find) && has(s.find)) throw new Error(`The hosted story still has a private picture from ${c.year}`)
+    if (s.hosted.words && str(s.words) && plain(s.words) !== plain(s.hosted.words) && plain(text).includes(JSON.stringify(plain(s.words)).slice(1, -1))) throw new Error(`The hosted story still has private words from ${c.year}`)
+  }
+  // The folder's name comes from what's in it, so the same name always means the same words and the same cuts.
+  const folder = `parts/view_summary-${createHash('sha256').update(text).digest('hex').slice(0, 10)}`
+  mkdirSync(path.join(out, folder), { recursive: true })
+  writeFileSync(path.join(out, folder, 'story.json'), text)
+  if (hosted) writeFileSync(path.join(out, folder, 'hosted-ok'), '')
+  return `${folder}/`
+}

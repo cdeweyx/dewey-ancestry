@@ -1,0 +1,11 @@
+{
+ "madeUp": true,
+ "note": "Drawings and records made for the Merrows, a made-up family.",
+ "items": [
+  { "id": "merrow-bench", "people": ["p1", "p194"], "kind": "Drawing", "file": "ready/bench.svg", "title": "Two people on a bench", "caption": "Two people on a bench by the water, from behind.", "label": "Family story", "source": "Drawn for this sample", "where": "hosted too" },
+  { "id": "merrow-harbour", "people": ["p4"], "kind": "Drawing", "file": "ready/harbour.svg", "title": "The harbor at Portland", "caption": "A sailing ship in a harbor.", "label": "Family story", "source": "Drawn for this sample", "where": "hosted too" },
+  { "id": "merrow-list", "people": ["p4"], "year": 1852, "kind": "Record", "file": "ready/ship-list.svg", "title": "A list of passengers, 1852", "caption": "A made-up list. Anthí is on the fourth line.", "label": "On record", "source": "Drawn for this sample", "zoom": [0.03, 0.455, 0.94, 0.0875], "where": "hosted too" },
+  { "id": "merrow-street", "people": ["p2"], "kind": "Drawing", "file": "ready/street.svg", "title": "Tremont Street", "caption": "A row of houses and three trees.", "label": "Family story", "source": "Drawn for this sample", "where": "hosted too" },
+  { "id": "merrow-directory", "people": ["p2", "p3"], "year": 1913, "kind": "Record", "file": "ready/directory.svg", "title": "Two lines from a made-up directory, 1913", "caption": "Anna and Joseph, at the same address.", "label": "On record", "source": "Drawn for this sample", "where": "this Mac only" }
+ ]
+}

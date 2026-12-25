@@ -1,0 +1,118 @@
+/* The Summary. Every size and timing it uses is in this first block, so the shared system can drop in here. */
+.v-summary {
+  --side: clamp(1.5rem, 9vw, 8.25rem);     /* room for the years on the left, and the same on the right */
+  --wide: 65rem;                           /* the widest a picture's column gets */
+  --tall: min(66vh, 37rem);                /* the tallest a picture gets */
+  --head-room: 6rem;                       /* the frame's name and search sit here */
+  --foot-room: 8rem;                       /* the frame's switcher sits here */
+  --between: clamp(5rem, 13vh, 8.5rem);    /* one screen to the next */
+  --chapters: clamp(8rem, 24vh, 14rem);    /* one chapter to the next */
+  --year: clamp(5rem, 9vw, 8rem);
+  --settle: 600ms;
+  --settle-ease: cubic-bezier(.22, 1, .36, 1);
+}
+.v-summary .page { position: relative; min-height: 100%; padding: var(--head-room) var(--side) var(--foot-room); font-size: 1rem; }
+.v-summary .page > :is(header, section) { max-width: var(--wide); margin-inline: auto; }
+.v-summary :is(h1, h2):focus { outline: none; }
+
+/* ---- a picture: its own shape, no wider than its own pixels, with its own color underneath until it's here */
+.v-summary .shot { width: min(100%, var(--most), calc(var(--tall) * var(--ratio))); }
+.v-summary .frame { position: relative; display: block; width: 100%; aspect-ratio: var(--ratio); overflow: hidden; background: rgb(var(--own) / .28); }
+.v-summary .frame img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.025; transition: opacity 320ms linear, scale var(--settle) var(--settle-ease); }
+.v-summary .shot[data-in='true'] img { opacity: 1; scale: 1; }
+.v-summary button.frame { cursor: zoom-in; }
+.v-summary button.frame:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.v-summary .lost { display: grid; place-items: center; height: 100%; padding: var(--s-3); text-align: center; font: 450 var(--f-small)/1.45 var(--plain); color: var(--text); }
+.v-summary [data-still='true'] .frame img, .v-summary [data-calm='true'] .frame img { scale: 1; transition: none; }
+
+/* ---- words */
+.v-summary .words { font: 420 var(--f-sub)/1.5 var(--name); letter-spacing: -.008em; color: var(--text); max-width: 33em; text-wrap: pretty; overflow-wrap: break-word; }
+.v-summary .words.big { font-size: var(--f-head); line-height: 1.42; max-width: 25em; }
+.v-summary .words a { padding-block: .5rem; border-radius: var(--r-row); }
+.v-summary .ink { font: 500 var(--f-head)/1.3 var(--name); letter-spacing: -.012em; color: var(--text); overflow-wrap: break-word; }
+.v-summary .ink span { display: block; }
+.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-2); }
+.v-summary .note .truth { font: inherit; color: var(--text-3); gap: .4rem; }
+.v-summary .note .truth i { width: .55rem; height: .55rem; border-width: 1.5px; }
+
+/* ---- the cover */
+.v-summary .cover { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--s-7); align-items: center; }
+.v-summary .cover .shot { --tall: min(70vh, 42rem); grid-area: 1 / 1; justify-self: end; }
+.v-summary .cover .of-cover { grid-area: 2 / 1; padding-top: var(--s-3); }
+.v-summary .cover-words { grid-area: 1 / 2; display: grid; gap: var(--s-5); justify-items: start; }
+.v-summary .cover:not(:has(.shot)) .cover-words { grid-column: 1 / -1; min-height: 50vh; align-content: center; }
+.v-summary .opening { font: 420 var(--f-sub)/1.5 var(--name); letter-spacing: -.008em; color: var(--text); max-width: 26em; text-wrap: pretty; }
+/* A long, low picture goes across the page, with the words under it. */
+.v-summary .cover.is-strip { grid-template-columns: minmax(0, 1fr); }
+.v-summary .cover.is-strip .cover-words { grid-area: 3 / 1; padding-top: var(--s-6); }
+
+/* ---- a chapter */
+.v-summary .chapter { padding-top: var(--chapters); scroll-margin-top: calc(var(--head-room) - var(--chapters) + 1.5rem); }
+.v-summary h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-5); padding-bottom: var(--s-6); color: var(--text); }
+.v-summary .year { font: 540 var(--year)/.95 var(--head); font-variation-settings: 'opsz' 11; letter-spacing: -.03em; font-variant-numeric: lining-nums; margin-left: -.04em; }
+.v-summary .title { font: 540 var(--f-head)/1.15 var(--head); font-variation-settings: 'opsz' 11; letter-spacing: -.006em; text-wrap: balance; }
+.v-summary .screen + .screen { margin-top: var(--between); }
+.v-summary .screen.hold { margin-top: var(--s-7); }
+.v-summary .under { display: grid; gap: var(--s-3); padding-top: var(--s-5); }
+.v-summary .is-words .under { padding-top: 0; gap: var(--s-4); }
+/* Somebody standing up takes the left, and the words sit beside them. */
+.v-summary .screen.is-tall { display: grid; grid-template-columns: fit-content(48%) minmax(0, 1fr); column-gap: var(--s-7); align-items: end; }
+.v-summary .screen.is-tall .shot { width: min(calc(var(--tall) * var(--ratio)), var(--most), 44vw); }
+.v-summary .screen.is-tall .under { padding: 0; }
+
+/* ---- the years */
+.v-summary .years { position: sticky; z-index: 2; top: calc(50vh - var(--n) * 1.375rem); height: 0; margin-left: calc(var(--s-6) - var(--side)); width: 4rem; }
+.v-summary .years ol { position: relative; list-style: none; padding: 0; width: max-content; }
+.v-summary .years ol::before, .v-summary .years ol::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--rule); transform-origin: top; }
+.v-summary .years ol::after { background: var(--mark); scale: 1 var(--at); transition: scale var(--settle) var(--settle-ease); }
+.v-summary .years a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem 0 .9rem; font: 450 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text-3); text-decoration: none; transition: color var(--d-quick); }
+.v-summary .years a[aria-current] { color: var(--text); font-weight: 650; }
+.v-summary .years a:focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; border-radius: var(--r-btn); }
+.v-summary [data-still='true'] .years ol::after { transition: none; }
+@media (hover: hover) and (pointer: fine) { .v-summary .years a:hover { color: var(--text); } }
+
+/* ---- a phone: the picture first and edge to edge, then the year, the title and the words */
+.v-summary [data-small='true'] { --side: 1.25rem; --tall: 62vh; --between: 3.25rem; --chapters: 5.5rem; padding: 0 0 calc(7rem + env(safe-area-inset-bottom)); }
+.v-summary [data-small='true'] :is(.shot, .cover .shot) { width: min(100%, var(--most), calc(var(--tall) * var(--ratio))); margin-inline: auto; }
+.v-summary [data-small='true'] .under, .v-summary [data-small='true'] .cover-words, .v-summary [data-small='true'] .of-cover { padding: var(--s-4) var(--side) 0; }
+.v-summary [data-small='true'] .cover { display: block; }
+.v-summary [data-small='true'] .cover-words { padding-top: var(--s-5); gap: var(--s-3); }
+.v-summary [data-small='true'] .cover:not(:has(.shot)) .cover-words { padding-top: 7rem; min-height: 0; }
+.v-summary [data-small='true'] .chapter { padding-top: var(--chapters); }
+.v-summary [data-small='true'] h2 { display: block; padding: 0 0 var(--s-2); }
+.v-summary [data-small='true'] .year { display: block; font: 450 var(--f-small)/1.45 var(--plain); letter-spacing: 0; margin: 0; }
+.v-summary [data-small='true'] :is(.words, .opening) { font-size: var(--f-read); }
+.v-summary [data-small='true'] .words.big { font-size: var(--f-sub); }
+.v-summary [data-small='true'] .ink { font-size: var(--f-sub); }
+.v-summary [data-small='true'] .screen.is-tall { display: block; }
+.v-summary [data-small='true'] .screen.hold { margin-top: var(--s-6); }
+.v-summary [data-small='true'] .screen.is-tall .under { padding: var(--s-4) var(--side) 0; }
+/* On its side there's no height to stack them, so the words go beside the picture. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .v-summary [data-small='true'] { --tall: 74vh; --side: max(1.25rem, env(safe-area-inset-left)); }
+  .v-summary [data-small='true'] :is(.screen, .cover):is(.is-wide, .is-tall) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); align-items: center; column-gap: 0; padding-left: var(--side); }
+  .v-summary [data-small='true'] .cover { padding-top: 4rem; }
+  .v-summary [data-small='true'] .screen:is(.is-wide, .is-tall) .under, .v-summary [data-small='true'] .cover-words { padding-top: 0; }
+}
+
+/* ---- presenting */
+.v-summary .present-on { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: clamp(1.5rem, 4vh, 4rem) clamp(1.5rem, 4vw, 6rem); border: 0; font-size: 1rem; overflow: hidden; --big: clamp(1.35rem, 1.75vw, 3.2rem); }
+.v-summary .present-on .now { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1rem, 3vh, 2.5rem); animation: summary-in 260ms linear; }
+.v-summary .present-on .now[data-still='true'] { animation: none; }
+.v-summary .big-shot { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; width: 100%; }
+.v-summary .big-shot img { display: block; width: min(100%, var(--most), calc(62vh * var(--ratio))); height: auto; max-height: 100%; object-fit: contain; }
+.v-summary .said { display: grid; gap: .6em; justify-items: center; text-align: center; font-size: var(--big); max-width: 34em; }
+.v-summary .said :is(.words, .opening) { font-size: 1em; line-height: 1.42; max-width: none; text-wrap: balance; }
+.v-summary .said .ink { font-size: 1.25em; }
+.v-summary .said .note { font-size: max(var(--f-small), .62em); justify-content: center; }
+.v-summary .said.alone .words { font-size: 1.4em; }
+.v-summary .said .year { font-size: 7em; }
+.v-summary .said .title { font-size: 1.9em; }
+.v-summary .when { position: absolute; left: clamp(1.5rem, 4vw, 6rem); top: clamp(1.5rem, 4vh, 4rem); font: 540 calc(var(--big) * 1.3)/1 var(--head); font-variation-settings: 'opsz' 11; }
+.v-summary .keys { position: absolute; right: clamp(1rem, 3vw, 4rem); bottom: clamp(1rem, 3vh, 3rem); display: flex; gap: .25rem; }
+.v-summary .keys button { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; color: var(--text-2); transition: background-color var(--d-quick), scale var(--d-quick) var(--d-ease); }
+.v-summary .keys button:active { scale: .96; background: var(--tone-2); }
+.v-summary .keys button:disabled { opacity: .35; cursor: default; scale: none; }
+.v-summary .keys button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .v-summary .keys button:not(:disabled):hover { background: var(--tone); } }
+@keyframes summary-in { from { opacity: 0; } }

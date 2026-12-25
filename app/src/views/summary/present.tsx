@@ -1,0 +1,55 @@
+import { useEffect, useRef } from 'preact/hooks'
+import type { Family } from '../../data/family.ts'
+import { tidy } from '../../ui/bits.tsx'
+import { Icon } from '../../ui/icons.tsx'
+import { biggest, Ink, Note, srcset, Words } from './parts.tsx'
+import type { Step, Story, StoryPicture } from './story.ts'
+
+/** The same story on a TV, one screen at a time. A clicker, the arrow keys, Space or the buttons move it. Nothing moves by itself. */
+export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: { f: Family; story: Story; steps: Step[]; at: number; still: boolean; onStep(i: number): void; onLeave(chapter: string | null): void }) {
+  const at = Number.isInteger(asked) ? Math.min(steps.length - 1, Math.max(0, asked)) : 0, s = steps[at], box = useRef<HTMLDialogElement>(null)
+  const leave = () => onLeave(s.is === 'cover' ? null : s.chapter.id), live = useRef({ at, leave }); live.current = { at, leave }
+  const move = (n: number) => { const to = live.current.at + n; if (to >= 0 && to < steps.length) onStep(to) }
+
+  useEffect(() => {
+    const d = box.current!
+    if (!d.open) d.showModal()
+    const k = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if ((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).closest?.('button')) return
+      const on = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key), off = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)
+      if (on || off) { e.preventDefault(); e.stopPropagation(); move(on ? 1 : -1) }
+    }
+    // In full screen the browser keeps Escape for itself, so leaving full screen leaves this too.
+    const full = !!document.fullscreenElement, out = () => { if (full && !document.fullscreenElement) live.current.leave() }
+    d.addEventListener('keydown', k); document.addEventListener('fullscreenchange', out)
+    return () => { d.removeEventListener('keydown', k); document.removeEventListener('fullscreenchange', out) }
+  }, [])
+  // The screen stays awake while somebody's talking.
+  useEffect(() => {
+    let lock: { release(): Promise<void> } | null = null, gone = false
+    const get = () => { if (!document.hidden) (navigator as any).wakeLock?.request('screen').then((l: any) => { if (gone) l.release(); else lock = l }, () => {}) }
+    get(); document.addEventListener('visibilitychange', get)
+    return () => { gone = true; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
+  }, [])
+  // The next picture is fetched while this one is up.
+  useEffect(() => { const n = steps.slice(at + 1).find((x) => x.is === 'screen' && x.pic && !(s.is === 'screen' && x.pic === s.pic)); if (n?.is === 'screen' && n.pic) { const i = new Image(); i.sizes = '90vw'; i.srcset = srcset(n.pic.wide) } }, [at])
+
+  return (
+    <dialog class="present-on d-paper" ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
+      {s.is !== 'cover' && s.is !== 'year' && <p class="when">{s.chapter.year}</p>}
+      <div class="now" key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is !== 'cover' && !!s.chapter.calm) || (s.is === 'screen' && !!s.screen.hold)} aria-live="polite">
+        {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} />}<div class="said"><p class="d-title">{tidy(story.title)}</p><p class="opening">{tidy(story.opening)}</p>{story.cover?.caption && <p class="note">{tidy(story.cover.caption)}</p>}</div></>}
+        {s.is === 'year' && <div class="said alone"><p class="year">{s.chapter.year}</p><p class="title">{tidy(s.chapter.title)}</p></div>}
+        {s.is === 'screen' && <>{s.pic && <Big pic={s.pic} />}<div class={s.pic ? 'said' : 'said alone'}><Ink lines={s.ink} /><Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} /><Note screen={s.screen} caption={s.caption} kind={s.pic?.kind} /></div></>}
+      </div>
+      <div class="keys">
+        <button onClick={() => move(-1)} disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
+        <button onClick={() => move(1)} disabled={at === steps.length - 1} aria-label="Next"><Icon name="next" /></button>
+        <button onClick={leave} aria-label="Leave"><Icon name="close" /></button>
+      </div>
+    </dialog>
+  )
+}
+
+const Big = ({ pic }: { pic: StoryPicture }) => <div class="big-shot" style={{ '--own': pic.own.join(' ') }}><img alt={tidy(pic.alt)} src={biggest(pic.wide)} srcset={srcset(pic.wide)} sizes="90vw" width={pic.wide.w} height={pic.wide.h} style={{ '--most': `${pic.wide.max}px`, '--ratio': pic.wide.w / pic.wide.h }} draggable={false} /></div>

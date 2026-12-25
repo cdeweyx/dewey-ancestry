@@ -1,0 +1,36 @@
+import type { Label, PictureKind } from '../../data/types.ts'
+
+// The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
+export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number }
+export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
+export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; words: string; ink?: string[]; label?: Label }
+export interface Chapter { id: string; year: number; title: string; calm?: boolean; screens: Screen[] }
+export interface Story { format: 1; title: string; opening: string; cover: (StoryPicture & { caption?: string }) | null; chapters: Chapter[] }
+
+const had = new Map<string, Promise<Story>>(), here = new Map<string, Story>()
+/** The story once it's been fetched. Coming back to the view draws it at once, so the frame can put the page back where it was. */
+export const storyHere = (base: string | null) => (base ? here.get(base) ?? null : null)
+export function loadStory(base: string): Promise<Story> {
+  let p = had.get(base)
+  if (!p) {
+    p = fetch(`${base}story.json`).then((r) => { if (!r.ok) throw new Error(`The story said ${r.status}`); return r.json() as Promise<Story> })
+    had.set(base, p); p.then((s) => here.set(base, s), () => had.delete(base))
+  }
+  return p
+}
+
+/** One step of the presenting: the cover, a chapter's year, or one screen. A held screen keeps the picture before it. */
+export type Step = { is: 'cover' } | { is: 'year'; chapter: Chapter } | { is: 'screen'; chapter: Chapter; screen: Screen; pic: StoryPicture | null; ink?: string[]; caption?: string }
+export function stepsOf(s: Story): Step[] {
+  return [{ is: 'cover' }, ...s.chapters.flatMap((chapter): Step[] => {
+    let was: Screen | null = null
+    return [{ is: 'year', chapter }, ...chapter.screens.map((screen): Step => {
+      if (!screen.hold) was = screen
+      return { is: 'screen', chapter, screen, pic: was?.pic ?? null, ink: screen.ink ?? (screen.hold ? was?.ink : undefined), caption: was?.caption }
+    })]
+  })]
+}
+
+/** Words cut into plain text and names that open a page. */
+export const piecesOf = (t: string): (string | { name: string; id: string })[] =>
+  t.split(/(\[[^\]]+\]\([^)\s]+\))/).filter(Boolean).map((x) => { const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(x); return m ? { name: m[1], id: m[2] } : x })
