@@ -10,6 +10,7 @@ import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { allLives, apart, besideOf, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
+import { fitOf, partOf } from '../app/src/ui/fit.ts'
 import { frameFor, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -182,7 +183,7 @@ test('a record of living people is never shown and never linked, on this Mac or 
   assert.equal(readMoments(f, { moments: [said('wed', { show: 'something new', picture: 'up' })] }, new Map())[0].pic, null)
 })
 test('a page with somebody living on it shows only its cut strip, with no way to the whole page', async () => {
-  assert.equal(ruleIn(CENSUS), 'strip'); assert.equal(ruleIn('Use only the cut strip.'), 'strip'); assert.equal(ruleIn('We can’t tell which face it is.'), null)
+  assert.equal(ruleIn(CENSUS), 'strip'); assert.equal(ruleIn('Use only the cut strip.'), 'strip'); assert.equal(ruleIn('Show only this picture, never the whole page. Somebody else on it may still be living.'), 'strip'); assert.equal(ruleIn('We can’t tell which face it is.'), null)
   assert.throws(() => ruleIn('Show it small.'), /doesn't know/)
   const f = buildFamily((await build(false)).site), one = (picture: string) => readMoments(f, { moments: [said('census', { show: 'strip', picture })] }, new Map())[0].pic
   assert.equal(one('page'), null, 'a whole page is left out even when the file names it')
@@ -211,4 +212,11 @@ test('where to look on a big page comes from the shared marks, and only for the 
   const go = (more: object) => { put([said('p', { picture: 'page' })]); writeFileSync(marks, JSON.stringify({ page: { look, of, ...more } })); return copyMoments(data).moments.find((m: any) => m.id === 'p').look }
   assert.deepEqual(go({}), look); assert.equal(go({ of: 'somebodyelse' }), undefined); assert.equal(go({ look: [0, 0, 1, 1] }), undefined); assert.equal(go({ look: [0, 2, 1, 1] }), undefined)
   rmSync(marks)
+})
+
+test('a print beside the year is as wide as the column or half of it, and never past its own pixels', () => {
+  assert.deepEqual([fitOf(3000, 800).half, fitOf(3000, 800).width], [false, 690])
+  assert.equal(fitOf(3000, 2200).width, 340, 'too tall to fill it at 400 high, so it takes half')
+  assert.equal(fitOf(300, 90).width, 306); assert.equal(fitOf(1200, 300, 280).width, 280, 'its widest size'); assert.equal(fitOf(3000, 2200, null, 560).half, false)
+  assert.deepEqual(partOf([0.25, 0.5, 0.5, 0.25]), { '--dw-x': '-50%', '--dw-y': '-200%', '--dw-w': '200%', '--dw-h': '400%' })
 })

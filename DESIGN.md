@@ -127,7 +127,9 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-**One exception:** in the Summary on a computer, a print can be as wide as its own full pixels (`is-full`). Look at each one in a browser, and shrink any that look soft.
+**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
+
+**Two columns** hold both of those pages on a computer (`Columns` and `Print` in `ui/columns.tsx`). The year, the title and the people hold still on the left, 112px in. Pictures and words go by on the right, 492px in and 700 wide. A print fills the 700 or takes half of it, and a scan shows only the part its words are about. Phones don't use this.
 
 **The row that matters** on a record gets a pale gold band behind the ink (`dw-mark`). It never covers the handwriting.
 

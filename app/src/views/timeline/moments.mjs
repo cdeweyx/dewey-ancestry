@@ -16,7 +16,7 @@ export const pictured = (source) => source.replace(/(?:, and |\. The ).*$/s, '')
 export function ruleIn(note) {
   const s = String(note ?? '').replace(/\u2019/g, "'")
   if (/never show it|never link|don't show it\b/i.test(s)) return 'words'
-  if (/(don't|never) show the whole page|only (use )?the cut strip/i.test(s)) return 'strip'
+  if (/(don't|never) show the whole page|only (use )?the cut strip|show only this picture, never the whole page/i.test(s)) return 'strip'
   if (/\b(show|shown|showing|link|linked)\b/i.test(s)) throw new Error("its note says something about showing it that this script doesn't know")
   return null
 }
@@ -73,7 +73,7 @@ export function looksFor(moments, looks, pictures, findsFolder) {
 
 const yearIn = (v) => Number(/\b(1[0-9]|20)\d\d\b/.exec(String(v ?? ''))?.[0] ?? NaN)
 /** The pictures of the records one person's years rest on: the very file a claim names, or the scan of the page at the address it names. */
-const recordsOf = (p, pictures) => [...new Set((p.claims ?? []).flatMap((c) => [...pictures].filter(([, x]) => x.people?.includes(p.id) && c.where && (/^https?:/.test(c.where) ? x.url === c.where : path.basename(x.file) === path.basename(c.where))).map(([id]) => id)))]
+const recordsOf = (p, pictures) => [...new Set((p.claims ?? []).flatMap((c) => [...pictures].filter(([, x]) => x.people?.includes(p.id) && [c.where ?? []].flat().some((w) => (/^https?:/.test(w) ? x.url === w : path.basename(x.file) === path.basename(w)))).map(([id]) => id)))]
 /** One written chain of lives, the latest first. An end nobody knows is left open: a birth that isn't a plain year, and a last year with no death behind it. */
 function chainOf(c, people, pictures) {
   const wrong = [], lives = c.people.map((p, i) => {
