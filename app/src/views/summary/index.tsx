@@ -48,24 +48,24 @@ export default function Summary(props: ViewProps) {
   const present = () => { const go = () => setPath(['show', '1']); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
   const title = story?.title || f.site.title
   return (
-    <div class="page d-paper" ref={page} data-small={small} data-still={still}>
+    <div class="page dw" ref={page} data-small={small}>
       <header class={`cover${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
-        {story?.cover && <Shot key={`${small}`} pic={story.cover} small={small} still={still} first onOpen={open(story.cover)} />}
-        {story?.cover?.caption && <p class="note of-cover">{tidy(story.cover.caption)}</p>}
+        {story?.cover && <Shot key={`${small}`} pic={story.cover} small={small} first onOpen={open(story.cover)} />}
+        {story?.cover?.caption && <p class="note of-cover dw-small">{tidy(story.cover.caption)}</p>}
         <div class="cover-words">
-          <h1 class="d-title" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
-          {story?.opening && <p class="opening">{tidy(story.opening)}</p>}
-          {story && !small && <button class="d-text present" onClick={present}><span>Present</span></button>}
-          {bad && <div role="alert"><p>The story didn’t load.</p><button class="d-btn" onClick={() => setTry(tryNo + 1)}>Try again</button></div>}
+          <h1 class="dw-person" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
+          {story?.opening && <p class="opening dw-story">{tidy(story.opening)}</p>}
+          {story && !small && <button class="present dw-glass dw-name" onClick={present}>Present</button>}
+          {bad && <div role="alert"><p>The story didn’t load.</p><button class="present dw-glass dw-name" onClick={() => setTry(tryNo + 1)}>Try again</button></div>}
           {!base && <p>The story isn’t here yet.</p>}
         </div>
       </header>
       {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
       {story?.chapters.map((c) => (
-        <section key={c.id} class="chapter" data-chapter={c.id} data-calm={c.calm} aria-labelledby={`summary-${c.id}`}>
+        <section key={c.id} class="chapter" data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           {!small && <Head c={c} />}
           {c.screens.map((s, i) => <One key={i} s={s} small={small} head={small && !i ? <Head c={c} /> : null}
-            shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} still={still || !!c.calm} onOpen={open(s.pic)} />}
+            shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
             words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} />} />)}
         </section>
       ))}
@@ -75,7 +75,7 @@ export default function Summary(props: ViewProps) {
   )
 }
 
-const Head = ({ c }: { c: Chapter }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year">{c.year}</span>{' '}<span class="title">{tidy(c.title)}</span></h2>
+const Head = ({ c }: { c: Chapter }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year">{c.year}</span>{' '}<span class="title dw-person">{tidy(c.title)}</span></h2>
 
 function One({ s, small, head, shot, words }: { s: Screen; small: boolean; head: preact.ComponentChildren; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
   const c = s.pic && (small ? s.pic.phone : s.pic.wide)
@@ -92,12 +92,12 @@ function One({ s, small, head, shot, words }: { s: Screen; small: boolean; head:
   )
 }
 
-/** The years down the side. The red line reaches the one being read. */
+/** The years down the side, in one strip of glass. The pale lens sits on the one being read. */
 function Years({ all, now, onGo }: { all: Chapter[]; now: string | null; onGo(id: string): void }) {
   const i = all.findIndex((c) => c.id === now)
   return (
-    <nav class="years" aria-label="Chapters" style={{ '--n': all.length, '--at': i < 0 ? 0 : (i + 0.5) / all.length }}>
-      <ol>{all.map((c) => (
+    <nav class="years" aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
+      <ol class="dw-glass" data-on={i >= 0}>{all.map((c) => (
         <li key={c.id}><a href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
           onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onGo(c.id) }}>{c.year}</a></li>
       ))}</ol>

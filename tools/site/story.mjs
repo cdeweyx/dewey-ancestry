@@ -126,7 +126,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
       if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}) })
       last = { find: s.find ?? null, kind }
     }
-    if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), ...(looks.calm?.includes(c.year) ? { calm: true } : {}), screens })
+    if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens })
   }
   const c = story.cover, front = c && hosted && c.hosted ? { ...c.hosted } : c
   const shown = front?.find ? await picture(front.find, 'The cover', 'face') : null

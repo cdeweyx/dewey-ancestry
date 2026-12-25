@@ -4,7 +4,7 @@ import type { Label, PictureKind } from '../../data/types.ts'
 export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number }
 export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
 export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; words: string; ink?: string[]; label?: Label }
-export interface Chapter { id: string; year: number; title: string; calm?: boolean; screens: Screen[] }
+export interface Chapter { id: string; year: number; title: string; screens: Screen[] }
 export interface Story { format: 1; title: string; opening: string; cover: (StoryPicture & { caption?: string }) | null; chapters: Chapter[] }
 
 const had = new Map<string, Promise<Story>>(), here = new Map<string, Story>()
