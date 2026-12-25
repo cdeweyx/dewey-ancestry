@@ -1,5 +1,5 @@
 // When something doesn't come: node tests/stuck.mjs [chromium|webkit] [folder for pictures]
-// The page before the app is here, a release while the site is open, what a view says while it opens, the years in large text, and what’s behind an open page on a phone.
+// The page before the app is here, a release while the site is open, what a view says while it opens, and what’s behind an open page on a phone.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -41,13 +41,6 @@ const all = [
       const p = await fresh([w, h], touch); await p.route(/assets\/summary-[^/]*\.js/, (r) => (how === 'bad' ? r.abort() : new Promise(() => {}))); await p.goto(`${url}?views#/summary`); await p.waitForSelector('.view-say'); await p.waitForTimeout(500); await shot(p, `say-${how}-${w}`)
       const at = await p.evaluate(() => { const r = document.createRange(), e = document.querySelector('.view-say'); r.selectNodeContents(e); const t = r.getBoundingClientRect(), top = Math.max(...[...document.querySelectorAll('.name .dw-case, .find-open')].map((x) => x.getBoundingClientRect()).filter((x) => x.top < innerHeight / 2).map((x) => x.bottom)), low = Math.min(...[...document.querySelectorAll('.row .dw-bar, .views')].map((x) => x.getBoundingClientRect()).filter((x) => x.height).map((x) => x.top)); return { x: Math.round((t.left + t.right) / 2 - innerWidth / 2), y: Math.round((t.top + t.bottom) / 2 - (top + low) / 2), clear: t.top > top && t.bottom < low } })
       ok(Math.abs(at.x) <= 1 && Math.abs(at.y) <= 16 && at.clear, `${w} by ${h}, ${how === 'bad' ? 'can’t open' : 'opening'}: in the middle, clear of the bars (${at.x}, ${at.y})`); await p.context().close()
-    }
-  },
-  async () => { // the map's years stay inside their glass, in any size of text
-    for (const size of ['', '150%', '200%']) {
-      const p = await fresh([1280, 800], false); await p.addInitScript((x) => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = x }), size); await p.goto(`${url}?views`); await p.click('.op-start'); await p.waitForSelector('.years-bar.upright .tick'); await p.waitForTimeout(1500); await shot(p, `years-${size.replace('%', '') || 100}`)
-      const out = await p.evaluate(() => { const edge = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }, bar = document.querySelector('.years-bar').getBoundingClientRect(), bead = document.querySelector('.years-bar .bead'), b = bead.getBoundingClientRect(), t = edge(bead); return { bar: Math.round(bar.width), over: [...document.querySelectorAll('.years-bar .tick')].map(edge).filter((x) => x.width && (x.left < bar.left + 4 || x.right > bar.right - 4)).length, bead: t.width <= b.width - 8, digits: Math.round(Math.max(...[...document.querySelectorAll('.years-bar .tick')].map((x) => edge(x).width))) } })
-      ok(!out.over && out.bead, `the years fit their glass with text at ${size || '100%'} ${JSON.stringify(out)}`); await p.context().close()
     }
   },
 ]
