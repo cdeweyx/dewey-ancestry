@@ -82,7 +82,7 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
   }
   const everyone = onEveryone && <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
   return (
-    <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find someone" inert={inert || undefined} ref={box}
+    <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find Someone" inert={inert || undefined} ref={box}
       onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
       <div class="find-field dw-glass is-read">
         <button class="find-open" ref={button} onClick={() => { input.current?.focus({ preventScroll: true }); onOpen() }} aria-label="Find Someone" aria-keyshortcuts="/ Meta+K" aria-expanded={open} tabIndex={open ? -1 : 0}><Icon name="find" /><span>Find Someone</span></button>
@@ -99,7 +99,7 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
           <li key={o.id} id={`spot-${o.id}`} role="option" aria-selected={i === at} aria-label={[o.name, o.under].filter(Boolean).join(', ')} onClick={() => onOffer(o)}><span><span class="dw-name">{matched(tidy(o.name), typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{o.under}</span></span></li>
         ))}{lines.map(({ p, name, say }, i) => (
             <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i + spots.length === at} aria-label={[[name, say.say].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
-              <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small"><Under f={f} p={p} />{say.why && `${say.say ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
+              <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small"><Under f={f} p={p} />{say.why && `${say.say ? '. ' : ''}${say.why}`}</span></span><Round p={p} at="list" />
             </li>
         ))}</ul>}
         {hits.length > rows.length && !all ? <button class="act dw-fact" onClick={() => { setAll(true); input.current?.focus({ preventScroll: true }) }}><span class="dw-link">See All {hits.length}</span></button> : !hits.length && !spots.length && everyone}
@@ -108,4 +108,4 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
   )
 }
 /** Their picture, or a dot to press for somebody without one. */
-const Near = ({ p }: { p: Person }) => (faceOf(p) ? <Round p={p} /> : <span class="find-dot" aria-hidden="true" />)
+const Near = ({ p }: { p: Person }) => (faceOf(p) ? <Round p={p} at="near" /> : <span class="find-dot" aria-hidden="true" />)

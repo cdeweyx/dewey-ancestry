@@ -174,7 +174,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
         {gone && gone.key !== scene.key && <Marks key={`${gone.key}-gone`} s={gone} chosen={null} onPlace={onPlace} look={look} still leaving />}
       </>}
       {!open && ages.length > 1 && <fieldset class="pl-ages dw-glass"><legend>Years</legend>
-        {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All years' : `${y} to ${y + AGE - 1}`} /><span>{y ?? 'All'}</span></label>)}
+        {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All Years' : `${y} to ${y + AGE - 1}`} /><span>{y ?? 'All'}</span></label>)}
       </fieldset>}
       <p class="pl-quiet" role="status">{age === null || open ? '' : `${n} ${n === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
       {!open && age === null && nobody > 0 && <button class="pl-lost" data-place="somewhere" onClick={() => onPlace(['somewhere'])}><span class="dw-link">{cantPlace(nobody)}</span></button>}

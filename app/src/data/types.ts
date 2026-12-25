@@ -24,6 +24,10 @@ export interface Person {
   /** the family asked for no other surname on their page or in the search */
   birthNameOnly?: boolean
   spouses: string[]
+  /** What a husband or wife is called on this person's page, by their id, in the family's own words: "First wife", "Married 1995". Without it the page works it out */
+  spouseSays?: Record<string, string>
+  /** Husbands and wives a record proves that isn't in this copy of the site. Only that they were married, never which record */
+  wed?: string[]
   children: string[]
   /** Your own name, for your own page */
   ownName?: string

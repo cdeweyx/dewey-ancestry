@@ -45,7 +45,7 @@ export function Shot({ pic, small, room, first, half, bare, onOpen }: { pic: Sto
   )
   return (
     <div class="su-shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${old ? Math.min(SMALL.width, c.max) : c.max}px`, '--own': pic.own.join(' ') }}>
-      {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print} {...(bad ? {} : { role: 'img', 'aria-label': tidy(pic.alt) })}>{inside}</div>}
+      {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the Picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print} {...(bad ? {} : { role: 'img', 'aria-label': tidy(pic.alt) })}>{inside}</div>}
     </div>
   )
 }
@@ -130,7 +130,7 @@ export function Meet({ sides, on, tight, ...go }: Going & { sides: [Kin[], Kin[]
         <div class="su-sides">{sides.map((s, i) => <ol key={i} role="list" aria-label={says(s)}>{s.map((x, n) => { const p = x.person, b = broken(x, s[n + 1]); return <li key={p.id} class={n === s.length - 1 ? loose[i] : b ? 'is-unsure' : undefined}><Name {...go} p={p}>{called(p)}</Name>{heard(s[n - 1], x)}{b}</li> })}</ol>)}</div>
         <svg class="su-join su-across" aria-hidden="true" viewBox="0 0 60 96" preserveAspectRatio="none"><path class={loose[0]} d="M0 24C30 24 30 48 60 48" /><path class={loose[1]} d="M0 72C30 72 30 48 60 48" /></svg>
         <svg class="su-join su-downward" aria-hidden="true" viewBox="0 0 100 60" preserveAspectRatio="none"><path class={loose[0]} d="M25 0C25 32 50 28 50 60" /><path class={loose[1]} d="M75 0C75 32 50 28 50 60" /></svg>
-        <ul class="su-kids" role="list" aria-label={kids.length > 1 ? 'Their children' : 'Their child'}>{kids.map((p) => <li key={p.id}><Name {...go} p={p}>{!rest.length && <Round p={p} big />}<span>{called(p)}</span></Name>{p === child && ends.map((x) => heard(x, on[0]))}</li>)}</ul>
+        <ul class="su-kids" role="list" aria-label={kids.length > 1 ? 'Their children' : 'Their child'}>{kids.map((p) => <li key={p.id}><Name {...go} p={p}>{!rest.length && <Round p={p} at="child" />}<span>{called(p)}</span></Name>{p === child && ends.map((x) => heard(x, on[0]))}</li>)}</ul>
       </div>
       {rest.length > 0 && <ol class="su-rest" role="list" aria-label={says(rest)}>{rest.map((x, i) => { const p = x.person, b = broken(on[i], x); return <li key={p.id} class={b ? 'is-unsure' : undefined}>{b}<Name {...go} p={p}>{called(p)}</Name>{heard(on[i], x)}</li> })}</ol>}
     </div>

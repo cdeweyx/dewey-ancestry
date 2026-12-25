@@ -26,7 +26,7 @@ import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs
 import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
-import { buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
+import { areMarried, buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
 import { isBeside, onTop, roomIn, slideFor } from '../app/src/views/summary/room.ts'
 import { hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
 
@@ -104,6 +104,19 @@ test('a hosted build leaves out everything marked this Mac only', async () => {
   const { site, r } = await make({ finds: { items }, hosted: true })
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
+})
+test('a couple only a held-back gravestone proves is married on the hosted copy, and nothing there says how we know', async () => {
+  // The made-up family says it in a line as well, so that goes first.
+  const family = sample(), both = ['p1', 'p194'], bare = (p: any) => (both.includes(p.id) ? { ...p, lines: [], story: null, relation: 'Ancestor' } : p); family.people = family.people.map(bare); family.relatives = family.relatives.map(bare)
+  const stone = (extra = {}) => item('two', { people: both, face: undefined, where: 'this Mac only', title: 'Porcupine gravestone', caption: 'At Porcupine Hill', reads: 'JOSEPHINE. Wife of WALTER MERROW', source: 'Photo by Porcupine', url: 'https://example.com/porcupine', ...extra })
+  const go = async (items: any[], hosted: boolean) => { const { out, site } = await make({ family: structuredClone(family), finds: { items }, hosted }), f = buildFamily(site); return { wed: areMarried(f, f.get('p1')!, f.get('p194')!), wrote: site.people.concat(site.relatives).some((p: any) => p.wed), text: all(out).filter((x) => /\.(json|html|js)$/.test(x)).map((x) => readFileSync(x, 'utf8')).join(), files: all(path.join(out, 'img')).length } }
+  assert.equal((await go([], true)).wed, false, 'nothing else proves it')
+  const up = await go([stone()], true); assert.ok(up.wed && up.wrote); assert.doesNotMatch(up.text, /porcupine|JOSEPHINE\. Wife|"id":"two"/i); assert.equal(up.files, (await go([], true)).files)
+  // One marked to go up, but held for now, is the same.
+  const held = await go([stone({ where: 'hosted too', hosting: 'not for hosting yet' })], true); assert.ok(held.wed); assert.doesNotMatch(held.text, /porcupine/i)
+  // On this Mac the stone is there to say it itself.
+  const mac = await go([stone()], false); assert.ok(mac.wed && !mac.wrote); assert.match(mac.text, /Porcupine/)
+  assert.equal((await go([stone({ reads: 'JOSEPHINE HALE 1865' })], true)).wed, false, 'a stone that doesn’t say so proves nothing')
 })
 test('the hosted copy shows the land under the opening only when its folder is marked', async () => {
   const opening = path.join(box, 'opening'); mkdirSync(opening)

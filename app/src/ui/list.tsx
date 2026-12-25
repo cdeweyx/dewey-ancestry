@@ -31,7 +31,7 @@ export function ListView({ f, id, small, onOpen, onAll, onFly, onPicture, canFly
         </main>
       </div>
       {p && <div class="hud over-paper">
-        <Sheet id={p.id} small={small} label={nameFor(f, p)} closeText="Close and go back to everyone" onClose={onAll} onInset={() => {}} head={<PersonHead f={f} p={p} heading={head} onPicture={onPicture} />}>
+        <Sheet id={p.id} small={small} label={nameFor(f, p)} closeText="Close and Go Back to Everyone" onClose={onAll} onInset={() => {}} head={<PersonHead f={f} p={p} heading={head} onPicture={onPicture} />}>
           <PersonBody f={f} p={p} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onFly(p.id) : null} />
         </Sheet>
       </div>}

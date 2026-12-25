@@ -26,6 +26,10 @@ try {
     await p.locator('.find-open').first().click(); await p.waitForSelector('.find.is-open'); await W(500)
     const last = await p.evaluate(async () => (await (await fetch('data/site.json')).json()).people.find((x) => x.id !== 'you' && x.name.known && !x.living && x.name.last.length > 4).name.last)
 
+    // Every round face says the width it's shown at, so the browser picks a file that's sharp there.
+    const faces = await p.evaluate(() => [...document.querySelectorAll('.dw-round > img[sizes]')].filter((x) => x.offsetWidth).map((x) => { const said = x.sizes.split(/,(?![^(]*\))/).map((s) => /^\s*(.*?)\s*(\d+)px$/.exec(s)).find((m) => !m[1] || matchMedia(m[1]).matches), d = x.parentElement.offsetWidth; return [+said[2], d] }))
+    ok(faces.length > 0 && faces.every(([said, d]) => Math.abs(said - d) < 1.5), `${at}: ${faces.length} round faces say how wide they are (${[...new Set(faces.map((x) => x.join('/')))].join(' ')})`)
+
     // Nothing matches: the others are said to be only close, and Enter waits.
     await type(`${last} 0000`); const said = await p.locator('.find-results').innerText(), before = await hash()
     ok(/Nothing found/.test(said) && /Close to That Name/.test(said) && await p.locator('.found li').count() > 0 && await chosen() === 0, `${at}: nothing matched, and the others are under a heading of their own, with none picked`)

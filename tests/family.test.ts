@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, toConor } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, siblingWord, spouseWord, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
-import { picturesOf } from '../app/src/data/chapters.ts'
+import { doubtIn, picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
 import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
-import type { Person, Site } from '../app/src/data/types.ts'
+import { recordWeds } from '../app/src/data/wed.ts'
+import type { Label, Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
 // @ts-expect-error a plain script
@@ -353,6 +354,65 @@ test('two people who had children are husband and wife only when a line says so 
   assert.ok(!pair('Married Ruth Hale on May 8.', 'Hale'), 'her sister isn’t her'); assert.ok(!pair('', 'Quill', 'Married to Ruth Quill'), 'nor is another wife')
   for (const yes of ['Married Mary Quill on May 8.', 'Married Mary on May 8.', 'He married Mary Quell in Salem.', 'Married twice. Mary came first.', 'After his father died, he married Mary.']) assert.ok(pair(yes), yes)
   assert.ok(pair('', 'Hale', 'Married to Mary Hale')); assert.ok(pair('', 'Hale', 'Grandparent', 'Named in her mother’s will as married to Amos Quill.'))
+})
+/** Somebody made up, for a family of a few */
+const made = (id: string, first: string, last: string, more = {}) => ({ ...f.beside[0], id, name: { full: `${first} ${last}`.trim(), short: `${first} ${last}`.trim(), first, last, known: !!first }, relation: 'Ancestor', story: null, spouses: [], children: [], parents: [], lines: [], places: [], pictures: [], born: null, died: null, near: false, living: false, ...more }) as unknown as Person
+const familyOf = (...relatives: Person[]) => buildFamily({ ...site, relatives: [...site.relatives, ...relatives] })
+const rowsOf = (g: typeof f, id: string) => around(g, g.get(id)!).flat().map((r) => ('more' in r ? r.more : `${r.name}: ${r.role}`))
+test('a record or a gravestone that says wife or husband makes a couple married, only when it joins the two', () => {
+  const amos = made('a', 'Amos', 'Quill').name, mary = { ...made('b', 'Mary', 'Tolliver').name, full: 'Mary Philura Tolliver' }
+  for (const yes of ['Ada, daughter of Amos Quill & Mary his wife, was born 17th.', '"Amos Quill and his wife, Mary", with children.', '"Amos Quill, wife Mary", with children.', 'MARY wife of AMOS QUILL, died March 13, 1865', 'PHILURA T. Wife of AMOS QUILL', 'Mary was married to Amos and had the children Tom and Ada.', 'AMOS [Q]UILL MAY 2-, 1801 FEB 12, 1882 MARY HIS WIFE FEB 28, 1804']) { assert.ok(recordWeds(yes, amos, mary), yes); assert.ok(recordWeds(yes, mary, amos), yes) }
+  for (const no of ['Tom, son of Amos and Mary Quill.', 'Amos Quill. Mary, wife of Robert Finch.', 'Amos Quill, brother of Robert and his wife, Mary', 'Amos Quill and his wife, Ruth. Mary, daughter.', 'AMOS QUILL 1801 ROBERT FINCH 1802 MARY HIS WIFE', '']) assert.ok(!recordWeds(no, amos, mary), no)
+  // The record is on the child's link to the two of them.
+  const couple = (says?: string) => { const g = familyOf(made('him', 'Amos', 'Quill', { spouses: ['her'], children: ['kid'] }), made('her', 'Mary', 'Tolliver', { spouses: ['him'], children: ['kid'] }), made('kid', 'Tom', 'Quill', { parents: [{ role: 'father', id: 'him', says }, { role: 'mother', id: 'her' }] })); return [spouseWord(g, g.get('him')!, g.get('her')!), spouseWord(g, g.get('her')!, g.get('him')!)] }
+  assert.deepEqual(couple('Tom, son of Amos Quill & Mary his wife'), ['Wife', 'Husband']); assert.deepEqual(couple('Tom, son of Amos and Mary'), ['', '']); assert.deepEqual(couple(), ['', ''])
+})
+test('a couple nothing proves has the dates first, so they can’t be read as the child’s', () => {
+  const g = familyOf(made('him', 'Amos', 'Quill', { spouses: ['her'], children: ['kid'] }), made('her', 'Mary', 'Tolliver', { spouses: ['him'], children: ['kid'], born: { year: 1801, about: false, text: '1801' }, died: { year: 1882, about: false, text: '1882' } }), made('kid', 'Tom', 'Quill', { parents: [{ role: 'father', id: 'him' }, { role: 'mother', id: 'her' }] }), made('also', 'Mary', 'Tolliver')) // a second one, since dates are only there to tell two apart
+  const row = rowsOf(g, 'him').find((r) => r.startsWith('Mary'))!
+  assert.match(row, /^Mary Tolliver: .*1801.*1882.*, Tom’s mother$/)
+})
+test('a half-brother or a half-sister is called one', () => {
+  const both = [{ role: 'father', id: 'dad' }, { role: 'mother', id: 'mum' }], one = [{ role: 'father', id: 'dad' }], kids = ['tom', 'ada', 'ben', 'eve']
+  const g = familyOf(made('dad', 'Amos', 'Quill', { children: kids }), made('mum', 'Mary', 'Tolliver', { children: ['tom', 'ada'] }), made('tom', 'Tom', 'Quill', { parents: both }), made('ada', 'Ada', 'Quill', { parents: both, relation: 'A sister of Tom Quill' }),
+    made('ben', 'Ben', 'Quill', { parents: one, relation: 'A half-brother of Tom Quill' }), made('eve', 'Eve', 'Quill', { parents: one, relation: 'A half-sister of Tom Quill' }))
+  const say = (a: string, b: string) => siblingWord(g, g.get(a)!, g.get(b)!)
+  assert.equal(say('tom', 'ada'), 'Sister'); assert.equal(say('tom', 'ben'), 'Half-brother'); assert.equal(say('tom', 'eve'), 'Half-sister')
+  // His full sister is half to them too, and the two halves are plain to each other.
+  assert.equal(say('ada', 'ben'), 'Half-brother'); assert.equal(say('ben', 'ada'), 'Half-sister'); assert.equal(say('ben', 'eve'), 'Sister')
+  // Two mothers who are both known say it by themselves. One who isn't says nothing.
+  const h = familyOf(made('dad', 'Amos', 'Quill', { children: ['tom', 'sam', 'joe'] }), made('mum', 'Mary', 'Tolliver', { children: ['tom'] }), made('ma', 'Ruth', 'Hale', { children: ['sam'] }), made('tom', 'Tom', 'Quill', { parents: both }), made('sam', 'Sam', 'Quill', { parents: [one[0], { role: 'mother', id: 'ma' }], relation: 'A brother' }), made('joe', 'Joe', 'Quill', { parents: one, relation: 'A brother' }))
+  assert.equal(siblingWord(h, h.get('tom')!, h.get('sam')!), 'Half-brother'); assert.equal(siblingWord(h, h.get('tom')!, h.get('joe')!), 'Brother')
+  // In a big family they fold on a line of their own.
+  const many = (n: number, half: boolean) => Array.from({ length: n }, (_, i) => made(`${half ? 'h' : 'k'}${i}`, `${half ? 'Hal' : 'Kit'}${'abcdefgh'[i]}`, 'Quill', { parents: half ? one : both, relation: `A ${half ? 'half-' : ''}brother of Tom Quill` })), all = [...many(4, false), ...many(3, true)]
+  const big = familyOf(made('dad', 'Amos', 'Quill', { children: ['tom', ...all.map((x) => x.id)] }), made('mum', 'Mary', 'Tolliver'), made('tom', 'Tom', 'Quill', { parents: both }), ...all)
+  const folds = around(big, big.get('tom')!).flat().flatMap((r) => ('more' in r ? [r.more] : [])); assert.deepEqual(folds, ['4 Brothers', '3 Half-Brothers'])
+})
+test('the family’s own words for a husband or a wife win, and a file without them reads as before', () => {
+  const file = (more = {}) => ({ id: 'him', relation: 'Grandfather', name: { full: 'Amos Quill', short: 'Amos Quill', first: 'Amos', last: 'Quill', known: true }, parents: [], spouses: ['w1', 'w2'], children: [], lines: [], ...more })
+  assert.ok(!('spouseSays' in cleanPerson(file()))); assert.ok(!('spouseSays' in cleanPerson(file({ spouseSays: {} }))))
+  assert.deepEqual(cleanPerson(file({ spouseSays: { w1: 'First wife', w2: ' Wife ', gone: 'Wife' } })).spouseSays, { w1: 'First wife', w2: 'Wife' })
+  assert.deepEqual(cleanPerson(file({ spouseSays: { w1: 'First wife', w2: '' } })).spouseSays, { w1: 'First wife' })
+  const g = (more = {}, line = '') => familyOf({ ...made('him', 'Amos', 'Quill'), ...fit(file(more)), lines: line ? [{ text: line, label: 'On record', source: '', year: null }] : [] } as Person, made('w1', '', '', { spouses: ['him'] }), made('w2', 'Mary', 'Tolliver', { spouses: ['him'], relation: 'Grandmother' }))
+  const said = g({ spouseSays: { w1: 'First wife', w2: 'Second wife' } }), him = said.get('him')!
+  assert.deepEqual(['w1', 'w2'].map((id) => spouseWord(said, him, said.get(id)!)), ['First wife', 'Second wife'])
+  assert.ok(rowsOf(said, 'him').some((r) => r === 'Mary Tolliver: Second wife'), rowsOf(said, 'him').join(' | '))
+  assert.equal(nameFor(said, said.get('w1')!), 'First wife of Amos Quill'); assert.equal(spouseWord(said, said.get('w2')!, him), 'Husband')
+  // And where somebody is "Married to" them: search, Everyone, the Tree and the top of their own page all read this.
+  const beside = familyOf({ ...made('him', 'Amos', 'Quill', { relation: 'Grandfather', spouses: ['w1', 'w2'] }), spouseSays: { w1: 'First wife' } } as Person, made('w1', 'Ruth', 'Hale', { relation: 'Married to Amos Quill', spouses: ['him'] }), made('w2', 'Mary', 'Tolliver', { relation: 'Married to Amos Quill', spouses: ['him'] }))
+  assert.deepEqual(['w1', 'w2'].map((id) => kinWord(beside, beside.get(id)!)), ['First wife of Amos Quill', 'Married to Amos Quill']); assert.equal(kin(beside, beside.get('w1')!), 'First wife of Amos Quill')
+  assert.equal(search(buildIndex(beside), 'first wife')[0]?.person.id, 'w1')
+  // One of the two has words, and the other goes on needing a line that says so.
+  const half = g({ spouseSays: { w1: 'First wife' } }); assert.equal(spouseWord(half, half.get('him')!, half.get('w2')!), '')
+  const wed = g({ spouseSays: { w1: 'First wife' } }, 'Married Mary Tolliver on May 8.'); assert.equal(spouseWord(wed, wed.get('him')!, wed.get('w2')!), 'Wife')
+  const old = g({}, 'Married Mary Tolliver on May 8.'); assert.equal(spouseWord(old, old.get('him')!, old.get('w2')!), 'Wife'); assert.equal(spouseWord(old, old.get('him')!, old.get('w1')!), '')
+  // Words that say they never married don't make the other one a husband.
+  const never = g({ spouseSays: { w2: 'Never married' } }, 'Married Mary Tolliver on May 8.'); assert.equal(spouseWord(never, never.get('w2')!, never.get('him')!), '')
+})
+test('what the family knows first-hand puts no doubt after a passage', () => {
+  const x = (label: Label, source = 'A page') => ({ label, source }), known = x('Family story', 'The family knows this first-hand')
+  assert.equal(doubtIn([x('On record'), known]), null); assert.equal(doubtIn([known, known, x('Probably')]), 'Probably')
+  assert.equal(doubtIn([x('Family story', 'The family tree'), x('On record')]), 'Family story'); assert.equal(doubtIn([x('On record')]), null)
 })
 test('the links to a census’s pages say each year once', () => {
   const said = (year: number, ...titles: string[]) => pagesSaid({ year, pages: titles.map((title) => ({ title })) })

@@ -31,10 +31,10 @@ export function Show({ steps, at, onStep, onLeave, onBand }: { onBand(): void; s
       <div class="show-band" ref={band}>
       <div class="show-words" key={at} role="status"><div><h2>{tidy(s.title)}</h2>{s.label && <Truth label={s.label} />}</div>{s.text && <p>{tidy(s.text)}</p>}</div>
       <div class="show-keys">
-        <button class="icon-btn" disabled={at === 0} onClick={() => onStep(at - 1)} aria-label="Back one"><Icon name="back" /></button>
+        <button class="icon-btn" disabled={at === 0} onClick={() => onStep(at - 1)} aria-label="Back One"><Icon name="back" /></button>
         <span aria-label={`Step ${at + 1} of ${steps.length}`}>{at + 1} / {steps.length}</span>
-        {at < steps.length - 1 ? <button class="btn main" onClick={() => onStep(at + 1)}>Next<Icon name="next" /></button> : <button class="btn main" onClick={onLeave}>Look around</button>}
-        <button class="icon-btn" onClick={onLeave} aria-label="Leave the showing"><Icon name="close" /></button>
+        {at < steps.length - 1 ? <button class="btn main" onClick={() => onStep(at + 1)}>Next<Icon name="next" /></button> : <button class="btn main" onClick={onLeave}>Look Around</button>}
+        <button class="icon-btn" onClick={onLeave} aria-label="Leave the Showing"><Icon name="close" /></button>
       </div>
       </div>
     </div>

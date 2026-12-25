@@ -70,3 +70,21 @@ export function saysTheyWed(text: string, a: Named, b: Named, known: (w: string)
   }
   return false
 }
+
+/** Whether a record or a gravestone in its own words calls two people husband and wife: "Amos Quill & Mary his wife", "Mary, wife of Amos Quill", "Amos Quill, wife Mary".
+ *  It has to name both, and the word has to join the two. A stone is often all capitals, and somebody can be there by a middle name. */
+export function recordWeds(text: string, a: Named, b: Named): boolean {
+  if (!/\b(wife|husband|married)\b/i.test(text)) return false
+  const t = text.replace(/[“”"\[\]]/g, ''), last = (n: Named) => new Set(n.last.toLowerCase().split(/\s+/))
+  const given = (n: Named) => [...new Set([n.first, ...n.full.split(/[\s“”"()]+/)])].filter((w) => w.length > 2 && !last(n).has(w.toLowerCase())).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  const X = given(a), Y = given(b); if (!X || !Y) return false
+  const N = "(?<![\\p{L}'’-])", E = "(?![\\p{L}'’-])", rest = "(?: \\p{Lu}[\\p{L}.]*){0,3}", one = (x: string, y: string) => [
+    `${N}(?:${x})${E}${rest},? (?:and|&) (?:his |her )?(?:wife|husband),? (?:${y})${E}`,            // Amos Quill and his wife, Mary
+    `${N}(?:${x})${E}${rest},? (?:and|&) (?:${y})${E}${rest},? (?:his|her) (?:wife|husband)`,       // Amos Quill & Mary his wife
+    `${N}(?:${x})${E}${rest},? (?:his |her )?(?:wife|husband),? (?:${y})${E}`,                      // Amos Quill, wife Mary
+    `${N}(?:${y})${E}${rest}[.,]? (?:the )?(?:wife|husband) of (?:${x})${E}`,                          // Mary, wife of Amos Quill
+    `${N}(?:${y})${E}${rest} (?:was |is )?married to (?:${x})${E}`,                                 // Mary was married to Amos
+    `${N}(?:${x})${E}${rest}(?:[\\s\\d.,-]|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\b)+(?:${y})${E}${rest},? (?:his|her) (?:wife|husband)`, // a stone: AMOS QUILL MAY 2, 1801 FEB 12, 1882 MARY HIS WIFE
+  ]
+  return [...one(X, Y), ...one(Y, X)].some((r) => new RegExp(r, 'iu').test(t))
+}

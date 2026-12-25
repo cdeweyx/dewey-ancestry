@@ -18,6 +18,7 @@ import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
 import { packStory } from './story.mjs'
 import { fingerprint, verify } from './verify.mjs'
+import { recordWeds } from '../../app/src/data/wed.ts'
 import { layout, packed } from '../opening/layout.mjs'
 import { coast } from '../opening/coast.mjs'
 
@@ -35,6 +36,8 @@ const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 const label = (v) => { const s = str(v).replace('’', "'"); if (!LABELS.includes(s)) throw new Error(`"${s}" isn't one of the truth labels`); return s }
 
+/** The family's own words for a husband or wife, by their id. Only for somebody who's in `spouses`, and never an empty one. */
+const spouseSays = (p) => { const said = Object.entries(p.spouseSays ?? {}).flatMap(([id, w]) => (str(w) && (p.spouses ?? []).includes(id) ? [[id, str(w)]] : [])); return said.length ? { spouseSays: Object.fromEntries(said) } : {} }
 /** One person, with only the fields the site uses. No name in the file means an unnamed place in the family. */
 export function cleanPerson(p) {
   const parents = (p.parents ?? []).slice(0, 4).map((q) => ({ role: q.role, id: q.id ?? null, ...(q.why ? { why: str(q.why) } : {}), ...(q.label ? { label: label(q.label) } : {}), ...Object.fromEntries(['record', 'held', 'says'].filter((k) => str(q[k]) && !(k === 'held' && /\bnot (held|opened)\b/i.test(q[k]))).map((k) => [k, str(q[k])])) }))
@@ -44,7 +47,7 @@ export function cleanPerson(p) {
   const when = (w) => (w ? { year: w.year, about: !!w.about, text: str(w.text) || String(w.year), ...(w.label ? { label: label(w.label) } : {}), ...(w.source ? { source: str(w.source) } : {}) } : null)
   const line = (l) => ({ text: str(l.text), label: label(l.label), source: str(l.source), year: l.year ?? null })
   return {
-    id: p.id, living, back: p.back ?? null, relation: str(p.relation), parents, name, spouses: p.spouses ?? [], children: p.children ?? [], ...(p.own_name?.full ? { ownName: str(p.own_name.short) || str(p.own_name.full) } : {}),
+    id: p.id, living, back: p.back ?? null, relation: str(p.relation), parents, name, spouses: p.spouses ?? [], ...spouseSays(p), children: p.children ?? [], ...(p.own_name?.full ? { ownName: str(p.own_name.short) || str(p.own_name.full) } : {}),
     born: when(p.born), died: when(p.died),
     places: (p.places ?? []).map((s) => ({ kind: s.kind, year: s.year ?? null, until: s.until ?? null, about: !!s.about, name: str(s.name), lat: s.lat ?? null, lon: s.lon ?? null, close: s.close ?? null, ...(s.label ? { label: label(s.label) } : {}) })),
     proof: p.proof ? { level: p.proof.level, weakest: str(p.proof.weakest) } : null,
@@ -201,7 +204,7 @@ async function writePicture(x, out, crops, joined) {
   const { from, face, where, trim, ...rest } = x
   // A picture cut from a page can come with a blank strip of the paper beside it.
   const file = trim ? await sharp(readFileSync(from)).rotate().trim({ threshold: 24 }).png().toBuffer() : from
-  return { ...rest, ...sizeNote(rest.missing), ...(await writeSizes(file, out, WIDTHS)), ...(x.kind !== 'Record' || x.calm ? {} : joined[x.id] ? { line: await joinLines(file, joined[x.id], out) } : x.zoom ? { line: await lineCuts(file, x.zoom, out) } : {}), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 400, 800])).sizes : null }
+  return { ...rest, ...sizeNote(rest.missing), ...(await writeSizes(file, out, WIDTHS)), ...(x.kind !== 'Record' || x.calm ? {} : joined[x.id] ? { line: await joinLines(file, joined[x.id], out) } : x.zoom ? { line: await lineCuts(file, x.zoom, out) } : {}), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 270, 400, 800])).sizes : null }
 }
 
 /** The landing's own list is a script, so it opens from a file too. Run it on its own and read what it registers. */
@@ -251,6 +254,9 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const faceIn = (l, id) => l.find((x) => x.face && x.people.includes(id))?.id
   const all = pictures
   if (hosted) pictures = pictures.filter((x) => x.where === HOSTED)
+  // A record that stays home can still be how we know two people were married. The hosted copy gets that they were, and nothing about where it says so.
+  const byId = new Map([...people, ...relatives].map((p) => [p.id, p]))
+  for (const x of left) if (x.reads) for (const a of x.people.flatMap((id) => byId.get(id) ?? [])) for (const b of a.spouses.flatMap((id) => byId.get(id) ?? [])) if (a.name.known && b.name.known && recordWeds(x.reads, a.name, b.name)) { a.wed = [...new Set([...(a.wed ?? []), b.id])]; b.wed = [...new Set([...(b.wed ?? []), a.id])] }
   const marked = (dir) => !!dir && existsSync(path.join(dir, 'hosted-ok'))
 
   const tmp = `${out}.next`

@@ -5,7 +5,7 @@ import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
 import { apart, firstName, fromTo, keptAt, kindWord, kinLine, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
-import { picturesOf } from '../data/chapters.ts'
+import { familyKnows, picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
@@ -30,7 +30,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
         {kin && <p class="dw-fact">{kin}</p>}
         <Years p={p} />
       </div>
-      {face && <button class="who-face" data-pic={face.id} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{truth(face.label) === 'Family story' && firstName(p) && <span class="face-of">{tidy(firstName(p))}</span>}{probably(face.label, p)}</span>}</button>}
+      {face && <button class="who-face" data-pic={face.id} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} at="page" />{truth(face.label) && <span class="dw-small">{truth(face.label) === 'Family story' && firstName(p) && <span class="face-of">{tidy(firstName(p))}</span>}{probably(face.label, p)}</span>}</button>}
     </header>
   )
 }
@@ -40,7 +40,7 @@ export const truth = (l: Label | string | null | undefined) => (l === 'In the fa
 /** Under a face or a picture on somebody's own page, "Probably" says who: "Probably Walter". */
 const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
 /** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. Neither does any date of somebody the family knows (`near`). */
-const firstHand = (source?: string, near = false, text = '') => near && /^(Born|Baptized|Died|Buried)\b/.test(text) || /family knows this first-?hand/i.test(source ?? '')
+const firstHand = (source?: string, near = false, text = '') => near && /^(Born|Baptized|Died|Buried)\b/.test(text) || familyKnows(source)
 const meaning = (l: Label | null) => (l && l in MEANS ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
 
 /** The label on the thing to press, where even "On record" is said. */

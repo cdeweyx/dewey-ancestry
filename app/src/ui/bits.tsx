@@ -36,10 +36,16 @@ export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
   return f?.face ? <span class={`face${big ? ' big' : ''}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '160px' : '56px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
-/** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. The sizes are in panel.css. */
-export const Round = ({ p, big }: { p: Person; big?: boolean }) => {
-  const f = faceOf(p)
-  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '112px' : '40px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
+/** How wide each round face is shown, for the browser to pick a file by. The same widths are in panel.css and system.css, so change them together. */
+const SIDEWAYS = '(max-height: 480px) and (min-width: 561px)', FACES = {
+  row: '34px', list: '40px', child: '80px',
+  near: `${SIDEWAYS} 52px, (max-width: 760px) 84px, 66px`,
+  page: `${SIDEWAYS} 84px, (max-width: 760px) 92px, 112px`,
+}
+/** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. `at` is where it is, which says how wide. */
+export const Round = ({ p, at = 'row' }: { p: Person; at?: keyof typeof FACES }) => {
+  const f = faceOf(p), big = at === 'page' || at === 'child'
+  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={FACES[at]} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
 /** Words that stay on one line where they fit. */

@@ -546,5 +546,5 @@ function Hint({ n, small, person, onSkip }: { n: number; small: boolean; person:
   const seen = tipsSeen.has(text); tipsSeen.add(text)
   const [again] = useState(seen) // it only slides in the first time
   if (!text) return null
-  return <div class={`hint pane${again ? ' again' : ''}`} role="status"><i class={`hand h${n}`} aria-hidden="true" /><span>{text}</span><button class="icon-btn" onClick={onSkip} aria-label="Hide the tips"><Icon name="close" /></button></div>
+  return <div class={`hint pane${again ? ' again' : ''}`} role="status"><i class={`hand h${n}`} aria-hidden="true" /><span>{text}</span><button class="icon-btn" onClick={onSkip} aria-label="Hide the Tips"><Icon name="close" /></button></div>
 }

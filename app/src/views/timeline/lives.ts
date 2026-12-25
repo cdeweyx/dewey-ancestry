@@ -1,6 +1,6 @@
 // Whose lives overlapped, worked out from the family file. Nothing here draws anything, so the computer, the phone and the tests share it.
 import type { Family } from '../../data/family.ts'
-import { byBirth, firstName, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
+import { byBirth, firstName, manOrWoman, siblings, siblingWord, spouseWord } from '../../data/family.ts'
 import type { Label, Person, When } from '../../data/types.ts'
 import type { Lived } from './moments.ts'
 import { cap, kin as kinTo, kinWord, lower, middleName, nameFor, relationWord } from '../../data/words.ts'
@@ -136,9 +136,9 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
   const add = (p: Person | undefined, word: string, near: number) => { const life = p && at.get(p.id); if (life && p.id !== id && !out.has(p.id)) out.set(p.id, { life, word, near }) }
   const role = (p: Person | undefined, r: string) => (r === 'father' || r === 'mother' ? r : p ? (either(f, p, 'father', 'mother', 'parent') as 'father' | 'mother' | 'parent') : 'parent')
   for (const q of me.parents) add(f.get(q.id), cap(relationWord(1, role(f.get(q.id), q.role))), 1)
-  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(f, me, p) || saysMarried(f, p, me) ? either(f, p, 'Husband', 'Wife', 'Married') : either(f, p, 'Children’s father', 'Children’s mother', 'Children’s other parent'), 1.1) }
+  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, spouseWord(f, me, p).replace(/^Spouse$/, 'Married') || either(f, p, 'Children’s father', 'Children’s mother', 'Children’s other parent'), 1.1) }
   for (const k of byBirth(f.children(id))) add(k, either(f, k, 'Son', 'Daughter', 'Child'), 1.2)
-  for (const s of siblings(f, me)) add(s, either(f, s, 'Brother', 'Sister', 'Brother or sister'), 1.3)
+  for (const s of siblings(f, me)) add(s, siblingWord(f, me, s), 1.3)
   let up = me.parents.flatMap((q) => f.get(q.id) ?? []), down = f.children(id)
   for (let n = 2; n <= 3; n++) {
     const over = up.flatMap((p) => p.parents.map((q) => ({ p: f.get(q.id), r: role(f.get(q.id), q.role) }))), under = down.flatMap((p) => f.children(p.id))
