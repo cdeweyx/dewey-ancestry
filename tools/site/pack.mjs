@@ -137,18 +137,24 @@ export function sizeNote(text) {
   const cut = parts.filter((s) => !about.includes(s) && /^(We (also )?(left|cropped) out|We show two parts|This is two pieces|One column of the card isn['’]t shown|It['’]s covered with)\b/i.test(s))
   return { max: n ? Number(n.replace(/,/g, '')) : null, missing: parts.filter((s) => !about.includes(s) && !cut.includes(s)).join(' '), ...(cut.length ? { cut: cut.join(' ') } : {}) }
 }
-/** A record's small picture shows the person's own line, not the printed top of the form: one square cut and one twice as wide. */
-async function lineCuts(file, zoom, out) {
+/** A record's small picture shows the person's own line, not the printed top of the form: one square cut, one twice as wide, and a strip for a phone. */
+export async function lineCuts(file, zoom, out) {
   const { data, info: { width: W, height: H } } = await sharp(Buffer.isBuffer(file) ? file : readFileSync(file)).rotate().toBuffer({ resolveWithObject: true })
   const [x, y, w, h] = [zoom[0] * W, zoom[1] * H, zoom[2] * W, zoom[3] * H], between = (v, a, b) => Math.min(b, Math.max(a, v))
-  const size = (wide, low, high) => Math.round(Math.min(W, H * wide, between(w * 1.04, W * low, W * high)))
-  if (size(1, 0.16, 0.34) < 200 || size(2, 0.3, 0.62) < 200) return null // too little ink to show at this size
+  const size = (wide, low, high) => Math.round(Math.min(W, H * wide, between(w * 1.04, low, W * high)))
+  // The wide one is as close as the scan allows: the row whole, with one or two on either side.
+  const near = Math.min(W * 0.62, Math.max(440, h * 2.6))
+  if (size(1, W * 0.16, 0.34) < 200 || size(2, near, 0.62) < 200) return null // too little ink to show at this size
+  let row = null
   const cut = async (wide, low, high) => {
     const cw = size(wide, low, high), ch = Math.round(cw / wide)
     const left = Math.round(between(x - w * 0.02, 0, W - cw)), top = Math.round(between(y + h / 2 - ch / 2, 0, H - ch))
+    row = [(y - top) / ch, h / ch]
     return (await writeSizes(await sharp(data).extract({ left, top, width: cw, height: ch }).png().toBuffer(), out, wide > 1 ? [560, 1000] : [280, 560])).sizes
   }
-  return { square: await cut(1, 0.16, 0.34), wide: await cut(2, 0.3, 0.62) }
+  const its = () => (row[0] >= 0 && row[1] <= 0.5 && row[0] + row[1] <= 1.01 ? row.map((n) => Math.round(n * 1000) / 1000) : undefined)
+  const square = await cut(1, W * 0.16, 0.34), wide = await cut(2, near, 0.62), r = its(), strip = await cut(3.9, W * 0.188, 0.3), s = its()
+  return { square, wide, ...(r ? { row: r } : {}), strip, ...(s ? { stripRow: s } : {}) }
 }
 /** Pictures only one story uses, by id, that lost their mark on the way. Without it they'd hang in Artifacts. */
 export const lostMark = (site, finds) => { const only = new Set((finds?.items ?? []).filter((x) => x.wall === false).map((x) => x.id)); return [...new Set([...site.people, ...site.relatives].flatMap((p) => p.pictures).filter((x) => only.has(x.id) && x.wall !== false).map((x) => x.id))] }

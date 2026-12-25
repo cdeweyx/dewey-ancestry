@@ -1,6 +1,6 @@
 import { type Family, closeness, firstName, namedIn } from './family.ts'
 import type { Person } from './types.ts'
-import { generation, middleName } from './words.ts'
+import { cap, middleName, relationWord } from './words.ts'
 
 export interface Group { say: string; people: Person[] }
 const BESIDE = ['', 'Nieces and nephews', 'Aunts, uncles and cousins']
@@ -23,7 +23,7 @@ export function generations(f: Family): Group[] {
   let level = me ? [me] : []; const seen = new Set<Person>()
   for (let n = 1; n <= last; n++) {
     level = level.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p) => p.back === n && !seen.has(p) && seen.add(p))
-    put(generation(f, n), [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)))
+    put(`${cap(relationWord(n, 'parent'))}s`, [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)))
     put(BESIDE[n] ?? 'Beside them', beside(n, (at) => n > 1 || at >= 1.5))
   }
   const there = new Set(out.flatMap((g) => g.people)); put('More of the family', [...near.keys()].filter((p) => !there.has(p)))

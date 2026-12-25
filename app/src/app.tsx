@@ -244,9 +244,9 @@ export function App({ f: family }: { f: Family }) {
   const home = () => { if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly((x) => x.home()), 60) } else fly((x) => x.home()) } // after the page has closed, or closing it would stop the flight home
   // The lit word: back to how this view opens, with nobody's page over it.
   const [starts, setStarts] = useState(0)
-  // On a phone a sheet dims what's behind it, the name and the choices too. The row stays bright, over the sheet.
-  const [sheet, setSheet] = useState(false), dim = small && (sheet || !!pageOn(route))
-  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && small && !!pageOn(route)) }, [small, route])
+  // On an upright phone a sheet dims what's behind it, the name and the choices too. Held sideways it stands beside the view, so nothing is dimmed. The row stays bright, over the sheet.
+  const [sheet, setSheet] = useState(false), dim = tall && (sheet || !!pageOn(route))
+  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && tall && !!pageOn(route)) }, [tall, route])
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i })
   // The title fades away instead of vanishing.

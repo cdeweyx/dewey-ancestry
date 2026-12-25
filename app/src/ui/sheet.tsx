@@ -198,6 +198,9 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   // Once the name has scrolled off, it stays at the top, smaller.
   const [past, setPast] = useState(false)
   const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
+  // A name that needs a second line is a little smaller, and the page fades out below it.
+  const name = useRef<HTMLParagraphElement>(null)
+  const fit = () => { const n = name.current; if (!n) return; n.classList.remove('is-long'); n.classList.toggle('is-long', n.offsetHeight > parseFloat(getComputedStyle(n).lineHeight) * 1.5); box.current!.style.setProperty('--name-high', `${n.offsetHeight}px`) }
   // The last person's words, taken just before they're replaced.
   const shown = useRef(id), old = useRef<{ nodes: Element[]; top: number; high: number } | null>(null)
   if (shown.current !== id) { const e = box.current, s = scroll(); if (e && s) { old.current = { nodes: [s], top: s.scrollTop, high: e.offsetHeight }; depths.set(shown.current, s.scrollTop) } shown.current = id }
@@ -214,15 +217,15 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     const e = box.current!
     // A sheet over most of the screen leaves nothing to make room in, so the view stays where it is behind it.
     const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - SPARE * rem(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
-    tell(); const o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell)
+    fit(); tell(); const o = new ResizeObserver(() => { fit(); tell() }); o.observe(e); addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
-  }, [small, id, leaving])
+  }, [small, id, label, leaving])
   return (
     <>
       {small && <div class={`dw-dim sheet-dim${leaving ? ' leaving' : ''}`} onClick={onClose} />}
       <section ref={box} inert={leaving || undefined} class={`sheet fill dw${inPlace ? ' in-place' : ''}${past ? ' is-past' : ''}`} aria-label={label} {...on}>
         <Fragment key={id}><div class="sheet-scroll" tabIndex={-1} onScroll={(e) => { depths.set(id, e.currentTarget.scrollTop); look() }}>{head}{children}</div></Fragment>
-        <p class="sheet-name dw-part" aria-hidden="true">{label}</p>
+        <p ref={name} class="sheet-name dw-part" aria-hidden="true">{label}</p>
         <i class="sheet-bar" aria-hidden="true" />
         <button class="sheet-x dw-tap" onClick={onClose} aria-label={closeText}><Icon name="close" /></button>
       </section>

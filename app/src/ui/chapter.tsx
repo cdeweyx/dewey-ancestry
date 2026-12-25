@@ -3,7 +3,7 @@ import { chaptersOf, doubtIn, picturesIn } from '../data/chapters.ts'
 import type { Family, Kin } from '../data/family.ts'
 import type { Chapter, Person, Picture as Pic } from '../data/types.ts'
 import { apart, kinWord, nameFor } from '../data/words.ts'
-import { tidy } from './bits.tsx'
+import { Gap, tidy } from './bits.tsx'
 import { Icon } from './icons.tsx'
 import { Print, Rows, truth } from './person.tsx'
 
@@ -20,13 +20,15 @@ const Claims = ({ how }: { how: Chapter['paragraphs'][number]['how'] }) => <div 
 
 function Paragraph({ q }: { q: Chapter['paragraphs'][number] }) {
   const [on, set] = useState(false), doubt = doubtIn(q.how)
-  return <div class="told"><p class="dw-caption">{tidy(q.text)}{doubt && <> <button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{truth(doubt)}</span></button></>}</p>{on && <Claims how={q.how} />}</div>
+  return <div class="told"><p class="dw-caption">{tidy(q.text)}{doubt && <><Gap /><button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{truth(doubt)}</span></button></>}</p>{on && <Claims how={q.how} />}</div>
 }
 
 /** One chapter, read in the same panel or sheet as the page it was opened from. */
 export function ChapterBody({ f, c, p, onOpen, onPicture }: { f: Family; c: Chapter; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void }) {
   const [on, set] = useState(false), pics = picturesIn(f, c), list = pics.map((x) => x.pic)
-  const at = (n: number) => pics.filter((x) => x.after === n).map(({ pic }) => <figure key={pic.id}><Print pic={pic} says={false} whole onPress={() => onPicture(list, list.indexOf(pic))} /><figcaption class="dw-small">{tidy(pic.caption || pic.title)}</figcaption></figure>)
+  // A chapter that opens on a long paragraph has its first picture over it.
+  const lead = (c.paragraphs[0]?.text.length ?? 0) > 500 && !pics.some((x) => !x.after) ? pics[0] : undefined
+  const at = (n: number) => pics.filter((x) => (x === lead ? 0 : x.after) === n).map(({ pic }) => <figure key={pic.id}><Print pic={pic} says={false} whole onPress={() => onPicture(list, list.indexOf(pic))} /><figcaption class="dw-small">{tidy(pic.caption || pic.title)}</figcaption></figure>)
   const rows = c.about.flatMap((id) => f.get(id) ?? []).filter((x) => x !== p).map((x) => ({ person: x, name: nameFor(f, x), role: [kinWord(f, x), apart(f, x)].filter((s, i, a) => s && a.indexOf(s) === i).join(', ') }))
   const people: Kin[] = rows.length > 6 ? [...rows.slice(0, 5), { more: `${rows.length - 5} More`, rows: rows.slice(5) }] : rows
   return (
@@ -37,7 +39,7 @@ export function ChapterBody({ f, c, p, onOpen, onPicture }: { f: Family; c: Chap
       </div>
       {c.open.length > 0 && <section class="chapter-open"><h3 class="dw-fact">We don’t know</h3><ul>{c.open.map((s) => <li key={s} class="dw-caption">{tidy(s)}</li>)}</ul></section>}
       {people.length > 0 && <section class="family"><h3 class="sr">Who it’s about</h3><Rows rows={people} onOpen={onOpen} /></section>}
-      <div class="told"><button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">How we know</span></button>{on && <Claims how={c.paragraphs.flatMap((q) => q.how)} />}</div>
+      <div class="told"><button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">How We Know</span></button>{on && <Claims how={c.paragraphs.flatMap((q) => q.how)} />}</div>
     </>
   )
 }

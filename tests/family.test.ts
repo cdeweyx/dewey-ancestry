@@ -66,7 +66,7 @@ test('years say how sure we are once, with the less certain of the two', () => {
 test('Probably goes before the years and any other label after them, for every view', () => {
   const p = (b?: string, d?: string, about = '') => ({ living: false, born: { year: 1912, about: false, text: `${about}1912`, label: b }, died: { year: 2009, about: false, text: '2009', label: d } }) as unknown as Person
   assert.equal(sayYears(p()), '1912 to 2009'); assert.equal(sayYears(p('Probably')), 'Probably 1912 to 2009'); assert.equal(sayYears(p('Probably', undefined, 'about ')), 'Probably about 1912 to 2009')
-  assert.equal(sayYears(p('Family story')), '1912 to 2009, Family story'); assert.equal(sayYears(p('Probably', 'In the family tree')), '1912 to 2009, Family story')
+  assert.equal(sayYears(p('Family story')), '1912 to 2009\u2002Family story'); assert.equal(sayYears(p('Probably', 'In the family tree')), '1912 to 2009\u2002Family story')
   assert.deepEqual(yearsOf(p('Family story')), { years: '1912 to 2009', label: 'Family story' }); assert.equal(sayYears({ ...p('Probably'), died: null }), 'Probably born 1912'); assert.equal(sayYears({ ...p(), born: null, died: null }), '')
 })
 test('dates never fill in what we don’t know', () => {
@@ -267,7 +267,7 @@ test('Everyone starts with Conor and any brothers and sisters, and whoever marri
   const all = buildFamily({ ...site, people: site.people.map((p) => (p.id === me.parents[0].id ? dad : p.id === 'you' ? { ...p, parents: [{ ...p.parents[0], id: 'dad' }, p.parents[1]] } : p)), relatives: [...site.relatives, kin('step', 'Ada Quill', 'Married to Rowan Merrow', { spouses: ['dad'] }), kin('sis', 'Fern Merrow', 'Sister', { parents: [{ role: 'father', id: 'dad' }] as Person['parents'] })] })
   const g = generations(all), names = (i: number) => g[i].people.map((p) => p.id)
   assert.equal(g[0].say, 'Wren and Fern'); assert.deepEqual(names(0), ['you', 'sis'])
-  assert.equal(g[1].say, 'Wren’s parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
+  assert.equal(g[1].say, 'Parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
   const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
   assert.equal(generations(f)[0].say, 'Wren')
 })

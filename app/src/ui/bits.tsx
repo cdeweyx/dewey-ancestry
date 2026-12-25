@@ -17,6 +17,8 @@ export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: stri
   return <img class={cls} alt={alt} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={width} width={pic.width} height={pic.height} loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} />
 }
 
+/** The space before a label that follows some words. It goes away when the label drops to the next line, so nothing is left indented. */
+export const Gap = () => <span class="gap"> </span>
 export const faceOf = (p: Person) => picturesOf(p).find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
 export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
