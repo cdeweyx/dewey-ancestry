@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { type Family, childOf, lifespan, mainSpot, sayPlace } from '../data/family.ts'
 import { buildIndex, type Hit, matched, nearest, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
-import { callThem, cap, firstName, kin, kinInside, lower, nameFor } from '../data/words.ts'
+import { callThem, cap, firstName, kinWord, lower, nameFor } from '../data/words.ts'
 import type { Inset } from '../flight/types.ts'
 import { isStill, SHUT, STILL } from '../motion.ts'
 import { Round, faceOf, tidy } from './bits.tsx'
@@ -24,7 +24,7 @@ const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; why: string } {
   const p = h.person
   const why = h.also ? cap(h.also) : h.why || (twin ? childOf(f, p) : '') || (!years(p) || !p.name.last ? childOf(f, p) || sayPlace(mainSpot(p)) || '' : '')
-  return { who: tidy(kin(f, p)), when: lower(years(p)), why: tidy(why) }
+  return { who: tidy(kinWord(f, p)), when: lower(years(p)), why: tidy(why) }
 }
 
 /**
@@ -87,12 +87,12 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
       </div>
       {here && <div class="find-results">
         <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nobody found' : ''}</p>
-        {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kin(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span>{p.id !== 'you' && <span class="dw-small">{tidy(kin(f, p))}</span>}</button></li>)}</ul>}
+        {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span>{p.id !== 'you' && <span class="dw-small">{tidy(kinWord(f, p))}</span>}</button></li>)}</ul>}
         {typed && !hits.length && <p class="find-none dw-name">{/\d/.test(typed) ? `Nobody from ${typed}.` : `Nobody called ${typed}.`}</p>}
         {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
           const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
           return (
-            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, kinInside(f, p), say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
+            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, say.who, say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
               <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{say.who}{say.who && say.when && ', '}<span class="when">{say.when}</span>{say.why && `${say.who || say.when ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
             </li>
           )

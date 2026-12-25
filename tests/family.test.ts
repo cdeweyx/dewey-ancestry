@@ -32,7 +32,9 @@ test('a relation is said the way the family says it', () => {
   assert.equal(relationWord(2, 'parent'), 'grandparent')
   const near = f.get('p1')!, far = told.people.find((p) => p.back === 7 && side(told, p) === 'father')!
   assert.equal(kin(f, near), 'Wren’s grandparent'); assert.equal(kinInside(f, near), 'Wren’s grandparent')
-  assert.match(kin(told, far), /^Wren’s 5th great-grand(father|mother)$/); assert.match(kinLine(told, far), /^5th great-grand(father|mother) on Wren’s father’s side$/); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.ok([...told.people, ...told.beside].every((p) => kinWord(told, p) === kin(told, p) && !/generations back/.test(kinLine(told, p))))
+  assert.match(kin(told, far), /^Wren’s 5th great-grand(father|mother)$/); assert.match(kinLine(told, far), /^5th great-grand(father|mother) on Wren’s father’s side$/); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.equal(kinWord(f, near), 'Grandparent'); assert.match(kinWord(told, far), /^5th great-grand(father|mother)$/)
+  // The two differ in "Wren’s" and in nothing else, for everybody.
+  for (const p of [...told.people, ...told.beside].filter((x) => x.id !== 'you')) { const a = kin(told, p), b = kinWord(told, p); assert.ok(a === b || a === `Wren’s ${b}` || a === `Wren’s ${b[0].toLowerCase()}${b.slice(1)}`, `${a} / ${b}`); assert.doesNotMatch(b, /^Wren’s|^[a-z]|generations back/) }
   assert.equal(generation(f, 2), 'Wren’s grandparents'); assert.equal(generation(f, 9), 'Wren’s 7th great-grandparents')
   assert.equal(fromTo(f, near), `From ${firstName(near)} to Wren`)
 })
