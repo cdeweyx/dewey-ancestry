@@ -209,6 +209,12 @@ test('two couples side by side stand farther apart than a couple does, and a wid
   assert.ok(some > 0)
   for (const l of s.links) if (l.is === 'twig') { const a = by.get(l.kid)!, b = by.get(l.parent)!, across = Math.abs(a.x - b.x); if (across > look.joinWide) assert.ok((a.y - b.y) / across > look.joinRise - 0.02, l.key) }
 })
+test('on a phone only "Probably" and their name goes under a face, and the cards take their years from the shared words', () => {
+  let some = 0
+  for (const [who, f, kin] of families) for (const q of kin.slots) for (const n of phoneLayout(kin, { width: 390, top: 84, bottom: 4 }, q.key).nodes) if (n.label?.note) { some++; assert.match(n.label.note, /^Probably \S/, `${who}: ${n.key}`); assert.equal(f.get(n.id!)!.pictures[0].label, 'Probably') }
+  assert.ok(some > 0)
+  assert.doesNotMatch(readFileSync(new URL('../app/src/views/tree/index.tsx', import.meta.url), 'utf8').replace(/\/\*\*?.*?\*\//gs, ''), /Family story|sureOfYears|proof/)
+})
 test('a step that’s only a family story is a broken line, on every size', () => {
   const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))
   assert.ok(story(treeLayout(kin, room(1440, 900), { focus: kin.slots.find((s) => s.back === 4 && ups(s).length)!.key })).length); assert.ok(story(phoneLayout(kin, { width: 390, top: 84, bottom: 20 })).length)
