@@ -138,8 +138,10 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 - **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone, unless they're small. Every column in a row comes to the same height, so the row fills the wall.
 - **Only what has a year hangs here.** A guessed one hangs in its place and says "About 1900". One without a year is on the page of whoever is in it.
 - **The years run down the wall.** A row can hold them in any order, and nothing in it is more than 8 years newer than what's above. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
-- **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 200px tall may go 1.3 times past that. A small one gets more white on every side, so its print comes up to its row, and that's best under 20px. Or it shares a column.
-- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall. Only the last row may stop short, or one long clipping alone.
+- **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 240px tall may go 1.5 times past that, and a strip may go 1.2 times past its full pixels. What the finds list says about a width always wins.
+- **Every print has the same 5px edge,** on a phone too. A row is never taller than its smallest scan can stand, so a small one hangs beside others that fit. White inside a frame is a hole, just like a gap between two prints.
+- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip is best at 54px tall or more. A row that almost reaches the edge opens each gap by up to 8px. Only the last row may stop short, or a small one with nothing near its year that fits beside it.
+- **Whole Page** is only there when there's more to see. A picture that shows 85% of its page has no button.
 - **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
 

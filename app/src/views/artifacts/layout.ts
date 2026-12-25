@@ -1,4 +1,4 @@
-import { ALONE, AT_ONCE, EDGE, HIDES, PHONE as P, SLIDE, THIN } from './look.ts'
+import { ALONE, AT_ONCE, EDGE, HIDES, LOOSE, PHONE as P, SLIDE, THIN } from './look.ts'
 
 /** What the layout needs to know about a picture, and nothing else. `cap` is the widest it may be. */
 export interface Shape {
@@ -9,12 +9,12 @@ export interface Shape {
   /** It hangs in a row of its own before the rest, the lowest `n` first. A tall one may show only a part of itself: how far down that starts, and how much of it shows, 0 to 1. */ lead?: { n: number; part: [number, number] | null }
 }
 /** The picture itself is `w` by `h`. `room` is the width its print and its words take together, and `words` the way down to the next one in its column. `part` is what shows of a tall picture, in pixels: how far down, and how much. */
-export interface Cell { i: number; w: number; h: number; room: number; words?: number; part?: [number, number]; /** More white around a small one, on every side, so it comes up to its row */ mat?: number }
+export interface Cell { i: number; w: number; h: number; room: number; words?: number; part?: [number, number] }
 /** A row is columns side by side, with one picture in each or a few. `slide` is a window onto a strip. */
 export interface Row { cols: Cell[][]; slide?: boolean; /** from edge to edge */ full: boolean; /** its newest year, or on a computer the newest in it and under it */ year?: number | null }
 
 /** How tall a column stands: its prints without their white edges, and the words between them. */
-export const tallOf = (c: Cell[]): number => c.reduce((n, x, i) => n + (x.part?.[1] ?? x.h) + 2 * (x.mat ?? 0) + (i < c.length - 1 ? (x.words ?? 0) + 2 * EDGE : 0), 0)
+export const tallOf = (c: Cell[]): number => c.reduce((n, x, i) => n + (x.part?.[1] ?? x.h) + (i < c.length - 1 ? (x.words ?? 0) + 2 * EDGE : 0), 0)
 /** How wide a row is. */
 export const total = (cols: Cell[][], gap: number) => cols.reduce((n, c) => n + c[0].room, 0) + gap * (cols.length - 1)
 
@@ -23,21 +23,20 @@ export const total = (cols: Cell[][], gap: number) => cols.reduce((n, c) => n + 
 interface Line { slide?: boolean; cells: Cell[]; full: boolean }
 /** The same cells, by another list's numbers. */
 const renumber = (r: Line, to: (i: number) => number): Line => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: to(c.i) })) })
-/** A small one has more white around it, so its print is as tall as the rest of its row. */
-const cellAt = (x: Shape, i: number, h: number, words: number): Cell => { const w = Math.min(x.shape * h, x.cap), mat = (h - w / x.shape) / 2; return { i, w, h: w / x.shape, room: Math.max(w + 2 * mat + 2 * EDGE, words), ...(mat > 0.5 && { mat }) } }
+const cellAt = (x: Shape, i: number, h: number, words: number): Cell => { const w = Math.min(x.shape * h, x.cap); return { i, w, h: w / x.shape, room: Math.max(w + 2 * EDGE, words) } }
 const long = (cells: Cell[], gap: number) => cells.reduce((n, c) => n + c.room, 0) + gap * (cells.length - 1)
 
-/** The height at which these fill the row exactly. Null when they're too wide even at the least, and `full` is false when they can't reach the edge. */
+/** The height at which these fill the row exactly, never taller than the smallest of them can stand. Null when they're too wide even at the least, and `full` is false when they can't reach the edge. */
 function fill(all: Shape[], from: number, to: number, room: number): { cells: Cell[]; h: number; full: boolean } | null {
-  const at = (h: number) => { const c: Cell[] = []; for (let i = from; i < to; i++) c.push(cellAt(all[i], i, h, P.words)); return c }, { least, most } = P
+  const at = (h: number) => { const c: Cell[] = []; for (let i = from; i < to; i++) c.push(cellAt(all[i], i, h, P.words)); return c }, most = Math.min(P.most, ...all.slice(from, to).map((x) => x.cap / x.shape)), least = Math.min(P.least, most)
   if (long(at(least), P.gap) > room + 0.01) return null
   if (long(at(most), P.gap) < room - 0.01) return { cells: at(most), h: most, full: false }
   let a = least, b = most
   for (let n = 0; n < 30; n++) { const m = (a + b) / 2; if (long(at(m), P.gap) > room) b = m; else a = m }
   return { cells: at(a), h: a, full: true }
 }
-/** What the white around small scans costs, and the empty wall beside a print that's narrower than its words. A little looks meant, and a lot looks empty. */
-const white = (c: Cell[]) => c.reduce((n, { w, room, mat = 0 }) => { const bare = room - w - 2 * (mat + EDGE); return n + (mat > 1 ? 0.05 + (mat / 26) ** 2 : 0) + (bare > 1 ? (bare / P.bare) ** 2 : 0) }, 0)
+/** What the empty wall beside a print that's narrower than its words costs. */
+const white = (c: Cell[]) => c.reduce((n, { w, room }) => { const bare = room - w - 2 * EDGE; return n + (bare > 1 ? (bare / P.bare) ** 2 : 0) }, 0)
 /** A notice from 1922 has no business beside a gravestone from 2011, even when it fills the row. */
 const apart = (all: Shape[], from: number, to: number) => { let a = Infinity, b = -Infinity; for (let i = from; i < to; i++) { const y = all[i].year; if (typeof y === 'number') { a = Math.min(a, y); b = Math.max(b, y) } } return (Math.max(0, b - a - 20) / 30) ** 2 }
 
@@ -56,9 +55,11 @@ function breakUp(all: Shape[], room: number, other: number[]): { cost: number; r
       // One that's too wide even alone still gets its row, at the full width.
       if (!r && j === i + 1) { const x = all[i], w = Math.min(room - 2 * EDGE, x.cap); r = { cells: [{ i, w, h: w / x.shape, room }], h: w / x.shape, full: true } }
       if (!r) break
-      if (!r.full) { const h = Math.min(want * 1.12, most); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, P.words)), h } }
-      const off = Math.log(r.h / want), empty = r.full ? 0 : 1 - Math.min(1, long(r.cells, P.gap) / room)
-      const cost = best[i] + 0.1 + off * off * 4 + white(r.cells) + (r.full ? 0 : 2) + empty * empty * 8 + apart(all, i, j) + Math.min(12, across(all, i, j, other) / P.across)
+      // A few pixels more in every gap still reach the edge.
+      const each = r.full || j - i < 2 ? Infinity : (room - long(r.cells, P.gap)) / (j - i - 1), near = each <= LOOSE
+      if (!r.full && !near) { const h = Math.min(want * 1.12, most, r.h); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, P.words)), h } }
+      const off = Math.log(r.h / want), empty = r.full || near ? 0 : 1 - Math.min(1, long(r.cells, P.gap) / room)
+      const cost = best[i] + 0.1 + off * off * 4 + white(r.cells) + (r.full ? 0 : near ? (each / 5) ** 2 : P.short) + empty * empty * 8 + apart(all, i, j) + Math.min(12, across(all, i, j, other) / P.across)
       if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = { cells: r.cells, full: r.full } }
     }
   }
@@ -115,7 +116,8 @@ export function layPhone(all: Shape[], room: number): Row[] {
 }
 /** Newest first: rows of pictures, and each strip of writing in a row of its own, in its place in time. */
 function lay(all: Shape[], room: number): Line[] {
-  const wide = all.map((_, i) => i).filter((i) => all[i].strip), pick = all.map((_, i) => i).filter((i) => !all[i].strip)
+  // A strip too small to reach across hangs in a row with others.
+  const long = (i: number) => all[i].strip && all[i].cap >= room - 2 * EDGE - 1, wide = all.map((_, i) => i).filter(long), pick = all.map((_, i) => i).filter((i) => !long(i))
   const years = [...new Set(wide.map((i) => all[i].year).filter((y): y is number => typeof y === 'number'))]
   const ink = wide.map((i): Line => ({ slide: true, cells: [slideCell(all[i], i, room, windowTall(all[i], room))], full: true }))
   return [...run(all, pick, room, years), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r }) => r)
@@ -126,4 +128,4 @@ function windowTall(x: Shape, room: number) {
   return whole >= P.strip || 1 - w / Math.min(tall * x.shape, x.cap) < HIDES ? whole : tall
 }
 /** A window as wide as the row onto a strip that's tall enough to read. `w` is the whole strip's width, and `room` the window's. */
-function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); const mat = Math.max(0, (room - 2 * EDGE - w) / 2); return { i, w, h: w / x.shape, room, ...(mat > 0.5 && { mat }) } }
+function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); return { i, w, h: w / x.shape, room } }

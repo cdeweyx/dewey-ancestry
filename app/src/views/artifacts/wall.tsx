@@ -51,12 +51,12 @@ function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Ne
 export const Under = ({ x }: { x: Pick<Piece, 'under' | 'sure'> }) => { const at = x.sure ? x.under.lastIndexOf(x.sure) : -1; return at < 0 ? <>{tidy(x.under)}</> : <>{tidy(x.under.slice(0, at))}<span class="ar-sure">{tidy(x.sure)}</span></> }
 
 function Hung({ x, c, over = 0, slide, start, near, hidden, dim, onOpen }: { x: Piece; c: Cell; /** the empty wall over it, when it's lower than its row */ over?: number; slide: boolean; start: number; near: Near; hidden: boolean; /** Somebody else is being looked for */ dim: boolean; onOpen(): void }) {
-  const mat = c.mat ?? 0, wide = c.room - 2 * (EDGE + mat), off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0, [down, h] = c.part ?? [0, c.h]
+  const wide = c.room - 2 * EDGE, off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0, [down, h] = c.part ?? [0, c.h]
   return (
-    <div role="listitem" class={`ar-hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px`, height: c.words ? `${over + h + 2 * (EDGE + mat) + c.words}px` : undefined }}>
+    <div role="listitem" class={`ar-hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px`, height: c.words ? `${over + h + 2 * EDGE + c.words}px` : undefined }}>
       <button data-id={x.id} onClick={onOpen}>
-        <span class="ar-shelf" style={{ height: `${over + h + 2 * (EDGE + mat)}px` }}>
-          <span class="dw-print" data-off={off} data-part={c.part ? '' : undefined} style={{ width: `${(slide ? wide : c.w) + 2 * (EDGE + mat)}px`, height: `${h + 2 * (EDGE + mat)}px`, padding: mat ? `${EDGE + mat}px` : undefined, visibility: hidden ? 'hidden' : undefined }}>
+        <span class="ar-shelf" style={{ height: `${over + h + 2 * EDGE}px` }}>
+          <span class="dw-print" data-off={off} data-part={c.part ? '' : undefined} style={{ width: `${(slide ? wide : c.w) + 2 * EDGE}px`, height: `${h + 2 * EDGE}px`, visibility: hidden ? 'hidden' : undefined }}>
             <span class="ar-glass-in"><Shot pic={x.pic} wide={c.w} near={near} style={{ width: `${c.w}px`, height: `${c.h}px`, marginLeft: off ? `${-off}px` : undefined, marginTop: down ? `${-down}px` : undefined }} /></span>
           </span>
         </span>
