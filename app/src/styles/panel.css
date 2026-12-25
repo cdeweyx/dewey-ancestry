@@ -7,7 +7,7 @@
   --panel-row: 39px;          /* a name to press */
   --panel-face: 112px; --panel-face-row: 34px;
   --panel-years: 6.1rem;      /* the column the dates are in */
-  --find-top: 26px; --find-high: 48px; --find-rest: 172px; --find-face: 40px; --find-near: 66px;
+  --find-top: 26px; --find-high: 48px; --find-rest: max(172px, 10.1rem); --find-face: 40px; --find-near: 66px;
   --panel-glass: rgb(252 253 251 / .985); /* words on the map behind it can't be read through it */
   --line-dot: 12px; --line-wide: 3px;
 }
@@ -62,7 +62,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .more-of { position: relative; font-family: var(--dw-sans); color: var(--dw-ink); }
 .how-says { display: grid; gap: var(--dw-2); padding-top: var(--dw-2); line-height: 1.45; animation: fade var(--dw-press); }
 .how-says ul { display: grid; gap: var(--dw-3); } .how-says b { display: block; font-weight: 550; color: var(--dw-ink); } .how-says li span { display: block; }
-.sure-of { margin-left: .6em; font-family: var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
+.sure-of { margin-left: .35em; font-family: var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
 .act { display: inline-flex; align-items: center; min-height: var(--panel-row); color: var(--dw-ink); } .act:disabled { opacity: .5; }
 .life .acts-of { margin-top: var(--dw-2); } .acts-of > .how-is { font-size: var(--dw-t-fact); }
 .acts-of { display: flex; flex-wrap: wrap; gap: 0 var(--dw-5); align-items: center; }
@@ -141,8 +141,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .found .when { white-space: nowrap; } .found li > span:first-child { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .found .dw-round { flex: none; --d: var(--find-face); }
 .found [aria-selected='true'] { background: rgb(21 34 56 / .06); }
 .found mark { background: none; color: inherit; text-decoration: underline 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-.find-near { display: flex; justify-content: space-between; padding: var(--dw-2) 0; }
-.find:not(.is-phone) .find-near { margin-inline: -14px; } .find-near li { flex: 1 1 0; min-width: 0; } .find-near button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: var(--dw-1) 2px; border-radius: 16px; text-align: center; }
+.find-near { display: flex; flex-wrap: wrap; gap: var(--dw-2) 0; justify-content: space-between; padding: var(--dw-2) 0; }
+.find:not(.is-phone) .find-near { margin-inline: -14px; } .find-near li { flex: 1 1 0; min-width: min-content; } .find-near button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: var(--dw-1) 2px; border-radius: 16px; text-align: center; }
 .find-near .dw-round { --d: var(--find-near); margin-bottom: var(--dw-2); } .find-near .dw-small { line-height: 1.2; }
 .find-dot { display: grid; place-items: center; height: var(--find-near); margin-bottom: var(--dw-2); } .find-dot::before { content: ''; width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
 
@@ -198,7 +198,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
   .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
   .sheet::before { border-radius: var(--panel-round) var(--panel-round) 0 0; }
-  :root { --panel-fade: calc(112px + env(safe-area-inset-bottom)); --panel-out: calc(66px + env(safe-area-inset-bottom)); } /* gone before it reaches the bar, so nothing is read through the glass */
+  :root { --panel-glass: #fcfdfb; --panel-fade: calc(112px + env(safe-area-inset-bottom)); --panel-out: calc(66px + env(safe-area-inset-bottom)); } /* gone before it reaches the bar, so nothing is read through the glass */
   .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
   .sheet-x { background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
   .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 22px; }
@@ -218,7 +218,6 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (max-height: 480px) and (min-width: 561px) {
   :root, :root.framed { --panel-wide: min(420px, 52vw); --panel-side: max(12px, env(safe-area-inset-right)); --panel-top: 68px; --panel-foot: var(--foot, 10px); --panel-pad: 20px; --find-top: 10px; --panel-face: 84px; }
   .ground-sheet { top: 10px; max-height: calc(100dvh - 20px); } .ground-sheet .grip { display: none; }
-  .find.is-phone:not(.is-here) { bottom: 10px; right: calc(var(--panel-side) + var(--panel-wide) + 10px); }
 }
 /* With letters twice the size on a narrow screen, the dates go over their words. */
 @media (max-width: 24rem) { .dates > li { grid-template-columns: minmax(0, 1fr); } }

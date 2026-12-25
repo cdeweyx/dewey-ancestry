@@ -193,7 +193,7 @@ function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
   const rows = [...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : [])], sure = (m: Moment) => (firstHand(m.source) ? '' : truth(m.label))
   const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow(same && !firstHand(rows[0]?.source) ? said(rows[0]?.label ?? null) : '', rows.some((m) => m.source || m.label))
-  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <span class="dw-small sure-of">{sure(m)}</span>}</p></li>
+  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <> <span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
   const reasons = [...new Map(rows.map((m) => [`${m.label}|${m.source}`, rows.filter((x) => x.label === m.label && x.source === m.source)])).values()]
   return (
     <section class="life"><h3 class="sr">Life</h3>
@@ -214,7 +214,7 @@ const Why = ({ why, missing }: { why: string; missing: string }) => { const { on
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
-  const c = s.census, sure = (l: Label) => truth(l) && <span class="dw-small sure-of">{truth(l)}</span>
+  const c = s.census, sure = (l: Label) => truth(l) && <> <span class="dw-small sure-of">{truth(l)}</span></>
   return (
     <section class="named" aria-label={tidy(s.title)}>
       <h4 class="dw-part">{tidy(s.title)}</h4>

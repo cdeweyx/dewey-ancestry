@@ -37,7 +37,7 @@
 @media (prefers-reduced-motion: reduce) { .name:is(:hover, :focus-visible, .is-out) .dw-case { filter: brightness(1.18); } }
 
 /* What's on the map keeps clear of them. An open page does it itself, in panel.css. */
-.framed .hud > .dock { top: 26px; right: 222px; }
+.framed .hud > .dock { top: 26px; right: calc(var(--find-rest) + 50px); }
 .framed .years-bar.upright { left: auto; right: 24px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * 7 + 26px); padding: 26px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
 .framed .years-bar .years-track { width: 100%; }
 .framed .years-bar .tick { left: 50%; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); }
