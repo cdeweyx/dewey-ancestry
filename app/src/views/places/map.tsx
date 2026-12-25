@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Family } from '../../data/family.ts'
 import { during, leaders, type Places, type Stay, unplaced, type Voyage, type Way } from './count.ts'
 import type { Close, Files, Land } from './files.ts'
-import { along, bends, between, type Box, type Cam, close, cross, type Dot, fitFor, GAP, lay, LEAN, leanFor, lengthOf, linesOf, type Own, roomFor, roundOf, type Side, SOFT, whole } from './lay.ts'
+import { along, bends, between, type Box, type Cam, close, cross, type Dot, edgeSpots, fitFor, GAP, lay, LEAN, leanFor, lengthOf, linesOf, type Own, roomFor, roundOf, type Side, SOFT, whole } from './lay.ts'
 import { toPlane } from './plane.ts'
 import { Circle } from './shown.tsx'
 import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
@@ -17,6 +17,8 @@ const EDGE = 16
 const CLEAR = 16, SAID = 34
 /** What the years take of the window's right side, and the little more that names keep clear. */
 const YEARS = 117, YEARS_AIR = 9
+/** Where the arrow sits for a place past the window's left edge. */
+const PAST = 22
 
 /** The middle of where a place's people were. A state's own middle only counts when there's nothing closer. */
 const middle = (stays: Stay[]): [number, number] | null => {
@@ -31,7 +33,7 @@ const wide = (text: string, px: number, face: 'Goudy' | 'Hanken') => {
   pen.font = `${face === 'Goudy' ? 400 : 550} ${px}px ${face}`; return pen.measureText(text).width
 }
 
-interface Mark { id: string; path: string[]; name: string[]; count: string; say: string; px: number; /** how many people */ n: number; x: number; y: number; d: number; kind: 'lead' | 'dot' | 'town' | 'around'; look: Look | null; round?: Land; under?: { w: number; h: number }; w: number; h: number; side: Side; /** how far its name sits off center */ lean?: number; /** too few people to show while every year is on */ waits?: boolean; dim: boolean }
+interface Mark { id: string; path: string[]; name: string[]; count: string; say: string; px: number; /** how many people */ n: number; x: number; y: number; d: number; kind: 'lead' | 'dot' | 'town' | 'around' | /** past the window's left edge, so its name waits there with an arrow */ 'far'; look: Look | null; round?: Land; under?: { w: number; h: number }; w: number; h: number; side: Side; /** how far its name sits off center */ lean?: number; /** too few people to show while every year is on */ waits?: boolean; dim: boolean }
 interface Ship { id: string; name: string; /** the ships on this line, each with a page of its own */ on: Voyage[]; probably: boolean; landed: boolean; /** nobody on it is being looked for, or another ship is open */ dim: boolean; /** it's the one that's open, or theirs */ kept: boolean; d: string; ends: [[number, number], [number, number]]; /** from here to there it fades */ fade: [[number, number], [number, number]] | null; to: [number, number]; x: number; y: number; turn: number; dy: number; /** the same ship with its name further along */ at(more: number, /** above the line instead */ over?: boolean): Ship; /** no room for its name */ unsaid?: boolean }
 interface Scene { id: string; /** changes whenever the map has moved */ key: string; cam: Cam; marks: Mark[]; ships: Ship[] }
 interface Route { ships: Voyage[]; line: Way & { narrow?: Way } }
@@ -46,9 +48,9 @@ const srcs = (l: Land) => l.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')
 const warmed = new Set<string>()
 const warm = (l: Land | undefined, width: number) => { if (!l || warmed.has(l.sizes[0].src)) return; warmed.add(l.sizes[0].src); const i = new Image(); i.sizes = `${Math.round(width)}px`; i.srcset = srcs(l) }
 
-interface Props { f: Family; /** whoever is being looked for, or whose page is open */ lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it, or the ship, whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room Find Someone takes */ looking: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void }
+interface Props { f: Family; /** whoever is being looked for, or whose page is open */ lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it, or the ship, whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room Find Someone takes */ looking: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void; /** its picture didn't come */ onGone(): void }
 /** The computer's map: one painted picture, held still while the years run. A place opens by moving in close, and the browser does all the moving by itself. */
-export function PlacesMap({ f, lit, places, files, open, part, still, start, right, looking, side, onPlace }: Props) {
+export function PlacesMap({ f, lit, places, files, open, part, still, start, right, looking, side, onPlace, onGone }: Props) {
   // What an open page leaves of the map, from the frame's own numbers.
   const edge = useRef({ top: 0, side: 0, foot: 0 }), roomIn = (W: number, H: number): Box => [24, edge.current.top, W - side - edge.current.side, H - edge.current.foot]
   const lands = files.lands!, box = useRef<HTMLDivElement>(null), [size, setSize] = useState<[number, number] | null>(null), [age, setAge] = useState<number | null>(null), [, fonts] = useState(0)
@@ -78,7 +80,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     const chosen = at === 'crossings' && files.atlas.voyages.some((v) => v.id === part) ? part : null
     const home = whole(W, H, lands.map), room: Box = roomIn(W, H), scaleOf = (k: number) => (k < 0.85 ? k : Math.min(1.3, k ** 0.6)), mx = (room[0] + room[2]) / 2, my = (room[1] + room[3]) / 2
     if (area && !lost.includes(area)) {
-      const mid = spots.find((s) => s.a === area)?.m ?? [720, 450], cam = near ? close(W, H, near, room) : { k: home.k * LOOK.nearer, x: mx - mid[0] * home.k * LOOK.nearer, y: my - mid[1] * home.k * LOOK.nearer }
+      const mid = spots.find((s) => s.a === area)?.m ?? [720, 450], cam = near ? close(W, H, near, room) : { k: home.k * LOOK.nearer, x: Math.min(mx - mid[0] * home.k * LOOK.nearer, -lands.map.x * home.k * LOOK.nearer), y: my - mid[1] * home.k * LOOK.nearer }
       const towns = area.parts.filter((p) => p.lat != null && p.lon != null), many = towns.length > 20, marks: Mark[] = []
       const add = (id: string, path: string[], name: string, around: boolean, stays: Stay[], x: number, y: number) => {
         const n = stays.length, r = 4 + 1.3 * Math.sqrt(n), px = n > 6 ? 26 : many ? 20 : 22, say = `${around ? 'Around ' : ''}${around ? name.replace(/^The /, 'the ') : name}`
@@ -108,6 +110,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     const cam = own.length ? fitFor(own, [0, room[1], W - right, room[3]], rest, H, lands.map) : at ? { ...home } : rest, small = cam.k < 0.95
     if (at === 'crossings' && routes.length) { const p = routes.flatMap((r) => r.line.way), mid = (i: 0 | 1) => (Math.min(...p.map((q) => q[i])) + Math.max(...p.map((q) => q[i]))) / 2; cam.x = mx - mid(0) * cam.k }
     const marks = build(cam, age)
+    // Shrinking the whole map to fit two or three places far to the west would cost everybody else a fifth of it, so those say their names at its edge.
+    if (!at && !own.length) for (const m of marks) if (m.kind === 'dot' && m.x < PAST / 2) Object.assign(m, { kind: 'far', x: PAST, waits: false } satisfies Partial<Mark>)
     const half = (m: Mark) => (m.kind === 'lead' ? Math.max(m.d, m.w) / 2 : m.d / 2), over = looking || right
     // With a page open the map moves over, and a picture cut by the page or by the edge of the window would be a sliver with no name, so it goes whole. One that leads can lean its name in from the edge first.
     const seen = at ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > (m.kind === 'lead' ? EDGE - LEAN : 4)) : over ? marks.filter((m) => (own.length && !m.dim) || (m.x + half(m) < W - over - 6 && (!own.length || m.x - half(m) > 4))) : marks
@@ -139,13 +143,15 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     const words: Box[] = [], names = (marks: Mark[], ships: Ship[]): Ship[] => {
       const all = [...blocked, ...words]
       for (const m of marks) if (m.kind === 'lead') m.lean = leanFor({ ...m, r: m.d / 2 }, all, life ? 0 : EDGE)
-      const dots = marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean, soft: m.kind === 'around' }))
+      const past = marks.filter((m) => m.kind === 'far'), dots = marks.filter((m) => !m.waits && m.kind !== 'far').map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean, soft: m.kind === 'around' }))
       // A ship's name slides along its line until it's clear of the places that lead and of every other ship's. One with no room at all isn't said.
       const pics = dots.filter((q) => q.lead), firm = life && marks.some((m) => !m.dim) ? dots : pics, first = lay(firm, W, H, all), sure = firm.flatMap((q) => (['none', 'under'].includes(first.get(q.id)!) ? [] : linesOf(q, first.get(q.id)!))), told: Box[] = []
       const meets = (q: Ship, by: number) => said(q).some((a) => all.some((b) => cross(a, b)) || told.some((b) => cross(a, wider(b, 4))) || sure.some((b) => cross(a, wider(b, by))) || firm.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r + by))
       const done = ships.map((q) => { const spots = spotsFor(q); for (const by of [10, 7, 4]) { const to = spots.find((x) => !meets(x, by)); if (to) { told.push(...said(to)); return to } } return { ...q, unsaid: true } })
-      const sides = lay(dots, W, H, all, told)
-      for (const m of marks) m.side = sides.get(m.id) ?? 'under'
+      const reach = (m: Mark) => m.x + m.d / 2 + GAP + m.w, level = edgeSpots(past.map((m) => ({ id: m.id, y: m.y, w: reach(m) })), H, [...all, ...sure, ...told, ...pics.flatMap(roundOf)])
+      for (const m of past) m.y = level.get(m.id)!
+      const sides = lay(dots, W, H, [...all, ...past.map((m): Box => [0, m.y - 13, reach(m), m.y + 13])], told)
+      for (const m of marks) m.side = m.kind === 'far' ? 'r' : sides.get(m.id) ?? 'under'
       words.push(...told, ...dots.flatMap((q) => [...roundOf(q), ...(['none', 'under'].includes(sides.get(q.id)!) ? [] : linesOf(q, sides.get(q.id)!))])); return done
     }
     if (life) {
@@ -194,7 +200,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     <div class={`pl-map${scene?.id === 'all' ? '' : ' is-near'}`} ref={box} role="group" aria-label="Map of the family’s places">
       {scene && cam && <>
         <div class="pl-land" aria-hidden="true">
-          <img ref={map} class={shown && nearNow && ready === shown.id ? 'is-behind' : ''} alt="" sizes={`${Math.round(lands.map.w * homeK)}px`} srcset={srcs(lands.map)} src={lands.map.sizes[0].src} fetchpriority="high" decoding="async" draggable={false} style={{ width: `${lands.map.w}px`, height: `${lands.map.h}px`, transform: put(lands.map, 1, cam) }} />
+          <img ref={map} class={shown && nearNow && ready === shown.id ? 'is-behind' : ''} alt="" sizes={`${Math.round(lands.map.w * homeK)}px`} srcset={srcs(lands.map)} src={lands.map.sizes[0].src} onError={onGone} fetchpriority="high" decoding="async" draggable={false} style={{ width: `${lands.map.w}px`, height: `${lands.map.h}px`, transform: put(lands.map, 1, cam) }} />
           {shown && <img key={shown.id} ref={pic} class={`pl-near${ready === shown.id ? ' is-ready' : ''}`} alt="" sizes={`${Math.round(shown.l.w * shown.k)}px`} srcset={srcs(shown.l)} decoding="async" draggable={false} onLoad={(e) => { const done = () => setReady(shown.id); e.currentTarget.decode().then(done, done) /* unpacked before it shows, so the move never waits for it */ }} style={{ '--soft': `${SOFT * 100}%`, width: `${shown.l.w * shown.k}px`, height: `${shown.l.h * shown.k}px`, transform: put(shown.l, shown.k, cam) } as CSSProperties} />}
         </div>
         <Marks key={scene.key} s={scene} chosen={part && `${open}/${part}`} onPlace={onPlace} look={look} still={still} />

@@ -44,7 +44,9 @@
 .v-places .pl-name { position: absolute; display: grid; white-space: nowrap; text-align: center; font: 400 var(--px)/1 var(--dw-serif); text-shadow: 0 0 1px var(--cream), 0 0 2px var(--cream), 0 0 2px var(--cream), 0 0 3px var(--cream), 0 0 4px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream), 0 0 6px var(--cream), 0 0 9px var(--cream), 0 0 13px var(--cream); }
 .v-places .pl-name > b { font-weight: 400; }
 .v-places .pl-name > small { white-space: nowrap; font: 550 var(--dw-t-small)/19px var(--dw-sans); }
-.v-places .pl-mark.is-dot > .pl-name { color: var(--dw-ink-2); }
+.v-places .pl-mark:is(.is-dot, .is-far) > .pl-name { color: var(--dw-ink-2); }
+/* Past the window's edge: an arrow that way, where its dot would be. */
+.v-places .pl-mark.is-far > i { border: solid var(--dw-ink-2); border-width: 0 0 2px 2px; border-radius: 0; background: none; rotate: 45deg; }
 .v-places .pl-mark:is([data-side='r'], [data-side='none'], [data-side='under']) > .pl-name { top: 50%; left: calc(50% + var(--r) + var(--gap)); translate: 0 -50%; text-align: left; }
 .v-places .pl-mark[data-side='l'] > .pl-name { top: 50%; right: calc(50% + var(--r) + var(--gap)); translate: 0 -50%; text-align: right; }
 .v-places .pl-mark[data-side='b'] > .pl-name { top: calc(50% + var(--r) + var(--gap)); left: calc(50% + var(--lean)); translate: -50% 0; }
@@ -158,6 +160,8 @@
 .v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
 .v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
+/* The map didn't come, so the list does, with a word about it first. */
+.v-places .pl-gone { padding: 0 20px 16px; }
 .v-places .pl .pl-more { min-height: 44px; font: 550 var(--dw-t-fact)/1.4 var(--dw-sans); }
 .v-places .pl-everyone > * + * { margin-top: var(--dw-6); }
 .v-places .pl-left > ul, .v-places .pl-ships > li > ul { display: grid; gap: var(--dw-4); }
@@ -244,7 +248,7 @@
   .v-places .pl-mark:hover > .pl-round { scale: 1.04; }
 }
 @media (forced-colors: active) {
-  .v-places .pl-mark > i { background: CanvasText; }
+  .v-places .pl-mark:not(.is-far) > i { background: CanvasText; }
   .v-places :is(.pl-name, .pl-ship, .pl-lost) { background: Canvas; color: CanvasText; text-shadow: none; }
   .v-places .pl-ages input:checked + span { outline: 2px solid Highlight; }
 }

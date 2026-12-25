@@ -77,6 +77,19 @@ export function fitFor(own: Own[], room: Box, home: Cam, H: number, map: Sheet):
   const put = (i: 0 | 1) => { const was = i ? home.y : home.x, mid = (room[i] + room[i + 2]) / 2, rest = mid - ((mid - was) / home.k) * k; return Math.max(Math.min(rest, ...own.map((q) => room[i + 2] - q.needs[i + 2] - axis(q, i) * k)), ...own.map((q) => room[i] + q.needs[i] - axis(q, i) * k)) }
   return { k, x: Math.min(put(0), -map.x * k), y: clamp(put(1), H - (map.y + map.h) * k, HAZE - map.y * k) }
 }
+/** How tall a place past the window's edge is to press. */
+export const TALL = 44
+/** How far down the window's left edge each place past it goes: level with where it is, or the nearest free spot to that. `w` is how far in its name reaches. */
+export function edgeSpots(past: { id: string; y: number; w: number }[], H: number, taken: Box[]): Map<string, number> {
+  const out = new Map<string, number>(), full = [...taken], h = TALL / 2
+  for (const q of [...past].sort((a, b) => a.y - b.y)) {
+    const room = (y: number): Box => [0, y - h, q.w, y + h], want = clamp(q.y, h, H - h)
+    let y = want
+    for (let by = 0; by < H; by += 2) { const free = [want - by, want + by].find((t) => t >= h && t <= H - h && !full.some((b) => cross(room(t), b))); if (free !== undefined) { y = free; break } }
+    out.set(q.id, y); full.push(room(y))
+  }
+  return out
+}
 export const LEAN = 24
 /** How far a name under its picture leans, when a small step to the left is all it takes to clear a control, or a small step to the right to start `edge` from the window's. */
 export const leanFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, blocked: Box[], edge = 0): number => {
