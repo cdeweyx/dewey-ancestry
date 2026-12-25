@@ -99,10 +99,10 @@ const everyWord = (out: string) => all(out).map((f) => f + (/\.(json|js|html|txt
 const cutsIn = (text: string) => [...text.matchAll(/img\/([0-9a-f]{16})-/g)].map((m) => m[1])
 
 test('the hosted story never has a private screen’s words, picture or id, and shows what may go up in its place', async () => {
-  const story = tale(screen({ kind: 'ink', find: 'two', words: 'The secret porcupine sentence.', ink_words: 'Porcupine ink', caption: 'Porcupine caption', why: 'x', hosted: { find: 'three', file: 'ready/three.jpg', words: 'The public sentence.', ink_words: null } }),
+  const story = tale(screen({ kind: 'ink', find: 'two', words: 'The secret porcupine sentence.', ink_words: 'Porcupine ink', caption: 'Porcupine caption', source: 'Porcupine source', why: 'x', hosted: { find: 'three', file: 'ready/three.jpg', words: 'The public sentence.', ink_words: null } }),
     screen({ find: 'two', words: 'Kept words.', ink_words: 'Porcupine ink', hosted: { find: null, file: null, words: null } }))
   const mac = await told(story), up = await told(story, { hosted: true }), s = JSON.parse(up.text), words = everyWord(up.out)
-  assert.match(mac.text, /secret porcupine/); assert.match(mac.text, /"id":"two"/)
+  assert.match(mac.text, /secret porcupine/); assert.match(mac.text, /Porcupine source/); assert.match(mac.text, /"id":"two"/)
   assert.doesNotMatch(words, /porcupine/i); assert.doesNotMatch(words, /"two"|two\.jpg/)
   assert.deepEqual(s.chapters[0].screens.map((x: any) => [x.kind, x.words, x.pic?.id ?? null]), [['place', 'The public sentence.', 'three'], ['words', 'Kept words.', null]])
   const more = await told(tale(screen({ find: 'two', words: 'A start.', hosted: { find: null, file: null, words: 'A start. And more.' } })), { hosted: true }); assert.match(more.text, /A start\. And more/)

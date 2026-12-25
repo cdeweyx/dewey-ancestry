@@ -22,7 +22,7 @@ export function screenFor(s, hosted, where) {
   if (h === null) return s
   if (typeof h !== 'object' || !('file' in h || 'find' in h)) throw new Error(`${where} has something in "hosted" we can't read`)
   // Only what's safe by itself comes across. What the ink says, the caption and the kind all belong to the picture that stayed home.
-  return { hosted: h, find: h.find ?? null, kind: h.kind ?? '', words: h.words ?? s.words, ink_words: h.ink_words ?? null, caption: h.caption ?? '', label: h.label ?? s.label, people: h.people ?? s.people, why: s.why }
+  return { hosted: h, find: h.find ?? null, kind: h.kind ?? '', words: h.words ?? s.words, ink_words: h.ink_words ?? null, caption: h.caption ?? '', label: h.label ?? s.label, source: h.source ?? '', people: h.people ?? s.people, why: s.why }
 }
 
 const L = '\\p{L}\\p{M}'
@@ -135,7 +135,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
       const text = linkNames(words(s.words, where), s.people, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`))
       // A record's own words go under its picture. Without the picture they'd have nothing to stand under.
       const ink = !hosted || s.find ? lines(s.ink_words, where) : []
-      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p, kind) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}) })
+      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p, kind) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}), ...(str(s.source) ? { source: words(s.source, `The source of ${where}`) } : {}) })
       last = { find: s.find ?? null, kind }
     }
     if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens, ...(c.line ? { line: c.line } : {}) })
@@ -143,7 +143,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
   const c = story.cover, front = c && hosted && c.hosted ? { ...c.hosted } : c
   const shown = front?.find ? await picture(front.find, 'The cover', 'face', looks.cover ? 'cover' : front.find) : null
   // What the cover's picture is and isn't goes wherever the picture goes.
-  const cover = shown && { ...shown, ...(str(front.caption) ? { caption: words(front.caption, "The cover's caption") } : {}) }
+  const cover = shown && { ...shown, ...((str(front.kind) || (pics.get(front.find)?.kind === 'Photo' && pics.get(front.find).people?.length ? 'face' : '')).startsWith('face') ? { faces: true } : {}), ...(str(front.caption) ? { caption: words(front.caption, "The cover's caption") } : {}) }
   const done = { format: 1, title: words(story.title, 'The title'), opening: words(story.opening, 'The opening'), cover, chapters }
 
   // The last look before it's written. This is what the promise rests on, so it reads the finished words and not the steps above.

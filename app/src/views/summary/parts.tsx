@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { nameFor, type Family, type Step as Kin } from '../../data/family.ts'
-import type { Person } from '../../data/types.ts'
+import type { Label, Person } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
-import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
+import { piecesOf, surenessOf, type Cut, type StoryPicture } from './story.ts'
 
 /** One watcher for every picture on the page. It says when one is about a screen away. */
 let watch: { io: IntersectionObserver; root: Element; says: Map<Element, () => void> } | null = null
@@ -28,11 +28,11 @@ const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
 /** One picture, at its own shape and never past its own size. It's fetched about a screen ahead, and its place is held in its own color. */
-export function Shot({ pic, small, first, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; onOpen: (() => void) | null }) {
+export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; /** edge to edge, with no white edge of its own */ bare?: boolean; onOpen: (() => void) | null }) {
   const c = small ? pic.phone : pic.wide, box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
-  const print = small ? 'frame' : 'frame dw-print', inside = (
+  const print = bare ? 'frame' : 'frame dw-print', inside = (
     <span class="place">{bad ? <span class="lost">The picture didn’t load</span>
       : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={small ? '100vw' : `min(${c.max}px, 76vw)`} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}</span>
   )
@@ -43,24 +43,29 @@ export function Shot({ pic, small, first, onOpen }: { pic: StoryPicture; small: 
   )
 }
 
-/** The words, with the names in them as links to those people. */
-export function Words({ f, text, at, onPerson, big }: { f: Family; text: string; at: string; onPerson: ((id: string) => void) | null; big?: boolean }) {
+/** The words, with the names in them as links to those people. How sure we are follows the last word, and pressing it says how we know. */
+export function Words({ f, text, at, onPerson, big, label, source }: { f: Family; text: string; at: string; onPerson: ((id: string) => void) | null; big?: boolean; label?: Label; source?: string }) {
+  const [on, set] = useState(false)
   if (!text) return null
   return (
-    <p class={isFew(text) ? 'words few dw-person' : big ? 'words big dw-part' : 'words dw-story'}>
-      {piecesOf(tidy(text)).map((x) => typeof x === 'string' ? x : !onPerson || !f.get(x.id) ? x.name
-        : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
-    </p>
+    <>
+      <p class={isFew(text) ? 'words few dw-person' : big ? 'words big dw-part' : 'words dw-story'}>
+        {piecesOf(tidy(text)).map((x) => typeof x === 'string' ? x : !onPerson || !f.get(x.id) ? x.name
+          : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
+        {label && <>{' '}{onPerson && source ? <button class="sure dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</>}
+      </p>
+      {onPerson && source && <p class="how dw-small" role="status" hidden={!on}>{on && tidy(source)}</p>}
+    </>
   )
 }
 
 export const Ink = ({ lines }: { lines?: string[] }) => lines?.length ? <p class="ink dw-part">{lines.map((x) => <span key={x}>{tidy(x)}</span>)}</p> : null
 
-/** What the picture is, and how sure we are of the words. One quiet line. */
-export function Note({ screen, caption, kind }: { screen: Screen; caption?: string; kind?: string }) {
+/** What the picture is, right under it. */
+export function Note({ caption, kind }: { caption?: string; kind?: string }) {
   const from = kind === 'From the time' || kind === 'Drawing' ? kind : ''
-  if (!caption && !screen.label && !from) return null
-  return <p class="note dw-small">{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span>{from}</span>}{screen.label && <span class="dw-quiet">{tidy(screen.label)}</span>}</p>
+  if (!caption && !from) return null
+  return <p class="note dw-small">{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span class="dw-quiet">{from}</span>}</p>
 }
 
 /** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line, which is paler further back. */

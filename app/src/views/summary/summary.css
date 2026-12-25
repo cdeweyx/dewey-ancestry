@@ -1,4 +1,4 @@
-/* The Summary, from the values in system.css. The few sizes the design sheet doesn't have are in this first block. */
+/* The Summary, from the values in system.css. This first block is the room around them. */
 @import '../../styles/system.css';
 .v-summary {
   --wide: 65rem;                                   /* the widest a picture's column gets */
@@ -6,11 +6,12 @@
   --tall: min(66vh, 37rem);                        /* the tallest a picture gets */
   --between: clamp(4.5rem, 11vh, 7.5rem);           /* one screen to the next */
   --chapters: clamp(10rem, 26vh, 16rem);           /* one chapter to the next */
-  --year: clamp(5rem, 9vw, 7.5rem);                /* the big year. The one size of type that isn't on the sheet */
 }
 .v-summary .page { position: relative; isolation: isolate; min-height: 100%; box-sizing: border-box; padding: 104px var(--side) 9rem; }
 /* The wall stays still while the page moves over it, so scrolling never paints it again. */
 .v-summary .page::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); }
+/* Where the page goes under the bar, it fades to the wall. */
+.v-summary .page::after { content: ''; position: fixed; inset: auto 0 0; z-index: 1; height: 140px; pointer-events: none; background: linear-gradient(transparent, var(--dw-wall-mid) 80%); }
 .v-summary :is(h1, h2):focus { outline: none; box-shadow: none; }
 
 /* ---- a picture: its own shape, no wider than its own pixels, with its own color underneath until it's here */
@@ -27,12 +28,18 @@
 .v-summary .words.big { line-height: 1.32; max-width: 27em; text-wrap: pretty; }
 .v-summary .words a { padding-block: .55rem; }
 .v-summary .ink { display: flex; flex-wrap: wrap; gap: var(--dw-1) var(--dw-5); overflow-wrap: anywhere; }
-.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); line-height: 1.45; }
+.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-3); line-height: 1.45; }
+/* The label sits on the last line. What's pressed is 44px tall without moving the lines apart. */
+.v-summary .sure { position: relative; margin-left: var(--dw-2); padding: 0; border: 0; background: none; font: 400 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
+.v-summary button.sure { cursor: pointer; }
+.v-summary button.sure::after { content: ''; position: absolute; inset: -16px -8px; }
+.v-summary .how { max-width: 34em; line-height: 1.45; }
+.v-summary .how[hidden] { display: none; }
 
 /* ---- the cover */
 .v-summary .cover { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); column-gap: var(--dw-7); align-items: center; }
 .v-summary .cover .shot { --tall: min(70vh, 42rem); grid-area: 1 / 1; }
-.v-summary .cover .of-cover { grid-area: 2 / 1; padding-top: var(--dw-3); }
+.v-summary .cover .of-cover { grid-area: 2 / 1; padding-top: 0; }
 .v-summary .cover-words { grid-area: 1 / 2; display: grid; gap: var(--dw-4); justify-items: start; }
 .v-summary .cover:not(:has(.shot)) .cover-words { grid-column: 1 / -1; min-height: 50vh; align-content: center; }
 /* A long, low picture goes across the page, with the words under it. */
@@ -41,9 +48,9 @@
 .v-summary .present { min-height: 46px; padding: 0 var(--dw-5); margin-top: var(--dw-2); transition: scale var(--dw-press) ease-out; }
 
 /* ---- a chapter */
-.v-summary .chapter { padding-top: var(--chapters); scroll-margin-top: calc(104px - var(--chapters)); }
-.v-summary h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--dw-1) var(--dw-5); padding-bottom: var(--dw-6); font-weight: 400; }
-.v-summary .year { font: 400 var(--year)/.9 var(--dw-serif); font-synthesis: none; font-variant-numeric: lining-nums; letter-spacing: -.02em; }
+.v-summary .chapter { container-type: inline-size; padding-top: var(--chapters); scroll-margin-top: calc(104px - var(--chapters)); }
+.v-summary h2 { padding-bottom: var(--dw-6); font-weight: 400; }
+.v-summary h2 span { display: block; }
 .v-summary .screen + .screen { margin-top: var(--between); }
 .v-summary .screen.hold { margin-top: var(--dw-7); }
 .v-summary .under { display: grid; gap: var(--dw-4); padding-top: var(--dw-5); }
@@ -51,7 +58,8 @@
 /* Most pictures share the page with their words. The words end level with the picture. */
 .v-summary .screen.is-side { display: flex; column-gap: var(--dw-7); align-items: flex-end; }
 .v-summary .screen.is-side.flip { flex-direction: row-reverse; }
-.v-summary .is-side .shot { flex: none; width: min(64%, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
+.v-summary .is-side .seen { flex: 0 1 auto; max-width: 64%; }
+.v-summary .is-side .shot { width: min(64cqw, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
 .v-summary .is-side .under { flex: 1; min-width: 0; padding: 0; }
 
 /* ---- how a chapter's people lead to the family now. The line between the names is the family's red, paler further back */
@@ -69,31 +77,35 @@
 .v-summary .years ol[data-on='true']::before { opacity: 1; }
 .v-summary .years a { position: relative; display: grid; place-items: center; height: 44px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); color: var(--dw-ink); text-decoration: none; border-radius: 22px; }
 
-/* ---- a phone: the picture first and edge to edge, then the year, the title and the words */
-.v-summary .page[data-small='true'] { --side: 20px; --tall: 62vh; --between: 3.25rem; --chapters: 7rem; padding: 0 0 var(--dw-7); }
-.v-summary [data-small='true'] .shot, .v-summary [data-small='true'] .cover .shot { width: min(100%, calc(var(--most) * 1.1), calc(var(--tall) * var(--ratio))); margin-inline: auto; }
-.v-summary [data-small='true'] .under, .v-summary [data-small='true'] .cover-words, .v-summary [data-small='true'] .of-cover { padding: var(--dw-4) var(--side) 0; }
-.v-summary [data-small='true'] .of-cover { padding-top: var(--dw-3); }
-.v-summary [data-small='true'] .cover { display: block; position: relative; }
-.v-summary [data-small='true'] .cover:has(.shot)::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(var(--dw-wall-mid), transparent); }
-.v-summary [data-small='true'] .cover:not(:has(.shot)) .cover-words { padding-top: 120px; min-height: 0; }
-.v-summary [data-small='true'] .chapter { padding-top: var(--chapters); }
-.v-summary [data-small='true'] h2 { display: block; padding: 0 0 var(--dw-1); }
-.v-summary [data-small='true'] .year { display: block; font: 400 var(--dw-t-fact)/1.45 var(--dw-sans); letter-spacing: 0; color: var(--dw-ink-2); }
-.v-summary [data-small='true'] :is(h1, .title) { font-size: 2rem; }
+/* ---- a phone: the big year, its title, then the picture and the words, all on one left edge. The cover runs edge to edge. */
+.v-summary .page[data-small='true'] { --side: 20px; --tall: 62vh; --between: var(--dw-7); --chapters: var(--dw-8); padding: 0 0 var(--dw-7); }
+.v-summary [data-small='true'] .chapter { padding: var(--chapters) var(--side) 0; scroll-margin-top: 0; }
+.v-summary [data-small='true'] h2 { padding-bottom: var(--dw-4); }
+.v-summary [data-small='true'] .under { padding-top: var(--dw-4); gap: var(--dw-3); }
 .v-summary [data-small='true'] .screen.is-side { display: block; }
-/* A long line folds on a phone, so it sits closer together. */
-.v-summary [data-small='true'] .down { padding: var(--dw-5) var(--side) 0; }
-.v-summary [data-small='true'] .down li:not(:last-child)::after { width: 1rem; margin-inline: var(--dw-2); }
+.v-summary [data-small='true'] .is-side .seen { max-width: none; }
+.v-summary [data-small='true'] .is-side .shot { width: min(100%, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
+.v-summary [data-small='true'] .is-side .under { padding-top: var(--dw-4); }
 .v-summary [data-small='true'] .screen.hold { margin-top: var(--dw-6); }
-.v-summary [data-small='true'] .screen.is-side .under { padding: var(--dw-4) var(--side) 0; }
+.v-summary [data-small='true'] .down { padding-top: var(--dw-5); }
+.v-summary [data-small='true'] .down li:not(:last-child)::after { width: 1rem; margin-inline: var(--dw-2); }
+.v-summary [data-small='true'] .cover { display: block; position: relative; }
+.v-summary [data-small='true'] .cover .shot { width: 100%; }
+.v-summary [data-small='true'] .cover[data-faces='true'] { padding-top: 108px; }
+/* With nobody in it, the first picture runs up behind the name and the two choices, and fades into the wall there. */
+.v-summary [data-small='true'] .cover[data-faces='false']:has(.shot)::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 120px; pointer-events: none; background: linear-gradient(var(--dw-wall-mid), transparent); }
+.v-summary [data-small='true'] :is(.of-cover, .cover-words) { padding: var(--dw-3) var(--side) 0; }
+.v-summary [data-small='true'] .cover-words { padding-top: var(--dw-5); gap: var(--dw-2); }
+.v-summary [data-small='true'] .cover:not(:has(.shot)) .cover-words { padding-top: 120px; min-height: 0; }
+.v-summary [data-small='true'] h1 { font-size: 2rem; }
 /* On its side there's no height to stack them, so the words go beside the picture. */
 @media (max-height: 480px) and (orientation: landscape) {
   .v-summary .page[data-small='true'] { --tall: 72vh; --side: max(20px, env(safe-area-inset-left)); }
-  .v-summary [data-small='true'] :is(.screen, .cover):is(.is-wide, .is-side) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); align-items: center; padding-left: var(--side); }
-  .v-summary [data-small='true'] .cover { padding-top: 72px; }
+  .v-summary [data-small='true'] :is(.screen, .cover):is(.is-wide, .is-side) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); column-gap: var(--dw-5); align-items: center; }
+  .v-summary [data-small='true'] .cover { padding: 72px var(--side) 0; }
+  .v-summary [data-small='true'] .cover[data-faces='true'] { padding-top: 72px; }
   .v-summary [data-small='true'] .cover:has(.shot)::before { display: none; }
-  .v-summary [data-small='true'] .screen:is(.is-wide, .is-side) .under, .v-summary [data-small='true'] .cover-words { padding-top: 0; }
+  .v-summary [data-small='true'] .screen:is(.is-wide, .is-side) .under, .v-summary [data-small='true'] .cover-words { padding: 0; }
 }
 
 /* ---- presenting */
@@ -107,9 +119,9 @@
 .v-summary .said .ink { font-size: 1.25em; }
 .v-summary .said .note { font-size: max(var(--dw-t-small), .62em); justify-content: center; }
 .v-summary .said.alone .words { font-size: 1.4em; }
-.v-summary .said .year { font-size: 7em; }
+.v-summary .said .year { margin: 0; font-size: 7em; }
 .v-summary .said .title, .v-summary .said .dw-person { font-size: 1.9em; }
-.v-summary .when { position: absolute; left: clamp(1.5rem, 4vw, 6rem); top: clamp(1.5rem, 4vh, 4rem); font: 400 calc(var(--big) * 1.3)/1 var(--dw-serif); font-variant-numeric: lining-nums; }
+.v-summary .when { position: absolute; left: clamp(1.5rem, 4vw, 6rem); top: clamp(1.5rem, 4vh, 4rem); font: 400 calc(var(--big) * 1.3)/1 var(--dw-serif); }
 .v-summary .keys { position: absolute; right: 32px; bottom: 26px; display: flex; padding: 4px; }
 .v-summary .keys button { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; }
 .v-summary .keys button:disabled { opacity: .35; cursor: default; }

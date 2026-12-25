@@ -40,8 +40,8 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
       {s.is !== 'cover' && s.is !== 'year' && <p class="when">{s.chapter.year}</p>}
       <div class="now" key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)} aria-live="polite">
         {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} />}<div class="said"><p class="dw-person">{tidy(story.title)}</p><p class="opening dw-story">{tidy(story.opening)}</p>{story.cover?.caption && <p class="note dw-small">{tidy(story.cover.caption)}</p>}</div></>}
-        {s.is === 'year' && <div class="said alone"><p class="year">{s.chapter.year}</p><p class="title dw-person">{tidy(s.chapter.title)}</p></div>}
-        {s.is === 'screen' && <>{s.pic && <Big pic={s.pic} />}<div class={s.pic ? 'said' : 'said alone'}><Ink lines={s.ink} /><Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} /><Note screen={s.screen} caption={s.caption} kind={s.pic?.kind} /></div></>}
+        {s.is === 'year' && <div class="said alone"><p class="year dw-year">{s.chapter.year}</p><p class="title dw-person">{tidy(s.chapter.title)}</p></div>}
+        {s.is === 'screen' && <>{s.pic && <Big pic={s.pic} />}<div class={s.pic ? 'said' : 'said alone'}><Ink lines={s.ink} /><Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} label={s.screen.label} /><Note caption={s.caption} kind={s.pic?.kind} /></div></>}
       </div>
       <div class="keys dw-glass">
         <button onClick={() => move(-1)} disabled={at === 0} aria-label="Back"><Icon name="back" /></button>

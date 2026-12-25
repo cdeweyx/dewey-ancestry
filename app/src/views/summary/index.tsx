@@ -50,8 +50,8 @@ export default function Summary(props: ViewProps) {
   return (
     <div class="page dw" ref={page} data-small={small}>
       {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
-      <header class={`cover${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
-        {story?.cover && <Shot key={`${small}`} pic={story.cover} small={small} first onOpen={open(story.cover)} />}
+      <header data-faces={!!story?.cover?.faces} class={`cover${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
+        {story?.cover && <Shot key={`${small}`} pic={story.cover} small={small} first bare={small} onOpen={open(story.cover)} />}
         {story?.cover?.caption && <p class="note of-cover dw-small">{tidy(story.cover.caption)}</p>}
         <div class="cover-words">
           <h1 class="dw-person" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
@@ -63,10 +63,10 @@ export default function Summary(props: ViewProps) {
       </header>
       {story?.chapters.map((c) => (
         <section key={c.id} class="chapter" data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
-          {!small && <Head c={c} />}
-          {c.screens.map((s, i) => <One key={i} s={s} title={i ? '' : c.title} small={small} flip={!small && turns(c, i)} head={small && !i ? <Head c={c} /> : null}
+          <Head c={c} small={small} />
+          {c.screens.map((s, i) => <One key={i} s={s} small={small} flip={!small && turns(c, i)} title={i ? '' : c.title}
             shot={s.pic && <Shot key={`${small}`} pic={s.pic} small={small} onOpen={open(s.pic)} />}
-            words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} />} />)}
+            words={<Words f={f} text={s.words} at={at} onPerson={openPerson} big={!s.pic} label={s.label} source={s.source} />} />)}
           <Down f={f} line={lineOf(f, c)} at={at} onPerson={openPerson} />
         </section>
       ))}
@@ -76,7 +76,7 @@ export default function Summary(props: ViewProps) {
   )
 }
 
-const Head = ({ c }: { c: Chapter }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year">{c.year}</span>{' '}<span class="title dw-person">{tidy(c.title)}</span></h2>
+const Head = ({ c, small }: { c: Chapter; small: boolean }) => <h2 id={`summary-${c.id}`} tabIndex={-1}><span class="year dw-year">{c.year}</span>{' '}<span class={small ? 'title dw-part' : 'title dw-person'}>{tidy(c.title)}</span></h2>
 
 /** Every second picture beside its words takes the other side. A narrow portrait stays left, so its words never end up across the page from it. */
 const turns = (c: Chapter, i: number) => { const side = (s: Screen) => !!s.pic && shapeOf(s.pic.wide) === 'side' && s.pic.wide.w >= s.pic.wide.h; return side(c.screens[i]) && c.screens.slice(0, i).filter(side).length % 2 === 1 }
@@ -84,16 +84,14 @@ const turns = (c: Chapter, i: number) => { const side = (s: Screen) => !!s.pic &
 /** The title already says it when a chapter is named after the line of ink under it. */
 const said = (a: string, b: string) => { const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return bare(a) === bare(b) }
 
-function One({ s, title, small, flip, head, shot, words }: { s: Screen; title: string; small: boolean; flip: boolean; head: preact.ComponentChildren; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
+function One({ s, title, small, flip, shot, words }: { s: Screen; title: string; small: boolean; flip: boolean; shot: preact.ComponentChildren; words: preact.ComponentChildren }) {
   const c = s.pic && (small ? s.pic.phone : s.pic.wide)
   return (
     <div class={`screen is-${c ? shapeOf(c) : 'words'}${s.hold ? ' hold' : ''}${flip ? ' flip' : ''}`}>
-      {shot}
+      {s.pic && <div class="seen">{shot}<Note caption={s.caption} kind={s.pic.kind} /></div>}
       <div class="under">
-        {head}
         <Ink lines={s.ink?.filter((x) => !said(x, title))} />
         {words}
-        <Note screen={s} caption={s.caption} kind={s.pic?.kind} />
       </div>
     </div>
   )
