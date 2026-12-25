@@ -14,11 +14,12 @@ const FORWARD = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'], BACK = ['
 /** Where a family comes from, and how three people who had nothing to do with each other became one: a step to a screen, and their names closer on each. */
 export default function Summary(props: ViewProps) {
   const { f, base, heading, path, setPath, openPerson, openPicture, small, still, lit, person, inset, start } = props
+  const had = useRef(false) // the keyboard was on this page when the story came
   const [story, setStory] = useState(() => storyHere(base)), [bad, setBad] = useState(false), [tryNo, setTry] = useState(0)
   useEffect(() => {
     if (!base || story) return
     let gone = false
-    setBad(false); loadStory(base).then((s) => { if (!gone) setStory(s) }, async (e) => { console.warn('The story did not load:', e); if (await renew()) return; if (!gone) setBad(true) })
+    setBad(false); loadStory(base).then((s) => { if (!gone) { had.current = !!page.current?.contains(document.activeElement); setStory(s) } }, async (e) => { console.warn('The story did not load:', e); if (await renew()) return; if (!gone) setBad(true) })
     return () => { gone = true }
   }, [base, tryNo])
 
@@ -42,6 +43,12 @@ export default function Summary(props: ViewProps) {
     if (!story || (asked === own.current && word === pathOf(steps, asked).join('/') && seen.current.story === story && seen.current.start === start)) return
     seen.current = { story, start }; own.current = asked; setAt(asked); queueMicrotask(() => run.current?.jump(asked))
   }, [story, asked, start, word])
+  // The title a page opens on is the one of the step it opens at. The story's own replaces the one that waited for it, and takes the keyboard over from it.
+  useLayoutEffect(() => {
+    const to = page.current?.querySelector<HTMLHeadingElement>(story && own.current ? `[data-step="${own.current + 1}"] h2` : 'h1') ?? null
+    if (heading && typeof heading === 'object') heading.current = to
+    if (story && had.current) { had.current = false; to?.focus({ preventScroll: true }) }
+  }, [story, at])
 
   // Somebody's page, or a search, takes the right side of a computer, and the step fits itself to what's left.
   useLayoutEffect(() => { const b = box(); b.style.setProperty('--su-aside', `${small ? 0 : inset.right}px`); return () => { b.style.removeProperty('--su-aside') } }, [inset.right, small])
@@ -55,8 +62,8 @@ export default function Summary(props: ViewProps) {
       const by = FORWARD.includes(e.key) && !(e.key === ' ' && e.shiftKey) ? 1 : BACK.includes(e.key) || e.key === ' ' ? -1 : 0
       if (by && !(e.key === 'Backspace' && !full)) {
         e.preventDefault()
-        // Steps taller than the screen are read down like any page, in Full Screen too, and the side arrows still go a step at a time.
-        if (page.current!.dataset.fits !== 'true' && !/Left|Right/.test(e.key)) { if (e.key.startsWith('Arrow') && page.current!.dataset.moves !== 'true') box().scrollBy({ top: by * 60 }); else d.read(by) }
+        // Steps taller than the screen are read down like any page, in Full Screen too. The side arrows go a step at a time, but in Full Screen nothing is passed over.
+        if (page.current!.dataset.fits !== 'true' && (full || !/Left|Right/.test(e.key))) { if (e.key.startsWith('Arrow') && page.current!.dataset.moves !== 'true') box().scrollBy({ top: by * 60 }); else d.read(by) }
         else if (!e.repeat) d.by(by)
       } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); d.go(e.key === 'Home' ? 0 : n - 1) }
       else if (e.key === 'Escape' && full) { e.preventDefault(); leave() }
@@ -73,7 +80,8 @@ export default function Summary(props: ViewProps) {
     let lock: { release(): Promise<void> } | null = null, gone = false
     const wake = () => { if (!document.hidden) (navigator as any).wakeLock?.request('screen').then((l: any) => { if (gone) l.release(); else lock = l }, () => {}) } // the screen stays awake while somebody's talking
     wake(); document.addEventListener('fullscreenchange', out); document.addEventListener('visibilitychange', wake); page.current?.querySelector<HTMLElement>('.su-keys')?.focus({ preventScroll: true })
-    return () => { gone = true; document.removeEventListener('fullscreenchange', out); document.removeEventListener('visibilitychange', wake); lock?.release().catch(() => {}); page.current?.querySelector<HTMLElement>('.su-present')?.focus({ preventScroll: true }) }
+    return () => { gone = true; document.removeEventListener('fullscreenchange', out); document.removeEventListener('visibilitychange', wake); lock?.release().catch(() => {}); // Back to the button that opened it, or to the step the story has got to since.
+      page.current?.querySelector<HTMLElement>(own.current ? `[data-step="${own.current + 1}"] h2` : '.su-present')?.focus({ preventScroll: true }) }
   }, [full])
 
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
@@ -81,7 +89,7 @@ export default function Summary(props: ViewProps) {
   const all = useMemo(() => [...new Set((story?.steps ?? []).flatMap((s) => [...(s.lines ?? []), s.photo].flatMap((x) => (x && whole.get(x.id)) || [])))], [story, whole])
   const onPicture = (id: string) => { const x = whole.get(id); return x ? () => openPicture(all, all.indexOf(x)) : null }
   const towns = useMemo(() => [...new Set(steps.flatMap((s) => (shapeOf(s) ? s.big.map((b) => b.text) : [])))], [story]), ends = useMemo(() => endsOf(steps), [story])
-  const title = <h1 class="su-title dw-story" ref={heading} tabIndex={-1}>{tidy(story?.title || f.site.title)}</h1>
+  const title = <h1 class="su-title dw-story" tabIndex={-1}>{tidy(story?.title || f.site.title)}</h1>
 
   if (!story) return (
     <div class="su-page dw" ref={page} data-small={small}><section class="su-step" data-empty>{title}
@@ -89,15 +97,17 @@ export default function Summary(props: ViewProps) {
       {!base && <p class="su-small">The story isn’t here yet.</p>}
     </section></div>
   )
+  // Where the steps are taller than the screen there's more to read on the last one too.
+  const tall = page.current?.dataset.fits === 'false'
   return (
     <div class="su-page dw" ref={page} data-small={small} data-cover={full || undefined} onClick={full ? (e) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) run.current?.read(1) } : undefined}>
       <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}{towns.map((t) => <span key={t} class="su-flyer is-town" data-town={t} data-to={ends.indexOf(t) + 1 || undefined}>{tidy(t)}</span>)}</div>
       <div class="su-ways">
         {!full && <button class="su-next dw-glass" aria-label={`Next, ${at + 1} of ${n}`} hidden={at === n - 1} style={{ '--part': (at + 1) / n }} onClick={() => run.current?.by(1)}><svg class="su-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.4" /><circle cx="24" cy="24" r="22.4" pathLength="1" /></svg><Icon name="down" /></button>}
         {full && <div class="su-keys dw-glass" role="group" aria-label={tidy(story.title)} tabIndex={-1}>
-          <button class="dw-tap" onClick={() => run.current?.by(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
+          <button class="dw-tap" onClick={() => run.current?.read(-1)} aria-disabled={at === 0 && !tall} aria-label="Back"><Icon name="back" /></button>
           <span class="su-count" role="status">{`${at + 1} of ${n}`}</span>
-          <button class="dw-tap" onClick={() => run.current?.by(1)} aria-disabled={at === n - 1} aria-label="Next"><Icon name="next" /></button>
+          <button class="dw-tap" onClick={() => run.current?.read(1)} aria-disabled={at === n - 1 && !tall} aria-label="Next"><Icon name="next" /></button>
           <button class="dw-tap" onClick={leave} aria-label="Leave Full Screen"><Icon name="close" /></button>
         </div>}
       </div>

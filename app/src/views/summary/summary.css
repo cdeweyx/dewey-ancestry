@@ -28,7 +28,10 @@
 .v-summary .su-ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; pointer-events: none; }
 .v-summary .su-ring > :first-child { opacity: .13; }
 .v-summary .su-ring > :last-child { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); }
-.v-summary [data-flying] .su-next, .v-summary [data-fits='false'] .su-next { visibility: hidden; }
+.v-summary [data-fits='false'] .su-next { visibility: hidden; }
+/* Out of the way while the names move, and still the button a keyboard is on. */
+.v-summary [data-flying] .su-next { opacity: 0; pointer-events: none; }
+.v-summary [data-lost] { visibility: hidden; }
 
 /* The two steps with nothing but words stay where they are and fade, so they never go under the name, the bar, or anybody else's name. */
 .v-summary .su-room { position: relative; }
@@ -72,11 +75,13 @@
 .v-summary .is-places .su-main { display: grid; grid-template-columns: minmax(0, 1fr); }
 /* A page that's read by scrolling has nothing sliding on it, so nothing has to wait. */
 .v-summary [data-moves='false'] .is-places .su-wait { display: none; }
-.v-summary .is-places .su-wait.is-right .su-name { text-align: right; }
+.v-summary .is-places .su-wait .su-name { color: var(--other); }
+/* A long one leaves room for the button in the middle. */
+.v-summary .is-places .su-foot .su-name { --z: min(6.2cqw, 3.2cqh, 36cqw / (var(--letters) * .55)); }
 .v-summary .su-page:not([data-tight]) .is-places .su-bold { font-size: min(1.53rem, 13cqw); }
 /* four places, apart from each other */
 .v-summary .is-apart .su-main { gap: min(1.3cqh, 10px); margin-top: 12px; }
-.v-summary .is-apart .su-town { order: var(--k); } .v-summary .is-apart .su-town:nth-child(2) { order: -1; } .v-summary .is-apart .su-town:is(:nth-child(1), :nth-child(4)) { justify-self: end; }
+.v-summary .is-apart .su-town { order: var(--k); } .v-summary .is-apart .su-town:nth-child(2) { order: -1; } .v-summary .is-apart .su-town:is(:nth-child(1), :nth-child(3)) { justify-self: end; }
 .v-summary .is-apart .su-town .su-name { --z: min(16.4cqw, 7.6cqh, 85cqw / (var(--letters) * .55)); }
 /* down and west, a place at a time */
 .v-summary .is-west .su-town { --in: calc(var(--more) * 13.2cqw - 2.6cqw); } .v-summary [data-moves='false'] .is-west .su-town { --in: calc(var(--more) * 4cqw); } .v-summary .is-west .su-town:first-child { --in: 0px; justify-self: end; } .v-summary .is-west .su-town.is-last { --in: 0px; }
@@ -90,7 +95,7 @@
 .v-summary .is-ocean .su-town .su-name { --z: min(15.4cqw, 7.2cqh, 73cqw / (var(--letters) * .55)); } .v-summary .is-ocean .su-town.is-last .su-name { --z: min(25cqw, 11.8cqh, 74cqw / (var(--letters) * .55)); }
 
 /* then three names, far apart */
-.v-summary .is-open .su-main { display: grid; gap: min(4.4cqh, 40px); margin-top: 14px; }
+.v-summary .is-open .su-main { display: grid; gap: min(3.6cqh, 34px); margin-top: 14px; }
 .v-summary .su-start .su-name { --z: min(19cqw, 9.2cqh, 88cqw / (var(--letters) * .5)); }
 .v-summary .su-where { color: var(--other); font-size: 1.118rem; }
 .v-summary .su-start.is-1 { justify-self: end; text-align: right; }
@@ -141,7 +146,7 @@
 .v-summary [data-tight] .su-bold { font-size: 1.47rem; line-height: 1.16; } .v-summary [data-tight] .su-small { font-size: 1.1rem; line-height: 1.27; margin-top: .35rem; } .v-summary [data-tight] .su-note { margin-top: .4rem; line-height: 1.2; }
 .v-summary [data-tight='2'] .su-said { padding-top: 10px; } .v-summary [data-tight='2'] .su-bold { font-size: 1.3rem; line-height: 1.12; } .v-summary [data-tight='2'] .su-small { font-size: 1rem; line-height: 1.24; }
 .v-summary [data-tight='2'] .is-open .su-main { gap: 12px; margin-top: 6px; }
-.v-summary [data-tight] .is-ground .su-main { padding-top: 5cqh; } .v-summary [data-tight] .is-ocean .su-main { gap: 6cqh; } .v-summary [data-tight] .is-apart .su-main { gap: 4px; margin-top: 4px; }
+.v-summary [data-tight] .is-ground .su-main { padding-top: 5cqh; } .v-summary [data-tight] .is-ocean .su-main { gap: 6cqh; } .v-summary [data-tight] .is-apart .su-main { gap: 4px; margin-top: 4px; } .v-summary [data-tight='2'] .is-apart .su-said { padding-top: 20px; }
 
 /* ---- a computer, and a TV */
 @container su (min-width: 700px) {
@@ -165,30 +170,30 @@
   .v-summary .su-start.is-0 { grid-area: 1 / 1; margin-top: 3cqh; }
   .v-summary .su-start.is-1 { grid-area: 1 / 2; margin-top: 15cqh; }
   .v-summary .su-start.is-2 { grid-area: 2 / 1; align-self: end; margin-bottom: 1cqh; }
-  .v-summary .is-open .su-said { max-width: none; grid-area: 2 / 2; width: min(100%, 46cqw); margin-inline: 0 auto; align-self: start; padding-top: 6cqh; }
+  .v-summary .is-open .su-said { max-width: none; grid-area: 2 / 2; width: 35cqw; margin-inline: auto 0; align-self: start; padding-top: 6cqh; text-align: left; }
 
   .v-summary .su-page:not([data-tight]) .is-places .su-bold { font-size: max(1.6rem, min(2.64cqw, 4.3cqh)); }
   /* The places have the whole width: east at the right edge, west at the left, and the words in what's left. */
   .v-summary .su-year { font-size: max(1.12rem, min(1.7cqw, 2.8cqh)); } .v-summary .su-town { column-gap: 1.1cqw; }
   .v-summary[class] .is-places :is(.su-top, .su-foot) { position: absolute; inset-inline: var(--edge); height: auto; display: flex; } .v-summary .is-places .su-top { top: 118px; } .v-summary .is-places .su-top .su-name { translate: none; }
-  .v-summary[class] .is-places .su-foot { bottom: 106px; } .v-summary .is-places .su-foot > * { margin-top: 0; } .v-summary .is-places :is(.su-top, .su-wait) .su-name { --z: min(3cqw, 4.9cqh); }
+  .v-summary[class] .is-places .su-foot { bottom: 106px; } .v-summary .is-places .su-foot > * { margin-top: 0; } .v-summary .is-places :is(.su-top, .su-wait, .su-foot) .su-name { --z: min(3cqw, 4.9cqh); }
   .v-summary .is-places { display: grid; } .v-summary .is-places .su-main { display: contents; }
   .v-summary .is-places .su-said { width: auto; max-width: none; margin: 0 0 calc(var(--waits, 0) * max(1rem, min(3cqw, 4.9cqh)) + 8px); text-align: left; padding: 0; }
 
   .v-summary .is-apart { grid-template: auto 1fr auto / 1fr auto; }
   .v-summary .is-apart .su-town .su-name { --z: min(9.7cqw, 15.6cqh); }
-  .v-summary[class] .is-apart .su-town { margin: 0; order: 0; } .v-summary .is-apart .su-town:nth-child(1) { grid-area: 1 / 2; margin-top: 3cqh; } .v-summary[class] .is-apart .su-town:nth-child(2) { grid-area: 1 / 1; margin-top: 3cqh; }
-  .v-summary .is-apart .su-town:nth-child(3) { grid-area: 3 / 1; align-self: end; } .v-summary .is-apart .su-town:nth-child(4) { grid-area: 3 / 2; align-self: end; text-align: right; } .v-summary .is-apart .su-town:nth-child(4) .su-name { --z: min(6.4cqw, 10.2cqh); width: min-content; line-height: .88; white-space: normal; }
+  .v-summary[class] .is-apart .su-town { margin: 0; order: 0; } .v-summary .is-apart .su-town:nth-child(1) { grid-area: 1 / 2; margin-top: 5cqh; } .v-summary[class] .is-apart .su-town:nth-child(2) { grid-area: 1 / 1; margin-top: 5cqh; }
+  .v-summary .is-apart .su-town:nth-child(3) { grid-area: 3 / 2; align-self: end; } .v-summary .is-apart .su-town:nth-child(4) { grid-area: 3 / 1; align-self: end; } .v-summary .is-apart .su-town:nth-child(4) .su-name { --z: min(6.4cqw, 10.2cqh); width: min-content; line-height: .88; white-space: normal; }
   .v-summary[class] .su-page .is-apart .su-said { grid-area: 2 / 1 / 3 / 3; place-self: center; max-width: 47cqw; padding: 1cqh 0; text-align: center; } .v-summary .is-apart .su-present { margin-top: 1.1rem; }
 
-  .v-summary .is-west { grid-template: repeat(5, auto) 1fr / minmax(0, 1fr) 44cqw; padding-top: 86px; column-gap: 4cqw; }
+  .v-summary .is-west { grid-template: repeat(5, auto) 1fr / minmax(0, 1fr) 44cqw; padding-top: max(86px, 12.4cqh); column-gap: 4cqw; }
   .v-summary .is-west .su-town { grid-column: 1 / 3; --in: calc(var(--more) * 14cqw + 7cqw); } .v-summary .is-west .su-town:first-child { --in: 0px; margin-right: 10cqw; }
-  .v-summary .is-west .su-town .su-name { --z: calc(min(3.7cqw, 5.8cqh) + var(--k) * min(.45cqw, .7cqh)); } .v-summary .is-west .su-town.is-last { grid-column: 1; } .v-summary .is-west .su-town.is-last .su-name { --z: min(11.2cqw, 18.8cqh, 33.6cqw / (var(--letters) * .55)); }
+  .v-summary .is-west .su-town .su-name { --z: calc(min(3.7cqw, 5.8cqh) + var(--k) * min(.45cqw, .7cqh)); } .v-summary .is-west .su-town.is-last { grid-column: 1; margin-top: 1.2cqh; } .v-summary .is-west .su-town.is-last .su-name { --z: min(11.2cqw, 18.8cqh, 33.6cqw / (var(--letters) * .55)); }
   .v-summary .is-west .su-said { grid-area: 5 / 2 / 7 / 3; padding-top: 4cqh; align-self: start; }
 
-  .v-summary .is-ground { grid-template: auto auto 1fr / minmax(0, 1fr) 34cqw; column-gap: 3cqw; }
+  .v-summary .is-ground { grid-template: auto auto 1fr / minmax(0, 1fr) 35cqw; column-gap: 3cqw; }
   .v-summary .is-ground .su-town:first-child { grid-area: 1 / 1 / 2 / 3; margin-top: 7cqh; } .v-summary .is-ground .is-last { grid-area: 2 / 1; margin-top: 1cqh; }
-  .v-summary .is-ground .su-town .su-name { --z: min(7.5cqw, 12cqh); } .v-summary .is-ground .su-town.is-last .su-name { --z: min(10.4cqw, 16.6cqh, 43.6cqw / (var(--letters) * .55)); }
+  .v-summary .is-ground .su-town .su-name { --z: min(7.5cqw, 12cqh); } .v-summary .is-ground .su-town.is-last .su-name { --z: min(10.4cqw, 16.6cqh, 42.6cqw / (var(--letters) * .55)); }
   .v-summary .is-ground .su-said { grid-area: 2 / 2 / 4 / 3; padding-top: 2.4cqh; }
 
   .v-summary .is-ocean { grid-template: auto auto 1fr / minmax(0, 1fr) 35cqw; column-gap: 3cqw; }
@@ -285,6 +290,9 @@
   .v-summary[class] .su-page .su-step.is-places { grid-template-columns: minmax(0, 36cqw) minmax(0, 1fr); } .v-summary .su-page .su-town { column-gap: 8px; }
   .v-summary[class] .su-page .is-places .su-main { display: grid; gap: 0; margin: 0; } .v-summary[class] .su-page .is-places .su-town[class] { grid-area: auto; margin-top: 0; } .v-summary[class] .su-page .is-places .su-said { max-width: none; margin: 0; }
   .v-summary .su-page .su-year { font-size: 1rem; } .v-summary[class] .su-page .is-places .su-foot { bottom: 20px; }
+  .v-summary[class] .su-page .is-places .su-wait .su-name { --z: 1.12rem; }
+  /* There's no room beside the bar for a long one, so the one a way west leaves waiting is up between the name and the two words. */
+  .v-summary[class] .su-page .is-west .su-foot .su-wait.is-left { position: absolute; left: 172px; bottom: calc(100cqh - 52px - 1.12rem); } .v-summary[class] .su-page[data-cover] .is-west .su-foot .su-wait.is-left { left: 0; bottom: calc(100cqh - 36px - 1.12rem); }
   .v-summary[class] .su-page .is-apart .su-main { gap: 1.2cqh; } .v-summary[class] .su-page .is-apart .su-town:nth-child(2) { order: -1; } .v-summary[class] .su-page .is-apart .su-town .su-name { --z: min(14cqh, 33cqw / (var(--letters) * .55)); width: max-content; line-height: 1; white-space: nowrap; }
   .v-summary[class] .su-page .is-west .su-town { --in: calc(var(--more) * 3.6cqw - .6cqw); } .v-summary[class] .su-page .is-west .su-town:is(:first-child, .is-last) { --in: 0px; margin-right: 0; } .v-summary[class] .su-page .is-west .su-town .su-name { --z: calc(7.4cqh + var(--k) * .5cqh); } .v-summary[class] .su-page .is-west .su-town.is-last .su-name { --z: min(16cqh, 29cqw / (var(--letters) * .55)); }
   .v-summary[class] .su-page .is-ground .su-town .su-name { --z: min(11cqh, 33cqw / (var(--letters) * .55)); } .v-summary[class] .su-page .is-ground .su-town.is-last .su-name { --z: min(16cqh, 29cqw / (var(--letters) * .55)); }

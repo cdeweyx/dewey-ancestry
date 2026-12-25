@@ -25,14 +25,16 @@ export function One({ story, i, head, foot, ...go }: Going & { story: Story; i: 
   /** One of the three waiting at the edge. It's there to be seen getting closer, so nobody hears it on every step. */
   const wait = (spot: Spot) => { const all = three(spot); return all.length ? <p class={`su-wait is-${spot.split(' ').at(-1)}`} aria-hidden="true">{all.map((x) => <span key={x.n} class="su-name" data-name={x.n}>{x.name}</span>)}</p> : null }
   /** A place that waits, like a name does. */
-  const far = (spot: Spot) => { const all = away.filter((x) => x.spot === spot); return all.length ? <p class={`su-wait is-${spot.split(' ').at(-1)}`} aria-hidden="true">{all.map((x) => <span key={x.text} class="su-name" data-place={x.text}>{tidy(x.text)}</span>)}</p> : null }
+  const far = (spot: Spot) => { const all = away.filter((x) => x.spot === spot); return all.length ? <p class={`su-wait is-${spot.split(' ').at(-1)}`} aria-hidden="true">{all.map((x) => <span key={x.text} class="su-name" data-place={x.text} style={{ '--letters': room(x.text) }}>{tidy(x.text)}</span>)}</p> : null }
   const other = ({ text, id }: { text: string; id: string | null }) => <To key={text} {...to} id={id} class="su-name is-other">{tidy(text)}</To>
   const big = three('big'), others = s.big.filter((b) => !big.some((x) => x.id === b.id)), said = [...big.map((x) => x.name), ...others.map((x) => x.text)]
+  /** A picture that didn't load leaves its room empty, with no frame, and the words under it stay. */
+  const came = { onError: (e: Event) => { frame(e).dataset.lost = '' }, onLoad: (e: Event) => { delete frame(e).dataset.lost } }, frame = (e: Event) => (e.currentTarget as HTMLElement).parentElement!
   const picture = (x: Shot, cls: string, sizes: string) => {
-    const press = onPicture?.(x.id), inside = near && <img alt={press ? '' : tidy(x.alt)} sizes={sizes} srcset={srcset(x.sizes)} src={biggest(x.sizes)} width={x.w} height={x.h} decoding="async" draggable={false} />
+    const press = onPicture?.(x.id), inside = near && <img alt={press ? '' : tidy(x.alt)} sizes={sizes} srcset={srcset(x.sizes)} src={biggest(x.sizes)} width={x.w} height={x.h} {...came} decoding="async" draggable={false} />
     return press ? <button key={x.alt} class={`${cls} dw-print`} style={{ '--ratio': x.w / x.h }} data-pic={x.id} aria-label={`Open the Picture: ${tidy(x.alt)}`} onClick={press}>{inside}</button> : <span key={x.alt} class={`${cls} dw-print`} style={{ '--ratio': x.w / x.h }}>{inside}</span>
   }
-  const round = (x: Face) => <span class="su-round dw-round">{near && <img alt="" sizes="(max-width: 760px) 46vw, 32vh" srcset={srcset(x.sizes)} src={x.sizes[Math.min(2, x.sizes.length - 1)].src} decoding="async" draggable={false} />}</span>
+  const round = (x: Face) => <span class="su-round dw-round">{near && <img alt="" sizes="(max-width: 760px) 46vw, 32vh" srcset={srcset(x.sizes)} src={x.sizes[Math.min(2, x.sizes.length - 1)].src} {...came} decoding="async" draggable={false} />}</span>
 
   return (
     <section class={`su-step is-${s.kind.replaceAll(' ', '-')}${s.places ? ' is-open' : ''}${shape ? ` is-${shape}` : ''}`} data-step={i + 1} aria-labelledby={id} style={shape ? { '--waits': away.filter((x) => x.spot === 'right').length } : undefined}>
@@ -49,7 +51,7 @@ export function One({ story, i, head, foot, ...go }: Going & { story: Story; i: 
         {s.kind === 'photo' && s.photo && <><figure class="su-photo" style={{ '--own': s.photo.own.join(' '), '--ratio': s.photo.w / s.photo.h }}>{picture(s.photo, 'su-whole', '(max-width: 760px) 60vw, 48vh')}<figcaption class="dw-story">{tidy(s.photo.caption)}</figcaption></figure><p class="su-three">{three('beside').map((x) => name(x))}</p></>}
       </div>
       <div class="su-said">
-        <h2 id={id} class={s.quiet ? 'sr' : 'su-bold'}>{tidy(s.bold)}</h2>
+        <h2 id={id} tabIndex={-1} class={s.quiet ? 'sr' : 'su-bold'}>{tidy(s.bold).replace(/\b(was) (?=\d)/g, '$1\u00a0')}</h2>
         <p class="su-small">{piecesOf(tidy(s.words).replace(/(\d)-(?=\w)/g, '$1-\u2060')).map((x, n) => (typeof x === 'string' ? x : <To key={n} {...to} id={x.id} class="su-link dw-link">{x.name}</To>))}</p>
         {s.note && <p class="su-note">{tidy(s.note)}</p>}
         {foot}
