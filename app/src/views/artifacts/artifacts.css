@@ -1,0 +1,139 @@
+.v-artifacts h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.v-artifacts button { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+
+/* ---- the wall. Its right edge leaves room for the years */
+.v-artifacts .ar-wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: var(--dw-page-top) 140px; }
+.v-artifacts .ar-line { display: flex; align-items: flex-start; margin-bottom: 34px; scroll-margin-top: var(--head-clear); }
+.v-artifacts .ar-hung { flex: none; min-width: 0; }
+/* Tab never leaves a picture under the controls. */
+.v-artifacts .ar-hung button { scroll-margin-block: var(--head-clear) calc(var(--edge-of-bar) + 72px); display: block; width: 100%; padding: 0; border: 0; background: none; }
+.v-artifacts .ar-stack { flex: none; }
+.v-artifacts .ar-stack-top { display: flex; align-items: flex-end; box-sizing: border-box; padding-bottom: 16px; }
+.v-artifacts .ar-shelf { display: flex; align-items: flex-end; margin-bottom: 9px; }
+.v-artifacts .ar-shelf .dw-print { flex: none; }
+.v-artifacts .ar-glass-in { display: block; width: 100%; height: 100%; overflow: hidden; background: var(--dw-wall-edge); }
+.v-artifacts .ar-glass-in img { display: block; max-width: none; }
+.v-artifacts .ar-hung .dw-caption { display: block; overflow-wrap: break-word; }
+.v-artifacts .ar-hung .dw-small { display: block; line-height: 1.35; margin-top: 2px; }
+.v-artifacts .ar-hung { transition: opacity var(--dw-press); }
+.v-artifacts .ar-hung.is-dim { opacity: .3; }
+.v-artifacts .ar-hung button:focus-visible { outline: none; box-shadow: none; }
+.v-artifacts .ar-hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
+.v-artifacts .ar-no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-small); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
+
+.v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; transform: translateX(-50%); }
+.v-artifacts .ar-years { position: fixed; z-index: 1; right: 24px; top: 50%; transform: translateY(-50%); display: grid; width: 62px; padding: 5px; box-sizing: border-box; }
+.v-artifacts .ar-years button { height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; font-weight: 400; font-size: var(--dw-t-caption); line-height: 1; font-family: var(--dw-serif); text-align: center; color: var(--dw-ink); transition: background-color var(--dw-press); }
+.v-artifacts .ar-years .is-word { font-size: var(--dw-t-fact); }
+.v-artifacts .ar-years button[aria-current] { background: var(--dw-lens-pale); }
+
+/* ---- one picture open */
+/* Over the frame's fades. Under somebody's page on a phone it goes back below them, so it dims with the rest. */
+.v-artifacts .ar-open { position: fixed; z-index: 2; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+.v-artifacts .ar-shown, .v-artifacts .ar-words { position: relative; }
+.v-artifacts .ar-words { overflow-wrap: anywhere; }
+.v-artifacts .ar-stage { position: relative; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.v-artifacts .ar-stage[data-near] { touch-action: none; }
+.v-artifacts .ar-stage[data-can] .ar-held { cursor: zoom-in; }
+.v-artifacts .ar-stage[data-near] .ar-held { cursor: grab; }
+.v-artifacts .ar-win { position: absolute; }
+.v-artifacts .ar-look { position: absolute; inset: 0; overflow: hidden; background: var(--dw-wall-edge); }
+.v-artifacts .ar-held { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.v-artifacts .ar-held img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; -webkit-user-drag: none; }
+.v-artifacts .ar-cut { position: absolute; inset: 0; }
+.v-artifacts .ar-edge { position: absolute; inset: -5px; }
+.v-artifacts .ar-band { position: absolute; transform-origin: 0 0; animation: artifacts-band var(--dw-open) var(--dw-ease); }
+@keyframes artifacts-band { from { opacity: 0; } }
+.v-artifacts .ar-was, .v-artifacts .ar-sides { position: absolute; inset: 0; pointer-events: none; }
+.v-artifacts .ar-sides img { position: absolute; }
+.v-artifacts .ar-turns { position: fixed; bottom: 31px; left: 50%; display: flex; gap: 12px; margin-left: -50px; }
+.v-artifacts .ar-turns [aria-disabled] { opacity: .4; cursor: default; }
+.v-artifacts .ar-open .dw-tap { border: 0; justify-items: center; }
+.v-artifacts .ar-open .dw-tap .icon { width: 22px; height: 22px; }
+.v-artifacts .ar-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* One frame for everything: the picture on the left, its top level with the words, and the arrows where the bar was. So nothing jumps from one to the next. */
+.v-artifacts .is-wide { --card: clamp(300px, 34.8vw, 500px); }
+.v-artifacts .is-wide .ar-shown { position: fixed; inset: var(--dw-page-top) calc(var(--card) + 64px) 96px 32px; }
+.v-artifacts .is-wide .ar-words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+.v-artifacts .is-wide .ar-words h2 { padding-right: 36px; }
+.v-artifacts .is-wide .ar-close { position: fixed; top: calc(var(--dw-page-top) + 12px); right: 44px; border-radius: 50%; background: none; }
+.v-artifacts .is-wide .ar-band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }
+
+/* ---- the words */
+.v-artifacts .ar-words h2 { outline: none; box-shadow: none; }
+.v-artifacts .ar-words h2 + .dw-fact { margin-top: 4px; }
+.v-artifacts .ar-words p.dw-story { margin-top: 18px; }
+.v-artifacts .ar-words .ar-says { margin-top: 12px; max-width: 38em; color: var(--dw-ink-2); text-wrap: pretty; }
+.v-artifacts .ar-words .dw-quiet { margin-top: 12px; }
+.v-artifacts .ar-ways { display: flex; flex-wrap: wrap; column-gap: 26px; margin-top: 8px; }
+.v-artifacts .ar-ways button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 450; font-size: var(--dw-t-fact); line-height: 1.2; font-family: var(--dw-sans); }
+.v-artifacts .ar-proof { display: grid; gap: 12px; padding-bottom: 12px; color: var(--dw-ink-2); }
+.v-artifacts .ar-proof p + p { margin-top: 8px; }
+.v-artifacts .ar-proof .dw-link { padding-block: 12px; }
+.v-artifacts .ar-typed { margin-top: 12px; max-width: 44em; }
+.v-artifacts .ar-typed h3 { margin: 0 0 2px; font-weight: 550; color: var(--dw-ink); }
+.v-artifacts .ar-typed p + p { margin-top: 8px; }
+.v-artifacts .ar-people { display: block; margin: 14px 0 0; padding: 0; list-style: none; }
+.v-artifacts .ar-people button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 5px 0; border: 0; background: none; }
+.v-artifacts .ar-people .is-who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; }
+.v-artifacts .ar-people .dw-round { flex: none; margin-block: -3px; }
+
+/* ---- a phone: a sheet over the wall, with the row still over it. It goes on 4rem under the screen, so a pull up never shows its end. */
+.v-artifacts .ar-flying { display: none; position: fixed; z-index: 1; overflow: hidden; }
+.v-artifacts .ar-flying.is-print { outline: 5px solid white; }
+.v-artifacts .ar-flying img { display: block; width: auto; height: 100%; max-width: none; }
+.v-artifacts .is-small.is-under { z-index: 0; }
+.v-artifacts .is-small { --ink: 268px; --least: 120px; --across: 400vw; overflow: hidden; }
+.v-artifacts .ar-leaf { position: fixed; inset: max(64px, calc(env(safe-area-inset-top) + 20px)) 0 -4rem; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+.v-artifacts .ar-leaf .ar-scroll::-webkit-scrollbar { display: none; }
+.v-artifacts .ar-leaf .ar-scroll { overscroll-behavior: contain; scroll-padding-block: 84px calc(var(--row, 0px) + 40px); outline: none; scrollbar-width: none; touch-action: pan-y; display: flex; flex-direction: column; gap: 0; height: 100%; box-sizing: border-box; padding: 32px 0 calc(4rem + var(--row, 0px) + 64px); overflow: hidden auto; border-radius: inherit; }
+/* The words are gone by the row's top edge, in the sheet's own color. */
+.v-artifacts .ar-leaf::after { content: ''; position: absolute; z-index: 1; inset: 0 0 4rem; pointer-events: none; background: var(--sheet-end, var(--dw-glass-read)); mask-image: var(--under-bar); }
+/* And they're gone by the time they reach the little bar at its top. */
+.v-artifacts .ar-leaf::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 32px; border-radius: inherit; pointer-events: none; background: linear-gradient(var(--sheet-end, var(--dw-glass-read)) 16px, transparent); }
+.v-artifacts .ar-grab { position: absolute; z-index: 1; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
+.v-artifacts .ar-leaf .ar-words { flex: none; margin: 0 20px; }
+.v-artifacts .ar-leaf header.ar-words { padding-right: 62px; min-height: 44px; margin-bottom: 14px; }
+.v-artifacts .ar-leaf .ar-shown { flex: none; }
+.v-artifacts .is-small .ar-stage { width: calc(100% - 30px); height: min(var(--tall), 58dvh); margin: 0 15px; }
+.v-artifacts .is-small .ar-close { position: absolute; top: 14px; right: 16px; }
+.v-artifacts .is-small .is-who { flex-direction: column; }
+.v-artifacts .ar-leaf .ar-turns { position: static; justify-content: space-between; margin: 26px 0 0; }
+.v-artifacts .ar-ink { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.v-artifacts .ar-ink::-webkit-scrollbar { display: none; }
+.v-artifacts .ar-ink-in { position: relative; display: block; width: max-content; height: 100%; margin-inline: auto; overflow: hidden; }
+.v-artifacts .ar-ink img { display: block; width: auto; height: 100%; max-width: none; }
+.v-artifacts .ar-rail { position: relative; margin: 14px 20px 0; touch-action: none; }
+.v-artifacts .ar-rail[hidden] { display: none; }
+.v-artifacts .ar-rail-in { position: relative; display: block; }
+.v-artifacts .ar-rail-in img { display: block; width: 100%; height: auto; }
+.v-artifacts .ar-rail::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
+.v-artifacts .ar-window { position: absolute; inset-block: -4px; box-sizing: border-box; border: 2px solid var(--dw-ink); border-radius: 6px; }
+
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  .v-artifacts .ar-wall { margin-inline: 20px; padding-block: var(--dw-page-top) 40px; }
+  .v-artifacts .ar-wall h2 { margin: 36px 0 10px; }
+  .v-artifacts .ar-wall section:first-child h2 { margin-top: 0; }
+  .v-artifacts .ar-line { margin-bottom: 20px; }
+}
+/* Turned sideways, the ink fills the screen, and the words are a push away. */
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+  .v-artifacts .ar-wall { margin-inline: calc(20px + env(safe-area-inset-left)) calc(100px + env(safe-area-inset-right)); }
+  .v-artifacts .is-small { --ink: calc(100dvh - var(--row, 0px)); --least: 220px; --across: 9999vw; }
+  .v-artifacts .ar-leaf { inset: 0; border-radius: 0; }
+  .v-artifacts .ar-leaf .ar-scroll { padding: 0 0 calc(var(--row, 0px) + 26px); }
+  .v-artifacts .ar-leaf .ar-shown { order: -1; display: grid; align-content: center; min-height: var(--ink); margin-bottom: 18px; }
+  .v-artifacts .is-small .ar-stage { width: 100%; height: var(--ink); margin: 0; }
+  .v-artifacts .ar-rail, .v-artifacts .ar-grab { display: none; }
+  .v-artifacts .ar-leaf::before { display: none; }
+  .v-artifacts .ar-leaf::after { mask-image: none; inset: auto 0 0; height: var(--row, 0px); }
+  .v-artifacts .is-small .ar-close { position: fixed; top: 18px; right: calc(20px + env(safe-area-inset-right)); }
+  .v-artifacts .ar-leaf .ar-words { margin-inline: calc(20px + env(safe-area-inset-left)); }
+}
+@media (hover: hover) {
+  .v-artifacts .is-wide .ar-close:hover { background: color-mix(in srgb, var(--dw-ink) 6%, transparent); }
+  .v-artifacts .ar-hung button:hover .dw-caption, .v-artifacts .ar-people button:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .v-artifacts .ar-ways button:hover .dw-link { text-decoration-color: currentColor; }
+  .v-artifacts .ar-years button:not([aria-current]):hover { background: color-mix(in srgb, var(--dw-lens-pale) 50%, transparent); }
+}

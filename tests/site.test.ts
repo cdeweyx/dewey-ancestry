@@ -91,26 +91,14 @@ test('a hosted build leaves out everything marked this Mac only', async () => {
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
 })
-test('the hosted copy shows a first view only when every face in it may go up', async () => {
-  const opener = path.join(box, 'opener'); mkdirSync(opener)
-  const still = (n: string, c: string) => sharp({ create: { width: 60, height: 40, channels: 3, background: c } }).webp().toFile(path.join(opener, n))
-  for (const k of ['wide', 'tall']) { await still(`opening-${k}.webp`, '#a33'); await still(`opening-hosted-${k}.webp`, '#3a3') }
-  // The family's own faces, all marked as fine to host, except one parent's found portrait.
-  const family = sample(); for (const p of family.people) if (p.photo) p.photo.where = 'hosted too'
-  const near = family.people.filter((p: any) => (p.back ?? 9) <= 2).map((p: any) => p.id), who = near.at(-1)
-  const go = (where: string) => make({ family, opener, hosted: true, finds: { items: [item('one', { people: [who], where })] } })
-  assert.equal((await go('hosted too')).site.opening, null, 'nothing goes up without the mark')
-  writeFileSync(path.join(opener, 'hosted-ok'), '')
-  const hash = (n: string) => createHash('sha256').update(readFileSync(path.join(opener, n))).digest('hex').slice(0, 16)
-  assert.ok((await go('hosted too')).site.opening.wide.includes(hash('opening-wide.webp')))
-  delete family.people.find((p: any) => p.id === who).photo
-  const held = await go('this Mac only')
-  assert.equal(held.site.opening, null, 'a held-back face keeps the Mac still at home')
-  const faces = Object.fromEntries(near.map((id: string) => [id, held.site.people.find((p: any) => p.id === id).pictures.find((x: any) => x.face)?.id ?? null]))
-  writeFileSync(path.join(opener, 'opening-hosted.json'), JSON.stringify(faces))
-  assert.ok((await go('this Mac only')).site.opening.wide.includes(hash('opening-hosted-wide.webp')))
-  writeFileSync(path.join(opener, 'opening-hosted.json'), JSON.stringify({ ...faces, [who]: 'one' }))
-  assert.equal((await go('this Mac only')).site.opening, null, 'a still taken with other faces is out of date')
+test('the hosted copy shows the land under the opening only when its folder is marked', async () => {
+  const opening = path.join(box, 'opening'); mkdirSync(opening)
+  for (const k of ['wide', 'tall']) await sharp({ create: { width: 60, height: 40, channels: 3, background: k === 'wide' ? '#a33' : '#3a3' } }).webp().toFile(path.join(opening, `${k}.webp`))
+  const go = () => make({ parts: { opening }, hosted: true })
+  assert.equal((await go()).site.tree.ground, null, 'nothing goes up without the mark')
+  writeFileSync(path.join(opening, 'hosted-ok'), '')
+  const { site, out } = await go(), html = readFileSync(path.join(out, 'index.html'), 'utf8')
+  for (const k of ['wide', 'tall'] as const) assert.ok(site.tree.ground[k].includes(createHash('sha256').update(readFileSync(path.join(opening, `${k}.webp`))).digest('hex').slice(0, 16)) && html.includes(site.tree.ground[k]), `the ${k} one is there, and asked for at the top of the page`)
 })
 test('a small print cut from a held-back picture stays home with it', async () => {
   const records = path.join(box, 'prints'); mkdirSync(records); writeFileSync(path.join(records, 'hosted-ok'), '')
