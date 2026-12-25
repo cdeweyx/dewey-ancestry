@@ -141,6 +141,7 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 - **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 240px tall may go 1.5 times past that, and a strip may go 1.2 times past its full pixels. What the finds list says about a width always wins.
 - **Every print has the same 5px edge,** on a phone too. A row is never taller than its smallest scan can stand, so a small one hangs beside others that fit. White inside a frame is a hole, just like a gap between two prints.
 - **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip is best at 54px tall or more. A row that almost reaches the edge opens each gap by up to 8px. Only the last row may stop short, or a small one with nothing near its year that fits beside it.
+- **Under the bar** the pictures go on and their words don't, on every screen: a title is gone by the bar's top edge and clear 72px above it. With somebody's page beside the wall, it's gone by that page's bottom edge.
 - **Whole Page** is only there when there's more to see. A picture that shows 85% of its page has no button.
 - **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
@@ -321,4 +322,5 @@ A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier
 
 - Anything you press is at least 44px tall, even when it looks smaller.
 - Focus is a 2px ink ring with a white one outside it, so it shows on the map too.
+- With the keyboard on the map itself, the same ring stands alone in the middle of the screen, 28px across. It's never a frame round the window.
 - Hover never carries anything you can't get another way.
