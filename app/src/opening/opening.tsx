@@ -46,7 +46,8 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
   useEffect(() => { const on = () => setBox({ W: innerWidth, H: innerHeight }); addEventListener('resize', on); return () => removeEventListener('resize', on) }, [])
 
   useEffect(() => {
-    const done = () => { settled.current = true }
+    // Under the thick line goes the same line as the map draws it, hidden until the thick one fades. It's drawn now, while nothing moves.
+    const done = () => { settled.current = true; if (g && scene) match(g, scene, LOOK) }
     const c = canvas.current, g = c?.getContext('2d'), over = top.current?.getContext('2d')
     if (!c || !g || !over || !scene) return done() // the maps never wait on a picture that can't be drawn
     const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -70,10 +71,7 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
 
   // The map has every line but the thick one. Once somebody asks for the map, the thick line fades to the one the map draws.
   const thin = state !== 'bad' && (waiting || leaving), up0 = liftOf(shape, box.H)
-  useEffect(() => {
-    const c = canvas.current, g = c?.getContext('2d'); if (!thin || !g || !scene) return
-    match(g, scene, LOOK)
-  }, [thin, scene])
+  useEffect(() => { if (thin) finish.current() }, [thin, scene])
 
   // ---- a hand on the picture. It follows straight away, and when the map is ready the map carries on under the same finger.
   const pose = poseOf(shape, box.H), eye = useRef<Eye>({ x: pose.x, z: pose.z, d: pose.d }), fingers = useRef(new Map<number, Finger>()), grab = useRef<{ x: number; z: number; apart: number } | null>(null), passed = useRef(0), frame = useRef(0)
