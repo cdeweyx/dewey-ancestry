@@ -68,7 +68,7 @@ function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: 
     <section class="pl-people">
       <h2 class="pl-quiet">The Family Here</h2>
       <Rows {...c} stays={stays.length <= FEW + 2 ? stays : near} />
-      {stays.length > FEW + 2 && <button class="dw-link pl-more" onClick={() => setAll(true)}>All {stays.length} People</button>}
+      {stays.length > FEW + 2 && <button class="dw-link pl-more" onClick={() => setAll(true)}>Everyone Here</button>}
     </section>
   )
 }
