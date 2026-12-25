@@ -48,8 +48,8 @@ try {
   await go(p, '#/artifacts'); await to(p, 'tree'); await W(p, 600); ok(await hash(p) === (small ? '#/tree' : '#/tree/fan'), 'coming back to a word finds the half it was left in, and the other is one press away')
   // Nothing to press is under 44, no text is under 15, and it all fits.
   const tight = await p.evaluate(() => [...document.querySelectorAll('.views a, .pair a, .row a, .find-open, .name')].flatMap((e) => { const r = e.getBoundingClientRect(), z = parseFloat(getComputedStyle(e).fontSize); const h = e.closest('.dw-bar')?.getBoundingClientRect().height ?? r.height; return r.width >= 44 && h >= 44 && (z >= 15 || !e.innerText) && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight ? [] : [`${e.innerText || 'find'} ${Math.round(r.width)}x${Math.round(r.height)} at ${z}px`] })); ok(!tight.length, `everything in it is big enough and on the screen ${tight}`)
-  const lens = () => p.evaluate(() => [...document.querySelectorAll('.dw-bar')].filter((b) => b.checkVisibility()).map((b) => { const l = b.querySelector('.dw-lens').getBoundingClientRect(), a = b.querySelector('[aria-current]').getBoundingClientRect(); return Math.round(Math.max(Math.abs(l.left - a.left), Math.abs(l.width - a.width))) }))
-  await go(p, '#/timeline', 900); ok((await lens()).every((x) => x <= 1), `the lens is under the lit word (${await lens()})`)
+  const lens = () => p.evaluate(() => [...document.querySelectorAll('.dw-bar')].filter((b) => b.checkVisibility() && b.querySelector('.dw-lens') && b.querySelector('[aria-current]')).map((b) => { const l = b.querySelector('.dw-lens').getBoundingClientRect(), a = b.querySelector('[aria-current]').getBoundingClientRect(); return Math.round(Math.max(Math.abs(l.left - a.left), Math.abs(l.width - a.width))) }))
+  await go(p, '#/timeline', 900); const under = await lens(); ok(under.length > 0 && under.every((x) => x <= 1), `the lens is under the lit word (${under})`)
   // Nothing in the frame lies on anything else in it.
   const crossed = () => p.evaluate(() => { const all = [...document.querySelectorAll('.name, .pair, .views, .find, .row > *')].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => [e.className || e.tagName, e.getBoundingClientRect()]), hit = []; for (const [i, [n, a]] of all.entries()) for (const [m, c] of all.slice(i + 1)) if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) hit.push(`${n} on ${m}`); return hit })
   for (const at of ['#/', '#/tree', '#/artifacts', '#/places']) { await go(p, at, 700); const hit = await crossed(); if (hit.length) ok(false, `${at}: ${hit}`) }
@@ -67,13 +67,15 @@ try {
     const at = await pad(); ok(at === (small ? '0,0,98,0' : '76,0,104,0'), `the map keeps room for the frame and nothing else (${at})`)
     if (small) { await p.setViewportSize({ width: height, height: width }); await W(p, 700); const over = await pad(); await p.setViewportSize({ width, height }); await W(p, 700); ok(over === '54,0,68,0' && await pad() === at, `and only what the name and the row take when it's held sideways (${over})`) }
   }
+  // A view that scrolls and has a list of names: the first one that's still like that.
+  let list = ''; for (const v of ['summary', 'places', 'timeline', 'artifacts']) { await go(p, `#/${v}`); if (await p.evaluate(() => { const e = document.querySelector('.view-in'); return !!e && e.scrollHeight > e.clientHeight + 200 && e.querySelectorAll('button').length > 12 })) { list = v; break } }
   if (small) {
     // The top of a phone. The clock's own space can only be put on in Chrome's engine.
     const cdp = engine === 'chromium' ? await p.context().newCDPSession(p) : null, clock = cdp ? 59 : 0
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }); await W(p, 500) }
     const veil = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.sky'), '::before'); return [c.content !== 'none', c.pointerEvents, c.backgroundImage].join(' ') })
     ok(/^true none linear/.test(veil) && veil.includes(`${120 + clock}px`), `the map fades under the clock (${clock}px of its own space), and can still be pressed there`)
-    await go(p, '#/timeline', 700); const head = await p.evaluate(() => { const y = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top); return { name: y('.name'), first: y('.view h1'), mask: getComputedStyle(document.querySelector('.view'), '::after').maskImage } })
+    await go(p, '#/everyone', 700); const head = await p.evaluate(() => { const y = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top); return { name: y('.name'), first: y('.view h1'), mask: getComputedStyle(document.querySelector('.view'), '::after').maskImage } })
     ok(head.name === 10 + clock && head.first === 88 + clock && head.mask.includes(`${62 + clock}px`) && head.mask.includes(`${102 + clock}px`) && head.mask.split('rgb').length >= 9, `a page starts under the name and fades by it (${head.name}, ${head.first})`)
     if (cdp && await pad()) { await go(p, '#/person/' + who.id, 1500); const [t] = (await pad()).split(','); ok(+t === 64 + clock, `with a page open, the map keeps a face clear of the name and the clock (${t})`) }
     // Larger type, as somebody sets it in the browser: two rows of two, and only then.
@@ -89,7 +91,7 @@ try {
     }
     await p.evaluate(() => { document.documentElement.style.fontSize = '' }); await p.setViewportSize({ width, height: height - 1 }); await p.setViewportSize({ width, height }); await W(p, 300); ok(!large.length, `in large type every word at the top and bottom has its room ${large.join(', ')}`)
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await W(p, 300) }
-    await go(p, `#/timeline?person=${who.id}`, 900); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('.name')).zIndex > 6), 'the name is dimmed once, by itself'); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
+    await go(p, `#/${list || 'timeline'}?person=${who.id}`, 900); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('.name')).zIndex > 6), 'the name is dimmed once, by itself'); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
     const veiled = () => p.evaluate(() => getComputedStyle(document.querySelector('.view'), '::before').backgroundImage.includes('rgb(166, 173, 182)')), still = await veiled(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 200 }); await W(p, 300); ok(!still && await veiled(), 'what has moved up behind the name stays covered with a page open'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 300)
     ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('.view'), '::after'), e = document.querySelector('.view .sheet'); return a.opacity === '1' && +a.zIndex >= +getComputedStyle(e).zIndex && a.backgroundColor === getComputedStyle(e, '::before').backgroundColor }), 'the open page ends before the row, in its own color')
     await p.evaluate(() => document.querySelector('.view .sheet').classList.add('full')); await W(p, 300); ok(await p.evaluate(() => ['.name', '.pair'].every((x) => getComputedStyle(document.querySelector(x)).opacity === '0')), 'a page pulled all the way up has the top to itself'); await p.evaluate(() => document.querySelector('.view .sheet').classList.remove('full'))
@@ -99,18 +101,21 @@ try {
     await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
   }
 
-  // A person's page over a view.
-  await go(p, '#/timeline'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
+  // A person's page over that view.
+  if (list) {
+  await go(p, `#/${list}`); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
   const fades = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('.view'), '::after'); return [+c.getPropertyValue('--head-fade'), +c.getPropertyValue('--foot-fade')].join() }); await W(p, 300); const mid1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 1e6 }); await W(p, 500); const end1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 500); const top1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 300)
   ok(`${top1} ${mid1} ${end1}` === '0,1 1,1 1,0', `words fade under the name once they've moved, and before the bar until the end (${top1} ${mid1} ${end1})`)
   const button = p.locator('.view-in button').nth(12); await button.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 600)
-  ok(/^#\/timeline\?person=/.test(await hash(p)) && await focus(p) === 'H2', 'a page opens over the view, with the name in focus'); const steps = await p.evaluate(() => history.length)
+  ok((await hash(p)).startsWith(`#/${list}?person=`) && await focus(p) === 'H2', 'a page opens over the view, with the name in focus'); const steps = await p.evaluate(() => history.length)
   // Nothing behind a page, a card or what somebody types in shows through it.
   const clear = await p.evaluate(() => { const probe = document.createElement('i'); probe.className = 'dw dw-glass is-read dw-card'; document.querySelector('.view').append(probe); const c = [getComputedStyle(document.querySelector('.view .sheet'), '::before'), getComputedStyle(probe)].map((x) => `${x.backgroundColor} ${x.opacity}`); probe.remove(); return c }); ok(clear.every((x) => /^rgb\(.* 1$/.test(x)), `a page and a card are solid (${clear})`)
   await p.keyboard.press('Escape'); await W(p, 700)
-  ok(await hash(p) === '#/timeline' && !(await p.locator('.view .sheet').count()), 'Escape closes it back to the view'); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'and the view hasn’t moved')
+  ok(await hash(p) === `#/${list}` && !(await p.locator('.view .sheet').count()), 'Escape closes it back to the view'); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'and the view hasn’t moved')
   ok(await button.evaluate((x) => x === document.activeElement), 'and the button that opened it has the focus again'); ok(await p.evaluate(() => history.length) === steps, 'without adding a step')
-  await go(p, '#/places'); await go(p, '#/timeline', 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
+  await go(p, '#/tree'); await go(p, `#/${list}`, 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
+  }
+  await go(p, '#/timeline')
   if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/timeline?person=${who.id}`, 'Find someone opens their page over the view') }
   // The room the page takes reaches the view, as the numbers a view would slide by.
   const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(innerWidth - s.offsetLeft) : 0 })
@@ -133,6 +138,8 @@ try {
   const alone = (q) => g.locator(q).evaluateAll((all) => [all.length, all.filter((x) => /^\W*(grand|step)?(father|mother|parent)\W*$/i.test(x.innerText)).length])
   const near = await alone('.find-near li'); await g.keyboard.type('grandfather'); await W(g, 500); const typed = await alone('.found li'); await go(g, '#/everyone', 900); const every = await alone('.every li')
   ok(lone.length && [near, every].every((x) => x[0] > 1) && ![near, typed, every].some((x) => x[1]), `Find Someone and Everyone have no row for a missing parent of somebody living (${near} ${typed} ${every})`);
+  ok(await g.evaluate(() => { const n = document.querySelector('.name'), r = n.getBoundingClientRect(), h = document.querySelector('.every h1').getBoundingClientRect(); return n.checkVisibility() && r.bottom <= h.top && document.querySelector('.every li').innerText.length > 2 }), 'Everyone has the same name on it as every view, above its title')
+  if (touch) { await go(g, `#/everyone/${who.id}`, 1200); await g.setViewportSize({ width: height, height: width }); await W(g, 700); ok(await g.evaluate(() => getComputedStyle(document.querySelector('.every'), '::before').opacity) === '0' && !(await g.locator('.name.is-dim').count()), 'held sideways, an open page dims nothing') }
   // Everyone's own layout stays out of a page that's open over it.
   if (!touch) { await go(g, `#/everyone/${who.id}`, 1200); const over = await g.evaluate(() => { const s = document.querySelector('.every .sheet').getBoundingClientRect(), w = document.querySelector('.every .sheet-scroll').getBoundingClientRect(); return [Math.round(document.querySelector('.views').getBoundingClientRect().top - s.bottom), Math.round(s.width - w.width)] }); ok(over[0] >= 15 && over[1] === 0, `a page over Everyone stops above the bar and fills its panel (${over})`) } await g.context().close()
 

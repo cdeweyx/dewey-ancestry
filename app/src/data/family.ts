@@ -87,6 +87,7 @@ export function buildFamily(site: Site): Family {
     first: years.length ? Math.min(...years) : 1500,
     last: years.length ? Math.max(...years) : 1950,
   }
+  for (const p of all) p.near = p.living || closeness(f, p) < 2.9 // cousins are 2.6, and great-grandparents 3
   return f
 }
 
@@ -261,7 +262,7 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   const more = sib.filter((x) => x.person !== next), all = (r: string) => more.every((x) => x.role.split(',')[0] === r)
   if (many && more.length > 1) {
     up.push(...sib.filter((x) => x.person === next))
-    rest.push({ more: `${more.length} ${more.length < sib.length ? 'Other ' : ''}${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: more })
+    up.push({ more: `${more.length} ${more.length < sib.length ? 'Other ' : ''}${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: more })
   } else up.push(...sib)
 
   // Conor's own line runs through one child, who always shows.

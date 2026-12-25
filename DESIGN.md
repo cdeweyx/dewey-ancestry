@@ -119,7 +119,7 @@ A flat photo in a thin gilt edge, with light painted over it. Never bend, stretc
 - **Under 50px** it keeps only the edge and the shadow.
 - **Every face in a set is the same size,** even when its photo is small and soft. A smaller circle would say that person matters less. The half-its-pixels rule is for prints, not faces.
 - **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials, and no room kept for one: the name starts at the left edge.
-- **When we aren't sure it's them,** the label names them: "Probably Walter", never "Probably" alone under a face or a print, since everybody asks "probably what?". After a sentence, the four labels stay exactly as they are. A face too small for words never carries that doubt on its own, so its page does.
+- **When we aren't sure it's them,** the label names them: "Probably Walter", never "Probably" alone under a face or a photo, since everybody asks "probably what?". After a sentence, the four labels stay exactly as they are. A face too small for words never carries that doubt on its own, so its page does.
 
 ## Prints
 
@@ -140,9 +140,13 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×.
 2. The story. Its truth label follows the last word, underlined, and pressing it says how we know.
 3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
-4. Three prints that fill the width, then All 8 Pictures.
+4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. The cut has to show what the title names, and a page of writing gets the usual label with no name in it. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
 5. The years of their life.
 6. The red line of names from them to Conor, broken where a step is only Family story. It moves up under the family when there's no story, so a page with little on it still says how they belong.
+
+## Everyone
+
+The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them. Whoever married in comes right after the person they married. `app/src/data/generations.ts` does the sorting.
 
 ## On a phone
 
@@ -269,10 +273,13 @@ A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier
 
 - The whole family opens this site, so nobody in it is "you" or "your". It's "Conor", "Conor's grandmother" and "From Christoffer to Conor". `app/src/data/words.ts` has that wording, and every view uses it.
 - A relation is the same however far back. At the top of somebody's own page and in a sentence it's "Conor's 3rd great-grandmother" (`kin` in `words.ts`). On a card, in a list, in search, in the Tree and in a row it's "3rd great-grandmother" (`kinWord`).
+- From 2nd great-grandparents back, the line under a name on their own page says which side: "2nd great-grandmother on Conor's mother's side" (`kinLine`).
 - Say the thing and stop. If the screen already shows it, cut the words.
 - Never explain the map, the controls or how the site works.
 - The four truth labels are exactly On record, Probably, Family story, We don't know.
 - Years read "1938 to 2018". One year alone says which it is ("born 1863"). Somebody with no years gets nothing.
+- Nobody living has a label on their dates, and neither does anybody as close as a grandparent, an aunt, an uncle or a cousin: the family knows those first hand. From great-grandparents back the label stays (`yearsOf`).
+- A label after somebody's years has a wider space before it and no comma: "1822 to 1896  Family story" (`sayYears`). "Probably" goes in front instead: "Probably 1822 to 1896".
 - Don't print a count on every heading.
 
 ## Touch and focus
