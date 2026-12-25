@@ -45,7 +45,7 @@ try {
     await p.click('.op-start'); await W(p, 3000); ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
-  const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()
+  const came = () => new Set(p.got.flatMap((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.exec(u)?.[1] ?? [])), code = () => came().size, first = code() // a view can come in two files
   await go(p, `#/person/${who.id}`, 6000); let before = await cam()
   for (const v of views) {
     await to(p, v); await p.waitForSelector(`.view[data-view=${v}] h1`, { timeout: 8000 }); await W(p, 200)

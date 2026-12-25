@@ -41,7 +41,7 @@ function tell(f: Family, m: RawChain, lives: Map<string, Life>, pics: Map<string
   if (links.length < 3) return null
   const fill = (t: string) => t.replaceAll('{Lives}', cap(number(links.length))).replaceAll('{lives}', number(links.length)).replaceAll('{year}', String(links[links.length - 1].life.from))
   const least = LABELS.filter((l) => links.some((x) => x.label === l)).at(-1) ?? null
-  return { title: fill(m.title), text: fill(m.text), label: label(m.label) ?? least, chain: links.map(({ life: l, shared }) => ({ p: l.p, from: l.from, to: l.to, open: [l.start === 'dots', l.end === 'dots'], years: l.p.living ? `born ${l.p.born?.text ?? ''}`.trim() : lifespan(l.p).replace(/^[A-Z]/, (c) => c.toLowerCase()), shared, why: '', records: [] })) }
+  return { title: fill(m.title), text: fill(m.text), label: label(m.label) ?? least, chain: links.map(({ life: l, shared }) => ({ p: l.p, from: l.from, to: l.to, open: [l.start === 'dots', l.end === 'dots'], years: lifespan(l.p).replace(/^[A-Z]/, (c) => c.toLowerCase()), shared, why: '', records: [] })) }
 }
 /** The years a chain runs across. */
 export const spanOf = (lives: Lived[]) => ({ first: Math.min(...lives.map((l) => l.from)), last: Math.max(...lives.map((l) => l.to)) })
@@ -70,11 +70,15 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>, 
 /** Kept for this visit, so coming back finds the page as long as it was and scrolls to the same spot. */
 let had: { f: Family; base: string; got: Moment[] } | null = null
 export const hadMoments = (f: Family, base: string | null) => (had && had.f === f && had.base === base ? had.got : null)
+/** A view only has a folder when this file is in it, so one that doesn't come is a failure and never an empty list. A new release takes the old folder away, and
+ *  the site opens itself again for that. */
 export async function loadMoments(f: Family, base: string, lives: Map<string, Life>): Promise<Moment[]> {
   const r = await fetch(`${base}moments.json`)
-  if (!r.ok && r.status !== 404) throw new Error(`moments ${r.status}`)
-  const got = readMoments(f, r.ok ? await r.json() : null, lives, base)
-  had = { f, base, got }
+  if (!r.ok) throw new Error(`The moments said ${r.status}`)
+  const file = await r.json()
+  if (!Array.isArray(file?.moments)) throw new Error('That isn’t the file of moments')
+  const got = readMoments(f, file, lives, base)
+  if (got.length) had = { f, base, got }
   return got
 }
 

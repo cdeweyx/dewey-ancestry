@@ -7,9 +7,9 @@ import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
 import type { LandStep } from './landing.ts'
 import { loadLanding } from './landing.ts'
-import { came, go, shutChapter, useRoute, type Route } from './route.ts'
+import { came, go, href, parse, shutChapter, useRoute, type Route } from './route.ts'
 import { useSettings, useSmall, useTall } from './settings.ts'
-import { faceOf } from './ui/bits.tsx'
+import { faceOf, lastPressed } from './ui/bits.tsx'
 import { kinInside, kinLine, kinWord } from './data/words.ts'
 import { Everyone } from './ui/everyone.tsx'
 import { Find } from './ui/find.tsx'
@@ -19,6 +19,7 @@ import { ListView } from './ui/list.tsx'
 import { Page } from './ui/page.tsx'
 import { askForPictures, OpenPicture } from './ui/picture.tsx'
 import { Show } from './ui/show.tsx'
+import { buttonOf, picturesOf, type Step } from './ui/step.ts'
 import type { Hand } from './opening/opening.tsx'
 import { HAND, LIFT, Opening, TAKE } from './opening/opening.tsx'
 import type { Eye } from './opening/hand.ts'
@@ -33,7 +34,7 @@ import { renew } from './news.ts'
 import { shown } from './views/load.ts'
 import type { Offer } from './views/view.ts'
 
-type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number }
+type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number; /** The one that was pressed, and its button */ from: number; button: HTMLElement | null }
 type FlightState = 'loading' | 'ok' | 'bad'
 
 /** Whose page is open there. */
@@ -95,14 +96,49 @@ export function App({ f: family }: { f: Family }) {
   const person = route.at === 'person' || route.at === 'home' ? f.get(route.id) : undefined
 
   // Anything that opens over the page closes with the browser's Back, which is what a thumb reaches for on a phone.
+  // The step says what's open, so Forward opens the same thing again.
+  const step = (): Step | undefined => history.state?.over
+  const kept = useRef<{ visit: number; list: Picture[]; button: HTMLElement | null } | null>(null), soon = useRef(0)
+  // One step back at a time, however fast it's pressed. What was picked in it opens after that, so its step is never left behind.
+  const stepping = useRef(false), then = useRef<(() => void) | null>(null)
+  const stepBack = useCallback(() => { if (!stepping.current) { stepping.current = true; history.back() } }, [])
   const setOver = useCallback((o: Over) => {
+    clearTimeout(soon.current)
+    if (!o && step()) return stepBack()
     // On a computer Find Someone lies over the page like a menu, so it isn't a step of its own.
-    if (o && !history.state?.over && (o.is === 'picture' || phone.current)) history.pushState({ over: true }, '')
-    else if (!o && history.state?.over) { history.back(); return }
+    if (o && (o.is === 'picture' || phone.current)) {
+      if (o.is === 'picture') kept.current = { visit: Date.now(), list: o.list, button: o.button }
+      const over: Step = o.is === 'picture' ? { is: 'picture', visit: kept.current!.visit, ids: o.list.map((x) => x.id), i: o.i, from: o.from } : { is: 'find' }
+      if (step()) history.replaceState({ over }, ''); else history.pushState({ over }, '')
+    }
     setOverNow(o)
   }, [])
-  useEffect(() => { const back = () => { if (!history.state?.over) setOverNow(null) }; addEventListener('popstate', back); return () => removeEventListener('popstate', back) }, [])
-  const leaveOver = (then: () => void) => { if (history.state?.over) { history.replaceState(null, ''); } setOverNow(null); then() }
+  /** The arrows went on to another one, so that's the one Forward opens. */
+  const turned = (i: number) => { const s = step(); if (s?.is === 'picture' && i >= 0) history.replaceState({ over: { ...s, i } }, '') }
+  /** Opens what the step says, or closes what was open when it says nothing. */
+  const follow = useRef((_fresh: boolean) => {})
+  follow.current = (fresh) => {
+    clearTimeout(soon.current)
+    const s = step()
+    if (!s) return setOverNow(null)
+    if (s.is === 'find' && finds && !fresh) return setOverNow({ is: 'find' })
+    if (s.is === 'picture' && !full) return // it follows once the pictures are here
+    const mine = s.is === 'picture' && kept.current?.visit === s.visit ? kept.current : null
+    const found = s.is !== 'picture' ? null : mine ? { list: mine.list, i: s.i, from: s.from } : picturesOf(f, s)
+    if (!found) { setOverNow(null); stepBack(); return } // nothing to open, so the page is simply there
+    // It grows out of its own place, so after a reload, or on the way back from another view, that page comes first.
+    const since = performance.now(), look = () => {
+      const now = step(); if (now?.is !== 'picture' || now.visit !== (s as typeof now).visit) return
+      const held = mine?.button?.isConnected ? mine.button : null, button = held ?? buttonOf(found.list[found.from].id)
+      if ((!button || href(parse(location.hash)) !== href(live.current.route)) && performance.now() - since < 1500) { soon.current = window.setTimeout(look, 60); return }
+      if (button && !held) { const r = button.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) button.scrollIntoView({ block: 'center', behavior: 'instant' }) }
+      setOverNow({ is: 'picture', ...found, button })
+    }
+    look()
+  }
+  useEffect(() => { const back = () => { stepping.current = false; follow.current(false); const next = then.current; then.current = null; next?.() }; addEventListener('popstate', back); return () => { removeEventListener('popstate', back); clearTimeout(soon.current) } }, [])
+  useEffect(() => { if (full && step()) follow.current(true) }, [full])
+  const leaveOver = (next: () => void) => { clearTimeout(soon.current); if (step()) { then.current ??= next; stepBack() } else { setOverNow(null); next() } }
 
   // ---- the flight
   const tellInset = useCallback(() => {
@@ -277,7 +313,7 @@ export function App({ f: family }: { f: Family }) {
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   /** Start Here, or the lit word while the opening is still up. */
   const begin = (here = false) => { if (cover === 'fading') return; if (state === 'bad') retry(); setStay(here); setCover('wanted') } // once it's on its way, asking again changes nothing
-  const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i })
+  const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i, from: i, button: lastPressed() })
   /** Somebody in an open picture was pressed. On their own page already, it only closes. */
   const openFrom = (id: string) => { if (id === pageOn(route) || (route.at === 'list' && route.id === id)) return setOver(null); leaveOver(() => (route.at === 'list' ? go({ at: 'list', id }) : open(id))) }
   // What opens a picture is fetched once everything else has been quiet for a while, or when the first one is pressed.
@@ -457,7 +493,7 @@ export function App({ f: family }: { f: Family }) {
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
       {finds && <Find f={f} offers={offers} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onOffer={(o) => leaveOver(o.go)} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
-      {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
+      {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} from={picked.from} button={picked.button} onTurn={turned} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
     </>
   )
 }

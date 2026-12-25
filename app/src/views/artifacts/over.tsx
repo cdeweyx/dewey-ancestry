@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
-import { lastPressed } from '../../ui/bits.tsx'
 import type { Made } from './made.ts'
 import { Open, type Home } from './open.tsx'
 import { piecesFor, type Piece } from './pieces.ts'
@@ -31,23 +30,25 @@ function placeOf(e: HTMLElement, x: Piece): Box | null {
 }
 
 interface Props {
-  f: Family; list: Picture[]; start: number; made: Made; base: string | null; small: boolean; still: boolean
+  f: Family; list: Picture[]; start: number; /** The one that was pressed, and its button. Forward can open it at another one */ from: number; button: HTMLElement | null; made: Made; base: string | null; small: boolean; still: boolean
   /** Closed, and on its way back to the page */
   leaving: boolean
+  /** The arrows went on to this one of the list */
+  onTurn(i: number): void
   onClose(): void; onGone(): void; openPerson(id: string): void
   /** Over the plain list, which is higher up than a view */
   high: boolean
 }
 /** One picture over any other view, or over somebody's page, the way Artifacts opens it. The arrows go through the pictures of the place it was opened from. */
-export default function Over({ f, list, start, made, base, small, still, leaving, onClose, onGone, openPerson, high }: Props) {
-  const all = useMemo(() => piecesFor(f, list, Math.min(2, Math.max(1, devicePixelRatio))), [f, list]), first = list[start]?.id
-  const [id, setId] = useState(() => all.find((x) => x.says.some((y) => y.id === first))?.id), x = all.find((y) => y.id === id)
-  const [pressed] = useState(lastPressed), began = useRef(x)
+export default function Over({ f, list, start, from, button, onTurn, made, base, small, still, leaving, onClose, onGone, openPerson, high }: Props) {
+  const all = useMemo(() => piecesFor(f, list, Math.min(2, Math.max(1, devicePixelRatio))), [f, list]), pieceOf = (n: number) => all.find((x) => x.says.some((y) => y.id === list[n]?.id))
+  const [id, setId] = useState(() => pieceOf(start)?.id), x = all.find((y) => y.id === id)
+  const [pressed] = useState(button), began = useRef(pieceOf(from))
   // The one that was pressed comes first, since a round face and a print can both be the same picture.
   const out = (y: Piece) => { const e = onPage(y); return y === began.current && pressed?.isConnected ? [pressed, ...e] : e }
   const place = (y: Piece) => out(y).map((e) => placeOf(e, y)).find(Boolean) ?? null
   const home: Home = {
-    place, button: () => (pressed?.isConnected ? pressed : null),
+    place, button: () => (pressed?.isConnected ? pressed : (began.current && onPage(began.current)[0]) ?? null),
     // On a phone it grows out of a window that's as tall as the picture, so it has to show whole.
     glass: (y) => { const b = place(y), c = b?.cut; return b && c && c.w > b.w - 3 && c.h > b.h - 3 ? new DOMRect(b.x, b.y, b.w, b.h) : null },
   }
@@ -57,5 +58,5 @@ export default function Over({ f, list, start, made, base, small, still, leaving
   useLayoutEffect(() => { if (!x) { if (leaving) onGone(); else onClose() } }, [x, leaving])
   // The one on the page is gone while this one is open, so there are never two of it.
   useLayoutEffect(() => { const e = x && out(x).filter((e) => placeOf(e, x)).flatMap((e) => e.querySelector('img') ?? []); e?.forEach((i) => { i.style.visibility = 'hidden' }); return () => e?.forEach((i) => { i.style.visibility = '' }) }, [x])
-  return x ? <div class={`v-artifacts ar-room dw${high ? ' is-high' : ''}${dimmed ? ' is-dimmed' : ''}`}><Open home={home} f={f} list={all} x={x} made={made} base={base} small={small} still={still} under={false} leaving={leaving} onGo={setId} onClose={onClose} onGone={onGone} openPerson={openPerson} /></div> : null
+  return x ? <div class={`v-artifacts ar-room dw${high ? ' is-high' : ''}${dimmed ? ' is-dimmed' : ''}`}><Open home={home} f={f} list={all} x={x} made={made} base={base} small={small} still={still} under={false} leaving={leaving} onGo={(to) => { setId(to); const y = all.find((z) => z.id === to); onTurn(list.findIndex((z) => y?.says.some((w) => w.id === z.id))) }} onClose={onClose} onGone={onGone} openPerson={openPerson} /></div> : null
 }
