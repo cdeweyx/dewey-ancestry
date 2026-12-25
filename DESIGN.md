@@ -87,9 +87,9 @@ Eight steps: `--s-1` 4px, `--s-2` 9, `--s-3` 13, `--s-4` 17, `--s-5` 26, `--s-6`
 - The four labels are exactly On record, Probably, Family story, We don't know.
 - Don't print a count on every heading.
 
-## The main screen
+## The plain views
 
-The tree and the wheel both start from this.
+Every view that opens beside the map starts from this, whichever ones they turn out to be. The tree lines and faces below are for a view that draws the family.
 
 - **Background:** plain paper, `#fafbfa`, edge to edge. No map, texture, gradient or panel behind it.
 - **Lines:** `--branch`, 1.5px, the same for everybody at every depth. The picked person's line back to you is `--mark` at 2.5px. Lines never touch a name.
@@ -97,6 +97,7 @@ The tree and the wheel both start from this.
 - **Nothing shrinks below 15px.** When there isn't room, show fewer people, not smaller ones. Someone too far out to read is a line with no name until you move closer.
 - **Faces:** where a line ends in a face, it's a circle with no ring or shadow, 44px, or 72px for the person in the middle. In lists it's the small square print. Somebody with no photo is just their name, on the same line as everybody else.
 - **Somebody missing** is the relation in the quiet color ("Grandfather"), with their line drawn like any other.
+- **Behind a panel:** put `on-paper` on `<html>` while a plain view is up, so an open panel dims it lightly. The map keeps the darker one.
 - **Along the top:** the small name on the left, everything else on the right as plain words. No bar, boxes or icons.
 
 ## On the map

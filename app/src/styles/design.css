@@ -20,7 +20,10 @@
   --r-row: 6px; --r-btn: 8px; --r-panel: 14px;
   --d-ease: cubic-bezier(.2, .8, .2, 1);
   --d-quick: 140ms;
+  /* What dims the screen behind a panel. Plain paper needs far less than the map does. */
+  --scrim: rgb(10 24 31 / .38);
 }
+.on-paper { --scrim: rgb(10 24 31 / .16); }
 
 /* Two grounds, one set of names. Put one of these on the outermost element and use only the names below it. */
 .d-paper, .d-dark { color: var(--text); font: 450 var(--f-small)/1.45 var(--plain); }

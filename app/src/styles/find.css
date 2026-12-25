@@ -1,5 +1,5 @@
 /* Find someone. How they're related hangs on the left and is said once, names share one edge, and years line up on the right. */
-.find-back { position: fixed; inset: 0; z-index: 30; background: rgb(10 24 31 / .38); animation: find-in .16s backwards; transition: opacity .16s; }
+.find-back { position: fixed; inset: 0; z-index: 30; background: var(--scrim); animation: find-in .16s backwards; transition: opacity .16s; }
 .find-back.leaving { opacity: 0; pointer-events: none; }
 @keyframes find-in { from { opacity: 0 } }
 .find { --pad: 1.75rem; --kin: 10.4rem; position: absolute; left: 50%; top: 9dvh; translate: -50% 0; width: min(41rem, calc(100vw - 2rem)); max-height: 82dvh; display: flex; flex-direction: column; overflow: hidden; }
