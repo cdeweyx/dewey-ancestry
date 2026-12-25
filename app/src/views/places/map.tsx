@@ -117,13 +117,13 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     // A ship's name slides along its line until it's clear of the places that lead. One with no room at all isn't said.
     const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = [...blocked, ...pics.flatMap((q) => linesOf(q, first.get(q.id)!))]
     const wider = (b: Box, by: number): Box => [b[0] - by, b[1] - by, b[2] + by, b[3] + by]
-    const meets = (q: Ship, by: number) => said(q).some((a) => blocked.some((b) => cross(a, b)) || firm.some((b, i) => i >= blocked.length && cross(a, wider(b, by))) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
+    const meets = (q: Ship, by: number) => said(q).some((a) => blocked.some((b) => cross(a, b)) || firm.some((b, i) => i >= blocked.length && cross(a, wider(b, by))) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r + by))
     // The most room first, then less, before it would ever touch one.
-    const spotsFor = (q: Ship) => [q, ...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, -0.18, 0.24, -0.24, 0.3, 0.36].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))]
+    const spotsFor = (q: Ship) => [q, ...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, -0.18, 0.24, -0.24, 0.3, 0.36].map((t) => q.at(t)), ...[0.04, 0.1, -0.1, 0.2].map((t) => q.at(t, true))]
     s.ships = s.ships.map((q) => { const all = spotsFor(q); for (const by of [10, 6, 2]) { const at = all.find((x) => !meets(x, by)); if (at) return at } return { ...q, unsaid: true } })
     // With no room to say which ship it is, a line on its own means nothing, unless its own page is open or it's how the person whose page is open came.
     s.ships = s.ships.filter((q) => !q.unsaid || q.kept)
-    if (s.sea) { const at = s.sea, room = (dx: number, dy: number): Box => [at.x + dx - 68, at.y + dy - 20, at.x + dx + 68, at.y + dy + 24], to = [[0, 0], [12, 8], [20, 0], [24, 14], [36, 0], [36, 16], [50, 10]].find(([dx, dy]) => !firm.some((b) => cross(room(dx, dy), b))); s.sea = to ? { ...at, x: at.x + to[0], y: at.y + to[1] } : null }
+    if (s.sea) { const at = s.sea, words = [...firm, ...s.ships.filter((q) => !q.unsaid).flatMap(said)], room = (dx: number, dy: number): Box => [at.x + dx - 68, at.y + dy - 20, at.x + dx + 68, at.y + dy + 24], to = [[0, 0], [12, 8], [20, 0], [24, 14], [36, 0], [36, 16], [50, 10], [36, -20], [40, -16], [44, -14]].find(([dx, dy]) => !words.some((b) => cross(room(dx, dy), b))); s.sea = to ? { ...at, x: at.x + to[0], y: at.y + to[1] } : null }
     const sea: Box[] = s.sea ? [[s.sea.x - 60, s.sea.y - 18, s.sea.x + 60, s.sea.y + 26]] : []
     const sides = lay(dots, W, H, blocked, [...s.ships.filter((q) => !q.unsaid).flatMap(said), ...sea])
     for (const m of s.marks) m.side = sides.get(m.id) ?? 'under'
