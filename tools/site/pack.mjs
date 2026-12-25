@@ -13,8 +13,12 @@ import { fingerprint, verify } from './verify.mjs'
 
 export const LABELS = ['On record', 'Probably', 'Family story', "We don't know", 'In the family tree']
 const KINDS = ['Photo', 'Record', 'From the time', 'Drawing']
-const HOSTED = 'hosted too'
+const HOSTED = 'hosted too', MAC = 'this Mac only'
 const WIDTHS = [240, 720, 1600, 4000]
+/** Whether a rights note leaves it open who owns a picture, or says to keep it home. Nothing like that goes up, whatever its mark says.
+ * The one answer to a picture somebody else owns is a note that the family chose to show it on the private site. */
+const CHOSEN = /\bowns (?:it|the picture)\. \w+ chose to show it on the private site\b/i
+export const unsettled = (rights) => !str(rights) || /unclear|unchecked|not (?:yet )?(?:been )?(?:checked|stated|known|sure)|(?:isn|aren|haven|hasn|wasn)['’]t (?:been )?(?:checked|stated|clear)|on this mac|ask before|\bowns (?:it|the picture)\b/i.test(str(rights).replace(/^No known restrictions/i, 'Free to use').replace(CHOSEN, 'chosen'))
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 const label = (v) => { const s = str(v).replace('’', "'"); if (!LABELS.includes(s)) throw new Error(`"${s}" isn't one of the truth labels`); return s }
@@ -165,7 +169,7 @@ const spotOf = (name, id, everyone) => {
   return near ? { lat: near.lat, lon: near.lon, name, close: 'town' } : null
 }
 
-export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, pitches = {}, opener = null, birthNameOnly = [], chapters = [] }) {
+export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, pitches = {}, opener = null, birthNameOnly = [], chapters = [], never = [] }) {
   if (family.format !== 1) throw new Error("The family file isn't format 1")
   const everyone = [...family.people, ...(family.relatives ?? [])]
   const ids = new Set(everyone.map((p) => p.id))
@@ -207,13 +211,23 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   // can use it as a cover, a face, a step of the showing or something to search for.
   const sections = (finds?.sections ?? []).filter((x) => x.people?.length && x.people.every((id) => ids.has(id)) && !off.includes(x.id))
   const heldBack = hosted ? sections.filter((x) => x.where !== HOSTED || x.hosting) : []
+  // Each page in a section has its own mark. One that stays on this Mac is left out and the words around it stay. One with no mark
+  // stops the build, since nobody has said yet whether it may go up.
+  const scansOf = (x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file)
+  const goes = (y) => !hosted || y.where === HOSTED
+  if (hosted) {
+    const open = [...(finds?.items ?? []).filter((x) => ready.some((r) => r.id === x.id)), ...sections.filter((s) => !heldBack.includes(s)).flatMap((x) => scansOf(x).filter((y) => y.where === HOSTED).map((y) => ({ id: y.id, rights: y.rights ?? x.census?.rights })))].filter((x) => unsettled(x.rights))
+    if (open.length) throw new Error(`Stopped, nothing was replaced. These are marked to go up, and their rights aren't settled:\n- ${open.map((x) => `${x.id}: ${str(x.rights) || 'no note'}`).join('\n- ')}`)
+    const none = sections.filter((s) => !heldBack.includes(s)).flatMap(scansOf).filter((y) => y.where !== HOSTED && y.where !== MAC)
+    if (none.length) throw new Error(`Stopped, nothing was replaced. These pages don't say whether they may go up: ${none.map((y) => y.id).join(', ')}`)
+  }
   for (const x of sections.filter((s) => !heldBack.includes(s))) {
     const scan = async (y, more) => ({ id: y.id, kind: 'Record', people: x.people, why: '', sure: '', missing: '', label: null, year: null, about: false, face: null, reads: '', calm: true, zoom: y.zoom ?? null, source: str(y.source ?? more.source), url: y.url ?? more.url ?? null, title: str(y.name ?? more.title), caption: str(y.says ?? more.caption), ...(await writeSizes(findFile(dirs, y.file, y.id), tmp, WIDTHS)) })
     const c = x.census
     const clean = {
       id: x.id, year: x.year, title: str(x.title), text: str(x.text), label: label(x.label), why: str(x.why), missing: str(x.missing),
-      named: await Promise.all((x.named ?? []).map(async (n) => ({ name: str(n.name), year: n.year, age: str(n.age), text: str(n.text), scan: n.file ? await scan(n, {}) : null }))),
-      census: c ? { year: c.year, text: str(c.text), label: label(c.label), why: str(c.why), missing: str(c.missing), pages: await Promise.all((c.pages ?? []).map((g, i) => scan(g, { source: c.source, url: c.url, title: `The ${c.year} census${i ? ', the next page' : ''}`, caption: str(c.text || x.text) }))) } : null,
+      named: await Promise.all((x.named ?? []).map(async (n) => ({ name: str(n.name), year: n.year, age: str(n.age), text: str(n.text), scan: n.file && goes(n) ? await scan(n, {}) : null }))),
+      census: c ? { year: c.year, text: str(c.text), label: label(c.label), why: str(c.why), missing: str(c.missing), pages: await Promise.all((c.pages ?? []).filter(goes).map((g, i) => scan(g, { source: c.source, url: c.url, title: `The ${c.year} census${i ? ', the next page' : ''}`, caption: str(c.text || x.text) }))) } : null,
     }
     for (const p of [...people, ...relatives]) if (x.people.includes(p.id)) (p.sections ??= []).push(clean)
   }
@@ -266,7 +280,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   writeFileSync(path.join(tmp, 'data/site.json'), JSON.stringify(site))
 
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
-  const wrong = verify(tmp, { everyone, heldPrints, openingOk, macOnly: [...left.flatMap((x) => [x.from, x.face]), ...heldBack.flatMap((x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => findFile(dirs, y.file, y.id)))].filter((f) => f && existsSync(f)), known })
+  const wrong = verify(tmp, { everyone, heldPrints, openingOk, never: never.filter((f) => existsSync(f)), macOnly: [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f)), known })
   if (wrong.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`Stopped, nothing was replaced:\n- ${wrong.join('\n- ')}`) }
 
   const old = `${out}.old`
@@ -299,8 +313,11 @@ if (import.meta.main) {
     const looked = Object.keys(maybe(path.join(DATA, 'site-content/names-looked-at.json'), {}))
     const watch = Object.fromEntries(Object.entries(known).filter(([id]) => !looked.includes(id)))
     const family = read(path.join(DATA, 'family/family.json'))
+    // Pictures with something on them that's covered or cut away on the site: the originals never go in any build.
+    const whole = maybe(path.join(DATA, 'finds/whole-pages.json'), { items: [] }).items.filter((x) => x.status !== 'ready' && !x.alreadyWhole).flatMap((x) => x.pages.map((p) => p.file))
+    const never = [...(keepOff.never ?? []), ...whole].map((f) => path.join(DATA, f))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
-    console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views') }, dist, out, hosted, known: watch, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
+    console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views') }, dist, out, hosted, known: watch, never, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!hosted && !next) { const { makeApp } = await import('./mac-app.mjs'); console.log(await makeApp(path.join(DATA, 'Dewey Ancestry.app'), out)) }

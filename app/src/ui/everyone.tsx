@@ -31,12 +31,12 @@ export function Everyone({ f, id, chapter, small, canFly, inert, onOpen, onClose
       <div class="every-in" inert={(p && small) || undefined}>
         <a class="every-home dw-part" href="#/">{f.site.title}</a>
         <h1 class="dw-person" ref={top} tabIndex={-1}>Everyone</h1>
-        {id && !p && <p class="dw-fact" role="alert">We can’t find that person. The link may be old.</p>}
+        {id && !p && <p class="dw-fact" role="alert">We can’t find that person.</p>}
         {groups.map((g) => <section key={g.say + g.people[0].id}><h2 class="dw-part">{g.say}</h2>
           <ul>{g.people.map((x) => { const when = x.born || x.died ? lifespan(x) : ''; return <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{tidy([g.beside ? kinWord(f, x) : '', when].filter(Boolean).join('. '))}</span></button></li> })}</ul>
         </section>)}
       </div>
-      {p && <Page f={f} p={p} chapter={chapter} small={small} closeText="Close and go back to everyone" onClose={onClose} onChapter={onChapter} onInset={() => {}} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />}
+      {p && <Page f={f} p={p} chapter={chapter} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={() => {}} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />}
     </main>
   )
 }
