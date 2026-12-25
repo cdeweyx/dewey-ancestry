@@ -11,9 +11,10 @@
 .v-places .pl-shot > .pl-pic { display: block; width: 100%; height: calc(100% / (1 - var(--trim, 0))); object-fit: cover; object-position: var(--at, 50% 50%); }
 .v-places .pl-shot.is-whole > .pl-pic { height: 100%; object-fit: contain; }
 /* How sure we are, once and quietly, after the words it's about. Pressed, it says what that means. */
-.v-places .pl .pl-told { position: relative; margin-left: .5em; color: var(--dw-ink); font: 550 var(--dw-t-small)/1.4 var(--dw-sans); white-space: nowrap; }
+.v-places .pl .pl-told { position: relative; color: var(--dw-ink); font: 550 var(--dw-t-small)/1.4 var(--dw-sans); white-space: nowrap; }
 .v-places .pl .pl-told::before, .v-places .pl .pl-in::before { content: ''; position: absolute; inset: -12px -6px; }
-.v-places .pl-label { margin-left: .5em; white-space: nowrap; }
+.v-places .pl-label { white-space: nowrap; }
+.v-places .pl-gap { word-spacing: .5em; }
 .v-places .pl-means { display: block; margin-top: var(--dw-2); color: var(--dw-ink-2); font: 400 var(--dw-t-small)/1.45 var(--dw-sans); }
 
 /* ---- the map: one painted picture, with everything on it in real words */

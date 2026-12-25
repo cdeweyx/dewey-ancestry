@@ -25,5 +25,7 @@ export function Circle({ look, round, d }: { look: Look; round: Land | undefined
 }
 /** A small picture of the land, for the shared row. */
 export const landPic = (l: Land): Pic => ({ id: l.sizes[0].src, kind: 'Drawing', people: [], title: '', caption: '', why: '', sure: '', source: '', url: null, year: null, about: false, width: 1600, height: Math.round((1600 * l.h) / l.w), sizes: l.sizes, zoom: null, reads: '', face: null, label: null, missing: '' })
+/** The space before a label. It's a real space, so a label that starts a new line starts at the edge. */
+export const Gap = () => <span class="pl-gap"> </span>
 /** The few words under a picture, and after a gap how sure we are of it. A label never follows a comma. */
-export const Under = ({ says: [words, label] }: { says: string[] }) => <>{tidy(words)}{label && <>{' '}<span class="pl-label">{tidy(label)}</span></>}</>
+export const Under = ({ says: [words, label] }: { says: string[] }) => <>{tidy(words)}{label && <><Gap /><span class="pl-label">{tidy(label)}</span></>}</>

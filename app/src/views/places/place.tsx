@@ -9,7 +9,7 @@ import { truth } from '../../ui/person.tsx'
 import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, unplaced } from './count.ts'
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
-import { Shown, Under } from './shown.tsx'
+import { Gap, Shown, Under } from './shown.tsx'
 import { byPart, cantPlace, held, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
@@ -17,7 +17,7 @@ interface Common { f: Family; small: boolean; places: Places; files: Files; pers
 /** How sure we are, after the words it's about. Pressed, it says what that means, the same as on a person's page. The space keeps the two apart when they're read aloud. */
 function Told({ children: label, means }: { children: string; /** for a kind of picture, which has no meaning of its own yet */ means?: string }) {
   const [on, set] = useState(false)
-  return <>{' '}<button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{truth(label) || tidy(label)}</span></button>{on && <span class="pl-means">{tidy(means ?? MEANS[label as Label])}</span>}</>
+  return <><Gap /><button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{truth(label) || tidy(label)}</span></button>{on && <span class="pl-means">{tidy(means ?? MEANS[label as Label])}</span>}</>
 }
 
 /** One place, or one town in it: its picture, the nearest people, its story, and where the ones who left went. A phone and a computer have the same page. */
