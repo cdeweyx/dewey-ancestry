@@ -2,6 +2,7 @@
 import type { Family } from '../../data/family.ts'
 import { byBirth, firstName, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
 import type { Label, Person, When } from '../../data/types.ts'
+import type { Lived } from './moments.ts'
 import { cap, kin as kinTo, kinWord, lower, middleName, nameFor, relationWord } from '../../data/words.ts'
 
 /** How a line ends: at a year, in three dots because the file has no plain year, or at today. The dots show in somebody's own row. In the crowd every line is solid. */
@@ -18,9 +19,20 @@ export interface Life {
 /** Three dots after a death this recent would run past today, so the line ends at the year the family gave. */
 export const RECENT = 5
 
-/** A year the file is unsure of: "about 1650", "before 1720". A plain year is drawn as it is even when only the family tree gives it, since that's most of them. How sure we are
+/** A year the file is unsure of: "about 1650", "before 1720". A plain year or date is drawn as it is even when only the family tree gives it, since that's most of them. How sure we are
  *  of it is said in words when somebody is picked. */
-export const unsure = (w: When | null) => !w || w.about || w.label === "We don't know" || /[a-z]/i.test(w.text)
+export const unsure = (w: When | null) => !w || w.about || w.label === "We don't know" || (/[a-z]/i.test(w.text) && !dated(w))
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** "March 4, 1850" or "March 1850": the month, and the day or 0. Any other words in a date mean somebody isn't sure of it. */
+function dated(w: When): [month: number, day: number] | null {
+  const m = /^([A-Z][a-z]+) (?:(\d{1,2}), )?(\d{4})$/.exec(w.text.trim()), month = m ? MONTHS.indexOf(m[1]) + 1 : 0, day = Number(m?.[2] ?? 0)
+  return m && month && day <= new Date(Date.UTC(2000, month, 0)).getUTCDate() && Number(m[3]) === w.year ? [month, day] : null
+}
+/** A date known to the day, as a number that sorts: 18500304. Before 1752 many records began the year on March 25, so an earlier day in the year could belong to either of two. */
+function onDay(w: When | null): number | null {
+  const at = w && !unsure(w) ? dated(w) : null
+  return !w || !at?.[1] || (w.year < 1752 && at[0] * 100 + at[1] < 325) ? null : w.year * 1e4 + at[0] * 100 + at[1]
+}
 const says = (w: When | null, word: string) => !!w && new RegExp(`\\b${word}\\b`, 'i').test(w.text)
 
 /** Years this person was surely living, apart from their own birth and death: a home, a journey, a baptism, a child's birth. */
@@ -147,23 +159,36 @@ export function inOrder(rows: Kin[]): Kin[] {
   return out
 }
 
-const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`
-/** How far apart they were, in a few words: "31 when Ann was born", "4 years older", "Died 3 years before Ann was born". Nothing at all when a date is missing. */
+const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`, roughly = (n: number) => (n === 1 ? 'about a year' : `about ${years(n)}`)
+/** Whole years from one date to a later one, when both are known to the day. Null for anybody living, whose years are all that's ever counted, so nobody can work out a birthday from an age. */
+function counted(from: When | null, to: When | null, ...who: Person[]): number | null {
+  const a = onDay(from), b = onDay(to)
+  return a === null || b === null || b < a || who.some((p) => p.living) ? null : Math.floor((b - a) / 1e4)
+}
+/** How far apart they were, in a few words: "29 when Ann was born", "4 years older", "Died 3 years before Ann was born". With only the years to go by, an age can be one less than it
+ *  looks, so it says "about 30". Nothing at all when a date is missing. */
 export function apart(f: Family, k: Kin, me: Person, first: string): string {
-  const p = k.life.p, vague = (w: When | null, who: Person) => (who.living ? !!w?.about : unsure(w)), about = (sure: boolean) => (sure ? '' : 'about ')
+  const p = k.life.p, vague = (w: When | null, who: Person) => (who.living ? !!w?.about : unsure(w))
   const plain = (w: When | null) => w && !says(w, 'before') && !says(w, 'after') ? w : null
   const mine = plain(me.born), theirs = plain(p.born), gone = p.living ? null : plain(p.died)
   if (!mine) return ''
-  const exact = !vague(theirs, p) && !vague(mine, me)
-  const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1), age = (from: When, to: When) => counted(from, to, p, me) ?? `about ${to.year - from.year}`
   if (k.near !== 1.1 && (f.children(p.id).includes(me) || /father|mother|parent/i.test(k.word))) {
-    if (gone && gone.year < mine.year) return Cap(`${vague(gone, p) || vague(mine, me) ? 'died about' : 'died'} ${years(mine.year - gone.year)} before ${first} was born`)
-    return theirs && mine.year > theirs.year ? Cap(`${about(exact)}${mine.year - theirs.year} when ${first} was born`) : ''
+    const n = counted(gone, mine, p, me), d = gone ? mine.year - gone.year : 0
+    if (n !== null ? onDay(gone) !== onDay(mine) : d > 0) return `Died ${n === 0 ? 'less than a year' : n !== null ? years(n) : d === 1 && !vague(gone, p) && !vague(mine, me) ? 'the year' : roughly(d)} before ${first} was born`
+    return theirs && mine.year > theirs.year ? Cap(`${age(theirs, mine)} when ${first} was born`) : ''
   }
   if (!theirs) return ''
-  if (/(child|son|daughter)$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${about(exact)}${theirs.year - mine.year}` : ''
-  const d = theirs.year - mine.year
-  return d === 0 ? (!exact ? 'About the same age' : 'Born the same year') : Cap(`${about(exact)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
+  if (/(child|son|daughter)$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${age(mine, theirs)}` : ''
+  const d = theirs.year - mine.year, n = d < 0 ? counted(theirs, mine, p, me) : counted(mine, theirs, p, me)
+  if (d === 0) return vague(theirs, p) || vague(mine, me) ? 'About the same age' : 'Born the same year'
+  return Cap(`${n === 0 ? 'less than a year' : n !== null ? years(n) : roughly(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
+}
+/** How long two lives in a chain overlapped, from the younger one's birth to the first death: "12 years" when both days are known, or "about 12 years". */
+export function overlap(older: Lived, younger: Lived): string {
+  const first = older.to < younger.to ? older : younger, born = younger.p.born, died = first.p.died
+  const n = older.to !== younger.to && born?.year === younger.from && died?.year === first.to ? counted(born, died, older.p, younger.p) : null
+  return n === 0 ? 'less than a year' : n !== null ? years(n) : roughly(older.shared)
 }
 
 /** The small words after a name in a row, the fullest first: who they are, then how far apart they were from the picked person. People who are there for being alive at the same time all say who they are to Conor, so one list never means two people by "great-grandfather". `bare` leaves out the "Conor's". */
