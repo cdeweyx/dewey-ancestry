@@ -1,6 +1,7 @@
 import { render } from 'preact'
 import { App } from './app.tsx'
 import { watchTheDoor } from './door.ts'
+import { watchForNews } from './news.ts'
 import { onThisMac, Phone } from './ui/phone.tsx'
 import { buildFamily } from './data/family.ts'
 import type { Site } from './data/types.ts'
@@ -17,7 +18,9 @@ import './styles/panel.css'
 const root = document.getElementById('root')!
 const FIRST = '<div class="opening first dw"><div class="op-haze"></div><p class="first-say" role="status">Opening the family…</p></div>'
 
+document.documentElement.dataset.app = '' // it's here, so first.js can stop waiting
 watchTheDoor()
+watchForNews()
 openViews(shown)
 let tried = false
 async function start() {
