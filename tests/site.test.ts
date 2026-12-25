@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+import { censusTitles, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -259,15 +259,36 @@ test('somebody taken out of the family file can’t leave a trace, and the old s
   await pack({ family: same, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out: path.join(box, 'same-name'), known })
   assert.deepEqual(traces('met quentin-zebulon marsh', new Map([[fingerprint('Quentin Zebulon Marsh'), 'p777']])), ['p777'])
 })
-test('the family’s own portrait stays first, and a found picture of a couple replaces their cut-outs', () => {
+test('a photo in both files shows once, whatever its captions say, and so does a piece cut from one', async () => {
+  const at = path.join(box, 'twice'), dirs = { photos: path.join(at, 'photos'), finds: path.join(at, 'finds') }
+  mkdirSync(dirs.photos, { recursive: true }); mkdirSync(path.join(dirs.finds, 'ready'), { recursive: true })
+  // Made-up pictures: soft blobs, a different set for each.
+  const make = (seed: number) => { let n = seed; const next = () => (n = (n * 48271) % 2147483647) / 2147483647; return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><rect width="600" height="450" fill="#887"/>${Array.from({ length: 40 }, () => `<circle cx="${next() * 600}" cy="${next() * 450}" r="${20 + next() * 60}" fill="hsl(${next() * 360} 40% ${next() * 90}%)"/>`).join('')}</svg>`)).png().toBuffer() }
+  const [lake, porch, hat] = await Promise.all([11, 222, 3333].map(make))
+  const photo = (name: string) => path.join(dirs.photos, name), find = (name: string) => path.join(dirs.finds, 'ready', name)
+  await sharp(lake).resize(300).jpeg({ quality: 60 }).toFile(photo('copy.jpg')); await sharp(porch).extract({ left: 200, top: 60, width: 260, height: 300 }).resize(720).modulate({ brightness: 1.1 }).jpeg().toFile(photo('piece.jpg')); await sharp(hat).jpeg().toFile(photo('hat.jpg'))
+  await sharp(lake).jpeg().toFile(find('lake.jpg')); await sharp(porch).jpeg().toFile(find('porch.jpg'))
+  const people = [{ id: 'a', name: { short: 'a' }, photo: { file: 'copy.jpg', caption: 'By the lake', more: [{ file: 'piece.jpg', caption: 'On a porch' }, { file: 'hat.jpg', caption: '' }] } }, { id: 'b', name: { short: 'b' }, photo: { file: 'copy.jpg', caption: '' } }]
+  const item = (id: string, caption: string) => ({ id, kind: 'Photo', people: ['a'], caption, title: id, file: `ready/${id}.jpg` })
+  const ids = async (one: string, two: string) => (await listPictures(people, { items: [item('lake', one), item('porch', two)] }, dirs)).map((x: any) => x.id)
+  const once = ['face-b', 'lake', 'porch', 'more-a-1']
+  assert.deepEqual(await ids('By the lake', 'On a porch'), once)
+  assert.deepEqual(await ids('', ''), once); assert.deepEqual(await ids('Other words', ''), once)
+})
+test('a census page is titled with its own year', () => {
+  const titles = (ids: string[], year: number, more = {}) => censusTitles(ids.map((id) => ({ id, ...more })), year).map(([, t]: [unknown, string]) => t)
+  assert.deepEqual(titles(['x-census-1830-a', 'x-census-1830-b', 'x-census-1840-a', 'x-census-1840-b'], 1830), ['The 1830 census', 'The 1830 census, the next page', 'The 1840 census', 'The 1840 census, the next page'])
+  assert.deepEqual(titles(['x-people-page'], 1790), ['The 1790 census']); assert.deepEqual(titles(['x-census-1850-a'], 1850, { year: 1860 }), ['The 1860 census'])
+})
+test('the family’s own portrait stays first, and a found picture of a couple replaces their cut-outs', async () => {
   const person = (id: string, photo: object) => ({ id, name: { short: id }, photo })
   const people = [
-    person('a', { file: 'a.jpg', caption: 'Holding a red umbrella', label: 'Probably', more: [{ file: 'a2.jpg', caption: 'On a tall ladder. Somebody wrote A on the back.' }] }),
+    person('a', { file: 'a.jpg', caption: 'Holding a red umbrella', label: 'Probably', more: [] }),
     person('b', { file: 'b.jpg', caption: 'Left out of the frame', together: 'tandem.jpg', label: 'Probably' }),
     person('c', { file: 'c.jpg', caption: 'Left out of the frame', together: 'tandem.jpg', label: 'Probably' }),
   ]
   const item = (id: string, who: string[], caption: string) => ({ id, kind: 'Photo', people: who, caption, title: id, file: `ready/${id}.jpg`, label: 'Probably' })
-  const all = listPictures(people, { items: [item('ladder', ['a'], 'On a tall ladder. Somebody wrote A on the back.'), item('tandem', ['b', 'c'], 'Both of them, on a tandem')] }, { photos: '/f', finds: '/g' })
+  const all = await listPictures(people, { items: [item('ladder', ['a'], 'On a tall ladder. Somebody wrote A on the back.'), item('tandem', ['b', 'c'], 'Both of them, on a tandem')] }, { photos: '/f', finds: '/g' })
   const of = (id: string) => all.filter((x: any) => x.people.includes(id)).map((x: any) => [x.id, !!x.face])
   assert.deepEqual(of('a'), [['face-a', true], ['ladder', false]])
   assert.deepEqual(of('b'), [['tandem', true]])
