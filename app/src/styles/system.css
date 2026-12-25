@@ -11,6 +11,7 @@
 
   --dw-serif: Goudy, 'Goudy Old Style', Georgia, serif;
   --dw-sans: Hanken, system-ui, sans-serif;
+  --dw-t-year: clamp(4.235rem, 1.6rem + 9.6vw, 7.06rem); /* 72 on a phone, 120 from 960px wide */
   --dw-t-person: 2.35rem;  /* 40px */
   --dw-t-part: 1.59rem;    /* 27 */
   --dw-t-story: 1.294rem;  /* 22 */
@@ -22,7 +23,7 @@
   --dw-1: 4px; --dw-2: 8px; --dw-3: 12px; --dw-4: 18px; --dw-5: 26px; --dw-6: 36px; --dw-7: 48px; --dw-8: 80px;
 
   --dw-glass: rgb(252 253 251 / .8);
-  --dw-glass-read: rgb(252 253 251 / .92);
+  --dw-glass-read: rgb(252 253 251 / .96);
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
   --dw-glass-fall: 1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18);
 
@@ -34,6 +35,7 @@
 .dw-wall { background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)) fixed; }
 
 /* Words */
+.dw-year { margin: 0 0 var(--dw-4); font: 400 var(--dw-t-year)/.8 var(--dw-serif); font-synthesis: none; letter-spacing: -.015em; color: var(--dw-ink); }
 .dw-person, .dw-part, .dw-story, .dw-name, .dw-caption { font-family: var(--dw-serif); font-weight: 400; font-synthesis: none; color: var(--dw-ink); text-wrap: balance; }
 .dw-person { font-size: var(--dw-t-person); line-height: 1.05; }
 .dw-part { font-size: var(--dw-t-part); line-height: 1.15; }
@@ -75,18 +77,21 @@
 .dw-round.is-small { --d: 34px; }
 .dw-round.is-small::before, .dw-round.is-small::after { display: none; }
 
-/* A photo or a record: its real shape, a white edge, one shadow. */
-.dw-print { display: block; box-sizing: border-box; padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
+/* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. */
+.dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * .5px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
 .dw-print > img { display: block; width: 100%; height: auto; }
 
 /* Phone parts: the card above the row, a person's sheet, and the picture row Places and the Timeline share. */
-.dw-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
+/* Most people have no picture, so the picture's column is only there when it is. */
+.dw-card { display: grid; gap: 2px 16px; align-content: center; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
+.dw-card:has(> .dw-round) { grid-template-columns: 64px 1fr; }
 .dw-card .dw-round { --d: 64px; }
 .dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: rgb(252 253 251 / .95); }
 .dw-dim { position: fixed; inset: 0; background: rgb(21 34 56 / .34); }
 .dw-tap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer; }
-.dw-pic-row { display: grid; grid-template-columns: 106px 1fr; gap: 18px; align-items: center; min-height: 84px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
-.dw-pic-row .dw-print, .dw-pic-row .dw-print > img { width: 106px; height: 84px; }
+.dw-pic-row { display: grid; gap: 18px; align-items: center; min-height: 44px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
+.dw-pic-row:has(> .dw-print) { grid-template-columns: 106px 1fr; min-height: 84px; }
+.dw-pic-row .dw-print { width: 106px; height: 84px; }
 .dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
 /* Most people have no picture, and then the words have the whole width. */
 .dw-card:not(:has(.dw-round)), .dw-pic-row:not(:has(.dw-print)) { grid-template-columns: 1fr; }
@@ -112,3 +117,6 @@
   .dw-find, .dw-round, .dw-print { transition: scale var(--dw-press) ease-out; }
   .dw-find:active, .dw-round:active, .dw-print:active { scale: .96; }
 }
+
+/* Goudy's own 1 looks like a capital I, so every number here is the even kind. Last, because `font:` resets it. */
+.dw, .dw * { font-variant-numeric: lining-nums; }
