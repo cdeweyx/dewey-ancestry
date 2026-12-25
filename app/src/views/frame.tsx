@@ -81,10 +81,12 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
   // A page that was opened from here closes with a step back. One that came with the address just closes.
   const close = () => { if (came.byPress && under?.at === 'view' && href(under) === here) history.back(); else go(bare(route), true) }
   // Somewhere else in the view with that page closed, as one press. Its own step goes away first, so Back never opens it again.
+  const onWay = useRef(false)
   const leave = (path: string[], replace: boolean) => {
+    if (onWay.current) return // pressed twice
     const to = { ...bare(route), path }
     if (!(route.person && came.byPress && under?.at === 'view' && href(under) === here)) return go(to, replace)
-    addEventListener('hashchange', () => go(to, replace), { once: true }); history.back()
+    onWay.current = true; addEventListener('hashchange', () => { onWay.current = false; go(to, replace) }, { once: true }); history.back()
   }
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) { if (route.chapter) shutChapter(route, under); else close() } }

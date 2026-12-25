@@ -91,7 +91,7 @@ function lay(pieces: Piece[], sort: Sort, room: number, small: boolean, made: Ma
   done.set(pieces, had.set(key, parts)); return parts
 }
 
-export function Wall({ all, pieces, sort, small, made, hidden, inert, lit, years, children, onOpen }: { /** the whole collection, so the other choices can be worked out ahead */ all: Piece[]; small: boolean; /** null until what was read off by hand is here, since a phone's records open by it */ /** everybody Find Someone has found so far */ lit: ReadonlySet<string> | null; pieces: Piece[]; sort: Sort; made: Made | null; /** the one that's open, so its place on the wall is empty */ hidden: string | null; inert: boolean; /** whether there's room for the list of years */ years: boolean; children?: ComponentChildren; onOpen(id: string): void }) {
+export function Wall({ all, pieces, sort, small, made, hidden, inert, lit, years, children, onOpen }: { /** the whole collection, so the other choices can be worked out ahead */ all: Piece[]; small: boolean; /** everybody Find Someone has found so far */ lit: ReadonlySet<string> | null; pieces: Piece[]; sort: Sort; /** null until what was read off by hand is here, since a phone's records open by it */ made: Made | null; /** the one that's open, so its place on the wall is empty */ hidden: string | null; inert: boolean; /** whether there's room for the list of years */ years: boolean; children?: ComponentChildren; onOpen(id: string): void }) {
   const el = useRef<HTMLDivElement>(null), [room, setRoom] = useState(0), watch = useWatch(el)
   useLayoutEffect(() => {
     const look = () => setRoom(Math.floor(el.current!.clientWidth)), o = new ResizeObserver(look); look(); o.observe(el.current!)
