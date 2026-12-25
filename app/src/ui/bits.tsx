@@ -2,6 +2,7 @@ import { picturesOf } from '../data/chapters.ts'
 import type { Label, Person, Picture as Pic } from '../data/types.ts'
 import { kindWord } from '../data/words.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
+import type { Part } from './fit.ts'
 
 const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
 /** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. */
@@ -13,10 +14,10 @@ export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MA
 /** What each label means, for when somebody presses one. */
 export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
 /** Safari starts fetching the moment it's given an address, in the order these are written, so `loading` and `sizes` come before `srcset` and `src`. */
-export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: string; alt: string; class?: string }) {
+export function Picture({ pic, width, alt, class: cls, part }: { pic: Pic; width: string; alt: string; class?: string; /** It's only this part of the whole picture, so nothing takes it for the whole */ part?: Part }) {
   const [bad, setBad] = useState(false)
   if (bad) return <span class={`no-pic ${cls ?? ''}`} role="img" aria-label={alt}>The picture didn’t load</span>
-  return <img loading="lazy" decoding="async" class={cls} alt={alt} width={pic.width} height={pic.height} draggable={false} onError={() => setBad(true)} sizes={width} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} />
+  return <img loading="lazy" decoding="async" class={cls} data-part={part?.join(' ')} alt={alt} width={pic.width} height={pic.height} draggable={false} onError={() => setBad(true)} sizes={width} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} />
 }
 
 /** The space before a label that follows some words. It goes away when the label drops to the next line, so nothing is left indented. */
