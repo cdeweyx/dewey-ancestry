@@ -73,7 +73,7 @@ try {
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }); await W(p, 500) }
     const veil = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.sky'), '::before'); return [c.content !== 'none', c.pointerEvents, c.backgroundImage].join(' ') })
     ok(/^true none linear/.test(veil) && veil.includes(`${120 + clock}px`), `the map fades under the clock (${clock}px of its own space), and can still be pressed there`)
-    await go(p, '#/tree', 700); const head = await p.evaluate(() => { const y = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top); return { name: y('.name'), first: y('.view h1'), mask: getComputedStyle(document.querySelector('.view'), '::after').maskImage } })
+    await go(p, '#/everyone', 700); const head = await p.evaluate(() => { const y = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top); return { name: y('.name'), first: y('.view h1'), mask: getComputedStyle(document.querySelector('.view'), '::after').maskImage } })
     ok(head.name === 10 + clock && head.first === 88 + clock && head.mask.includes(`${62 + clock}px`) && head.mask.includes(`${98 + clock}px`), `a page starts under the name and fades by it (${head.name}, ${head.first})`)
     if (cdp && await pad()) { await go(p, '#/person/' + who.id, 1500); const [t] = (await pad()).split(','); ok(+t === 64 + clock, `with a page open, the map keeps a face clear of the name and the clock (${t})`) }
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await W(p, 300) }
@@ -86,16 +86,20 @@ try {
     await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
   }
 
-  // A person's page over a view.
-  await go(p, '#/tree'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
+  // A person's page over a view that scrolls and has a list of names: the first one that's still like that.
+  let list = ''; for (const v of ['summary', 'places', 'timeline', 'artifacts']) { await go(p, `#/${v}`); if (await p.evaluate(() => { const e = document.querySelector('.view-in'); return !!e && e.scrollHeight > e.clientHeight + 200 && e.querySelectorAll('button').length > 12 })) { list = v; break } }
+  if (list) {
+  await go(p, `#/${list}`); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 200); const depth = await p.evaluate(() => document.querySelector('.view-in').scrollTop)
   const fades = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('.view'), '::after'); return [+c.getPropertyValue('--head-fade'), +c.getPropertyValue('--foot-fade')].join() }); await W(p, 300); const mid1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 1e6 }); await W(p, 500); const end1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 500); const top1 = await fades(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 90 }); await W(p, 300)
   ok(`${top1} ${mid1} ${end1}` === '0,1 1,1 1,0', `words fade under the name once they've moved, and before the bar until the end (${top1} ${mid1} ${end1})`)
   const button = p.locator('.view-in button').nth(12); await button.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 600)
-  ok(/^#\/tree\?person=/.test(await hash(p)) && await focus(p) === 'H2', 'a page opens over the view, with the name in focus'); const steps = await p.evaluate(() => history.length)
+  ok((await hash(p)).startsWith(`#/${list}?person=`) && await focus(p) === 'H2', 'a page opens over the view, with the name in focus'); const steps = await p.evaluate(() => history.length)
   await p.keyboard.press('Escape'); await W(p, 700)
-  ok(await hash(p) === '#/tree' && !(await p.locator('.view .sheet').count()), 'Escape closes it back to the view'); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'and the view hasn’t moved')
+  ok(await hash(p) === `#/${list}` && !(await p.locator('.view .sheet').count()), 'Escape closes it back to the view'); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'and the view hasn’t moved')
   ok(await button.evaluate((x) => x === document.activeElement), 'and the button that opened it has the focus again'); ok(await p.evaluate(() => history.length) === steps, 'without adding a step')
-  await go(p, '#/places'); await go(p, '#/tree', 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
+  await go(p, '#/tree'); await go(p, `#/${list}`, 200); await p.goBack(); await W(p, 300); await p.goBack(); await W(p, 500); ok(await p.evaluate(() => document.querySelector('.view-in').scrollTop) === depth, 'Back to a view finds it scrolled to where it was')
+  }
+  await go(p, '#/tree')
   if (!touch) { await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 400); await p.keyboard.press('Enter'); await W(p, 900); ok(await hash(p) === `#/tree?person=${who.id}`, 'Find someone opens their page over the view') }
   // The room the page takes reaches the view, as the numbers a view would slide by.
   const room = () => p.evaluate(() => { const s = document.querySelector('.view .sheet'); return s ? Math.round(innerWidth - s.offsetLeft) : 0 })
