@@ -19,6 +19,8 @@ export interface Person {
   back: number | null
   /** "Grandmother", "Aunt" */
   relation: string
+  /** Living, or as close as a grandparent, an aunt or a cousin. The family knows their dates first hand, so no date of theirs says how sure we are. Worked out in `buildFamily` */
+  near?: boolean
   /** the family asked for no other surname on their page or in the search */
   birthNameOnly?: boolean
   spouses: string[]
@@ -79,7 +81,7 @@ export interface Picture {
   /** The widest a small scan should ever be shown, in pixels */
   max?: number | null
   /** For a record with a part worth reading: that line, cut small, square and twice as wide as it is tall */
-  line?: { square: { w: number; src: string }[]; wide: { w: number; src: string }[] } | null
+  line?: { square?: { w: number; src: string }[]; wide: { w: number; src: string }[]; /** Where their row is on the wide one, 0 to 1: its top and its height. Left out when it's most of the cut */ row?: [number, number]; /** A few lines only, 3.9 times as wide as they're tall, for a phone */ strip?: { w: number; src: string }[]; stripRow?: [number, number]; /** A record joined from several lines: how wide it is for its height, and whose line is where on it */ shape?: number; rows?: Record<string, [number, number]> } | null
   /** Opens and moves without any animation */
   calm?: boolean
 }
@@ -117,10 +119,10 @@ export interface Site {
   /** A small print of the page that names somebody, for people with no photo */
   records?: Record<string, RecordPrint>
   chapters?: Chapter[]
-  /** The first view as a still, for the moment before the maps are ready */
-  opening?: { wide: string; tall: string } | null
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
+  /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
+  tree?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string
   /** The folder of files made for one view alone, by the view's id */

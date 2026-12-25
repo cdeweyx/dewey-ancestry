@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+import { credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -91,26 +91,14 @@ test('a hosted build leaves out everything marked this Mac only', async () => {
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
 })
-test('the hosted copy shows a first view only when every face in it may go up', async () => {
-  const opener = path.join(box, 'opener'); mkdirSync(opener)
-  const still = (n: string, c: string) => sharp({ create: { width: 60, height: 40, channels: 3, background: c } }).webp().toFile(path.join(opener, n))
-  for (const k of ['wide', 'tall']) { await still(`opening-${k}.webp`, '#a33'); await still(`opening-hosted-${k}.webp`, '#3a3') }
-  // The family's own faces, all marked as fine to host, except one parent's found portrait.
-  const family = sample(); for (const p of family.people) if (p.photo) p.photo.where = 'hosted too'
-  const near = family.people.filter((p: any) => (p.back ?? 9) <= 2).map((p: any) => p.id), who = near.at(-1)
-  const go = (where: string) => make({ family, opener, hosted: true, finds: { items: [item('one', { people: [who], where })] } })
-  assert.equal((await go('hosted too')).site.opening, null, 'nothing goes up without the mark')
-  writeFileSync(path.join(opener, 'hosted-ok'), '')
-  const hash = (n: string) => createHash('sha256').update(readFileSync(path.join(opener, n))).digest('hex').slice(0, 16)
-  assert.ok((await go('hosted too')).site.opening.wide.includes(hash('opening-wide.webp')))
-  delete family.people.find((p: any) => p.id === who).photo
-  const held = await go('this Mac only')
-  assert.equal(held.site.opening, null, 'a held-back face keeps the Mac still at home')
-  const faces = Object.fromEntries(near.map((id: string) => [id, held.site.people.find((p: any) => p.id === id).pictures.find((x: any) => x.face)?.id ?? null]))
-  writeFileSync(path.join(opener, 'opening-hosted.json'), JSON.stringify(faces))
-  assert.ok((await go('this Mac only')).site.opening.wide.includes(hash('opening-hosted-wide.webp')))
-  writeFileSync(path.join(opener, 'opening-hosted.json'), JSON.stringify({ ...faces, [who]: 'one' }))
-  assert.equal((await go('this Mac only')).site.opening, null, 'a still taken with other faces is out of date')
+test('the hosted copy shows the land under the opening only when its folder is marked', async () => {
+  const opening = path.join(box, 'opening'); mkdirSync(opening)
+  for (const k of ['wide', 'tall']) await sharp({ create: { width: 60, height: 40, channels: 3, background: k === 'wide' ? '#a33' : '#3a3' } }).webp().toFile(path.join(opening, `${k}.webp`))
+  const go = () => make({ parts: { opening }, hosted: true })
+  assert.equal((await go()).site.tree.ground, null, 'nothing goes up without the mark')
+  writeFileSync(path.join(opening, 'hosted-ok'), '')
+  const { site, out } = await go(), html = readFileSync(path.join(out, 'index.html'), 'utf8')
+  for (const k of ['wide', 'tall'] as const) assert.ok(site.tree.ground[k].includes(createHash('sha256').update(readFileSync(path.join(opening, `${k}.webp`))).digest('hex').slice(0, 16)) && html.includes(site.tree.ground[k]), `the ${k} one is there, and asked for at the top of the page`)
 })
 test('a small print cut from a held-back picture stays home with it', async () => {
   const records = path.join(box, 'prints'); mkdirSync(records); writeFileSync(path.join(records, 'hosted-ok'), '')
@@ -355,3 +343,21 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
   assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
   assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })
+
+test('a record’s small picture is close to the row it’s about, and says where that row is on it', async () => {
+  const out = mkdtempSync(path.join(os.tmpdir(), 'cut-')); mkdirSync(path.join(out, 'img')); const page = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#eee' } }).png().toBuffer()
+  const c = await lineCuts(await page(3500, 900), [0.1, 0.5, 0.1, 0.06], out), last = c.wide.at(-1).w
+  assert.ok(last <= 460 && last >= 440, `close enough to read (${last})`)
+  assert.ok(Math.abs(c.row[0] + c.row[1] / 2 - 0.5) < 0.02 && c.row[1] > 0.2 && c.row[1] < 0.3, 'the row is in the middle'); assert.ok(c.strip.at(-1).w >= 650 && c.stripRow[1] > 0.2, 'and a phone has a strip of about four lines')
+  const low = await lineCuts(await page(3500, 900), [0.1, 0.94, 0.1, 0.06], out); assert.ok(low.row[0] > 0.6 && low.row[0] + low.row[1] <= 1.01, 'or lower down when it’s the last one on the page')
+  assert.equal((await lineCuts(await page(2000, 1500), [0.02, 0.1, 0.9, 0.7], out)).row, undefined, 'most of a page has no one row')
+  rmSync(out, { recursive: true })
+})
+
+test('a record that was already joined shows its own lines, each the full width, and knows whose is whose', async () => {
+  const out = mkdtempSync(path.join(box, 'joined-')); mkdirSync(path.join(out, 'img')); const page = await sharp({ create: { width: 1600, height: 600, channels: 3, background: '#777' } }).png().toBuffer()
+  const c = await joinLines(page, { across: 800, lines: [{ box: [10, 10, 400, 20] }, { box: [10, 60, 200, 20], who: 'p2' }, { box: [10, 200, 200, 20], who: 'p1' }] }, out)
+  assert.equal(c.shape, Math.round(1e6 / 274) / 1000); assert.deepEqual(c.rows, { p2: [0.226, 0.365], p1: [0.635, 0.365] }); assert.equal(c.wide.at(-1).w, 1000)
+  assert.deepEqual((await joinLines(page, { across: 1600, lines: [{ box: [0, 0, 800, 80], who: { p1: [0, 0.4], p2: [0.4, 0.6] } }] }, out)).rows, { p1: [0, 0.4], p2: [0.4, 0.6] }, 'two lines whose letters touch stay together')
+})
+

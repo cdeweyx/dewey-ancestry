@@ -89,8 +89,8 @@
 .dw-round.is-small::before, .dw-round.is-small::after { display: none; }
 
 /* A picture open: the page behind goes soft and dark. Over the live map it only goes darker, since blurring the map is slow. */
-.dw-over { position: fixed; inset: 0; background: rgb(21 34 56 / .8); backdrop-filter: blur(7px); }
-.dw-over.is-map { background: rgb(21 34 56 / .9); backdrop-filter: none; }
+.dw-over { position: fixed; inset: 0; background: rgb(21 34 56 / .9); backdrop-filter: blur(7px); }
+.dw-over.is-map { backdrop-filter: none; }
 
 /* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. */
 .dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * .5px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }

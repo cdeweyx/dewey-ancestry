@@ -13,6 +13,8 @@ const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize
 const peek = () => Math.round(Math.max(innerHeight * 0.46, 24.6 * rem()))
 /** The sheet goes on this far below the screen, so pulling it past the top never shows its end. In rem, as in panel.css. */
 const SPARE = 4
+/** What scrolls in a sheet. A view that brings its own sheet marks it with `data-scroll`, since it can't use the site's own class name. */
+const SCROLLS = ':is(.sheet-scroll, [data-scroll])'
 const slid = (y: number) => `translate3d(0,${y}px,0)`
 /** The last sheet, when another took its place: where it was, and what was on it. The new one carries on from there. */
 let handed: { y: number | null; at: number; nodes: Element[]; top: number; high: number } | null = null
@@ -33,7 +35,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
   const run = useRef<Moving | null>(null)
   const held = useRef<number | null>(null) // where a finger has it, or null when the styles do
   const live = useRef({ full, shut, quit }); live.current = { full, shut, quit }
-  const scroller = () => box.current!.querySelector<HTMLElement>(':scope > .sheet-scroll')
+  const scroller = () => box.current!.querySelector<HTMLElement>(`:scope > ${SCROLLS}`)
   const low = () => small && matchMedia(LOW).matches
   const tall = () => box.current!.offsetHeight - SPARE * rem()
   const rest = (f: boolean) => (f || fill ? 0 : tall() - peek())
@@ -56,7 +58,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
   const down = (e: PointerEvent) => {
     if (e.button || g.current || leaving || !low()) return
     // In the text of an open sheet a finger scrolls. Only from its top does a pull down take the sheet along.
-    const inside = full && !!(e.target as HTMLElement).closest('.sheet-scroll')
+    const inside = full && !!(e.target as HTMLElement).closest(SCROLLS)
     if (inside && (e.pointerType === 'mouse' || (scroller()?.scrollTop ?? 0) > 0)) return
     const caught = !!run.current, from = pos()
     if (caught) { run.current!.stop(); run.current = null; put(from) }
@@ -89,7 +91,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
   // A pull that began on a button isn't a press of that button.
   const click = (e: MouseEvent) => { if (hush.current && e.timeStamp - hush.current < 80) { e.preventDefault(); e.stopPropagation() } hush.current = 0 }
   // The keyboard can reach what's below the edge of the screen, so the sheet opens to show it.
-  const focus = (e: FocusEvent) => { const t = e.target as HTMLElement; if (!live.current.full && low() && t.closest('.sheet-scroll') && t.matches(':focus-visible') && t.getBoundingClientRect().bottom - pos() + rest(false) > innerHeight) go(true) }
+  const focus = (e: FocusEvent) => { const t = e.target as HTMLElement; if (!live.current.full && low() && t.closest(SCROLLS) && t.matches(':focus-visible') && t.getBoundingClientRect().bottom - pos() + rest(false) > innerHeight) go(true) }
 
   useLayoutEffect(() => {
     const e = box.current!
@@ -121,7 +123,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
       queueMicrotask(() => {
         if (!home.isConnected) return
         e.inert = true; e.setAttribute('aria-hidden', 'true'); e.classList.remove('full'); e.classList.add('leaving'); home.prepend(e)
-        const s = e.querySelector(':scope > .sheet-scroll'); if (s) s.scrollTop = top
+        const s = e.querySelector(`:scope > ${SCROLLS}`); if (s) s.scrollTop = top
         const bye = () => e.remove()
         if (isStill()) e.animate({ opacity: [1, 0] }, { duration: STILL, fill: 'forwards' }).onfinish = bye
         else if (from) { e.style.transform = slid(far); settle(e, [from.y], [far], [from.v], ([y]) => ({ transform: slid(y) }), bye) }
@@ -198,6 +200,9 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   // Once the name has scrolled off, it stays at the top, smaller.
   const [past, setPast] = useState(false)
   const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
+  // A name that needs a second line is a little smaller, and the page fades out below it.
+  const name = useRef<HTMLParagraphElement>(null)
+  const fit = () => { const n = name.current; if (!n) return; n.classList.remove('is-long'); n.classList.toggle('is-long', n.offsetHeight > parseFloat(getComputedStyle(n).lineHeight) * 1.5); box.current!.style.setProperty('--name-high', `${n.offsetHeight}px`) }
   // The last person's words, taken just before they're replaced.
   const shown = useRef(id), old = useRef<{ nodes: Element[]; top: number; high: number } | null>(null)
   if (shown.current !== id) { const e = box.current, s = scroll(); if (e && s) { old.current = { nodes: [s], top: s.scrollTop, high: e.offsetHeight }; depths.set(shown.current, s.scrollTop) } shown.current = id }
@@ -214,15 +219,15 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     const e = box.current!
     // A sheet over most of the screen leaves nothing to make room in, so the view stays where it is behind it.
     const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - SPARE * rem(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
-    tell(); const o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell)
+    fit(); tell(); const o = new ResizeObserver(() => { fit(); tell() }); o.observe(e); addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
-  }, [small, id, leaving])
+  }, [small, id, label, leaving])
   return (
     <>
       {small && <div class={`dw-dim sheet-dim${leaving ? ' leaving' : ''}`} onClick={onClose} />}
       <section ref={box} inert={leaving || undefined} class={`sheet fill dw${inPlace ? ' in-place' : ''}${past ? ' is-past' : ''}`} aria-label={label} {...on}>
         <Fragment key={id}><div class="sheet-scroll" tabIndex={-1} onScroll={(e) => { depths.set(id, e.currentTarget.scrollTop); look() }}>{head}{children}</div></Fragment>
-        <p class="sheet-name dw-part" aria-hidden="true">{label}</p>
+        <p ref={name} class="sheet-name dw-part" aria-hidden="true">{label}</p>
         <i class="sheet-bar" aria-hidden="true" />
         <button class="sheet-x dw-tap" onClick={onClose} aria-label={closeText}><Icon name="close" /></button>
       </section>
