@@ -51,10 +51,10 @@
 
 /* What's on the map keeps clear of them. An open page does it itself, in panel.css. */
 .framed .hud > .dock { top: 26px; right: calc(var(--find-rest) + 50px); }
-.framed .years-bar.upright { left: auto; right: 32px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * (var(--steps) - 1) + 68px); padding: 34px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
+.framed .years-bar.upright { left: auto; right: 32px; top: 50%; bottom: auto; translate: 0 -50%; width: max(62px, calc(var(--dw-t-fact) * 2 + 26px)); height: calc(42px * (var(--steps) - 1) + 68px); padding: 34px 0; border-radius: 31px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); }
 .framed .years-bar .years-track { width: 100%; }
 .framed .years-bar .tick { left: 50%; margin-top: 2px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); }
-.framed .years-bar .bead { left: 50%; min-width: 0; width: 54px; height: 38px; border-radius: 19px; background: var(--dw-lens-pale); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: 0 1px 4px rgb(20 35 55 / .16); padding-top: 4px; box-sizing: border-box; }
+.framed .years-bar .bead { left: 50%; min-width: 0; width: max(54px, calc(var(--dw-t-fact) * 2 + 18px)); height: 38px; border-radius: 19px; background: var(--dw-lens-pale); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: 0 1px 4px rgb(20 35 55 / .16); padding-top: 4px; box-sizing: border-box; }
 .framed .years-bar .is-word { font-size: 16px; }
 
 /* A picture that's slow to come, or didn't. */
