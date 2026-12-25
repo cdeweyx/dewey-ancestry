@@ -196,7 +196,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 
 /* ---- the sheet on a phone. sheet.tsx moves it, and it goes on 4rem below the screen, so pulling it past the top never shows its end. */
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
-  .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
+  .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px - env(safe-area-inset-top) + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
   .sheet::before { border-radius: var(--panel-round) var(--panel-round) 0 0; }
   :root { --panel-glass: #fcfdfb; --sheet-end: var(--panel-glass); --panel-fade: calc(var(--edge-of-bar) + 76px); --panel-out: var(--edge-of-bar); } /* gone before it reaches the bar, so nothing is read through the glass */
   /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
