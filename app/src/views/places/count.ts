@@ -21,6 +21,8 @@ export interface AreaRule {
   close?: NonNullable<Spot['close']>[]
   /** Fits a place the family file puts at exactly one of these, which is where it puts farms it knows only by their parish */
   same?: [number, number][]
+  /** Its own pictures, by id, best first */
+  pictures?: string[]
   /** Too wide to be a place of its own, like a whole country. It holds only people with nowhere better inside it. */
   wide?: boolean
 }
@@ -32,9 +34,11 @@ export interface PartRule extends Omit<AreaRule, 'country' | 'wide'> {
   around?: boolean
 }
 /** A crossing with a named ship. `landed` is false when the record says only where they were bound. */
-export interface Voyage { id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[] }
+export interface Voyage { pictures?: string[]; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[] }
+/** A ship somebody was on where the record isn't about the crossing. It gets the record's own sentence, and never a line on the map. */
+export interface Ship { id: string; ship: string; year: number; label: Label; people: string[] }
 export interface Port { name: string; at: [number, number] }
-export interface Atlas { areas: AreaRule[]; parts: PartRule[]; voyages: Voyage[] }
+export interface Atlas { areas: AreaRule[]; parts: PartRule[]; voyages: Voyage[]; ships?: Ship[] }
 export const NO_ATLAS: Atlas = { areas: [], parts: [], voyages: [] }
 
 /** One person in one place: what the file says happened there, in order. */
@@ -45,7 +49,7 @@ export interface Stay {
   from: number | null
   to: number | null
   /** The next district in their life, when the order is known */
-  next: { area: string; year: number | null } | null
+  next: { area: string; year: number | null; kind: Spot['kind'] } | null
 }
 interface Pin { id: string; name: string; lat: number | null; lon: number | null; /** no exact spot is known */ around: boolean }
 export interface Part extends Pin { stays: Stay[]; from: number | null; to: number | null }
@@ -97,7 +101,7 @@ const ends = (ys: number[]): [number | null, number | null] => (ys.length ? [Mat
 /** Oldest first. Somebody with no year here goes by when they were born, then last. */
 const oldest = (a: Stay, b: Stay) => (a.from ?? a.person.born?.year ?? 9999) - (b.from ?? b.person.born?.year ?? 9999)
 
-function runsOf(stays: Stay[]): [number, number][] {
+export function runsOf(stays: Stay[]): [number, number][] {
   const out: [number, number][] = []
   for (const s of [...stays].filter((x) => x.from !== null).sort((a, b) => a.from! - b.from!)) {
     const last = out.at(-1)
@@ -154,7 +158,7 @@ export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_
       if (!area) areas.set(id, (area = { id, name: rule.name, country: rule.country, wide: !!rule.wide, stays: [], from: null, to: null, runs: [], parts: [] }))
       const last = order.findLastIndex((s) => at.get(s)!.id === id), then = last < 0 ? undefined : order[last + 1]
       const [from, to] = ends(yearsOf(spots))
-      area.stays.push({ person, spots, from, to, next: then ? { area: at.get(then)!.id, year: then.year } : null })
+      area.stays.push({ person, spots, from, to, next: then ? { area: at.get(then)!.id, year: then.year, kind: then.kind } : null })
     }
   }
   for (const a of areas.values()) {
@@ -171,6 +175,11 @@ export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_
 export function leaders(p: Places, most = 12): Area[] {
   const real = p.areas.filter((a) => !a.wide && a.stays.length > 1), next = real[most]
   return real.slice(0, most).filter((a) => !next || a.stays.length > next.stays.length)
+}
+/** How well we know a place. When fewer than half of its people have a source at every step, it's a family story, and the page says so once. */
+export function toldAs(stays: Stay[]): Label | null {
+  const known = stays.filter((s) => s.person.proof)
+  return known.length && known.filter((s) => s.person.proof!.level === 'solid').length * 2 < known.length ? 'Family story' : null
 }
 /** Whoever we know was here at some point in these years. Nobody is guessed into a year. */
 export const during = (stays: Stay[], from: number, to: number) => stays.filter((s) => s.from !== null && s.from <= to && s.to! >= from)

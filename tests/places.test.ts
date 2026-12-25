@@ -72,8 +72,8 @@ test('where they went next is the next district, never one we can’t put in ord
   const moved = person('a', spot('died', 1870, 'Reno, Nevada'), spot('home', null, 'Waco, Texas'), spot('born', 1800, 'Ada, Ohio'), spot('home', 1830, 'Lima, Ohio'), spot('buried', null, 'Bend, Oregon'))
   assert.deepEqual(inOrder(moved.places).map((s) => s.name), ['Ada, Ohio', 'Lima, Ohio', 'Reno, Nevada', 'Bend, Oregon'])
   const got = count(NO_ATLAS, moved), next = (id: string) => got.byId.get(id)!.stays[0].next
-  assert.deepEqual(next('ohio'), { area: 'nevada', year: 1870 })
-  assert.deepEqual(next('nevada'), { area: 'oregon', year: null })
+  assert.deepEqual(next('ohio'), { area: 'nevada', year: 1870, kind: 'died' })
+  assert.deepEqual(next('nevada'), { area: 'oregon', year: null, kind: 'buried' })
   assert.equal(next('texas'), null)
   assert.equal(next('oregon'), null)
 })
