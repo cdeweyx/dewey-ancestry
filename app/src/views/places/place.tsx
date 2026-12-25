@@ -1,6 +1,6 @@
 import type { ComponentChildren, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { closeness, type Family, firstName } from '../../data/family.ts'
+import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { kinWord, nameFor } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
@@ -10,7 +10,7 @@ import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, u
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Gap, Shown, Under } from './shown.tsx'
-import { byPart, cantPlace, held, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
+import { byPart, cantPlace, held, inside, leaving, lookOf, nearest, pictureById, nextSay, shipLine, shotBrief, shotParts, stayYears, underSay, yearsSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -23,7 +23,7 @@ function Told({ children: label, means }: { children: string; /** for a kind of 
 /** One place, or one town in it: its picture, the nearest people, its story, and where the ones who left went. A phone and a computer have the same page. */
 export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Part | null }) {
   const { f, places, files } = c, at = part ?? area, stays = at.stays, name = area.wide ? `Somewhere in ${area.name}` : at.name
-  const look = lookOf(f, files, area.id, part?.id), words = files.words.places[part ? `${area.id}/${part.id}` : area.id], told = toldAs(stays), under = shotParts(look), wide = '(max-width: 760px) 100vw, 500px'
+  const look = lookOf(f, files, area.id, part?.id), words = files.words.places[part ? `${area.id}/${part.id}` : area.id], told = toldAs(stays), under = c.small ? shotBrief(look) : shotParts(look), wide = '(max-width: 760px) 100vw, 500px'
   const groups = useMemo(() => (part ? [{ part: null, stays }] : byPart(area)), [area, part])
   const next = useMemo(() => { const all = inTurn(places), i = all.indexOf(area); return all[(i + 1) % all.length] }, [area, places])
   const all = groups.map((g) => <People key={g.part?.id ?? 'rest'} {...c} area={area} part={g.part} stays={g.stays} title={g.part ? `${g.part.around ? 'Around ' : ''}${g.part.name}` : groups.length > 1 ? `Elsewhere in ${inside(area.name)}` : 'The Family Here'} />)
@@ -32,7 +32,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
       <header class="pl-head">
         {part && <button class="dw-link pl-back" onClick={() => c.onPlace([area.id])}>{area.name}</button>}
         <h1 class="dw-person" ref={c.heading} tabIndex={-1}>{part?.around ? `Around ${inside(name)}` : name}</h1>
-        <p class="dw-fact">{held(underSay(area, part ? runsOf(stays) : area.runs))}{told && <Told>{told}</Told>}</p>
+        <p class="dw-fact">{held(underSay(area, yearsSay(part ? runsOf(stays) : area.runs)))}{told && <Told>{told}</Told>}</p>
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
         {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
@@ -61,7 +61,7 @@ const FEW = 4
 /** The four nearest to Conor, and everybody else one press away. */
 function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: ComponentChildren }) {
   const [all, setAll] = useState(false), box = useRef<HTMLDivElement>(null)
-  const near = useMemo(() => [...stays].sort((a, b) => closeness(c.f, a.person) - closeness(c.f, b.person)).slice(0, FEW), [stays])
+  const near = useMemo(() => nearest(c.f, stays).slice(0, FEW), [stays])
   useLayoutEffect(() => { if (all) box.current?.querySelector<HTMLElement>('.pl-person')?.focus({ preventScroll: true }) }, [all])
   if (all) return <div class="pl-everyone" ref={box}>{children}</div>
   return (
@@ -167,12 +167,13 @@ function Linked({ text, ways }: { text: string; ways: { name: string; /** to say
 
 /** The ships we know. The chapter tells it. Until there is one, each ship has the family file's own lines, and no word that they were the only ones who crossed. */
 export function Crossings(c: Common) {
-  const { f, files, heading, onPerson } = c, { voyages, ships = [] } = files.atlas, says = files.words.crossings
+  const { f, files, heading, onPerson } = c, { voyages, ships = [] } = files.atlas, says = files.words.crossings, years = [...voyages, ...ships].map((v) => v.year)
   const lines = (ids: string[], ship: string) => ids.flatMap((id) => { const p = f.get(id), l = shipLine(p, ship); return p && l ? [{ p, l }] : [] })
   return (
     <article class="pl-place pl-crossings">
       <header class="pl-head">
         <h1 class="dw-person" ref={heading} tabIndex={-1}>The Crossings</h1>
+        {years.length > 0 && <p class="dw-fact">{held(yearsSay([[Math.min(...years), Math.max(...years)]]))}</p>}
         {!says?.chapter && <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>}
       </header>
       {says?.chapter && <Story {...c} chapter={says.chapter} plain />}

@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { leanFor } from '../app/src/views/places/lay.ts'
-import { leaving } from '../app/src/views/places/say.ts'
+import { leaving, nearest, shotBrief, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
 
@@ -158,4 +158,23 @@ test('a name leans a little to clear a control, and stays put when that isn’t 
   assert.equal(leanFor(mark, [[120, 0, 160, 200]]), -11)
   assert.equal(leanFor(mark, [[100, 0, 160, 200]]), -3)
   assert.equal(leanFor(mark, [[120, 0, 160, 40]]), -3)
+})
+test('years on their own wait for the place’s page when there’s a longer run', () => {
+  assert.equal(yearsSay([[1500, 1671], [1760, 1760]]), '1500 to 1671 and 1760')
+  assert.equal(yearsSay([[1671, 1695], [1780, 1782], [2007, 2009]]), '1671 to 1695, 1780 to 1782 and 2007 to 2009')
+  assert.equal(yearsBrief([[1500, 1671], [1760, 1760]]), '1500 to 1671')
+  assert.equal(yearsBrief([[1545, 1545], [1670, 1670]]), '1545 and 1670')
+  assert.equal(yearsSay([]), '')
+})
+test('past the great-grandparents, the people Conor comes from go before their brothers and sisters', () => {
+  const kin = (id: string, back: number | null, relation = '', ...parents: string[]) => ({ id, back, relation, places: [], spouses: [], parents: parents.map((q) => ({ id: q })) }) as unknown as Person
+  const all = [kin('sister of an ancestor', null, '', 'far'), kin('far', 7), kin('old', 6), kin('aunt', null, '', 'grand'), kin('grand', 2), kin('great', 3)]
+  const got = nearest({ get: (id) => all.find((p) => p.id === id) }, all.map((p) => ({ person: p, spots: [], from: null, to: null, next: null })))
+  assert.deepEqual(got.map((s) => s.person.id), ['grand', 'aunt', 'great', 'old', 'far', 'sister of an ancestor'])
+})
+test('on a phone a caption with a year doesn’t also say it’s from the time', () => {
+  const look = (title: string, label: string | null) => ({ pic: { title, label, kind: 'From the time' }, shot: null, land: null }) as unknown as Parameters<typeof shotBrief>[0]
+  assert.deepEqual(shotBrief(look('The harbor in the 1890s', 'From the time')), ['The harbor in the 1890s'])
+  assert.deepEqual(shotBrief(look('The harbor', 'From the time')), ['The harbor', 'From the time'])
+  assert.deepEqual(shotBrief(look('The harbor in 1890', 'Probably')), ['The harbor in 1890', 'Probably'])
 })
