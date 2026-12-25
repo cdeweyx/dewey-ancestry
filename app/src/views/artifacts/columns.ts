@@ -36,6 +36,8 @@ function solve(cols: Col[], room: number, limit: number): Try | null {
   // The height alone already costs something, so a height too far from the best one can't win.
   const { want, k } = likes(cols), far = Math.exp(Math.sqrt(Math.max(0, limit - 0.1) / k)), low = Math.max(C.low, want / far - 6), high = Math.min(C.high, want * far + 1)
   if (low >= high) return null
+  // One that's too wide for the row even at its lowest is as wide as the row.
+  if (cols.length === 1 && wide(cols[0], C.low, most[0]) > room) { const t: Try = { cols, ws: [room], h: tall(cols[0], room), full: true, sum: room, k: 0 }; t.k = cost(t, room); return t }
   let a = low, b = high, fa = sum(a) - free, fb = sum(b) - free, full = true
   if (fa > 0.01) return null
   if (fb < 0) { if (high < C.high || limit < C.short) return null; a = b; full = false }
