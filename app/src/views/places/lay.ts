@@ -31,7 +31,7 @@ export function between(a: Cam, b: Cam, t: number): Cam {
   return { k, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }
 }
 
-/** Which side of its mark a name goes. `none` has no room, so its name shows when it's pointed at. `under` is hidden by a bigger place's picture. Tab and a screen reader still find both. */
+/** Which side of its mark a name goes. A round picture with `none` has no room, so its name shows when it's pointed at. A smaller place that's `under` waits, and Tab and a screen reader still find it. */
 export type Side = 'r' | 'l' | 'b' | 't' | 'none' | 'under'
 export interface Dot {
   id: string
@@ -67,14 +67,14 @@ export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Bo
   const clear = (all: Box[]) => all.every((b) => b[0] >= 6 && b[2] <= W - 6 && b[1] >= 6 && b[3] <= H - 6 && !taken.some((t) => cross(b, t)))
   const name = (q: Dot) => {
     const side = [...new Set<Side>([q.side ?? (q.lead ? 'b' : 'r'), ...(q.lead ? ['b', 't', 'l', 'r'] as const : ['r', 'l', 'b', 't'] as const)])].find((s) => clear(linesOf(q, s)))
-    if (side) taken.push(...linesOf(q, side)); out.set(q.id, side ?? 'none')
+    if (side) taken.push(...linesOf(q, side)); out.set(q.id, side ?? (q.lead ? 'none' : 'under')); return side
   }
   for (const q of pics) taken.push(...roundOf(q))
   for (const q of pics) name(q)
   const kept = taken.length; taken.push(...lines)
   for (const q of dots.filter((d) => !d.lead).sort(big)) {
     const mark: Box = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]
-    if (taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else { name(q); taken.push(mark) }
+    if (taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else if (name(q)) taken.push(mark)
   }
   return out
 }
