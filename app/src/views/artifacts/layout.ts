@@ -11,7 +11,7 @@ export interface Shape {
 /** The picture itself is `w` by `h`. `room` is the width its print and its words take together, and `words` the way down to the next one in its column. `part` is what shows of a tall picture, in pixels: how far down, and how much. */
 export interface Cell { i: number; w: number; h: number; room: number; words?: number; part?: [number, number]; /** More white around a small one, on every side, so it comes up to its row */ mat?: number }
 /** A row is columns side by side, with one picture in each or a few. `slide` is a window onto a strip. */
-export interface Row { cols: Cell[][]; slide?: boolean; /** from edge to edge */ full: boolean; /** its newest year */ year?: number | null }
+export interface Row { cols: Cell[][]; slide?: boolean; /** from edge to edge */ full: boolean; /** its newest year, or on a computer the newest in it and under it */ year?: number | null }
 
 /** How tall a column stands: its prints without their white edges, and the words between them. */
 export const tallOf = (c: Cell[]): number => c.reduce((n, x, i) => n + (x.part?.[1] ?? x.h) + 2 * (x.mat ?? 0) + (i < c.length - 1 ? (x.words ?? 0) + 2 * EDGE : 0), 0)
