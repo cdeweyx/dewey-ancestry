@@ -53,8 +53,15 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
   const whole = () => to({ k: 1, x: 0.5, y: 0.5 }, true)
   // On a phone held upright a wide strip fits as an unreadable ribbon, so it opens close up, at its left end, ready to drag along.
   const ribbon = () => { const { w, h, ph, pw } = fit(); return !pic.zoom && !pic.calm && h > w * 0.7 && pw / ph > 2 && ph < h * 0.4 }
-  const read = (): View => { const { h, ph } = fit(); return hold({ k: clamp((h * 0.62) / ph, 1, 3.2), x: 0, y: 0.5 }) }
-  const part = () => { if (!pic.zoom) return; const [x, y, zw, zh] = pic.zoom, { w, h, pw, ph } = fit(); to({ k: Math.min(w / (zw * pw), h / (zh * ph)) * 0.86, x: x + zw / 2, y: y + zh / 2 }, true) }
+  const read = (): View => { const { h, ph } = fit(); return hold({ k: clamp((h * 0.62) / ph, 1, 2), x: 0, y: 0.5 }) }
+  // Where the line is. On a phone held upright it comes in at least twice as close, from the line's left end. `null` when moving would hardly show.
+  const line = (): View | null => {
+    if (!pic.zoom) return null
+    const [x, y, zw, zh] = pic.zoom, { w, h, pw, ph } = fit(), k = Math.min(w / (zw * pw), h / (zh * ph)) * 0.86, near = Math.min(2, most())
+    if (h > w * 0.7 && w < 700 && k < near) return { k: near, x: x + w / (pw * near) / 2, y: y + zh / 2 }
+    return Math.min(k, most()) > 1.3 ? { k, x: x + zw / 2, y: y + zh / 2 } : null
+  }
+  const part = () => { const g = line(); if (g) to(g, true) }
 
   // A picture the browser already has can finish before this runs, so ask instead of waiting for a load that's been and gone.
   useEffect(() => { const e = img.current; setState(e?.complete && e.naturalWidth ? 'ok' : 'loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); paint() }, [i])
@@ -111,7 +118,7 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
         </div>
         <div class="viewer-acts">
           {/* One button that changes its words, so the keyboard doesn't lose its place when it's pressed. */}
-          {(close || (pic.zoom && most() > 1.3)) && <button class="btn main" onClick={close ? whole : part}>{close ? `The whole ${pic.kind === 'Record' ? 'page' : 'picture'}` : 'Go to the line'}</button>}
+          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? `Whole ${pic.kind === 'Record' ? 'page' : 'picture'}` : 'Go to the line'}</button>}
           <button class="icon-btn" onClick={() => zoomAt(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button>
           <button class="icon-btn" onClick={() => zoomAt(1.6)} aria-label="Closer"><Icon name="plus" /></button>
           {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1)} disabled={i === 0} aria-label="The one before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1)} disabled={i === list.length - 1} aria-label="The next one"><Icon name="next" /></button></>}

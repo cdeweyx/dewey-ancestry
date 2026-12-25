@@ -50,11 +50,11 @@ export function listPictures(people, finds, dirs, off = []) {
       for (const [i, x] of (f.more ?? []).entries()) all.push(one(x, x.file, `more-${p.id}-${i}`, null))
       if (f.together) together.set(f.together, [...(together.get(f.together) ?? []), p])
     }
-    for (const [i, g] of (p.pages ?? []).entries()) if (g.free) all.push({ from: path.join(dirs.photos, g.file), face: null, id: `page-${p.id}-${i}`, kind: 'Record', people: [p.id], title: str(g.what), caption: str(g.shows), why: '', sure: '', label: null, missing: '', source: str(g.from), url: null, year: g.year ?? null, about: false, zoom: g.zoom ?? null, reads: str(g.reads), where: g.where })
+    for (const [i, g] of (p.pages ?? []).entries()) if (g.free) all.push({ from: path.join(dirs.photos, g.file), face: null, id: `page-${p.id}-${i}`, kind: 'Record', people: [p.id], title: str(g.what), caption: str(g.shows), why: '', sure: '', label: str(g.label) || 'On record', missing: '', source: str(g.from), url: null, year: g.year ?? null, about: false, zoom: g.zoom ?? null, reads: str(g.reads), where: g.where })
   }
   for (const [file, ps] of together) {
     const f = ps[0].photo
-    all.push({ from: path.join(dirs.photos, file), face: null, id: `with-${ps.map((p) => p.id).join('-')}`, kind: 'Photo', people: ps.map((p) => p.id), title: 'The whole picture', caption: `${ps.map((p) => p.name.short).join(' and ')}, in one picture.`, why: str(f.why), sure: str(f.sure), label: null, missing: '', source: str(f.source), url: null, year: f.year ?? null, about: !!f.about, zoom: null, reads: '', where: f.where })
+    all.push({ from: path.join(dirs.photos, file), face: null, id: `with-${ps.map((p) => p.id).join('-')}`, kind: 'Photo', people: ps.map((p) => p.id), title: 'The whole picture', caption: `${ps.map((p) => p.name.short).join(' and ')}, in one picture.`, why: str(f.why), sure: str(f.sure), label: str(f.label) || null, trim: true, missing: '', source: str(f.source), url: null, year: f.year ?? null, about: !!f.about, zoom: null, reads: '', where: f.where })
   }
   const inReady = (f, id) => findFile(dirs, f, id)
   const found = (finds?.items ?? []).map((x) => {
@@ -116,8 +116,10 @@ export function sizeNote(text) {
   return { max: n ? Number(n.replace(/,/g, '')) : null, missing: parts.filter((s) => !about.includes(s)).join(' ') }
 }
 async function writePicture(x, out, crops) {
-  const { from, face, where, ...rest } = x
-  return { ...rest, ...sizeNote(rest.missing), ...(await writeSizes(from, out, WIDTHS)), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 400, 800])).sizes : null }
+  const { from, face, where, trim, ...rest } = x
+  // A picture cut from a page can come with a blank strip of the paper beside it.
+  const file = trim ? await sharp(readFileSync(from)).rotate().trim({ threshold: 24 }).png().toBuffer() : from
+  return { ...rest, ...sizeNote(rest.missing), ...(await writeSizes(file, out, WIDTHS)), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 400, 800])).sizes : null }
 }
 
 /** The landing's own list is a script, so it opens from a file too. Run it on its own and read what it registers. */
