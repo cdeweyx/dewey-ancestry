@@ -113,5 +113,5 @@ function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; 
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])
   const go = (s: string) => { const box = wall.current!.closest<HTMLElement>('.view-in')!, r = first(s); if (r) box.scrollTop += r.getBoundingClientRect().top - box.getBoundingClientRect().top - TOP; setNow(s) }
-  return <nav class="years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} aria-current={s === now || undefined} onClick={() => go(s)}>{s}</button>)}</nav>
+  return <nav class="years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={() => go(s)}>{s}</button>)}</nav>
 }

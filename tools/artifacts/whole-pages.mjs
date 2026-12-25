@@ -64,11 +64,13 @@ if (lookAt) {
   const index = {}, made = new Map(), sum = (b) => createHash('sha256').update(b).digest('hex').slice(0, 12)
   // Lining a picture up with its page is slow, so what was worked out last time stands for as long as both files are the same.
   const NOTES = path.join(DATA, 'parts/views/artifacts-worked-out.json'), was = existsSync(NOTES) ? read(NOTES) : {}, notes = {}
-  const make = async (p) => {
+  const make = async (p, least) => {
     const src = readFileSync(path.join(DATA, p.file)), hash = sum(src), open = () => sharp(src, { limitInputPixels: false }).rotate(), sizes = []
     const { width, height } = was[hash] ?? (await open().toBuffer({ resolveWithObject: true })).info
     notes[hash] = { width, height }
-    for (const w of [1000, 2000, 3200]) {
+    // It opens on the family's lines at about 830 pixels wide, and a sharp screen needs twice that.
+    const need = Math.min(width, Math.ceil(1700 / Math.max(least + 0.02, 830 / width) / 100) * 100)
+    for (const w of [1000, 2000, 3200, ...(need > 3200 ? [need] : [])]) {
       const real = Math.min(w, width), name = `${hash}-${real}.webp`, had = path.join(out, name)
       if (existsSync(had)) copyFileSync(had, path.join(tmp, name)); else await open().resize({ width: real }).webp({ quality: 74 }).toFile(path.join(tmp, name))
       if (statSync(path.join(tmp, name)).size > MOST_BYTES) throw new Error(`${name} is over ${MOST_BYTES / 1024 / 1024} MB`)
@@ -77,23 +79,25 @@ if (lookAt) {
     return { hash, width, height, sizes, look: async () => ({ width, height, data: await open().resize({ width: Math.min(width, 2400) }).removeAlpha().greyscale().png().toBuffer() }) }
   }
   const one = async (x) => {
-    const p = pageOf(x); if (!made.has(p.file)) made.set(p.file, make(p))
+    const p = pageOf(x); if (!made.has(p.file)) made.set(p.file, make(p, Math.min(...list.filter((y) => pageOf(y).file === p.file).flatMap((y) => y.lines.map((l) => l.box[2])))))
     const page = await made.get(p.file)
     if (passed[x.id] !== page.hash) { console.log(x.id, 'left out: its page has changed since somebody looked at it'); return }
-    const lines = x.lines.filter((l) => x.pages[(l.page ?? 1) - 1] === p).map((l) => l.box.map((v) => +v.toFixed(5)))
+    const lines = x.lines.filter((l) => (l.page ?? 1) === (x.lines[0].page ?? 1)).map((l) => l.box.map((v) => +v.toFixed(5)))
     // Pictures pieced together from several lines may have no one place on the page, and those fade from one to the other instead.
     const all = lines.length > 1 ? [[Math.min(...lines.map((l) => l[0])), Math.min(...lines.map((l) => l[1])), Math.max(...lines.map((l) => l[0] + l[2])), Math.max(...lines.map((l) => l[1] + l[3]))]].map(([a, b, c, d]) => [a, b, c - a, d - b]) : []
     const shown = path.join(F, x.shown), key = `${page.hash} ${sum(readFileSync(shown))}`
     if (!(key in was)) { const got = await whereIs(await page.look(), [...lines, ...all], shown); was[key] = got.score > 0.8 ? got.box.map((v) => +v.toFixed(5)) : null; console.log(x.id, was[key] ? 'found on its page' : 'has no one place on its page', got.score.toFixed(2)) }
     notes[key] = was[key]
-    index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: was[key], lines }
+    // Two boxes or more and the picture was pieced together, so it has no one place, however well the head of the page lines up.
+    index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: lines.length > 1 ? null : was[key], lines }
   }
   const todo = list.filter((x) => passed[x.id]); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()) }))
   // Written by hand after looking: where the family's words start on each strip, where the wall's narrower window starts when that would cut a word, and the row each title is about.
   const online = new Set(finds.filter(goesOnline).map((x) => x.id)), byHand = (n) => { const f = path.join(DATA, `parts/views/artifacts-${n}.json`); return onlyOf(existsSync(f) ? read(f) : {}, online) }
+  const places = Object.fromEntries(finds.filter((x) => goesOnline(x) && x.place).map((x) => [x.id, x.place]))
   // A page nothing points at any more doesn't go.
   const used = new Set(Object.values(index).flatMap((x) => x.sizes.map((s) => s.src))); for (const n of readdirSync(tmp)) if (!used.has(n)) rmSync(path.join(tmp, n))
-  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows') })); writeFileSync(NOTES, JSON.stringify(notes))
+  writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ pages: index, starts: byHand('starts'), leads: byHand('leads'), rows: byHand('rows'), lines: byHand('lines'), places })); writeFileSync(NOTES, JSON.stringify(notes))
   // Everything in here goes online by which-pages.mjs, and Conor's lead said yes to that. So it's marked, and the hosted copy takes it.
   writeFileSync(path.join(tmp, 'hosted-ok'), '')
   const old = `${out}.old`; rmSync(old, { recursive: true, force: true }); if (existsSync(out)) renameSync(out, old); renameSync(tmp, out); rmSync(old, { recursive: true, force: true })

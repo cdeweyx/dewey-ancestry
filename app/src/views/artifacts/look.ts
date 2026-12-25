@@ -26,6 +26,8 @@ export const SLIDE = 94
 export const STRIP = 2
 /** A strip is never thinner than this, unless the finds list says how wide it may be. */
 export const THIN = 60
+/** A strip with few pixels may go a little soft to stand this tall. */
+export const READS = 120
 /** A row that almost reaches the edge may open each gap by this much to get there. More than that and it ends short, with its gaps as they are. */
 export const LOOSE = 16
 /** About how many pictures are laid out at once. More makes better rows and takes longer. */
@@ -33,3 +35,8 @@ export const AT_ONCE = 14
 
 /** How many screens away a picture is fetched small, then sharp. Past the first number it's let go again. */
 export const NEAR = { small: 2.5, sharp: 0.75 }
+
+/** A record opens on the part of its page around the family's lines. That part is this much of the frame's height, and the lines at most this much of the part. */
+export const PART_TALL = 0.82, LINES_TALL = 0.6
+/** How much of a census page's width it opens on. */
+export const LEDGER = 0.58

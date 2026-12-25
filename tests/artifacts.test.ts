@@ -5,9 +5,9 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layWall, sizesFor, total, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
-import { leadOf, startOf, pageOf, rowOf, type Made } from '../app/src/views/artifacts/made.ts'
+import { goldOf, leadOf, partOf, startOf, pageOf, rowOf, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
-import { EDGE, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
+import { EDGE, LINES_TALL, PART_TALL, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
@@ -58,8 +58,8 @@ test('newest first, and what nobody has dated comes last', () => {
   assert.deepEqual(halves(all).map((x) => x.label), ['Since 2000', '1950 to 2000', '1800 to 1850', '1750 to 1800', '1700 to 1750', 'No Date']); assert.deepEqual(halves([]), [])
 })
 test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and the widest size in the finds list always wins', () => {
-  const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40)])])
-  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), 400 / dense); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * 17.5) }
+  const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40), pic('clipping', 600, 125)])])
+  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), 400 / dense); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * 17.5); assert.equal(cap('clipping'), dense === 1 ? 600 : 120 * 4.8, 'writing goes a little soft before it goes tiny') }
   const row = layWall([{ shape: 24, strip: true, cap: 4000 }], 358)
   assert.ok(row[0].cells[0].h >= THIN && row[0].cells[0].w > 358, 'too long for a phone, so it slides'); assert.ok(24 > STRIP)
 })
@@ -71,7 +71,7 @@ test('gravestones hang with the records, a face with no title stays off, and a f
 test('the gold band goes on the row the title is about, and nowhere else', () => {
   const zoom: Picture['zoom'] = [0.1, 0.2, 0.5, 0.1]
   const all = gather(family([person('p1', [pic('read', 900, 200, { zoom }), pic('listed', 900, 1200, { zoom }), pic('all', 900, 400, { zoom: [0, 0, 1, 1] }), pic('about-it-all', 900, 500, { zoom }), pic('plain', 900, 300), pic('licensed', 900, 700, { zoom, whole: true }), pic('photo', 900, 600, { kind: 'Photo', zoom })])]))
-  const made: Made = { pages: {}, starts: {}, leads: {}, rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
+  const made: Made = { pages: {}, starts: {}, leads: {}, lines: {}, places: {}, rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
   assert.deepEqual(row('read'), [0, 0.6, 1, 0.2, 0.01], 'read off by eye'); assert.deepEqual(row('listed'), [...zoom, 0], 'from the finds list')
   for (const id of ['all', 'about-it-all', 'plain', 'licensed', 'photo']) assert.equal(row(id), null, id)
 })
@@ -86,7 +86,7 @@ test('a record about somebody living is never shown, and their photos are', () =
 test('a census page from 1950 or later is never shown whole', () => {
   for (const year of [1950, 1951, 2009, null, undefined]) assert.equal(wholeIsOpen(year), false, `${year}`)
   for (const year of [1949, 1940, 1642]) assert.equal(wholeIsOpen(year), true, `${year}`)
-  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {} }
+  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {}, lines: {}, places: {} }
   const all = gather(family([person('p1', [pic('c50', 900, 200, { year: 1950 }), pic('c40', 900, 300, { year: 1940 })])]))
   assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
 })
@@ -154,8 +154,32 @@ test('on a phone a strip that nearly fits shows whole, and a longer one is a win
   assert.ok(cell(4.6).h >= 72); assert.ok(cell(6).w > 340)
 })
 test('the wall may start a strip at another spot, and does without one when there’s none', () => {
-  const all = gather(family([person('p1', [pic('a', 900, 100), pic('b', 900, 90)])])), made: Made = { pages: {}, starts: { a: 0.5, b: 0.2 }, leads: { a: 0 }, rows: {} }, at = (id: string) => all[named(all, id)]
+  const all = gather(family([person('p1', [pic('a', 900, 100), pic('b', 900, 90)])])), made: Made = { pages: {}, starts: { a: 0.5, b: 0.2 }, leads: { a: 0 }, rows: {}, lines: {}, places: {} }, at = (id: string) => all[named(all, id)]
   assert.deepEqual([startOf(made, at('a')), leadOf(made, at('a')), leadOf(made, at('b'))], [0.5, 0, 0.2])
+})
+
+const sheetOf = (lines: Page['lines'], width = 4000, height = 5000, at: Page['at'] = null): Page => ({ width, height, sizes: [{ w: width, src: 'a.webp' }], at, lines })
+test('a record opens on the part of its page around the family’s lines, all of them in it, with the page around them', () => {
+  for (const [w, h] of [[834, 706], [400, 560], [1324, 886], [834, 300]]) for (const l of [[0.1, 0.2, 0.55, 0.03], [0.05, 0, 0.9, 0.04], [0.6, 0.97, 0.3, 0.03], [0.8, 0.5, 0.05, 0.01], [0.1, 0.4, 0.4, 0.15]] as const) for (const width of [900, 4000]) {
+    const page = sheetOf([[...l]], width, width * 1.25), p = partOf(page, [[...l, 0]], w, h)!, at = `${l} in ${w} by ${h}`; if (!p) { assert.ok(l[3] >= 0.15, at); continue }
+    const [x, y, pw, ph] = p.at, tall = (ph * 1.25 * p.wide) / pw
+    assert.ok(x >= 0 && y >= 0 && x + pw <= 1.000001 && y + ph <= 1.000001, `${at}: past the page`)
+    assert.ok(l[0] >= x - 1e-9 && l[1] >= y - 1e-9 && l[0] + l[2] <= x + pw + 1e-9 && l[1] + l[3] <= y + ph + 1e-9, `${at}: a line is cut off`)
+    assert.ok(p.wide <= w && tall <= h * PART_TALL + 0.01, `${at}: bigger than its frame`); assert.ok(p.wide / pw <= width + 0.01, `${at}: past its own pixels`)
+    assert.ok(l[3] / ph <= LINES_TALL * 1.06, `${at}: the gold is most of it`)
+  }
+})
+test('a census opens on the names, and a record that is most of its page opens by itself', () => {
+  const row: Row = [0.05, 0.5, 0.9, 0.02, 0], page = sheetOf([[0.05, 0.5, 0.9, 0.02]]), all = partOf(page, [row], 834, 706)!.at, names = partOf(page, [row], 834, 706, true)!.at
+  assert.ok(all[2] >= 0.9); assert.ok(names[2] < 0.6 && names[0] <= 0.05 && names[0] > 0.03)
+  assert.equal(partOf(page, [[0.1, 0.03, 0.8, 0.93, 0]], 834, 706), null); assert.equal(partOf(page, [], 834, 706), null)
+})
+test('the gold on a page is the family’s lines: read off by eye first, then the finds list, and never the head of the page', () => {
+  const lines: Page['lines'] = [[0, 0, 1, 0.1], [0.1, 0.5, 0.8, 0.1]], all = gather(family([person('p1', [pic('a', 900, 200), pic('b', 900, 190), pic('c', 900, 180), pic('d', 900, 170)])])), get = (id: string) => all[named(all, id)]
+  const made: Made = { pages: { a: sheetOf([lines[1]], 4000, 5000, [0.1, 0.5, 0.8, 0.1]), b: sheetOf(lines), c: sheetOf(lines), d: sheetOf(lines) }, starts: {}, leads: {}, rows: { a: [0, 0.5, 1, 0.5, 0], b: [0, 0.5, 1, 0.5, 0] }, lines: { b: [1], c: [[0.2, 0.52, 0.3, 0.02, 0]], d: [] }, places: {} }
+  const gold = (id: string) => goldOf(made, get(id), made.pages[id])
+  assert.deepEqual(gold('a'), [[0.1, 0.55, 0.8, 0.05, 0]]); assert.deepEqual(gold('b'), [[...lines[1], 0]], 'pieced together, so a row on it says nothing about the page'); assert.deepEqual(gold('c'), [[0.2, 0.52, 0.3, 0.02, 0]])
+  assert.equal(pageOf(made, get('d')), null, 'none of its lines are the family’s, so it’s another page of the book')
 })
 
 // The real list, when somebody points at it: DEWEY_SITE=<data folder>/site/next/data/site.json. It prints counts and nothing else.
