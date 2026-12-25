@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { chaptersOf, doubtIn, picturesIn } from '../data/chapters.ts'
 import type { Family, Kin } from '../data/family.ts'
 import type { Chapter, Person, Picture as Pic } from '../data/types.ts'
-import { kin, nameFor } from '../data/words.ts'
+import { apart, kin, nameFor } from '../data/words.ts'
 import { tidy } from './bits.tsx'
 import { Icon } from './icons.tsx'
 import { Print, Rows, truth } from './person.tsx'
@@ -27,7 +27,7 @@ function Paragraph({ q }: { q: Chapter['paragraphs'][number] }) {
 export function ChapterBody({ f, c, p, onOpen, onPicture }: { f: Family; c: Chapter; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void }) {
   const [on, set] = useState(false), pics = picturesIn(f, c), list = pics.map((x) => x.pic)
   const at = (n: number) => pics.filter((x) => x.after === n).map(({ pic }) => <figure key={pic.id}><Print pic={pic} says={false} whole onPress={() => onPicture(list, list.indexOf(pic))} /><figcaption class="dw-small">{tidy(pic.caption || pic.title)}</figcaption></figure>)
-  const rows = c.about.flatMap((id) => f.get(id) ?? []).filter((x) => x !== p).map((x) => ({ person: x, name: nameFor(f, x), role: kin(f, x) }))
+  const rows = c.about.flatMap((id) => f.get(id) ?? []).filter((x) => x !== p).map((x) => ({ person: x, name: nameFor(f, x), role: [kin(f, x), apart(f, x)].filter((s, i, a) => s && a.indexOf(s) === i).join(', ') }))
   const people: Kin[] = rows.length > 6 ? [...rows.slice(0, 5), { more: `${rows.length - 5} More`, rows: rows.slice(5) }] : rows
   return (
     <>

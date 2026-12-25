@@ -13,7 +13,7 @@ import './places.css'
 
 /** What each place is to the family. A computer gets a map, a phone gets a list, and both open the same page for one place. */
 export default function PlacesView(v: ViewProps) {
-  const { f, path, setPath, openPerson, openPicture, small, still, base, heading, start, inset, person, lit } = v
+  const { f, path, setPath, openPerson, openPicture, small, still, base, heading, start, inset, person, lit, setSheet } = v
   const [files, setFiles] = useState<Files | null>(null), [slow, setSlow] = useState(false)
   useEffect(() => { let on = true; filesAt(base).then((x) => { if (on) setFiles(x) }); const t = setTimeout(() => setSlow(true), 400); return () => { on = false; clearTimeout(t) } }, [base])
   const places = useMemo(() => files && countPlaces(f, files.atlas), [f, files])
@@ -51,6 +51,10 @@ export default function PlacesView(v: ViewProps) {
     if (!page) { const at = [...el.querySelectorAll<HTMLElement>(`[data-place="${CSS.escape(old)}"]`)].find((x) => !x.closest('[inert]')); const by = opener.current; for (const x of [by?.to === old ? by.el : null, at?.querySelector('button') ?? at, el.querySelector<HTMLElement>('h1')]) { if (!x?.isConnected || !el.contains(x)) continue; x.focus({ preventScroll: true }); if (document.activeElement === x) break } return }
     h?.focus({ preventScroll: true }) // what it opens in comes up by itself
   }, [page, places])
+
+  // On a phone the page is a sheet, so the name and the choices above dim with the list behind it.
+  const sheet = small && !!page
+  useEffect(() => { if (!sheet) return; setSheet(true); return () => setSheet(false) }, [sheet])
 
   if (!files || !places) return <div class="dw pl" ref={root}><h1 class="pl-quiet" ref={heading} tabIndex={-1}>Places</h1>{slow && <p class="dw-story pl-empty" role="status">Opening…</p>}</div>
   // A window too narrow or too short for the whole map gets the list, in one column.

@@ -1,6 +1,6 @@
 import type { Person, Site, Spot } from './types.ts'
-import { callThem, cap, FAR, kin, nameFor, own } from './words.ts'
-export { callThem, cap, kinWord, nameFor, relationWord } from './words.ts'
+import { apart, callThem, cap, FAR, kin, nameFor, own } from './words.ts'
+export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 
@@ -15,6 +15,8 @@ export interface Family {
   shared: Set<string>
   get(id: string | null | undefined): Person | undefined
   children(id: string): Person[]
+  /** Full names that more than one person has */
+  twins: ReadonlySet<string>
   /** From You up to this person, closest first. Prefers a line with a source at every step. */
   line(id: string): Step[]
   /** "Conor’s grandmother". The other ways to say it are in words.ts. */
@@ -70,12 +72,14 @@ export function buildFamily(site: Site): Family {
   const times = new Map<string, number>(); for (const p of all) if (p.name.known) times.set(p.name.short, (times.get(p.name.short) ?? 0) + 1)
   const shared = new Set([...times].filter(([, n]) => n > 1).map(([s]) => s))
   const years = site.people.filter((p) => !p.living).flatMap((p) => (p.born ? [p.born.year] : []))
+  const fulls = new Map<string, number>(); for (const p of all) if (p.name.known && p.id !== 'you') fulls.set(p.name.full, (fulls.get(p.name.full) ?? 0) + 1)
   const f: Family = {
     site,
     people: site.people,
     beside: site.relatives ?? [],
     shown,
     shared,
+    twins: new Set([...fulls].filter(([, n]) => n > 1).map(([s]) => s)),
     get: (id) => (id ? byId.get(id) : undefined),
     children: (id) => kids.get(id) ?? [],
     line,
@@ -88,16 +92,7 @@ export function buildFamily(site: Site): Family {
 
 export const isSolid = (p: Person) => p.living || p.back === null || p.proof?.level === 'solid'
 
-/** "1891 to 1972", "Born about 1650", "Died 1702", or "Dates not known". Never guesses the missing half. */
-export function lifespan(p: Person): string {
-  if (p.living) return p.born ? `Born ${p.born.text}` : 'Living'
-  const b = p.born?.text
-  const d = p.died?.text
-  if (b && d) return `${cap(b)} to ${d}`
-  if (b) return `Born ${b}`
-  if (d) return `Died ${d}`
-  return 'Dates not known'
-}
+export { lifespan } from './words.ts'
 
 /** The place that says the most about where somebody lived: the home we know best, then where they were born, baptized or died. */
 export function mainSpot(p: Person): Spot | null {
@@ -222,14 +217,38 @@ function byWords(r: string): number {
 /** Somebody in the family around one person, and what they are to them. Nobody stands for somebody we know was there and can't name. */
 export interface Near { person: Person; name: string; role: string }
 /** One row, or a line that opens several: "7 Brothers and Sisters". */
+/** The relative somebody's relation names: "A sister of Amos Merrow", "Great-uncle, Amos's brother". */
+export function namedIn(f: Family, p: Person): Person | undefined {
+  const near = [...siblings(f, p), ...p.spouses.flatMap((id) => f.get(id) ?? []), ...p.parents.flatMap((q) => f.get(q.id) ?? []), ...f.children(p.id)].filter((x) => x.name.known && x.id !== 'you')
+  const of = near.filter((x) => [x.name.full, x.name.short].some((n) => p.relation.endsWith(` ${n}`))), whose = /, (.+)['’]s? [\w-]+$/.exec(p.relation)?.[1]
+  const all = of.length ? of : whose ? near.filter((x) => firstName(x) === whose || x.name.short === whose) : []
+  return all.find((x) => x.back !== null) ?? all[0]
+}
+/** From Conor to anybody. Somebody beside the line reaches it through the relative their relation names, or else through whoever is closest to it. */
+export function toConor(f: Family, p: Person, been: ReadonlySet<string> = new Set()): Step[] {
+  const own = f.line(p.id); if (own.length) return own
+  const seen = new Set([...been, p.id]), me: Step = { person: p, role: null }, to = namedIn(f, p)
+  if (to && !seen.has(to.id)) { const rest = toConor(f, to, seen); if (rest.length) return [...rest, me] }
+  let level: Person[][] = [[p]]; const met = new Set([p.id])
+  while (level.length) {
+    const next: Person[][] = []
+    for (const way of level) { const x = way[way.length - 1]; for (const y of [...siblings(f, x), ...x.spouses.flatMap((id) => f.get(id) ?? []), ...x.parents.flatMap((q) => f.get(q.id) ?? []), ...f.children(x.id)]) if (!met.has(y.id)) { met.add(y.id); next.push([...way, y]) } }
+    const on = next.filter((w) => f.line(w[w.length - 1].id).length).sort((a, b) => f.line(a[a.length - 1].id).length - f.line(b[b.length - 1].id).length)[0]
+    if (on) return [...f.line(on[on.length - 1].id), ...on.slice(0, -1).reverse().map((person) => ({ person, role: null }))]
+    level = next
+  }
+  return []
+}
+
 export type Kin = Near | { more: string; rows: Near[] }
 const ORDER = ['father', 'mother', 'parent']
 /** With more rows than this, brothers, sisters and the other children wait behind one line each. */
 const MANY = 6
-/** The people around somebody, in two groups: the family they were born into, and the family they had. With the red line right under
- *  them, `line` leaves the child who leads to Conor to it, so nobody is named twice in a row. */
+/** The people around somebody: the family they were born into, the family they had, and with a big family the rest of it, folded by kind.
+ *  Whoever leads to Conor always shows. With the red line right under them, `line` leaves that one to it, so nobody is named twice in a row. */
 export function around(f: Family, p: Person, line = false): Kin[][] {
-  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role })
+  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, apart(f, person)].filter(Boolean).join(', ') })
+  const steps = toConor(f, p), next = steps[steps.length - 2]?.person, rest: Kin[] = []
   const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
   // A parent nobody knows leaves no gap.
   for (const q of [...p.parents].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role))) {
@@ -238,22 +257,24 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   }
   const sibs = siblings(f, p), kids = byBirth(f.children(p.id))
   const sib = sibs.map((x) => row(x, { man: 'Brother', woman: 'Sister', '': 'Brother or sister' }[manOrWoman(f, x) ?? '']))
-  const all = (r: string) => sib.every((x) => x.role === r)
   const many = up.length + sibs.length + p.spouses.length + kids.length > MANY
-  if (many && sib.length > 1) up.push({ more: `${sib.length} ${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: sib }); else up.push(...sib)
+  const more = sib.filter((x) => x.person !== next), all = (r: string) => more.every((x) => x.role.split(',')[0] === r)
+  if (many && more.length > 1) {
+    up.push(...sib.filter((x) => x.person === next))
+    rest.push({ more: `${more.length} ${more.length < sib.length ? 'Other ' : ''}${all('Brother') ? 'Brothers' : all('Sister') ? 'Sisters' : 'Brothers and Sisters'}`, rows: more })
+  } else up.push(...sib)
 
   // Conor's own line runs through one child, who always shows.
-  const steps = f.line(p.id), next = steps[steps.length - 2]?.person
   const child = kids.map((k) => { const word = { man: 'Son', woman: 'Daughter', '': 'Child' }[manOrWoman(f, k) ?? '']; return row(k, k === next && k.id !== 'you' && k.back !== null && k.back < FAR ? `${word}, ${kin(f, k)}` : word) })
   const seen = !many || child.length < 3 ? child : child.filter((k) => k.person === next)
-  const rest = child.filter((k) => !seen.includes(k)), here = seen.filter((k) => !line || k.person !== next)
-  const had: Kin[] = [...here, ...(rest.length ? [{ more: `${rest.length} ${here.length ? 'More ' : seen.length ? 'Other ' : ''}Children`, rows: rest }] : [])]
+  const folded = child.filter((k) => !seen.includes(k)), here = seen.filter((k) => !line || k.person !== next)
+  if (folded.length) rest.push({ more: `${folded.length} ${seen.length ? 'Other ' : ''}Children`, rows: folded })
   // The tree pairs some couples only because they had a child, so nobody is a husband or a wife until a record or the family says so.
   // Until then they're that child's mother or father, and the child comes first, so the name isn't a riddle.
   const wed: Kin[] = [], other: Kin[] = [], beside = new Map<Person, Kin[]>()
   for (const w of p.spouses.flatMap((id) => f.get(id) ?? [])) {
     if (saysMarried(p, w) || saysMarried(w, p)) { wed.push(row(w, { man: 'Husband', woman: 'Wife', '': 'Spouse' }[manOrWoman(f, w) ?? ''])); continue }
-    const both = [...seen, ...rest].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
+    const both = [...seen, ...folded].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
     const is = as === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, w) ?? ''] : as
     if (!both) { other.push(row(w, `With ${first}`)); continue }
     // "William's mother" is a riddle on William's own page, and so is a child who's only named further down, by the red line.
@@ -262,7 +283,7 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
     const last = here.findLast((k) => k.person.parents.some((q) => q.id === w.id))?.person
     if (last) beside.set(last, [...(beside.get(last) ?? []), they]); else other.push(they)
   }
-  // Somebody who's there because of a child stands right after the children they had, before the ones who are folded.
-  down.push(...wed, ...had.flatMap((k) => ('more' in k ? [k] : [k, ...(beside.get(k.person) ?? [])])), ...other)
-  return [up, down].filter((g) => g.length)
+  // Somebody who's there because of a child stands right after the children they had.
+  down.push(...wed, ...here.flatMap((k) => [k, ...(beside.get(k.person) ?? [])]), ...other)
+  return [up, down].map((g) => g.filter((r) => !line || 'more' in r || r.person !== next)).concat([rest]).filter((g) => g.length)
 }

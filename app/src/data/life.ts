@@ -1,9 +1,13 @@
-import type { Label, Person, Spot } from './types.ts'
+import type { Label, Person, Spot, When } from './types.ts'
+import { dayOf, yearOf } from './words.ts'
 
 export interface Moment { year: number | null; when: string; text: string; label: Label; source: string }
 
 const VERB: Record<Spot['kind'], string> = { born: 'Born in', baptized: 'Baptized in', home: 'Lived in', journey: 'Traveled:', died: 'Died in', buried: 'Buried in' }
 const RANK: Record<string, number> = { born: 0, baptized: 1, home: 2, journey: 2, line: 2, died: 4, buried: 5 }
+
+/** "Born October 10 in Reston, Virginia." The year stands in its own column. A day in a church book is the baptism's. */
+const onDay = (verb: string, w: When | null, place = '') => { const day = w && dayOf(w), church = !!day && /^baptized/i.test(w!.text); return `${verb}${day && !church ? ` ${/ \d/.test(day) ? '' : 'in '}${day}` : ''}${place && ` in ${place}`}${church ? `, baptized ${/ \d/.test(day!) ? '' : 'in '}${day}` : ''}.` }
 
 /** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. */
 export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
@@ -20,14 +24,14 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
     const about = s.about ? 'about ' : ''
     // The same home in two records in a row is one stay, not two moments.
     if (row && last && s.kind === 'home' && last.kind === 'home' && last.name === s.name && last.year && s.year && last.label === s.label) { row.when = `${/^(about )?\d+/.exec(row.when)![0]} to ${s.until ?? s.year}`; last = s; continue }
-    const when = own ? own.text : s.year ? `${about}${s.year}${s.until && s.until !== s.year ? ` to ${s.until}` : ''}` : ''
-    row = { year: own?.year ?? s.year, when, text: `${VERB[s.kind]} ${s.name}.`, label: s.label ?? own?.label ?? tree, source: own?.source ?? '', rank: RANK[s.kind] }
+    const when = own ? yearOf(own) : s.year ? `${about}${s.year}${s.until && s.until !== s.year ? ` to ${s.until}` : ''}` : ''
+    row = { year: own?.year ?? s.year, when, text: own ? onDay(s.kind === 'born' ? 'Born' : 'Died', own, s.name) : `${VERB[s.kind]} ${s.name}.`, label: s.label ?? own?.label ?? tree, source: own?.source ?? '', rank: RANK[s.kind] }
     last = s
     rows.push(row)
   }
-  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: p.born.text, text: p.living ? 'Born.' : 'Born. We don’t know where.', label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
-  if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: p.died.text, text: 'Died. We don’t know where.', label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
-  for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? (/^Born\b/.test(l.text) && p.born ? p.born.text : String(l.year)) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
+  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: yearOf(p.born), text: `${onDay('Born', p.born)}${p.living ? '' : ' We don’t know where.'}`, label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
+  if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: yearOf(p.died), text: `${onDay('Died', p.died)} We don’t know where.`, label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
+  for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? ((w) => (w?.year === l.year ? yearOf(w!) : String(l.year)))(/^Born\b/.test(l.text) ? p.born : /^Died\b/.test(l.text) ? p.died : null) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
 
   const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year! || a.rank - b.rank)
   const seen = new Set<string>()
@@ -43,7 +47,7 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
 export function shortLife(p: Person): Moment[] | null {
   const { dated, undated } = lifeInOrder(p), all = [...dated, ...undated]
   if (p.story || p.sections?.length || !all.length || all.length > 2) return null
-  if (dated.some((m) => !(/^Born\b/.test(m.text) && m.when === p.born?.text) && !(/^Died\b/.test(m.text) && m.year === p.died?.year))) return null
+  if (dated.some((m) => !(/^Born\b/.test(m.text) && m.year === p.born?.year) && !(/^Died\b/.test(m.text) && m.year === p.died?.year))) return null
   return all
 }
 

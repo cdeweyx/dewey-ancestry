@@ -1,5 +1,5 @@
-import { type Family, firstName, manOrWoman, saysMarried } from './family.ts'
-import type { Person } from './types.ts'
+import { type Family, firstName, manOrWoman, namedIn, saysMarried } from './family.ts'
+import type { Person, When } from './types.ts'
 
 /**
  * Who somebody is to Conor, in words. Every view and both sizes say it with these, so "Conor's grandmother" reads the same everywhere.
@@ -14,6 +14,22 @@ const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', '
 /** "Christoffer’s", "James’s". */
 export const own = (name: string) => `${name}’s`
 
+const DAY = /(?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{1,2})?/
+/** A year, with the word that belongs to it: "about 1650", "after 1920". Never the plain year when the file only knows a side of it. */
+export function yearOf(w: When): string {
+  const said = w.text.replace(/^baptized /i, '').replace(new RegExp(`${DAY.source},? `, 'g'), '').trim()
+  return /\d{3}/.test(said) ? said : `${w.about ? 'about ' : ''}${w.year}`
+}
+/** The day, when the file has one: "October 10". It goes in the list of dates, beside its year. */
+export const dayOf = (w: When) => DAY.exec(w.text)?.[0] ?? ''
+/** "1891 to 1972", "Born about 1650", "1853 to after 1920", or "Dates not known". Years only, and never a guess at the missing half. */
+export function lifespan(p: Person): string {
+  if (p.living) return p.born ? `Born ${yearOf(p.born)}` : 'Living'
+  const b = p.born && yearOf(p.born), d = p.died && yearOf(p.died)
+  return b && d ? `${cap(b)} to ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : 'Dates not known'
+}
+const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
+
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
 const conor = (p: Person) => p.ownName ?? p.name.short
@@ -27,23 +43,27 @@ export function relationWord(back: number, role: Role): string {
   const base = role ?? 'parent', greats = back - 2
   return back === 1 ? base : greats === 0 ? `grand${base}` : greats === 1 ? `great-grand${base}` : `${nth(greats)} great-grand${base}`
 }
-/** The relation on its own: "Grandmother", "8th great-grandfather", "Aunt". For search, and wherever it's already clear whose. */
-export function kinWord(f: Pick<Family, 'line'>, p: Person): string {
+/** The bare relation: "Grandmother", "8th great-grandfather", "Aunt". Only for matching what somebody types. On a screen it's always `kin`. */
+export function relationOf(f: Pick<Family, 'line'>, p: Person): string {
   if (p.id === 'you') return ''
   if (p.relation) return cap(p.relation.replace(/, in the tree$/, ''))
   const steps = f.line(p.id)
   return steps.length ? cap(relationWord(steps.length - 1, steps[steps.length - 1].role)) : 'In the family'
 }
 
-/** From here back a count is easier to hold than "3rd great-grandmother". */
-export const FAR = 5
-/** "Conor’s grandmother", and from five generations back "10 generations back". A line somebody married into keeps its own words. */
-export function kin(f: Pick<Family, 'line' | 'get'>, p: Person): string {
+/** Who somebody is to Conor: "Conor’s grandmother", "Conor’s 14th great-grandfather", however far back. A line somebody married into keeps its own words. */
+export function kin(f: Family, p: Person): string {
   if (p.id === 'you') return ''
-  if (p.back !== null && p.back >= FAR) return `${p.back} generations back`
-  const word = kinWord(f, p)
-  return /^(Married|An?|In) /.test(word) ? word : `${whose(f)} ${lower(word)}`
+  const word = relationOf(f, p)
+  if (!/^(Married|An?|In) /.test(word)) return `${whose(f)} ${lower(word)}`
+  // "A sister of Amos Merrow (1817 to 1879)", when there's another Amos Merrow.
+  const to = namedIn(f, p), at = to?.name.known ? [to.name.full, to.name.short].find((n) => word.endsWith(` ${n}`)) : undefined
+  return at ? `${word.slice(0, -at.length)}${nameFor(f, to!)}${f.twins.has(nameFor(f, to!)) && dates(to!) ? ` (${lower(lifespan(to!))})` : ''}` : word
 }
+/** The same words. There's one answer, so it doesn't matter which name a view calls it by. */
+export const kinWord = kin
+/** From here back it helps to know which side somebody is on. */
+export const FAR = 5
 /** Which of Conor's parents somebody comes through, or null when it's both, or neither. */
 export function side(f: Pick<Family, 'get'>, p: Person): 'father' | 'mother' | null {
   if (!p.back) return null
@@ -54,18 +74,21 @@ export function side(f: Pick<Family, 'get'>, p: Person): 'father' | 'mother' | n
   })
   return on.length === 1 && on[0].role !== 'parent' ? on[0].role : null
 }
-/** The line under a name: "10 generations back, on Conor’s father’s side". Close family needs no side. */
-export function kinLine(f: Pick<Family, 'line' | 'get'>, p: Person): string {
+/** The line under a name: "8th great-grandfather on Conor’s father’s side". Close family needs no side. */
+export function kinLine(f: Family, p: Person): string {
   const s = p.back !== null && p.back >= FAR ? side(f, p) : null
-  return `${kin(f, p)}${s ? `, on ${whose(f)} ${own(s)} side` : ''}`
+  return s ? `${relationOf(f, p)} on ${whose(f)} ${own(s)} side` : kin(f, p)
 }
 /** The same words inside a sentence. A name keeps its capital. */
-export const kinInside = (f: Pick<Family, 'line' | 'get'>, p: Person) => { const k = kin(f, p); return k.startsWith(whose(f)) ? k : lower(k) }
+export const kinInside = (f: Family, p: Person) => { const k = kin(f, p); return k.startsWith(whose(f)) ? k : lower(k) }
 /** "From Christoffer to Conor", over the red line. */
 export const fromTo = (f: Pick<Family, 'get'>, p: Person) => `From ${firstName(p) || 'here'} to ${middleName(f)}`
 export const ledTo = (f: Pick<Family, 'get'>) => `Everyone who led to ${middleName(f)}`
-/** Over one generation in a list: "Conor’s grandparents", "10 generations back". */
-export const generation = (f: Pick<Family, 'get'>, back: number) => (back >= FAR ? `${back} generations back` : `${whose(f)} ${relationWord(back, 'parent')}s`)
+/** Over one generation in a list: "Conor’s grandparents", "Conor’s 8th great-grandparents". */
+export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)} ${relationWord(back, 'parent')}s`
+
+/** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
+export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kin(f, p) : '')
 
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
 export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
@@ -77,5 +100,5 @@ export function nameFor(f: Family, p: Person): string {
   const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && (saysMarried(p, w) || saysMarried(w, p)))
   if (wed && is) return `${is === 'man' ? 'Husband' : 'Wife'} of ${wed.name.short}`
   const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
-  return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : kinWord(f, p)
+  return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : relationOf(f, p)
 }

@@ -1,9 +1,9 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, lifespan } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
-import { firstName, fromTo, kinLine, middleName, nameFor, own } from '../data/words.ts'
+import { apart, firstName, fromTo, kinLine, middleName, nameFor, own } from '../data/words.ts'
 import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
@@ -76,17 +76,23 @@ export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Perso
 }
 /** Whether there are pictures besides the one at the top. */
 const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
-/** Three of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
+/** The ones that stand side by side across a panel: up to three, and never so many wide records that each is a sliver. */
+function abreast(show: Pic[]): Set<Pic> {
+  const on = new Set<Pic>(); let wide = 0
+  for (const x of show) { const w = x.whole || !x.line ? x.width / x.height : 2; if (on.size < 3 && (!on.size || wide + w <= 6)) { on.add(x); wide += w } }
+  return on
+}
+/** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
 function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(p)
   const show = pics.filter((x) => x !== lead).sort((a, b) => Number(a.kind !== 'Photo') - Number(b.kind !== 'Photo'))
   if (!show.length) return null
-  const wide = all || show.length === 1
+  const wide = all || show.length === 1, on = abreast(show)
   return (
     <section class="pictures">
       <h3 class="sr">Pictures</h3>
-      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} style={{ '--shape': x.whole || !x.line ? x.width / x.height : 2, '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
-      {!wide && show.length > 2 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
+      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': x.whole || !x.line ? x.width / x.height : 2, '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
+      {!wide && (show.length > 2 || on.size < show.length) && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
     </section>
   )
 }
@@ -141,10 +147,10 @@ export function Rows({ rows, onOpen }: { rows: Kin[]; onOpen(id: string): void }
 const Row = ({ person, name, role, onOpen }: Near & { onOpen(id: string): void }) => <button class="row-of" onClick={() => onOpen(person.id)}><span class="is-who"><span class="dw-name">{tidy(name)}</span> {role && <span class="dw-small">{role}</span>}</span><Round p={person} /></button>
 
 /** Close family is close enough to need no line. */
-const lineShows = (f: Family, p: Person) => f.line(p.id).length > 3
-/** The red line, from their child down to Conor. A long one folds in the middle, and it's broken where a step is only a family story. Close family is already in the rows above. */
+const lineShows = (f: Family, p: Person) => toConor(f, p).length > 3
+/** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle, and it's broken where a step is only a family story. Close family is already in the rows above. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
-  const steps = f.line(p.id), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
+  const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   const told = (from: Person, to: Person) => truth(to.parents.find((q) => q.id === from.id)?.label) === 'Family story'
   const { on, press } = useHow(told(p, down[0] ?? p) || down.some((x, i) => i > 0 && told(down[i - 1], x)) ? 'Family story' : '', true)
   if (!lineShows(f, p)) return null
@@ -158,7 +164,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
       <ol>{show.map((n, i) => { if (n === null) return <li key="more" class={`is-more${ends[i]}`}><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
-        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={n ? '' : first?.role.split(',')[0] ?? ''} onOpen={onOpen} />}</li> })}</ol>
+        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={[n ? '' : first?.role.split(',')[0], apart(f, x)].filter(Boolean).join(', ')} onOpen={onOpen} />}</li> })}</ol>
       <div class="told">{press}{on && <div class="how-says dw-small">
         {p.proof?.weakest && <p>{tidy(p.proof.weakest)}</p>}{whyNot(p).map((w) => <p key={w}>{w}</p>)}
         <ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><span>{[link.label && tidy(link.label), link.why && tidy(link.why), link.record && `${tidy(link.record)}${link.held ? `. Held by: ${tidy(link.held)}` : ''}`].filter(Boolean).map((s) => String(s).replace(/\.$/, '')).join('. ')}.</span>{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul>
