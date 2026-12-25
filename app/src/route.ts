@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ViewId } from './views/names.ts'
 
 export type Route =
@@ -42,7 +42,8 @@ export function shutChapter(r: Extract<Route, { at: 'person' | 'everyone' | 'vie
 }
 
 export function useRoute(): Route {
-  const [r, set] = useState(() => parse(location.hash))
-  useEffect(() => { const f = () => { came.byPress = came.pressing; came.pressing = false; set(parse(location.hash)) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const [r, set] = useState(() => parse(location.hash)), read = useRef(location.hash)
+  // This listens a moment after the first look, and somebody can press a face on the still in between. So it looks again.
+  useEffect(() => { const f = () => { came.byPress = came.pressing; came.pressing = false; set(parse(location.hash)) }; addEventListener('hashchange', f); if (location.hash !== read.current) f(); return () => removeEventListener('hashchange', f) }, [])
   return r
 }
