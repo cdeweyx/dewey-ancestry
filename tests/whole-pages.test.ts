@@ -9,7 +9,7 @@ import { DATA } from '../tools/site/data-folder.mjs'
 // @ts-expect-error plain scripts
 import { inkIn, whiteRows } from '../tools/artifacts/between-lines.mjs'
 // @ts-expect-error plain scripts
-import { mayGo, MOST_BYTES, onlyOf, pageOf, ruled, whichPages } from '../tools/artifacts/which-pages.mjs'
+import { mayGo, MOST_BYTES, onlyOf, pageOf, cutOuts, ruled, whichPages } from '../tools/artifacts/which-pages.mjs'
 
 // Made-up finds. A whole page goes in the hosted copy, so this decides what leaves this Mac.
 const find = (id: string, more = {}) => ({ id, year: 1880, where: 'hosted too', ...more })
@@ -45,9 +45,9 @@ test('a whole page goes online only with a yes: every other mark, a new one and 
 })
 // The real lists, on the Mac that has them. A count says nothing about anybody. When it changes, look at what came or went before changing it here.
 const lists = ['finds.json', 'whole-pages.json'].map((n) => path.join(DATA, 'finds', n))
-test('108 whole pages may go online', { skip: !lists.every((f) => existsSync(f)) }, () => {
+test('112 whole pages may go online', { skip: !lists.every((f) => existsSync(f)) }, () => {
   const [finds, pages] = lists.map((f) => JSON.parse(readFileSync(f, 'utf8')).items), of = new Map(finds.map((x: { id: string }) => [x.id, x]))
-  assert.equal(pages.filter((x: { id: string }) => mayGo(of.get(x.id), x)).length, 108)
+  assert.equal(pages.filter((x: { id: string }) => mayGo(of.get(x.id), x)).length, 112)
   assert.ok(whichPages(finds, pages).every((x: { id: string }) => mayGo(of.get(x.id), x)))
 })
 test('a find only one story uses gets no Whole Page here', () => {
@@ -62,7 +62,8 @@ test('what was written by hand about a find goes only when the find does', () =>
   assert.deepEqual(onlyOf({ a: 0.1, b: [0, 0.5, 1, 0.1, 0], c: null }, new Set(['a', 'c'])), { a: 0.1, c: null })
 })
 test('a list of picture rules that can’t be read stops the build', () => {
-  assert.deepEqual(ruled({ rules: [{ id: 'team', rule: 'Don’t point to one face.' }] }), ['team'])
+  const two = { rules: [{ id: 'team', rule: 'Don’t point to one face.' }, { id: 'book', rule: "Don't show the whole page. Only the cut-out of Ada may be shown." }] }
+  assert.deepEqual(ruled(two), ['team', 'book']); assert.deepEqual(cutOuts(two), ['book'])
   for (const bad of [null, {}, { rules: 'team' }, { rules: [{ rule: 'no id' }] }]) assert.throws(() => ruled(bad), /no list of rules/)
 })
 // Where nobody can tell which face is the family's, no build may cut one out.

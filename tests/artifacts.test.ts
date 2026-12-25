@@ -7,7 +7,7 @@ import { layColumns } from '../app/src/views/artifacts/columns.ts'
 import { layPhone, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
 import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
-import { closerOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
+import { closerOf, firstOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STANDS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
 
@@ -134,6 +134,13 @@ test('a picture with a written rule opens whole: nothing marked, no closer look,
   const page: Page = { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'x.webp' }], at: null, lines: [] }, made: Made = { ...NONE, pages: { team: page, letter: page }, rows: { team: [0, 0.6, 1, 0.2, 0] }, together: ['team'] }
   const says = (id: string) => { const y = all[named(all, id)]; return [rowOf(made, y), closerOf(made, y).length, pageOf(made, y)] }
   assert.deepEqual(says('team'), [null, 0, null]); assert.deepEqual(says('letter'), [[...zoom, 0], 1, page], 'and any other keeps all three')
+})
+
+test('a long strip that may only be shown whole has no window on a phone, and never opens the wall in part', () => {
+  const x = { year: 1928 }, all = gather(family([person('p1', [pic('team', 2400, 260, { ...x, whole: true }), pic('row', 2400, 261, x)])])), at = (id: string) => all[named(all, id)]
+  assert.deepEqual([at('team').strip, at('row').strip], [false, true]); const made: Made = { ...NONE, first: { team: [0, 0.3], row: [0, 0.3] } }
+  assert.deepEqual([firstOf(made, at('team'))?.part, firstOf(made, at('row'))?.part], [null, [0, 0.3]])
+  for (const r of layPhone([at('team')], 350)) { assert.ok(!r.slide); for (const c of r.cols.flat()) { assert.ok(c.w <= c.room && !c.part); assert.ok(Math.abs(c.w / c.h - 2400 / 260) < 0.01) } }
 })
 
 // Somebody living may be on these, so they're checked here with made-up ones.

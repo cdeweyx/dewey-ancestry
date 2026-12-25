@@ -70,7 +70,7 @@ export interface Picture {
   /** what we covered or cut away before showing it */
   cut?: string
   license?: { name: string; url: string }
-  /** its license allows no changes: never cropped, tinted or cut to a shape */
+  /** its license allows no changes, or we have a rule about how it's shown: never cropped, tinted or cut to a shape, at any size. Where the shape is fixed, the whole of it goes in, with space around it */
   whole?: boolean
   reads: string
   /** Only one story uses it, so it never hangs in Artifacts. Anything without this does. */

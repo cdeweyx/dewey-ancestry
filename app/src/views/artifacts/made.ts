@@ -24,7 +24,7 @@ export const fetchMade = (base: string) => (had ??= fetch(`${base}index.json`).t
 
 const together = (made: Made, x: Piece) => x.says.some((y) => made.together.includes(y.id))
 /** The parts of a picture worth a closer look, each with its own button. */
-export const closerOf = (made: Made, x: Piece) => (together(made, x) ? [] : x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45))
+export const closerOf = (made: Made, x: Piece) => (x.pic.whole || together(made, x) ? [] : x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45))
 export const pageOf = (made: Made, x: Piece): Page | null => {
   if (!x.says.every((y) => wholeIsOpen(y.year)) || x.pic.whole || together(made, x)) return null
   // With none of its lines the family's, it's another page of the same book.
@@ -38,7 +38,7 @@ export const startOf = (made: Made, x: Piece) => x.says.map((y) => made.starts[y
 /** The same on the wall. */
 export const leadOf = (made: Made, x: Piece) => x.says.map((y) => made.leads[y.id]).find((n) => typeof n === 'number') ?? startOf(made, x)
 /** Where it comes among the records a phone opens on, or undefined when it isn't one. */
-export const firstOf = (made: Made, x: Piece) => { const all = Object.keys(made.first), n = all.findIndex((id) => x.says.some((y) => y.id === id)); return n < 0 ? undefined : { n, part: made.first[all[n]] } }
+export const firstOf = (made: Made, x: Piece) => { const all = Object.keys(made.first), n = all.findIndex((id) => x.says.some((y) => y.id === id)); return n < 0 ? undefined : { n, part: x.pic.whole ? null : made.first[all[n]] } }
 /** The row its title is about, for the gold band. The rows somebody read off by eye come first, then the part the finds list says is worth going to. */
 export function rowOf(made: Made, x: Piece): Row | null {
   if (x.pic.whole || x.pic.kind !== 'Record' || together(made, x)) return null

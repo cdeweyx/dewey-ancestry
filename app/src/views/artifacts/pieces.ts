@@ -28,6 +28,7 @@ export interface Piece {
   reads: string
   /** Width over height */
   shape: number
+  /** Long and thin, so a phone shows a window onto it. One that's only ever shown whole isn't, whatever its shape. */
   strip: boolean
   /** A gravestone, which never opens a wall */
   stone: boolean
@@ -126,7 +127,7 @@ function pieceOf(f: Family, had: Picture[], dense: number, also: string[] = []):
   const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
   const who = whoUnder(f, people, title, pic, label)
   return {
-    id: pic.id, also, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
+    id: pic.id, also, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: !pic.whole && pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
     when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
   }
 }

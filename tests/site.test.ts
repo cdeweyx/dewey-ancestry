@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
+import { keepWhole, censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
@@ -59,6 +59,18 @@ test('a label or a picture changes on the next build, and nothing is left behind
   assert.ok(!all(b.out).some((f) => f.includes(gone)))
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
   assert.deepEqual(pics(c).map((x: any) => x.id), ['two'])
+})
+test('a picture with a rule against cutting it goes in whole: no face, no part of it, and nothing smaller made', async () => {
+  // The same picture with the rule and without. Only its own sizes may be there, and all of them at its own shape.
+  const team = item('one', { kind: 'Record', zoom: [0.1, 0.4, 0.5, 0.1], face: undefined }), group = item('two'), own = item('three'), find = { items: [team, group, own] }
+  const go = async (o: any) => { const { out, site } = await make({ finds: find, ...o }); return { files: all(path.join(out, 'img')).map((f) => path.basename(f)), pics: site.people.find((p: any) => p.id === 'p2').pictures, every: site.people.concat(site.relatives).flatMap((p: any) => p.pictures) } }
+  const free = await go({}), kept = await go({ uncut: ['one', 'two', 'three'], portraits: ['three'] })
+  assert.ok(free.pics[0].line && free.pics[0].zoom && free.pics[1].face, 'without a rule it’s cut'); assert.ok(kept.files.length < free.files.length)
+  for (const x of kept.pics) { assert.equal(x.whole, true); assert.equal(x.zoom, null); assert.ok(!x.line); assert.equal(x.width / x.height, 900 / 700) }
+  assert.deepEqual(kept.pics.map((x: any) => !!x.face), [false, false, true], 'only somebody’s own cut-out can still be their face')
+  const mine = new Set(kept.every.flatMap((x: any) => [...x.sizes, ...(x.face ?? [])]).map((s: any) => path.basename(s.src))); assert.deepEqual(kept.files.filter((f) => !mine.has(f)), [])
+  // One made into two by the couple on it is still the same picture.
+  const x = { id: 'two-p3', people: ['p3'], from: 'a', face: 'b', zoom: [0, 0, 1, 1] }; assert.deepEqual(keepWhole([x, { ...x, id: 'two-more' }], ['two']).map((y: any) => [!!y.whole, y.face]), [[true, null], [false, 'b']])
 })
 test('a picture only one story uses keeps its mark, and a build that loses it stops', async () => {
   const list = { items: [item('one'), item('two', { wall: false })] }, { site } = await make({ finds: list }), pics = site.people.find((p: any) => p.id === 'p2').pictures
