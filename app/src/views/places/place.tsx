@@ -9,7 +9,7 @@ import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, u
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Shown } from './shown.tsx'
-import { byPart, cantPlace, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotSay, stayYears, underSay } from './say.ts'
+import { byPart, cantPlace, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
 
 interface Common { f: Family; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -22,7 +22,7 @@ function Told({ children: label }: { children: Label }) {
 /** One place, or one town in it: its picture, the nearest people, its story, and where the ones who left went. A phone and a computer have the same page. */
 export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Part | null }) {
   const { f, places, files } = c, at = part ?? area, stays = at.stays, name = area.wide ? `Somewhere in ${area.name}` : at.name
-  const look = lookOf(f, files, area.id, part?.id), words = files.words.places[part ? `${area.id}/${part.id}` : area.id], told = toldAs(stays), under = shotSay(look), wide = '(max-width: 760px) 100vw, 500px'
+  const look = lookOf(f, files, area.id, part?.id), words = files.words.places[part ? `${area.id}/${part.id}` : area.id], told = toldAs(stays), under = shotParts(look), wide = '(max-width: 760px) 100vw, 500px'
   const groups = useMemo(() => (part ? [{ part: null, stays }] : byPart(area)), [area, part])
   const next = useMemo(() => { const all = inTurn(places), i = all.indexOf(area); return all[(i + 1) % all.length] }, [area, places])
   const all = groups.map((g) => <People key={g.part?.id ?? 'rest'} {...c} area={area} part={g.part} stays={g.stays} title={g.part ? `${g.part.around ? 'Around ' : ''}${g.part.name}` : groups.length > 1 ? `Elsewhere in ${inside(area.name)}` : 'The Family Here'} />)
@@ -35,7 +35,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
         {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
-        {under && <figcaption class="dw-small">{tidy(under)}</figcaption>}
+        {under.length > 0 && <figcaption class="dw-small">{tidy(under[0])}{under[1] && <><span class="pl-comma">, </span><span class="pl-kind">{tidy(under[1])}</span></>}</figcaption>}
       </figure>}
       <Nearest {...c} stays={stays}>{all}</Nearest>
       {words && !words.chapter && <div><p class="dw-story">{tidy(words.text)}{words.label && words.label !== told && <Told>{words.label}</Told>}</p></div>}
@@ -98,8 +98,8 @@ function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common,
     <ul ref={list} role="list">{stays.map((s) => {
       const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, whose = sure === 'Probably' ? tidy(firstName(p)) : '', says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
-        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}{face && sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && <span class="pl-of"> {whose}</span>}</span>}</span>{' '}
-        {face && <span class="pl-face"><span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
+        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
+        {face && <span class="pl-face">{sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && <span class="pl-of"> {whose}</span>}</span>}<span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
       </button></li>
     })}</ul>
   )
@@ -126,7 +126,7 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
       <h2 class="dw-part">Where They Went</h2>
       <ul role="list">{left.map(({ who, move, to }) => {
         const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
-        const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t && t.stays.length > 1 ? [{ path: p, name: t.name }] : [] })
+        const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t ? [{ path: p, name: t.name }] : [] })
         return <li key={x.person.id} class="dw-story">
           {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : ', '}{end && <Linked text={`${line ? upper(nextSay(x, there(end))) : nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
           {(move?.label ?? line?.label) && <Told>{(move?.label ?? line!.label) as Label}</Told>}

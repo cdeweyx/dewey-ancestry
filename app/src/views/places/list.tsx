@@ -25,7 +25,7 @@ export function List({ f, places, files, lit, onPlace }: Props) {
     <div class="pl-list">
       {!places.areas.length && <p class="dw-story pl-empty">There are no places here yet.</p>}
       {first && <button class={`pl-first${dims(lit, first.stays) ? ' is-dim' : ''}`} data-place={first.id} onClick={() => onPlace(first.id)}>
-        <Shown look={look!} name={first.name} width="(max-width: 760px) 130vw, 720px" plain list />
+        <Shown look={look!} name={first.name} width="(max-width: 960px) 130vw, 720px" plain list />
         <span class="pl-first-say">{says && <span class="dw-small">{tidy(says)}</span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{underSay(first)}</span></span>
       </button>}
       <ul class="pl-rows" role="list">

@@ -105,15 +105,19 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   }
   /** Where every name goes, clear of the frame's own controls and of the words on the water. */
   function place(s: Scene, taken: Box | null): Scene {
-    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 86, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 92, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
-    const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 11] }) }, sea: Box[] = [...(s.sea ? [[s.sea.x - 60, s.sea.y - 18, s.sea.x + 60, s.sea.y + 26]] as Box[] : [])]
+    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 82, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 92, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
+    const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 11] }) }
     const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean }))
     // A ship's name slides along its line until it's clear of the places that lead. One that would end up under a control isn't said.
     const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = [...blocked, ...pics.flatMap((q) => linesOf(q, first.get(q.id)!))]
     const meets = (q: Ship) => said(q).some((a) => firm.some((b) => cross(a, b)) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
     const covered = (q: Ship) => said(q).some((a) => blocked.some((b) => cross(a, b)))
-    s.ships = s.ships.map((q) => (meets(q) ? [...[0.06, -0.06, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))].find((x) => !meets(x)) ?? { ...q, unsaid: covered(q) } : q))
-    const sides = lay(dots, W, H, blocked, [...s.ships.filter((q) => !q.unsaid).flatMap(said), ...sea])
+    s.ships = s.ships.map((q) => (meets(q) ? [...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)), ...[0, 0.1, -0.1, 0.2].map((t) => q.at(t, true))].find((x) => !meets(x)) ?? { ...q, unsaid: covered(q) } : q))
+    // With no room to say which ship it is, a line on its own means nothing. Its page still has it.
+    s.ships = s.ships.filter((q) => !q.unsaid)
+    if (s.sea) { const at = s.sea, room = (dx: number, dy: number): Box => [at.x + dx - 68, at.y + dy - 20, at.x + dx + 68, at.y + dy + 24], to = [[0, 0], [12, 8], [20, 0], [24, 14], [36, 0], [36, 16], [50, 10]].find(([dx, dy]) => !firm.some((b) => cross(room(dx, dy), b))); s.sea = to ? { ...at, x: at.x + to[0], y: at.y + to[1] } : null }
+    const sea: Box[] = s.sea ? [[s.sea.x - 60, s.sea.y - 18, s.sea.x + 60, s.sea.y + 26]] : []
+    const sides = lay(dots, W, H, blocked, [...s.ships.flatMap(said), ...sea])
     for (const m of s.marks) m.side = sides.get(m.id) ?? 'under'
     return s
   }
@@ -187,7 +191,7 @@ function Marks({ s, chosen, onPlace, go, look, still, leaving }: { s: Scene; cho
           <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
         </button>
       ))}
-      {s.ships.filter((r) => !r.unsaid).map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg)`, '--dy': `${r.dy}px` } as CSSProperties} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
+      {s.ships.map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg)`, '--dy': `${r.dy}px` } as CSSProperties} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
     </div>
   )
 }

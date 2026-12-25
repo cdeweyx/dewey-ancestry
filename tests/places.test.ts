@@ -142,3 +142,8 @@ test('everybody in the made-up family with a place is counted, and once in each 
   }
 })
 test('distance is in kilometers', () => assert.ok(Math.abs(km(51.5, 0, 48.85, 2.35) - 340) < 10))
+test('two towns with one name in the same area each say their state', () => {
+  const both: Atlas = { areas: [{ id: 'coast', name: 'The Coast', country: 'United States', ends: ['Ohio', 'Iowa'] }], parts: [], voyages: [] }
+  const got = count(both, person('a', spot('home', 1700, 'Ada, Ohio', 'town', 10, 20)), person('b', spot('home', 1710, 'Ada, Iowa', 'town', 12, 25)), person('c', spot('home', 1720, 'Bell, Iowa', 'town', 13, 26)))
+  assert.deepEqual(got.byId.get('coast')!.parts.map((p) => p.name).sort(), ['Ada, Iowa', 'Ada, Ohio', 'Bell'])
+})

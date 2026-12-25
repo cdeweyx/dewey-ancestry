@@ -13,7 +13,9 @@ export const LEAST = 0.8
 /** The whole map: all of the paper that matters fits, and the picture runs off every edge of the window. A short window loses a little of the top and bottom instead of getting a tiny map. */
 export function whole(W: number, H: number, map: Sheet): Cam {
   const k = Math.max(Math.min(W / PAPER.w, H / PAPER.h, 1.5), Math.min(W / PAPER.w, LEAST), W / map.w, H / map.h)
-  return { k, x: clamp(W / 2 - (PAPER.w / 2) * k, W - (map.x + map.w) * k, -map.x * k), y: clamp(H / 2 - (PAPER.h / 2) * k, H - (map.y + map.h) * k, -map.y * k) }
+  // A short window can't show it all. It keeps the north, where the names are, and gives up open water.
+  const low = Math.min(14, Math.max(0, PAPER.h * k - H))
+  return { k, x: clamp(W / 2 - (PAPER.w / 2) * k, W - (map.x + map.w) * k, -map.x * k), y: clamp(H / 2 - (PAPER.h / 2) * k + low, H - (map.y + map.h) * k, -map.y * k) }
 }
 /** A close picture's edges are soft, so this much of it can't be on the screen. */
 export const SOFT = 0.04
@@ -77,7 +79,8 @@ export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Bo
   const kept = taken.length; taken.push(...lines)
   for (const q of dots.filter((d) => !d.lead).sort(big)) {
     const mark: Box = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]
-    if (taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else if (name(q)) taken.push(mark)
+    // Right after somebody else's name it would look like that place's dot.
+    if (names.some((t) => cross(airy(mark), t)) || taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else if (name(q)) taken.push(mark)
   }
   return out
 }

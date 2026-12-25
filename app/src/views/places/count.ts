@@ -172,7 +172,11 @@ function partsOf(atlas: Atlas, id: string, stays: Stay[]): Part[] {
     p.stays.sort(oldest);
     [p.from, p.to] = ends(p.stays.flatMap((s) => yearsOf(s.spots)))
   }
-  return [...out.values()].sort((a, b) => b.stays.length - a.stays.length || a.name.localeCompare(b.name))
+  // Two towns with one name each say their state too: "Newport, Rhode Island".
+  const found = [...out.values()], same = new Map<string, number>()
+  for (const p of found) same.set(p.name, (same.get(p.name) ?? 0) + 1)
+  for (const p of found) if (same.get(p.name)! > 1) { const rest = p.stays[0].spots[0].name.split(', ').slice(1).filter((x) => !/^(USA|United States.*)$/.test(x)); if (rest.length) p.name = `${p.name}, ${rest.at(-1)}` }
+  return found.sort((a, b) => b.stays.length - a.stays.length || a.name.localeCompare(b.name))
 }
 
 export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_ATLAS): Places {

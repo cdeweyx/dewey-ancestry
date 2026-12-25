@@ -128,15 +128,14 @@
 .v-places .pl-top .pl-shot { height: 208px; }
 .v-places .pl .pl-top > button:focus-visible { outline-offset: -4px; box-shadow: none; }
 .v-places .pl-top > figcaption { padding: 9px 36px 0; }
+.v-places .pl-kind { margin-left: 10px; color: var(--dw-ink); font-weight: 550; }
+.v-places .pl-comma { position: absolute; clip-path: inset(50%); }
 .v-places .pl-place > .pl-top + * { margin-top: 18px; }
 .v-places .pl :is(.pl-people, .pl-left, .pl-story, .pl-ships) > .dw-part { margin-bottom: var(--dw-3); }
-.v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
+.v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
 .v-places .pl .pl-person[aria-current] { background: var(--dw-lens-pale); box-shadow: -10px 0 0 var(--dw-lens-pale), 10px 0 0 var(--dw-lens-pale); }
-.v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 12px; min-width: 0; }
-.v-places .pl-who-is > .dw-name { flex: 0 1 100%; }
-/* Whose picture it probably is sits beside the picture, or on a line of its own when there's no room. */
-.v-places .pl-who-is > .pl-whose { margin-left: auto; }
-.v-places .pl-face { display: flex; align-items: center; gap: 10px; }
+.v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
+.v-places .pl-face { display: flex; align-items: center; gap: 7px; }
 .v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
 .v-places .pl .pl-more { min-height: 44px; font: 550 var(--dw-t-fact)/1.4 var(--dw-sans); }
@@ -170,20 +169,18 @@
   .v-places .pl-place > .pl-top { margin: 13px -20px 0; }
   .v-places .pl-top .pl-shot { height: auto; aspect-ratio: 5 / 3; }
   .v-places .pl-top > figcaption { padding-inline: 20px; }
+  .v-places .pl-kind { margin-left: 0; color: inherit; font-weight: inherit; }
+  .v-places .pl-comma { position: static; clip-path: none; }
   /* A name and who they are share a line when they fit, and a name on its own line keeps its second line close. */
   .v-places .pl .pl-person { min-height: 44px; padding-block: 8px; }
-  .v-places .pl-who-is { gap: 0 12px; }
-  /* The picture is right beside it, so the word alone is enough to see. The name is still read aloud. */
+  .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  /* Under the picture, like a caption, so the word is about the picture and not the relation. The name is still read aloud. */
+  .v-places .pl-face { display: grid; justify-items: center; gap: 3px; }
+  .v-places .pl-face > .pl-whose { order: 1; }
   .v-places .pl-of { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .v-places .pl-who-is:not(:has(> .pl-whose)) > .dw-name { flex: 0 1 auto; }
-}
-/* The narrowest phones: a little less space, so the second line still fits on one. */
-@media (max-width: 375px) {
-  .v-places .pl .pl-person { gap: 0 8px; }
-  .v-places .pl-who-is { gap: 0 5px; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
-  .v-places .pl-first > .pl-shot { height: 78vh; }
+  .v-places .pl-first > .pl-shot { height: 50vh; }
   .v-places .pl .pl-sheet { max-height: calc(100dvh - 24px); }
 }
 @keyframes places-up { from { translate: 0 100%; } }
