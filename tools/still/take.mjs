@@ -9,7 +9,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { KINDS } from './kinds.mjs'
 
-const [url, out] = process.argv.slice(2)
+const [url, out, ...only] = process.argv.slice(2) // only: some kinds by name, for a quick look
 if (!url || !out) throw new Error('node tools/still/take.mjs <site url> <out folder>')
 const HIDE = '.hud, .name, .views, .row, .pair, .find, .skip, .sky::before { visibility: hidden !important }'
 
@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true })
 const site = await (await fetch(new URL('data/site.json', url))).json(), known = new Map(site.people.map((p) => [p.id, p]))
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), all = []
 try {
-  for (const k of KINDS) {
+  for (const k of KINDS.filter((x) => !only.length || only.includes(x.name))) {
     const c = await b.newContext({ viewport: { width: k.sizes[0][0], height: k.sizes[0][1] }, deviceScaleFactor: k.dpr, hasTouch: k.who === 'phone' || k.name === 'tablet', reducedMotion: 'reduce' }), p = await c.newPage()
     await p.goto(url); await p.waitForSelector('.sky.drawn[data-state=ok]', { state: 'attached', timeout: 60000 })
     /** Home, with every sharper piece of the map in, and nothing moving any more. */

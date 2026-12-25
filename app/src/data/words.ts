@@ -52,7 +52,7 @@ export { firstName }
 export const closestSay = (f: Pick<Family, 'get' | 'children'>) => {
   const me = f.get('you'); if (!me) return ''
   const up = (p: Person) => p.parents.flatMap((q) => f.get(q.id) ?? []), parents = up(me)
-  const names = [me, ...siblings(f, me), ...parents, ...parents.flatMap(up)].map(firstName).filter(Boolean)
+  const names = [middleName(f), ...[...siblings(f, me), ...parents, ...parents.flatMap(up)].map(firstName)].filter(Boolean)
   return names.length < 2 ? '' : `Closest are ${new Intl.ListFormat('en').format(names)}. Lines lead from them back through the years to everyone before them.`
 }
 /** Said on the sample, and never on the real family's site. */
