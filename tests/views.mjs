@@ -1,6 +1,7 @@
 // The frame around the six views, in a real browser: node tests/views.mjs [url] [chromium|webkit] [WxH[xt]]
 // It needs a build on this Mac, where ?views shows every view. It prints only ids.
 import * as pw from 'playwright'
+import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
@@ -13,6 +14,8 @@ const site = await (await fetch(new URL('data/site.json', url))).json(), who = s
 const fresh = async () => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: touch ? 2 : 1 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
 const hash = (p) => p.evaluate(() => location.hash), W = (p, n) => p.waitForTimeout(n), views = ['tree', 'artifacts', 'timeline', 'places', 'summary']
 const go = async (p, h, n = 900) => { await p.evaluate((x) => { location.hash = x }, h); await W(p, n) }
+// How many pixels of two pictures differ by more than a hair.
+const differs = async (a, b) => { const [x, y] = await Promise.all([a, b].map((s) => sharp(s).removeAlpha().raw().toBuffer())); let n = 0; for (let i = 0; i < x.length; i += 3) if (Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2])) > 3) n++; return n }
 const small = width <= 760 || (height <= 480 && !!touch)
 // Where a phone's row and its choice at the top lead, or a computer's six names.
 const WORD = { tree: ['Tree', 'Tree'], artifacts: ['Artifacts', 'Photos'], timeline: ['Story', 'Timeline'], places: ['Map', 'Places'], summary: ['Story', 'Summary'], map: ['Map', 'Family'] }
@@ -99,6 +102,19 @@ try {
     const seen = () => p.locator('.row').isVisible(), upright = await seen(); await p.locator('.sheet .who-face, .sheet .print-of').first().click(); await p.waitForSelector('.viewer', { timeout: 8000 }); const over = await seen(); await p.setViewportSize({ width: height, height: width }); await W(p, 400); const side = await seen(); await p.goBack(); await W(p, 900); const after2 = await seen(); await p.setViewportSize({ width, height }); await W(p, 400); ok(upright && !side && after2, `a picture on a phone held sideways has the screen to itself, and the row comes back (${[upright, over, side, after2]})`)
     await go(p, `#/person/${who.id}`, 2500); const behind = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), r = document.querySelector('.row').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(r.top)] }); ok(behind[0] > behind[1], `an open page goes on behind the row (${behind})`); ok(await p.evaluate(() => { const s = document.querySelector('.sheet-scroll'); s.scrollTop = 1e6; return s.lastElementChild.getBoundingClientRect().bottom <= document.querySelector('.row').getBoundingClientRect().top + 1 }), 'and its last line can be scrolled clear of it')
     await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
+  }
+
+  // Under an open page's last line there's nothing to read: not its own words, and not the view's.
+  for (const v of [...views, 'everyone']) {
+    await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
+    await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200)
+    // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
+    const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), x = Math.max(0, Math.ceil(r.left))
+      document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - x, height: innerHeight - y } })
+    const shot = () => p.screenshot({ clip: foot }), all = await shot()
+    await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-words">.view-in, .sheet-scroll { visibility: hidden !important }</style>')); await W(p, 200); const none = await shot()
+    const off = await differs(all, none); await p.evaluate(() => { document.querySelector('#no-bar').remove(); document.querySelector('#no-words').remove() })
+    ok(foot.height > 50 && off === 0, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels)`)
   }
 
   // A person's page over that view.
