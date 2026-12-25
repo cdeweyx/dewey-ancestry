@@ -23,7 +23,7 @@ import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/firs
 import { split } from '../tools/site/split.mjs'
 import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
-import { isNewer } from '../app/src/news.ts'
+import { isNewer, renew, tryAgain } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
@@ -486,6 +486,18 @@ test('a new release is noticed by its code or its family file', () => {
   const page = '<script type="module" src="./assets/a1.js"></script><link href="data/first-11.json" data-family>'
   assert.equal(isNewer(['./assets/a1.js', 'data/first-11.json'], page), false); assert.equal(isNewer(['./assets/a1.js', 'data/first-10.json'], page), true); assert.equal(isNewer(['./assets/a0.js', 'data/first-11.json'], page), true)
   assert.equal(isNewer(['./assets/a1.js'], ''), false, 'no answer isn’t news'); assert.equal(isNewer([], page), false)
+})
+test('looking for a newer release never leaves a page waiting', async () => {
+  const g = globalThis as any, kept = ['document', 'location', 'sessionStorage', 'fetch'].map((k) => [k, Object.getOwnPropertyDescriptor(g, k)] as const), put = (k: string, value: unknown) => Object.defineProperty(g, k, { value, configurable: true, writable: true })
+  let loads = 0, asks = 0, signal: AbortSignal | undefined
+  try {
+    put('document', { querySelector: (q: string) => ({ getAttribute: () => (/script/.test(q) ? './assets/a0.js' : 'data/first-10.json') }) }); put('location', { pathname: '/', reload: () => { loads++ } })
+    put('fetch', async (_: string, o: RequestInit) => { signal = o.signal ?? undefined; return { ok: true, text: async () => { throw new TypeError('the connection dropped') } } })
+    assert.equal(await renew(), false, 'an answer that breaks off halfway is no news'); assert.ok(signal, 'and there is one time limit on asking and reading')
+    put('fetch', async () => { throw new TypeError('offline') }); assert.equal(await renew(), false); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 0], 'with no news, Try Again asks again')
+    put('fetch', async () => ({ ok: true, text: async () => '<script src="./assets/a1.js"></script>' })); put('sessionStorage', { getItem: () => { throw new Error('blocked') } })
+    assert.equal(await renew(), false, 'it can’t note that it did, so it doesn’t go around by itself'); assert.equal(loads, 0); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 1], 'and Try Again loads the page')
+  } finally { for (const [k, d] of kept) if (d) Object.defineProperty(g, k, d); else delete g[k] }
 })
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
   const go = (rights: string | undefined, hosted = true) => make({ finds: { items: [item('one', { where: 'hosted too', rights })] }, hosted })

@@ -6,7 +6,7 @@ import '../../ui/columns.tsx'
 import { Down, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
 import { isBeside, slideFor, useRoom, type Room } from './room.ts'
-import { renew } from '../../news.ts'
+import { renew, tryAgain } from '../../news.ts'
 import { hasAny, linesOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
 
@@ -80,7 +80,7 @@ export default function Summary(props: ViewProps) {
         <h1 class="dw-person" ref={heading} tabIndex={-1} style={{ '--longest': longest }}>{tidy(title)}</h1>
         {story?.opening && <p class="su-opening dw-story">{tidy(story.opening)}</p>}
         {story && !small && <button class="su-present dw-glass dw-name" onClick={present}>Full Screen</button>}
-        {bad && <div role="alert"><p>The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try Again</button></div>}
+        {bad && <div role="alert"><p>The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); tryAgain(() => setTry(tryNo + 1)) }}>Try Again</button></div>}
         {!base && <p>The story isn’t here yet.</p>}
       </header>
       {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} away={!!person || inset.right > 0} onGo={visit} onWide={setYears} />}
