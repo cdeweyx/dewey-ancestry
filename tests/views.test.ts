@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import test, { after } from 'node:test'
 import { href, openViews, parse, type Route } from '../app/src/route.ts'
-import { VIEWS } from '../app/src/views/names.ts'
+import { keyOf, spotAt, VIEWS, WORDS, wordsFor, type Spot } from '../app/src/views/names.ts'
 
 const root = path.resolve(import.meta.dirname, '../app/src/views')
 const folders = readdirSync(root).filter((n) => statSync(path.join(root, n)).isDirectory())
@@ -24,13 +24,22 @@ test('a view that isn’t open yet leads to the map', () => {
   assert.equal(parse('#/tree').at, 'view')
   for (const a of ['#/timeline', '#/places/oslo?person=p1', '#/nothing', '#/%E0%A4%A']) assert.deepEqual(parse(a), { at: 'above' }, a)
 })
+test('a phone’s four words lead to the same places as a computer’s names', () => {
+  const words = (...on: string[]) => wordsFor((s: Spot) => on.includes(keyOf(s))).map((w) => [w.label, w.two.map((s) => s.label)])
+  assert.deepEqual(words('map', 'places', 'tree', 'tree/fan', 'artifacts', 'artifacts/records', 'summary', 'timeline'), [['Map', ['Family', 'Places']], ['Tree', ['Tree', 'Fan']], ['Artifacts', ['Photos', 'Records']], ['Story', ['Summary', 'Timeline']]])
+  assert.deepEqual(words('map', 'timeline'), [['Map', ['Family']], ['Story', ['Timeline']]], 'only what’s switched on')
+  for (const v of VIEWS) assert.ok(WORDS.some((w) => w.two.some((s) => s.view === v.id && !s.part)), `${v.id} has a word on a phone`)
+  assert.equal(spotAt('tree', ['fan', 'p1']).label, 'Fan'); assert.equal(spotAt('tree', ['p1']).label, 'Tree'); assert.equal(spotAt('timeline', ['1880']).label, 'Timeline')
+})
 
 // The rules in docs/views.md, so five views can be built at once without getting in each other's way.
 test('every view is a folder with a known name, a component and its own switch', () => {
   for (const n of folders) {
     assert.ok(VIEWS.some((v) => v.id === n), `${n} isn’t in names.ts`)
     for (const f of ['index.tsx', 'ready.ts']) assert.ok(existsSync(path.join(root, n, f)), `${n}/${f}`)
-    assert.match(readFileSync(path.join(root, n, 'ready.ts'), 'utf8'), /export default (true|false)\b/)
+    const ready = readFileSync(path.join(root, n, 'ready.ts'), 'utf8')
+    assert.match(ready, /export default (true|false)\b/)
+    for (const [, part] of (ready.match(/export const parts = \[(.*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)) assert.ok(WORDS.some((w) => w.two.some((s) => s.view === n && s.part === part)), `${n}: no place is called ${part}`)
   }
 })
 test('a view uses only its own folder and what’s shared', () => {
