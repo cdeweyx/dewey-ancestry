@@ -26,14 +26,14 @@ const LEAST = { width: 980, height: 620 }
 export default function Tree({ f, path, setPath, start, person, openPerson, inset, lit, small, still, heading }: ViewProps) {
   const kin = useMemo(() => buildKin(f), [f]), fan = path[0] === 'fan', asked = fan ? undefined : kin.slot(path[0]), here = asked && asked !== kin.you ? asked.key : null
   const host = useRef<HTMLDivElement>(null), row = useRef<HTMLElement>(null), stage = useRef<Stage | null>(null)
-  const [size, setSize] = useState<{ w: number; h: number; row: number } | null>(null)
+  const [size, setSize] = useState<{ w: number; h: number; row: number; clock: number } | null>(null)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   /** Where the tree went to show whoever's page is open. Undefined when it hasn't gone anywhere: then the address says where it is. */
   const [lead, setLead] = useState<string | null | undefined>(undefined)
   const focus = lead === undefined ? here : lead, at = path.join('/')
 
   useLayoutEffect(() => {
-    const el = host.current!, box = el.closest<HTMLElement>('.view-in')!, read = () => setSize({ w: box.clientWidth, h: box.clientHeight, row: row.current!.offsetHeight }), see = new ResizeObserver(read)
+    const el = host.current!, box = el.closest<HTMLElement>('.view-in')!, read = () => setSize({ w: box.clientWidth, h: box.clientHeight, row: row.current!.offsetHeight, clock: row.current!.offsetWidth }), see = new ResizeObserver(read)
     read(); see.observe(box); return () => see.disconnect()
   }, [])
 
@@ -41,11 +41,11 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   const draw = useMemo(() => {
     if (!size) return null
     const done = new Map<string, Scene>(), once = <S extends Scene>(key: string, make: () => S) => { let s = done.get(key) as S | undefined; if (!s) { done.set(key, (s = make())); if (done.size > 24) done.delete(done.keys().next().value!) } return s }
-    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72, bottom: 112, side: 14 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
+    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72 + size.clock, bottom: 112, side: 14 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
     return {
       // a phone on its side has the card beside the wheel, not under it
       fan: () => once('fan', () => fanLayout(kin, small && size.w > size.h ? { width: size.w - BESIDE, height: size.h - size.row, top: 8, bottom: 8, side: 8 } : room, small)),
-      phone: (focus: string | null) => once(`phone ${focus}`, () => phoneLayout(kin, { width: size.w, top: 84, bottom: 20 }, focus)),
+      phone: (focus: string | null) => once(`phone ${focus}`, () => phoneLayout(kin, { width: size.w, top: 84 + size.clock, bottom: 20 }, focus)),
       tree: (focus: string | null, picked: string | null = null, opened: ReadonlySet<string> = new Set()) => { const who = picked && kin.hangs(picked)?.chain.length ? picked : null; return once(`tree ${focus} ${who} ${[...opened]}`, () => treeLayout(kin, room, { focus, picked: who, opened })) },
     }
   }, [kin, size, small])

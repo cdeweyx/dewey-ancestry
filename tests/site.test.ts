@@ -15,6 +15,7 @@ import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, unsettled } 
 import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
+import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters } from '../tools/site/chapters.mjs'
@@ -319,4 +320,9 @@ test('a chapter with something wrong in it stops the build', () => {
   assert.throws(() => go({ ...c, slug: 'Not Plain' }), /short name/)
   assert.throws(() => go({ ...c, paragraphs: [{ text: 'x', claims: [{ says: 'x', label: 'Maybe', source: '', people: [] }] }] }), /not a label/)
   assert.deepEqual(go({ ...c, about: ['p194'] })[0].about, ['p194'], 'the file can say whose page it’s on')
+})
+test('the name’s strip comes from the coast: nearest to 60% sea, or the first free spot with none', () => {
+  const sea = [40, 90, 120, 255], land = [230, 215, 175, 255]
+  assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
+  assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })

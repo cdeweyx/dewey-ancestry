@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { nearestSea, seaIn } from './sea.ts'
 import { Case } from '../ui/case.tsx'
 
 /** The last piece of map somebody saw, for the name to unfold. For this visit only. */
@@ -8,6 +9,7 @@ const told = new Set<() => void>()
 /**
  * Takes a strip of the map as it's drawn now, from a part with nobody's face in it: a face is never folded. It's read in the frame
  * it's drawn in, since the picture is gone after that. With nothing to take, the last one stays.
+ * Pale land gets lost on pale land, so of the free spots it takes the one nearest to 60% sea.
  */
 export function takeStrip(canvas: HTMLCanvasElement | null) {
   // A map that isn't moving isn't being drawn either. This asks it for one more frame, and this comes right after it.
@@ -20,8 +22,11 @@ export function takeStrip(canvas: HTMLCanvasElement | null) {
       if (!canvas?.width || !canvas.clientWidth) return
       const k = canvas.width / canvas.clientWidth, w = W / 2, h = H / 2, near = people.filter((p) => (p.r0 || p.sr || 0) > 8)
       const free = (x: number, y: number) => near.every((p) => { const dx = Math.max(x - p.sx, 0, p.sx - x - w), dy = Math.max(y - p.sy, 0, p.sy - y - h); return Math.hypot(dx, dy) > (p.r0 || p.sr || 0) * 1.5 + 30 })
-      const spots = [.42, .5, .34, .6, .7, .26].flatMap((y) => [.4, .55, .25, .7, .1].map((x) => [x * canvas.clientWidth, y * canvas.clientHeight])), at = spots.find(([x, y]) => x + w < canvas.clientWidth && free(x, y))
+      const spots = [.42, .5, .34, .6, .7, .26].flatMap((y) => [.4, .55, .25, .7, .1].map((x) => [x * canvas.clientWidth, y * canvas.clientHeight])).filter(([x, y]) => x + w < canvas.clientWidth && free(x, y))
       const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = W; c.height = H
+      // The whole map, small, read once: how much of each spot is sea.
+      const s = document.createElement('canvas'), t = s.getContext('2d')!, n = 144 / canvas.clientWidth; s.width = 144; s.height = Math.max(1, Math.round(canvas.clientHeight * n)); t.drawImage(canvas, 0, 0, s.width, s.height)
+      const at = spots[nearestSea(spots.map(([x, y]) => seaIn(t.getImageData(Math.round(x * n), Math.round(y * n), Math.max(1, Math.round(w * n)), Math.max(1, Math.round(h * n))).data)))]
       if (at) g.drawImage(canvas, at[0] * k, at[1] * k, w * k, h * k, 0, 0, W, H)
       if (at && g.getImageData(W / 2, H / 2, 1, 1).data[3] === 255) { seen = c.toDataURL('image/jpeg', .8); told.forEach((f) => f()) }
       else if (--left) requestAnimationFrame(look)

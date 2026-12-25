@@ -7,7 +7,8 @@
 /* Names are drawn to fit, so a phone set to larger text gets it on the card and the page. Two fingers make all of it bigger. */
 .v-tree .tree-host.is-tall { touch-action: pan-y pinch-zoom; }
 .v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
-.v-tree .tree-room { position: absolute; width: 0; height: var(--row, 0px); visibility: hidden; }
+/* How much room the clock takes at the top, and the row at the foot, for the drawing to read. */
+.v-tree .tree-room { position: absolute; width: env(safe-area-inset-top, 0px); height: var(--row, 0px); visibility: hidden; }
 /* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
 .v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), transparent calc(var(--row, 0px) + 92px)); }
 .v-tree .tree-foot.is-on { opacity: 1; }
