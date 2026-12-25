@@ -51,7 +51,7 @@ for (const f of files) {
 const site = JSON.parse(readFileSync(path.join(SITE, 'data/site.json'), 'utf8')); if (site.hosted !== true) warn.push('This build isn’t marked as hosted')
 const people = [...site.people, ...site.relatives]
 // Every picture the site names, against every mark. A picture with no mark at all counts as one that stays.
-const listed = [...new Map([...(site.apart ?? []).map((x) => [x.id, 'find']), ...people.flatMap((p) => [...p.pictures.map((x) => [x.id, 'find']), ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])]).map((x) => [x.id, 'scan'])])])]
+const listed = [...new Map(people.flatMap((p) => [...p.pictures.map((x) => [x.id, 'find']), ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])]).map((x) => [x.id, 'scan'])]))]
 const may = new Set([...finds.items.filter((x) => x.where === 'hosted too' && !x.hosting), ...scans.filter((x) => !x.stay)].map((x) => x.id))
 const own = listed.filter(([id]) => /^(face|with|more|page)-/.test(id)), marked = listed.filter(([id]) => !own.some(([o]) => o === id))
 // One record cut into a line for each person carries their id after its own.

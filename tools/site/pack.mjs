@@ -65,7 +65,7 @@ export function listPictures(people, finds, dirs, off = []) {
   const inReady = (f, id) => findFile(dirs, f, id)
   const found = (finds?.items ?? []).map((x) => {
     if (!KINDS.includes(x.kind)) throw new Error(`Item ${x.id} has a kind we don't use`)
-    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), where: x.hosting ? 'this Mac only' : x.where }
+    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), ...(x.wall === false ? { wall: false } : {}), where: x.hosting ? 'this Mac only' : x.where }
   })
   const stem = (f) => path.basename(f).replace(/\.[^.]*$/, '')
   const pulled = new Set([...off, ...(finds?.pulled ?? [])].map(String))
@@ -149,6 +149,9 @@ async function lineCuts(file, zoom, out) {
   }
   return { square: await cut(1, 0.16, 0.34), wide: await cut(2, 0.3, 0.62) }
 }
+/** Pictures only one story uses, by id, that lost their mark on the way. Without it they'd hang in Artifacts. */
+export const lostMark = (site, finds) => { const only = new Set((finds?.items ?? []).filter((x) => x.wall === false).map((x) => x.id)); return [...new Set([...site.people, ...site.relatives].flatMap((p) => p.pictures).filter((x) => only.has(x.id) && x.wall !== false).map((x) => x.id))] }
+
 async function writePicture(x, out, crops) {
   const { from, face, where, trim, ...rest } = x
   // A picture cut from a page can come with a blank strip of the paper beside it.
@@ -211,9 +214,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
     if (!existsSync(x.from) || (x.face && !existsSync(x.face))) { console.warn(`Skipped a picture that isn't there: ${x.id}`); continue }
     ready.push(await writePicture(x, tmp, crops))
   }
-  // One marked `wall: false` has a single place in the story. It's kept apart, so no page or view shows it by itself.
-  const alone = new Set((finds?.items ?? []).filter((x) => x.wall === false).map((x) => x.id)), apart = ready.filter((x) => alone.has(x.id))
-  for (const p of [...people, ...relatives]) p.pictures = ready.filter((x) => x.people.includes(p.id) && !alone.has(x.id))
+  for (const p of [...people, ...relatives]) p.pictures = ready.filter((x) => x.people.includes(p.id))
 
   // A section is several records that belong together, in one place in one person's life. It isn't in the pictures, so nothing
   // can use it as a cover, a face, a step of the showing or something to search for.
@@ -284,7 +285,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const births = people.map((p) => p.born?.year).filter(Boolean)
   const fill = (t) => str(t).replaceAll('{people}', String(people.length - 1)).replaceAll('{first}', String(Math.min(...births)))
   const steps = show.filter((s) => { const id = s.go?.id; const ok = !id || ids.has(id); if (!ok) console.warn('Left out a step of the showing: that person isn’t shown'); return ok && !(s.go.to === 'land' && !landings[id]) && !(s.go.to === 'picture' && !ready.some((x) => x.id === s.go.picture)) }).map((s) => ({ ...s, text: fill(s.text), ...(s.label ? { label: label(s.label) } : {}) }))
-  const site = { format: 1, title, madeUp: family.madeUp === true, hosted, made: family.made, people, relatives, landings, records, opening, show: steps, parts: has, views, apart }
+  const site = { format: 1, title, madeUp: family.madeUp === true, hosted, made: family.made, people, relatives, landings, records, opening, show: steps, parts: has, views }
   // The whole file is for our own checks. A visit loads it in two parts, each named for what's in it.
   writeFileSync(path.join(tmp, 'data/site.json'), JSON.stringify(site))
   const named = (kind, x) => { const s = JSON.stringify(x), at = `data/${kind}-${createHash('sha256').update(s).digest('hex').slice(0, 10)}.json`; writeFileSync(path.join(tmp, at), s); return at }
@@ -296,6 +297,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
   const wrong = verify(tmp, { everyone, heldPrints, openingOk, never: never.filter((f) => existsSync(f)), macOnly: [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f)), known })
   if (!list || existsSync(list)) wrong.push(...tooHeavy(tmp)); else console.warn('The flight has no first.json, so its files wait for its code and nothing weighs the first visit')
+  for (const id of lostMark(site, finds)) wrong.push(`A picture for one story only lost its mark: ${id}`)
   if (wrong.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`Stopped, nothing was replaced:\n- ${wrong.join('\n- ')}`) }
 
   const old = `${out}.old`

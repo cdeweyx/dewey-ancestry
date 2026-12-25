@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, listPictures, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -47,10 +47,10 @@ test('a label or a picture changes on the next build, and nothing is left behind
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
   assert.deepEqual(pics(c).map((x: any) => x.id), ['two'])
 })
-test('a picture kept for one place in the story is on nobody’s page', async () => {
-  const { out, site } = await make({ finds: { items: [item('one'), item('two', { wall: false })] } })
-  assert.deepEqual(site.people.find((p: any) => p.id === 'p2').pictures.map((x: any) => x.id), ['one'])
-  assert.deepEqual(site.apart.map((x: any) => x.id), ['two']); assert.ok(existsSync(path.join(out, site.apart[0].sizes[0].src)))
+test('a picture only one story uses keeps its mark, and a build that loses it stops', async () => {
+  const list = { items: [item('one'), item('two', { wall: false })] }, { site } = await make({ finds: list }), pics = site.people.find((p: any) => p.id === 'p2').pictures
+  assert.deepEqual(pics.map((x: any) => [x.id, x.wall]), [['one', undefined], ['two', false]]); assert.deepEqual(lostMark(site, list), [])
+  delete pics[1].wall; assert.deepEqual(lostMark(site, list), ['two'])
 })
 test('the family file comes in two parts, and together they’re the whole of it', async () => {
   const { out, site } = await make({ finds: { items: [item('one'), item('two'), item('three', { wall: false })] } }), names = readdirSync(path.join(out, 'data'))

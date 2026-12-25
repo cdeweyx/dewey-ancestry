@@ -91,8 +91,8 @@ export function App({ f: family }: { f: Family }) {
   const tellInset = useCallback(() => {
     if (live.current.away) return // the map stays as it was left
     const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: live.current.route.at === 'person' ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: switching ? 90 : 0, bottom: 104, left: 0 }
-    // With the frame, nothing stands at the sides of a phone: only the row, below.
-    if (switching && document.querySelector('.row')) Object.assign(base, { top: 0, right: 0, bottom: 98 })
+    // With the frame, nothing stands at the sides of a phone: only the row, below. An open page takes most of the height, and there a face would slide under the name.
+    if (switching && document.querySelector('.row')) Object.assign(base, { top: live.current.route.at === 'person' && innerHeight > innerWidth ? 64 : 0, right: 0, bottom: 98 })
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the family stands above it.

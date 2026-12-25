@@ -9,7 +9,7 @@ const small = (p) => ({ ...p, parents: p.parents.map(line), born: when(p.born), 
 const GROUPS = ['people', 'relatives']
 
 export function split(site) {
-  const first = { ...site, show: [], apart: [] }, rest = { show: site.show, apart: site.apart ?? [], people: {} }
+  const first = { ...site, show: [] }, rest = { show: site.show, people: {} }
   for (const g of GROUPS) first[g] = (site[g] ?? []).map((p) => {
     const s = small(p), more = Object.fromEntries(Object.entries(p).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s[k])))
     if (Object.keys(more).length) rest.people[p.id] = more
