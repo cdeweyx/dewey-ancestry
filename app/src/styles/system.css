@@ -43,7 +43,7 @@
   --dw-lens-soft: rgb(40 72 112 / .17);
 
   /* What the years down the right take from that edge: their 32px margin and their glass, which grows with the text. */
-  --dw-years-room: max(116px, 3rem + 66px);
+  --dw-years-room: max(117px, 3rem + 66px);
 
   --dw-ease: cubic-bezier(.22, 1, .36, 1);
   --dw-press: 150ms; --dw-lens-move: 360ms; --dw-open: 460ms; --dw-close: 260ms;
@@ -88,7 +88,7 @@
 
 /* The years down the right edge, and Today or All with them. The chosen one's lens is 5px in from the glass on every side, so its corners are 5 tighter, and a word has 12px or more
    on each side of it. A view paints the lens, in --lens, on the chosen word, or slides a `dw-years-lens` there. */
-.dw-years { --lens: var(--dw-lens-soft); position: fixed; right: 32px; top: 50%; translate: 0 -50%; display: grid; min-width: 84px; box-sizing: border-box; padding: 5px; border-radius: 27px; }
+.dw-years { --lens: var(--dw-lens-soft); position: fixed; right: 32px; top: 50%; translate: 0 -50%; display: grid; min-width: 85px; box-sizing: border-box; padding: 5px; border-radius: 27px; }
 .dw-years .dw-years-one { position: relative; display: grid; place-items: center; align-content: center; height: 44px; box-sizing: border-box; padding: .2em 12px 0; border: 0; border-radius: 22px; background: none; color: var(--dw-ink); font: 400 1.118rem/1 var(--dw-serif); font-variant-numeric: lining-nums; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .dw-years-lens { position: absolute; inset-inline: 5px; top: 0; height: 44px; border-radius: 22px; background: var(--lens); }
 

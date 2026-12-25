@@ -48,7 +48,7 @@ try {
       }, { bar, i }))
       await see(p, `years-${w}-${text}-${view}-${i ? 'last' : 'first'}`)
     }
-    ok(said.every((x) => x.gaps.every((g) => Math.abs(g - 5) < .6) && x.beside >= 11.5 && x.corners === 5 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(x.on) && (text !== 100 || x.wide === 84)), `${at}: ${said.map((x) => `${x.word}, ${x.wide} wide, ${x.gaps.join(' ')} to the glass, ${x.beside.toFixed(1)} beside the word`).join('; ')}`)
+    ok(said.every((x) => x.gaps.every((g) => Math.abs(g - 5) < .6) && x.beside >= 11.5 && x.corners === 5 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(x.on) && (text !== 100 || x.wide === 85)), `${at}: ${said.map((x) => `${x.word}, ${x.wide} wide, ${x.gaps.join(' ')} to the glass, ${x.beside.toFixed(1)} beside the word`).join('; ')}`)
     const clear = await p.evaluate(({ bar, view }) => { const left = document.querySelector(bar).getBoundingClientRect().left, all = [...document.querySelectorAll({ timeline: '.tl-stories .dw-columns > :last-child', artifacts: '.ar-hung', summary: '.su-page .dw-columns > :last-child', places: '.pl-mark .pl-name' }[view])]; return { n: all.length, by: Math.round(left - Math.max(...all.map((x) => x.getBoundingClientRect()).filter((r) => r.width && (view !== 'places' || (r.bottom > 200 && r.top < innerHeight - 200))).map((r) => r.right))) } }, { bar, view })
     ok(clear.n > 0 && clear.by >= 8, `${at}: what's beside them ends ${clear.by} clear`); await p.context().close()
   }
