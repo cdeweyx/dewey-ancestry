@@ -23,13 +23,13 @@ export function YearBar({ first, year, onYear, upright, even = false }: { /** Ev
     if (y === null) return
     e.preventDefault(); e.stopPropagation(); onYear(Math.min(NOW, Math.max(start, y)), false)
   }
-  // The flight paints the glass under this, and needs its real corner in px at every size of window and text.
+  // The flight paints the old bar's glass, and needs its real corner in px at every size of window and text.
   const box = useRef<HTMLDivElement>(null)
   const [clear, setClear] = useState(upright ? 40 : 80) // how many years the bead covers to each side, so a number never shows half behind it
-  useLayoutEffect(() => { const e = box.current!, tell = () => { e.dataset.g = `${Math.min(e.offsetWidth, e.offsetHeight) / 2}${even ? ',.9' : ',.7'},.42`; setClear(((upright ? 1.9 : 4.3) * parseFloat(getComputedStyle(document.documentElement).fontSize) * (NOW - start)) / Math.max(1, upright ? bar.current!.offsetHeight : bar.current!.offsetWidth)) }; tell(); const o = new ResizeObserver(tell); o.observe(e); return () => o.disconnect() }, [upright, even])
+  useLayoutEffect(() => { const e = box.current!, tell = () => { if (!even) e.dataset.g = `${Math.min(e.offsetWidth, e.offsetHeight) / 2},.7,.42`; setClear(((upright ? 1.9 : 4.3) * parseFloat(getComputedStyle(document.documentElement).fontSize) * (NOW - start)) / Math.max(1, upright ? bar.current!.offsetHeight : bar.current!.offsetWidth)) }; tell(); const o = new ResizeObserver(tell); o.observe(e); return () => o.disconnect() }, [upright, even])
   const word = shown >= 2000 ? 'Today' : String(shown)
   return (
-    <div class={`years-bar pane${upright ? ' upright' : ''}`} style={even ? { '--steps': ticks.length } : undefined} ref={box}>
+    <div class={`years-bar ${even ? 'dw-glass' : 'pane'}${upright ? ' upright' : ''}`} style={even ? { '--steps': ticks.length } : undefined} ref={box}>
       <div class="years-track" ref={bar} role="slider" tabIndex={0} aria-label="Year" aria-orientation={upright ? 'vertical' : 'horizontal'} aria-valuemin={start} aria-valuemax={NOW} aria-valuenow={shown} aria-valuetext={shown >= 2000 ? 'Today' : `Around ${shown}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setHand(null)} onKeyDown={key}>
         {ticks.map((t) => <span key={t} class={`tick${t === NOW ? ' is-word' : ''}${(even ? Math.abs(part(t) - part(shown)) * steps < .66 : Math.abs(t - shown) < clear) ? ' under' : ''}`} style={upright ? { top: `${at(t)}%` } : { left: `${at(t)}%` }}>{t === NOW ? 'Today' : t}</span>)}
         <span class={`bead${word === 'Today' ? ' is-word' : ''}`} style={upright ? { top: `${at(shown)}%` } : { left: `${at(shown)}%` }}>{word}</span>

@@ -82,7 +82,7 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
   return (
     <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find someone" inert={inert || undefined} ref={box}
       onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
-      <div class="find-field dw-glass is-read">
+      <div class={`find-field dw-glass${here ? ' is-read' : ''}`}>
         <button class="find-open" ref={button} onClick={() => { input.current?.focus({ preventScroll: true }); onOpen() }} aria-label="Find Someone" aria-keyshortcuts="/ Meta+K" aria-expanded={open} tabIndex={open ? -1 : 0}><Icon name="find" /><span>Find Someone</span></button>
         <input ref={input} type="search" value={q} tabIndex={open ? 0 : -1} aria-hidden={!open || undefined} placeholder="Name, place or year" aria-label="Find someone by name, place or year" role="combobox" list={undefined} aria-expanded={total > 0} aria-controls="found" aria-autocomplete="list" aria-activedescendant={open && chosen ? chosen : undefined}
           autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck={false} enterkeyhint="search" onInput={(e) => type(e.currentTarget.value)} onKeyDown={key} />

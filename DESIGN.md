@@ -25,8 +25,11 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `--dw-line` | `#93a0b1` | Lines to brothers, sisters, husbands and wives |
 | `--dw-red` | `#a82e1c` | The family line |
 | `--dw-told` | The same red, 5px on and 5px off | A step on the family line that's only Family story |
-| `--dw-lens` | `#1b322d`, white words | The view that's open |
-| `--dw-lens-pale` | `#d6dfe7`, ink words | The choice you've made inside a view |
+| `--dw-mist` | `#e9eef2` | The page's own top and bottom edge, and the bars a phone's browser draws past them |
+| `--dw-lens` | Ink-blue glass, `rgb(44 58 84 / .86)` down to `rgb(25 40 66 / .82)`, white words | The view that's open |
+| `--dw-lens-soft` | `rgb(40 72 112 / .17)`, ink words | The choice you've made inside a view, on glass |
+| `--dw-lens-pale` | `#d6dfe7`, ink words | The same tint where there's no glass under it |
+| `--dw-deep` | `#1b322d` | The dark edge round words on the sea in Places |
 | `--dw-dot` | `#f2c14e`, rim `#7a4a12` | Somebody on a line with no picture |
 | Cloth | `#2a5a4b` to `#1f4a3d` to `#173a30` | The name, and nothing else |
 | Gilt | `#f4e3b8` to `#d9bd80` | The name, and the thin edge of a round picture |
@@ -77,22 +80,26 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 
 | | Fill | Shape |
 | --- | --- | --- |
-| A control | `rgb(252 253 251 / .8)` | Fully round ends |
-| Something you read from: a panel, open search and its results | The same color, solid. At .985, dark words behind it still show | 28px corners |
+| A control | White at 70% at the top and 64% at the foot, over a 9px blur with colors at 1.4 | Fully round ends |
+| Something you read from: a panel, open search and its results | `rgb(252 253 251)`, solid. At .985, dark words behind it still show | 28px corners |
 
-- **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
-- **Shadow:** `1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165)`.
-- **On the map** the map draws the glass from `data-g`, and the fill on the page goes clear. The drawn glass uses the same tint: at least 62% for a control, and 80% when it sits over sea or another dark part. Don't use `backdrop-filter` over the map.
-- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, it's gone by the bar's top edge and clear 72px above that. The wall covers it, or the sheet's own color inside a sheet. At the top it's gone by 80px down, so no words show beside the controls.
+- **You see through a control.** The map, a picture or the Fan's lines show softly behind the words. It's the same glass on every view, so a bar that stays put while the page changes doesn't change with it.
+- **Edge:** a hair of ink all round, white where the light lands from high left, and shade along the far edge. That shade is what gives it a thickness. No second bright line inside it: that looks like molded plastic.
+- **Shadow:** `1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18)`. Down and to the right only. All round, it turns into a gray outline.
+- **The dark lens** is a darker piece of the same glass, in the ink's own blue, with its own thin light edge. Green belongs to the name's cloth.
+- **Words:** ink on glass is over 6 to 1 on black, and white on the lens is over 7 to 1 on white. `tests/glass.test.ts` works both out from the colors.
+- **Solid white** when somebody has asked for less transparency or more contrast.
+- **The blur** is only on glass that stays still. Nothing that moves across the map has one.
+- **Pictures** go on under the bar, where the glass shows them, and are gone at the page's own edge. **Words** are gone by the bar's top edge and clear 72px above that, covered by the wall, or by the sheet's own color inside a sheet. At the top they're gone by 80px down, so none show beside the controls.
 - At most six pieces of glass on a computer and four on a phone. Keep them where names don't go.
 
 ## Finding your way
 
 - **The name** is top left in every view, at 32 across and 26 down.
-- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away. It's solid over the Fan, since the lines run under it when somebody comes closer.
-- **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They're solid, since the Fan's lines run under them when somebody comes closer. They stay put too, since a panel starts below them.
+- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away. It's glass over the Fan too: the lines run under it, blurred.
+- **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They stay put too, since a panel starts below them.
 - **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
-- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
+- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name
 
@@ -174,6 +181,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
 - **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 102px, in eased steps (1, .97, .86, .6, .22, 0). With somebody's page open they're covered the same way, in the dimmed wall's color.
+- **The page's edges:** Safari and Chrome color the bars above and below a page with one flat color. So every view fades into `--dw-mist` at the very top and bottom, and the page has no edge. The same color is the body's background and the page's `theme-color`. The mist is under the glass, so the bars stand in it. Behind an open sheet the top one is only 36px deep. A picture on the dark ink has no mist, and the bars go dark with it.
 - **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, solid. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.

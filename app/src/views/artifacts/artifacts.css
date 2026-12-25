@@ -29,7 +29,7 @@
 .v-artifacts .ar-years { position: fixed; z-index: 1; right: 32px; top: 50%; transform: translateY(-50%); display: grid; width: 62px; padding: 5px; box-sizing: border-box; }
 .v-artifacts .ar-years button { height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; font-weight: 400; font-size: var(--dw-t-caption); line-height: 1; font-family: var(--dw-serif); text-align: center; color: var(--dw-ink); transition: background-color var(--dw-press); }
 .v-artifacts .ar-years .is-word { font-size: var(--dw-t-fact); }
-.v-artifacts .ar-years button[aria-current] { background: var(--dw-lens-pale); }
+.v-artifacts .ar-years button[aria-current] { background: var(--dw-lens-soft); }
 
 /* ---- one picture open */
 /* Over another view, or somebody's page: under a phone's row, and over everything else. */
@@ -72,7 +72,6 @@
 
 /* The shared ink as it looks over this wall, but solid: Safari doesn't blur what's behind it, so the wall's words could be read through it. */
 .v-artifacts .is-wide > .dw-over { background: #2b374b; backdrop-filter: none; }
-.v-artifacts .is-wide .ar-turns .dw-glass { background: var(--dw-glass-read); }
 
 /* ---- the words */
 .v-artifacts .ar-words h2 { outline: none; box-shadow: none; }

@@ -1,5 +1,5 @@
 /* Places. Every size and color comes from the shared system. The few this view adds are here, once. */
-.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); --deep: color-mix(in srgb, var(--dw-lens) 45%, var(--dw-ink-2)); position: relative; background: var(--dw-wall); }
+.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); --deep: color-mix(in srgb, var(--dw-deep) 45%, var(--dw-ink-2)); position: relative; background: var(--dw-wall); }
 .v-places .pl { min-height: 100%; background: var(--dw-wall); }
 .v-places :where(.pl button:not(.dw-glass, .dw-print, .dw-pic-row)) { border: 0; background: none; padding: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .v-places :where(.pl) :where(ul, h1, h2, p, figure) { margin: 0; }
@@ -74,12 +74,12 @@
 .v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
 .v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
 
-.v-places .pl-ages { position: absolute; z-index: 3; right: 32px; top: 50%; translate: 0 -50%; display: grid; width: 62px; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; margin: 0; padding: 4px 0; box-sizing: border-box; background: color-mix(in srgb, var(--dw-glass-read) 50%, var(--dw-glass)); animation: places-in 150ms both; }
+.v-places .pl-ages { position: absolute; z-index: 3; right: 32px; top: 50%; translate: 0 -50%; display: grid; width: 62px; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; margin: 0; padding: 4px 0; box-sizing: border-box; animation: places-in 150ms both; }
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .v-places .pl-ages > label { position: relative; display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 .v-places .pl-ages input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .v-places .pl-ages span { display: grid; place-items: center; width: 54px; height: 40px; padding-top: 4px; box-sizing: border-box; border-radius: 999px; font: 400 1.118rem/1 var(--dw-serif); color: var(--dw-ink); }
-.v-places .pl-ages input:checked + span { background: var(--dw-lens-pale); box-shadow: 0 1px 4px color-mix(in srgb, var(--dw-ink) 16%, transparent); }
+.v-places .pl-ages input:checked + span { background: var(--dw-lens-soft); }
 .v-places .pl-ages input:focus-visible + span { outline: 2px solid var(--dw-ink); outline-offset: 1px; }
 .v-places .pl .pl-lost { position: absolute; z-index: 3; left: var(--side); bottom: 30px; min-height: 44px; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); text-shadow: 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 8px var(--cream), 0 0 13px var(--cream); }
 
