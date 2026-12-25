@@ -361,7 +361,7 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => { document.documentElement.dataset.show = String(showing); flight.current?.setNames?.(showing); tellInset() }, [showing, state])
 
   // Everywhere but the title, the old list, the ground and the showing.
-  const finds = (started || away) && !list && !showing && route.at !== 'home'
+  const finds = (started || away || (switching && small)) && !list && !showing && route.at !== 'home'
   useLayoutEffect(() => { // ready before the next key
     const k = (e: KeyboardEvent) => {
       if (over || showing || e.defaultPrevented) return
