@@ -67,7 +67,7 @@ export function slideFor(own: [number, number][], edge: number, air = 16): numbe
   const room = Math.min(...own.map((o) => o[0])) - air
   return Math.max(0, ...own.map((o) => o[1] + air - edge).filter((by) => by <= room))
 }
-const LEAN = 24
+export const LEAN = 24
 /** How far a name under its picture leans, when a small step to the left is all it takes to clear a control, or a small step to the right to start `edge` from the window's. */
 export const leanFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, blocked: Box[], edge = 0): number => {
   const room = roomFor(q, 'b'), over = Math.max(0, ...blocked.filter((b) => cross(room, b)).map((b) => room[2] - b[0]))

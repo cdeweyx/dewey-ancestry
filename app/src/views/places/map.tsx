@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Family } from '../../data/family.ts'
 import { during, leaders, type Places, type Stay, unplaced, type Voyage, type Way } from './count.ts'
 import type { Close, Files, Land } from './files.ts'
-import { along, bends, between, type Box, type Cam, close, cross, type Dot, GAP, lay, leanFor, lengthOf, linesOf, type Side, slideFor, SOFT, whole } from './lay.ts'
+import { along, bends, between, type Box, type Cam, close, cross, type Dot, GAP, lay, LEAN, leanFor, lengthOf, linesOf, type Side, slideFor, SOFT, whole } from './lay.ts'
 import { toPlane } from './plane.ts'
 import { Circle } from './shown.tsx'
 import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
@@ -11,6 +11,8 @@ import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
 /** Everything about sizes and how the map moves, in one place. */
 const LOOK = { dot: 4.4, least: 26, grow: 6.1, most: 78, few: 5, nearer: 2.4, move: 620, fade: 180 }
 const AGE = 100
+/** Beside a page, a name that leads starts at least this far from the window's edge. */
+const EDGE = 16
 
 /** The middle of where a place's people were. A state's own middle only counts when there's nothing closer. */
 const middle = (stays: Stay[]): [number, number] | null => {
@@ -95,7 +97,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     if (by) { cam.x -= by; for (const m of marks) m.x -= by }
     const over = looking || right
     // With a page open the map slides over, and a picture cut by the page or by the edge of the window would be a sliver with no name, so it goes whole. One that leads can lean its name in from the edge first.
-    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && (m.kind === 'lead' || m.x - m.w / 2 > 4)) : over ? marks.filter((m) => m.x + half(m) < W - over - 6) : marks
+    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > (m.kind === 'lead' ? EDGE - LEAN : 4)) : over ? marks.filter((m) => m.x + half(m) < W - over - 6) : marks
     const ships = routes.flatMap((r, i): Ship[] => {
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
       const thin = (small && r.line.narrow) || r.line, drop = small ? thin.drop ?? 0 : 0, l = { ...thin, way: thin.way.map(([x, y]): [number, number] => [x, y + drop]) }, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), long = lengthOf(way), mine = !!chosen && r.ships.some((s) => s.id === chosen), theirs = !!lit && r.ships.some((s) => s.people.some((id) => lit.has(id))), fade = l.fade?.map(([x, y]) => at([x, y + drop])) as Ship['fade'], probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
@@ -112,7 +114,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   function place(s: Scene, taken: Box | null): Scene {
     const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 80, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 104, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
     const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 8] }) }
-    for (const m of s.marks) if (m.kind === 'lead') m.lean = leanFor({ ...m, r: m.d / 2 }, blocked, s.id === 'crossings' ? 16 : 0)
+    for (const m of s.marks) if (m.kind === 'lead') m.lean = leanFor({ ...m, r: m.d / 2 }, blocked, s.id === 'crossings' ? EDGE : 0)
     const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean, soft: m.kind === 'around' }))
     // A ship's name slides along its line until it's clear of the places that lead. One with no room at all isn't said.
     const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = [...blocked, ...pics.flatMap((q) => linesOf(q, first.get(q.id)!))]
