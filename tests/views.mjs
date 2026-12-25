@@ -169,6 +169,9 @@ try {
     ok(hunt.cols === cols && hunt.clear >= 16 && then.y === hunt.y && moved === hunt.y && then.left === hunt.left, `and for search, and a page opened from it moves nothing (${JSON.stringify([hunt, then])})`); await g.keyboard.press('Escape'); await W(g, 600)
   }
   if (!touch) await g.setViewportSize({ width, height })
+  // A page says how sure we are of somebody's years the same way Lives does, whatever the lines under it say.
+  { const weak = (x) => x.born?.label === 'Probably' && x.died && !x.living && x.back > 3, said = []; for (const x of site.people.filter(weak).slice(0, 4)) { await go(g, `#/everyone/${x.id}`, 500); said.push(await g.locator('.every .sheet .years').innerText()) }
+    ok(said.length > 0 && said.every((x) => /probably|family story/i.test(x)), `a page never leaves out that somebody's years are only probable (${said.length} looked at)`); await go(g, '#/everyone', 500) }
   // The × has clear space around it at every width and size of type: 12px from the portrait, and nothing of the name under it.
   if (small && height > width) {
     const near = [], face = site.people.find((x) => x.pictures.some((q) => q.face) && x.id !== 'you'); await go(g, `#/everyone/${face.id}`, 1200)

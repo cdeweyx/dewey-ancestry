@@ -1,10 +1,10 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
-import { apart, firstName, fromTo, kindWord, kinLine, middleName, nameFor, own, sureOfYears, yearsOf } from '../data/words.ts'
+import { apart, firstName, fromTo, kindWord, kinLine, middleName, nameFor, own, yearsOf } from '../data/words.ts'
 import { picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
@@ -14,11 +14,9 @@ interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list
 
 
 
-/** Their years at the top of a page, with how sure we are when that isn't on record. */
+/** Their years at the top of a page, the same as every view has them: "Probably 1797 to 1862". The lines under it say what they're sure of by themselves. */
 export function Years({ p }: { p: Person }) {
-  const first = p.story ? [p.story] : shortLife(p) ?? fewDates(lifeInOrder(p).dated), sure = truth(sureOfYears(p))
-  // The lines right under it may say so already.
-  const told = !!sure && first.some((l) => !firstHand(l.source) && truth(l.label) === sure), { years, label } = told ? { years: lifespan(p), label: '' } : yearsOf(p)
+  const { years, label } = yearsOf(p)
   return p.born || p.died ? <p class="dw-fact years"><span>{years}</span>{label && <><Gap /><span class="dw-small">{label}</span></>}</p> : null
 }
 
