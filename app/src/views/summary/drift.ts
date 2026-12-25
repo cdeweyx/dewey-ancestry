@@ -104,7 +104,12 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; steps[i].style.removeProperty('--late'); steps[i].style.translate = ''; for (const r of pairs[i] ?? []) r.style.transform = ''; for (const e of steps[i].querySelectorAll<HTMLElement>('[data-gone]')) delete e.dataset.gone } lit = [] }
   // The words with the page to themselves hold still (`su-hold`) and only fade, so on every other step they're there and clear as glass.
   const alone = (...shown: number[]) => { for (const s of held) { const no = page.dataset.fits === 'true' && page.dataset.still === 'false' && !shown.some((i) => steps[i] === s); if (no) s.dataset.away = ''; else delete s.dataset.away } }
-  const arrive = (i: number) => { const y = box.scrollTop - tops[i]; part = y / (y < 0 ? high : rooms[i].offsetHeight || 1); if (i !== at) { at = i; onStep(i) } }
+  const arrive = (i: number) => {
+    const y = box.scrollTop - tops[i]; part = y / (y < 0 ? high : rooms[i].offsetHeight || 1); if (i === at) return
+    at = i; onStep(i)
+    // A keyboard that's on a step's title goes along with the story. Left behind, it would be given back to that title when somebody's page closes, and take the story back with it.
+    const on = document.activeElement; if (on?.matches('h1, h2') && page.contains(on) && !steps[i].contains(on)) steps[i].querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
+  }
   /** The page has changed size since it was measured, so where it's scrolled to means nothing until it has been again. */
   const stale = () => box.clientWidth !== wide || box.clientHeight !== high || page.offsetHeight !== long
 

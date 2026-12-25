@@ -74,6 +74,17 @@ for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`pressing, ${w
   }
   ok(n > last && !off.length, `everything there is to press can be pressed, ${w}x${h}: ${off.join(', ') || `${n} names and pictures`}`)
 })
+for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`a page closed, ${w}x${h}`, async () => {
+  const p = await open(w, h, touch), got = []
+  // From the title it opened on, by the keys and by a press on somebody: with the keyboard on the name, and without, since Safari leaves it where it was.
+  for (const real of [false, true]) {
+    await p.keyboard.press('Home'); await p.waitForTimeout(1300); await p.evaluate(() => document.querySelector('.su-page h1').focus({ preventScroll: true }))
+    for (let i = 1; i < 7; i++) { await p.keyboard.press('ArrowRight'); await p.waitForFunction((to) => location.hash === to, all[i]); await p.waitForTimeout(150) }
+    const was = await step(p); await p.evaluate(([i, real]) => { const e = document.querySelector(`[data-step="${i}"] a[href]`); if (real) e.focus(); e.click() }, [was, real]); await p.waitForFunction(() => /person=/.test(location.hash)); await p.waitForTimeout(900)
+    await p.goBack(); await p.waitForTimeout(1500); got.push(`${was} and ${await step(p)}${await said(p) === all[was - 1] ? '' : ` at ${await said(p)}`}`)
+  }
+  ok(got.every((x) => x === '7 and 7'), `closing somebody's page leaves the story where it was, ${w}x${h}: ${got.join('; ')}`)
+})
 soon('Tab after a reload', async () => {
   const p = await open(1440, 900, false, middle - 1); await p.reload(); await p.waitForSelector('.su-step h2', { state: 'attached' }); await p.waitForTimeout(1200); const seen = []
   for (let i = 0; i < 40; i++) { await p.keyboard.press(TAB); await p.waitForTimeout(60); const on = await p.evaluate(() => document.activeElement.closest('.su-step')?.dataset.step); if (on) { seen.push(+on); break } }
