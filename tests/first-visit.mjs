@@ -5,7 +5,7 @@ import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 import { weigh } from '../tools/site/first-visit.mjs'
 
-const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), server = await startServer({ root, port: 4331, stay: true }), url = 'http://localhost:4331/'
+const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), server = await startServer({ root, port: +(process.env.PORT ?? 4331), stay: true }), url = `http://localhost:${process.env.PORT ?? 4331}/`
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && x.pictures.length && x.lines.length) ?? site.people.find((x) => x.pictures.length)
@@ -29,11 +29,11 @@ try {
     await p.goto(url); await p.waitForSelector(start, { timeout: 60000 }); await p.click(start); await W(p, 700); await p.evaluate((id) => { location.hash = `#/person/${id}` }, who.id); await p.waitForSelector('.sheet h2'); await W(p, 800)
     ok(/Opening/.test(await p.locator('.sheet').innerText()) && (await p.locator('.sheet h2').innerText()).replace(/\s+/g, ' ').length > 2, 'before it comes, a page has the name and says it’s opening')
     if (await p.locator('.sheet .who-face').count()) { await p.locator('.sheet .who-face').click(); await W(p, 300); ok(!(await p.locator('.viewer').count()), 'and a face pressed too soon opens nothing broken') }
-    go(); await W(p, 900); ok(!/Opening…/.test(await p.locator('.sheet').innerText()) && await p.locator('.sheet .pics button').count() > 0, 'then the same page fills in, with its pictures'); ok(!p.said.length, `no errors ${p.said.slice(0, 2)}`); await p.context().close()
+    go(); await W(p, 900); ok(!/Opening…/.test(await p.locator('.sheet').innerText()) && await p.locator('.sheet .print-of').count() > 0, 'then the same page fills in, with its pictures'); ok(!p.said.length, `no errors ${p.said.slice(0, 2)}`); await p.context().close()
   }
   { // It never comes, and then it does.
     const p = await fresh(); let broken = true; await p.route(isRest, (r) => (broken ? r.abort() : r.continue())); await p.goto(`${url}#/person/${who.id}`); await p.waitForSelector('.sheet [role=alert]', { timeout: 15000 })
-    ok(true, 'a page that can’t get the rest says so'); broken = false; await p.locator('.sheet [role=alert] button').click(); await p.waitForSelector('.sheet .pics button', { timeout: 8000 }); ok(true, 'and Try again brings it'); await p.context().close()
+    ok(true, 'a page that can’t get the rest says so'); broken = false; await p.locator('.sheet [role=alert] button').click(); await p.waitForSelector('.sheet .print-of', { timeout: 8000 }); ok(true, 'and Try again brings it'); await p.context().close()
   }
   { const p = await fresh(); await p.goto(`${url}#/list`); await p.waitForFunction((n) => document.querySelectorAll('main li, main button').length > n, 10, { timeout: 15000 }); ok(!p.said.length, 'a link straight to everyone opens'); await p.context().close() }
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }

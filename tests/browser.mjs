@@ -6,7 +6,7 @@ import { startServer } from '../server/server.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
-if (!url) { server = await startServer({ root: 'build/sample', port: 4329, stay: true }); url = 'http://localhost:4329/' }
+if (!url) { server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4329), stay: true }); url = `http://localhost:${process.env.PORT ?? 4329}/` }
 const [w, h, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x))
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], done = []
@@ -32,9 +32,10 @@ const looks = (p) => p.evaluate(() => {
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
     const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
     if (!name) out.push('a button with no name')
-    if (!e.closest('.sheet-scroll, .rows, .find, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
+    if (!e.closest('.sheet-scroll, .rows, .find-results, .menu, .page, .every') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
-    if (e.tagName === 'BUTTON' && r.height < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
+    const past = getComputedStyle(e, '::before'), high = past.position === 'absolute' && past.content !== 'none' ? Math.max(r.height, parseFloat(past.height) || 0) : r.height // a small word can be pressed a little outside itself
+    if (e.tagName === 'BUTTON' && high < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
   }
   return [...new Set(out)]
 })
@@ -52,13 +53,13 @@ try {
   const p = await fresh()
   await p.goto(url); await ready(p); await tidy(p, 'the opening'); await start(p); await p.waitForTimeout(2500); await tidy(p, 'the first view')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
+  await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
   ok(await p.locator('.find [role=option]').count(), 'finding someone by first name')
   await p.keyboard.press('Enter'); await p.waitForTimeout(3500); ok(/person/.test(await hash(p)), 'Enter opens them'); await tidy(p, 'a person')
   await p.goBack(); await p.waitForTimeout(1500); ok(!/person/.test(await hash(p)), 'Back closes the person')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.find').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-  ok(!(await p.locator('.find').count()), 'Escape closes the finder')
+  await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/nobody called/i.test(await p.locator('.find-results').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(!(await p.locator('.find.is-open').count()), 'Escape clears it, then closes it')
 
   const by = (f) => P.find(f), odd = {
     'the longest name': [...P].sort((a, c) => c.name.full.length - a.name.full.length)[0],
@@ -73,17 +74,17 @@ try {
 
   const pic = by((x) => x.pictures.length > 1)
   if (pic) {
-    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000); if (touch && h > w) await p.locator('.sheet .grip').click(); await p.waitForTimeout(500)
-    await p.locator('.sheet .pics button').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000)
+    await p.locator('.sheet .print-of').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
     for (let i = 1; i < pic.pictures.length && await p.locator('.viewer-acts .icon-btn').last().isEnabled(); i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
     await p.goBack(); await p.waitForTimeout(500); ok(!(await p.locator('.viewer').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
   }
   const place = Object.keys(site.landings)[0]
   if (place && site.parts.landing) {
-    await p.evaluate((x) => { location.hash = `#/person/${x}` }, place); await p.waitForTimeout(3000); await p.locator('button:visible', { hasText: 'Go down to' }).first().click()
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, place); await p.waitForTimeout(3000); await p.locator('button:visible', { hasText: /go down to/i }).first().click()
     await p.waitForSelector('.ground.on', { timeout: 20000 }); await p.waitForTimeout(3000); await tidy(p, 'on the ground')
     await p.goBack(); await p.waitForTimeout(9000); ok(!(await p.locator('.ground').count()) && /person/.test(await hash(p)), 'Back climbs up to the same person')
-    await p.locator('button:visible', { hasText: 'Go down to' }).first().click(); await p.waitForTimeout(1200); await p.goBack(); await p.waitForTimeout(6000); ok(!(await p.locator('.ground').count()), 'leaving halfway down')
+    await p.locator('button:visible', { hasText: /go down to/i }).first().click(); await p.waitForTimeout(1200); await p.goBack(); await p.waitForTimeout(6000); ok(!(await p.locator('.ground').count()), 'leaving halfway down')
     await p.evaluate((x) => { location.hash = `#/home/${x}` }, place); await p.waitForTimeout(1500); await p.reload(); await p.waitForSelector('.ground.on', { timeout: 45000 }); ok(true, 'reloading on the ground comes back to the ground')
   }
   for (const [vw, vh] of [[844, 390], [390, 844], [820, 1180], [1920, 1080], [w, h]]) { await p.setViewportSize({ width: vw, height: vh }); await p.evaluate((x) => { location.hash = `#/person/${x}` }, P[3].id); await p.waitForTimeout(1600); await tidy(p, `turned or resized to ${vw}×${vh}`) }
@@ -92,9 +93,14 @@ try {
   await p.context().close()
 
   // Nothing but the keyboard, with less motion.
-  const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/list/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers the plain list') // Safari skips links unless its own setting is on
+  const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/everyone/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers everyone’s names') // Safari skips links unless its own setting is on
   await start(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
-  ok(await k.evaluate(() => document.activeElement?.tagName === 'H2'), 'the page that opens has the focus'); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
+  const at = await k.evaluate(() => { const e = document.activeElement; return `${e?.tagName} ${e?.className} ${location.hash}` }); ok(/^H2/.test(at), `the page that opens has the focus (${at})`); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
+  // A page taller than the panel keeps its name at the top. At the end, nothing with words in it is under the fade.
+  const tall = P.find((x) => x.story && x.pictures.length > 1 && x.lines.length > 3) ?? P[1]; await k.setViewportSize({ width: 1280, height: 620 }); await k.evaluate((id) => { location.hash = `#/person/${id}` }, tall.id); await k.waitForTimeout(1200)
+  const ends = await k.evaluate(async () => { const s = document.querySelector('.sheet-scroll'), box = s.closest('.sheet'), start = box.classList.contains('is-past'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 300)); const last = [...s.querySelectorAll('p, button, li')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0); return { tall: s.scrollHeight > s.clientHeight + 200, start, end: box.classList.contains('is-past'), clear: s.getBoundingClientRect().bottom - last, fade: parseFloat(getComputedStyle(s).paddingBottom) } })
+  ok(ends.tall && !ends.start && ends.end, 'a tall page keeps its name at the top once it has scrolled off'); ok(ends.clear >= ends.fade - 1, `the last line is clear of the fade (${Math.round(ends.clear)} of ${ends.fade})`)
+  await k.goto(`${url}#/everyone`); await k.waitForTimeout(1200); ok(await k.locator('.every a[href="/sign-out"]').count() === (site.hosted ? 1 : 0), 'Sign Out is on the hosted copy only')
   ok(!k.said.length, `no errors with less motion${k.said.length ? `: ${k.said[0]}` : ''}`); await k.context().close()
 
   // The biggest letters.
@@ -104,20 +110,21 @@ try {
 
   // A part that never arrives, and one that's slow.
   const f = await fresh(); await f.route(/parts\/(flight|landing)[^/]*\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
-  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
+  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/everyone/i.test(await f.locator('[role=alert]').innerText()), 'a map that doesn’t load says so and offers everyone') }
   await f.context().close()
 
   // A map that starts and never draws. It tries again by itself, then lets people into everything else, from the front and from somebody's own link.
   const blank = `export const createFlight = async () => new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}) })`
-  const sick = { ...site, parts: { ...site.parts, flight: 'parts/blank/flight.js' } }, who = P.find((x) => x.name.known && x.lines.length)
+  const who = P.find((x) => x.name.known && x.lines.length)
   for (const at of ['', `#/person/${who.id}`]) {
     const n = await fresh(); let tries = 0
-    await n.route(/data\/site\.json/, (r) => r.fulfill({ json: sick })); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
+    await n.route(/data\/first-[^/]*\.json/, async (r) => { const x = await (await r.fetch()).json(); await r.fulfill({ json: { ...x, parts: { ...x.parts, flight: 'parts/blank/flight.js' } } }) }); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
     await n.goto(url + at); await n.waitForSelector('[role=alert]', { timeout: 60000 }).catch(() => {})
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
-    await n.locator('[role=alert] button', { hasText: /list/i }).first().click(); await n.waitForTimeout(700); ok(/list/.test(await hash(n)), `the list opens without the map, from ${from}`)
+    if (at && w <= 760) { await n.keyboard.press('Escape'); await n.waitForTimeout(700) } // on a phone their page lies over what the map has to say
+    await n.locator('[role=alert] button', { hasText: /everyone|as a list/i }).first().click(); await n.waitForTimeout(700); ok(/everyone|list/.test(await hash(n)), `the list opens without the map, from ${from}`)
     await n.context().close()
   }
 

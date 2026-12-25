@@ -113,6 +113,8 @@
 .dw-pic-row:has(> .dw-print) { grid-template-columns: 106px 1fr; min-height: 84px; }
 .dw-pic-row .dw-print { width: 106px; height: 84px; }
 .dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
+/* Most people have no picture, and then the words have the whole width. */
+.dw-card:not(:has(.dw-round)), .dw-pic-row:not(:has(.dw-print)) { grid-template-columns: 1fr; }
 /* A phone, held either way. The same words as `small` in settings.ts. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   :root { --dw-page-top: calc(88px + env(safe-area-inset-top)); }
