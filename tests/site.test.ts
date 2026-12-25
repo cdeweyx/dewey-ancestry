@@ -421,3 +421,8 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
   assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
   assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })
+test('the Summary’s own class names start with su-, so an older style with the same name never lands on it', () => {
+  const at = path.join(import.meta.dirname, '../app/src/views/summary'), css = readFileSync(path.join(at, 'summary.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const [, c] of css.matchAll(/\.([a-z][a-z-]*)/g)) assert.match(c, /^(su-|dw-|is-|v-summary$)/, c)
+  for (const n of ['index.tsx', 'parts.tsx', 'present.tsx']) for (const [, all] of readFileSync(path.join(at, n), 'utf8').matchAll(/class="([^"]+)"/g)) for (const c of all.split(' ')) assert.match(c, /^(su-|dw-|dw$)/, `${n}: ${c}`)
+})

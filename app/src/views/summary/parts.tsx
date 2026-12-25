@@ -37,19 +37,19 @@ export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; s
   const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 400), box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
-  const print = bare ? 'frame' : 'frame dw-print', inside = (
-    <span class="place">{bad ? <span class="lost">The picture didn’t load</span>
+  const print = bare ? 'su-frame' : 'su-frame dw-print', inside = (
+    <span class="su-place">{bad ? <span class="su-lost">The picture didn’t load</span>
       : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" aria-hidden="true" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
   )
   return (
-    <div class="shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
+    <div class="su-shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
       {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print} {...(bad ? {} : { role: 'img', 'aria-label': tidy(pic.alt) })}>{inside}</div>}
     </div>
   )
 }
 
 /** A short word with a hyphen in it stays on one line, so "great-grandmother" never breaks in the middle. */
-const kept = (t: string) => t.split(/(\S*[\p{L}\d]-[\p{L}\d]\S*)/u).map((x, i) => i % 2 && x.length <= 20 ? <span class="whole">{x}</span> : x)
+const kept = (t: string) => t.split(/(\S*[\p{L}\d]-[\p{L}\d]\S*)/u).map((x, i) => i % 2 && x.length <= 20 ? <span class="su-whole">{x}</span> : x)
 
 /** The words, with the names in them as links to those people. How sure we are follows the last word, and pressing it says how we know. */
 export function Words({ f, text, at, onPerson, big, label, source }: { f: Family; text: string; at: string; onPerson: ((id: string) => void) | null; big?: boolean; label?: Label; source?: string }) {
@@ -59,23 +59,23 @@ export function Words({ f, text, at, onPerson, big, label, source }: { f: Family
   if (end) all[all.length - 1] = (last as string).slice(0, -end.length)
   return (
     <>
-      <p class={big || isFew(text) ? 'words big dw-part' : 'words dw-story'}>
+      <p class={big || isFew(text) ? 'su-words su-big dw-part' : 'su-words dw-story'}>
         {all.map((x) => typeof x === 'string' ? kept(x) : !onPerson || !f.get(x.id) ? x.name
           : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
-        {label && <span class="whole">{end}{' '}{onPerson && source ? <button class="sure dw-small" aria-label={`${tidy(label)}. How we know`} aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</span>}
+        {label && <span class="su-whole">{end}{' '}{onPerson && source ? <button class="su-sure dw-small" aria-label={`${tidy(label)}. How we know`} aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="su-sure dw-small">{tidy(label)}</span>}</span>}
       </p>
-      {onPerson && source && <p class="how dw-small" hidden={!on}>{tidy(source)}</p>}
+      {onPerson && source && <p class="su-how dw-small" hidden={!on}>{tidy(source)}</p>}
     </>
   )
 }
 
-export const Ink = ({ lines }: { lines?: string[] }) => lines?.length ? <p class="ink dw-part">{lines.map((x) => <span key={x}>{tidy(x)}</span>)}</p> : null
+export const Ink = ({ lines }: { lines?: string[] }) => lines?.length ? <p class="su-ink dw-part">{lines.map((x) => <span key={x}>{tidy(x)}</span>)}</p> : null
 
 /** What the picture says and what it is, small and right under it. */
 export function Note({ ink, caption, kind }: { ink?: string[]; caption?: string; kind?: string }) {
   const from = kind === 'From the time' || kind === 'Drawing' ? kind : ''
   if (!ink?.length && !caption && !from) return null
-  return <p class="note dw-small">{ink?.map((x) => <span key={x} class="reads">{tidy(x)}</span>)}{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span class="dw-quiet">{from}</span>}</p>
+  return <p class="su-note dw-small">{ink?.map((x) => <span key={x} class="su-reads">{tidy(x)}</span>)}{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span class="dw-quiet">{from}</span>}</p>
 }
 
 /** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line. */
@@ -83,7 +83,7 @@ export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[
   if (line.length < 2) return null
   const sure = surenessOf(line, screens), first = (p: Person) => firstName(p) || nameFor(f, p), says = fromTo(f, line[0].person)
   return (
-    <div class="down">
+    <div class="su-down">
       <p class="dw-small" aria-hidden="true">{says}</p>
       <ol role="list" aria-label={`${says}, parent to child`}>
         {line.map(({ person: p }) => (
