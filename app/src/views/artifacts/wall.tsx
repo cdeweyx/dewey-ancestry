@@ -4,8 +4,8 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { layColumns } from './columns.ts'
-import { layPhone, sizesFor, tallOf, total, type Cell, type Row } from './layout.ts'
-import { COLUMNS, EDGE, LOOSE, NEAR } from './look.ts'
+import { layPhone, tallOf, total, type Cell, type Row } from './layout.ts'
+import { COLUMNS, EDGE, LOOSE, NEAR, PHONE, PHONE_ROOM, SIDEWAYS } from './look.ts'
 import { firstOf, leadOf, NONE, type Made } from './made.ts'
 import { typeOf, wordsOf, type Type } from './measure.ts'
 import { centuryOf, halves, only, SORTS, type Piece, type Sort } from './pieces.ts'
@@ -51,12 +51,12 @@ function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Ne
 export const Under = ({ x }: { x: Pick<Piece, 'under' | 'sure'> }) => { const at = x.sure ? x.under.lastIndexOf(x.sure) : -1; return at < 0 ? <>{tidy(x.under)}</> : <>{tidy(x.under.slice(0, at))}<span class="ar-sure">{tidy(x.sure)}</span></> }
 
 function Hung({ x, c, over = 0, slide, start, near, hidden, dim, onOpen }: { x: Piece; c: Cell; /** the empty wall over it, when it's lower than its row */ over?: number; slide: boolean; start: number; near: Near; hidden: boolean; /** Somebody else is being looked for */ dim: boolean; onOpen(): void }) {
-  const wide = c.room - 2 * EDGE, off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0, [down, h] = c.part ?? [0, c.h]
+  const mat = c.mat ?? 0, wide = c.room - 2 * (EDGE + mat), off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0, [down, h] = c.part ?? [0, c.h]
   return (
-    <div role="listitem" class={`ar-hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px`, height: c.words ? `${over + h + 2 * EDGE + c.words}px` : undefined }}>
+    <div role="listitem" class={`ar-hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px`, height: c.words ? `${over + h + 2 * (EDGE + mat) + c.words}px` : undefined }}>
       <button data-id={x.id} onClick={onOpen}>
-        <span class="ar-shelf" style={{ height: `${over + h + 2 * EDGE}px` }}>
-          <span class="dw-print" data-off={off} data-part={c.part ? '' : undefined} style={{ width: `${(slide ? wide : c.w) + 2 * EDGE}px`, height: `${h + 2 * EDGE}px`, visibility: hidden ? 'hidden' : undefined }}>
+        <span class="ar-shelf" style={{ height: `${over + h + 2 * (EDGE + mat)}px` }}>
+          <span class="dw-print" data-off={off} data-part={c.part ? '' : undefined} style={{ width: `${(slide ? wide : c.w) + 2 * (EDGE + mat)}px`, height: `${h + 2 * (EDGE + mat)}px`, padding: mat ? `${EDGE + mat}px` : undefined, visibility: hidden ? 'hidden' : undefined }}>
             <span class="ar-glass-in"><Shot pic={x.pic} wide={c.w} near={near} style={{ width: `${c.w}px`, height: `${c.h}px`, marginLeft: off ? `${-off}px` : undefined, marginTop: down ? `${-down}px` : undefined }} /></span>
           </span>
         </span>
@@ -85,7 +85,7 @@ const done = new WeakMap<Piece[], Map<string, Part[]>>()
 /** The wall at one width. `type` is the app's own type on this screen, for a computer, where words stand between two pictures. */
 function lay(pieces: Piece[], sort: Sort, room: number, small: boolean, made: Made, type: (Type & { ready: boolean }) | null): Part[] {
   const had = done.get(pieces) ?? new Map<string, Part[]>(), key = `${sort} ${room} ${small} ${type?.ready} ${type?.lines} ${small && Object.keys(made.first)}`, was = had.get(key); if (was) return was
-  const rows = (all: Piece[]) => (type ? layColumns(all.map((x) => ({ ...x, words: wordsOf(tidy(x.title), tidy(x.sure ? x.under.slice(0, x.under.lastIndexOf(x.sure)) : x.under), tidy(x.sure), type) })), room) : layPhone(sort === 'records' ? all.map((x) => ({ ...x, lead: firstOf(made, x) })) : all, room))
+  const rows = (all: Piece[]) => (type ? layColumns(all.map((x) => ({ ...x, words: wordsOf(tidy(x.title), tidy(x.sure ? x.under.slice(0, x.under.lastIndexOf(x.sure)) : x.under), tidy(x.sure), type) })), room, small ? SIDEWAYS : COLUMNS) : layPhone(sort === 'records' ? all.map((x) => ({ ...x, lead: firstOf(made, x) })) : all, room))
   const parts = (small && sort === 'photos' ? halves(pieces) : [{ label: '', pieces }]).map((p) => ({ ...p, rows: rows(p.pieces) }))
   if (had.size > 12) had.clear() // a window dragged wider asks for one after another
   done.set(pieces, had.set(key, parts)); return parts
@@ -97,21 +97,22 @@ export function Wall({ all, pieces, sort, small, made, hidden, inert, lit, years
     const look = () => setRoom(Math.floor(el.current!.clientWidth)), o = new ResizeObserver(look); look(); o.observe(el.current!)
     return () => o.disconnect()
   }, [])
+  const upright = small && room < PHONE_ROOM
   // The words between two pictures are measured in the real type, so it's done again if that type was still on its way.
   const probe = useRef<HTMLSpanElement>(null), [type, setType] = useState<(Type & { ready: boolean }) | null>(null)
   useLayoutEffect(() => {
-    if (small) { setType(null); return }
+    if (upright) { setType(null); return }
     let gone = false; const look = () => typeOf(probe.current!.children[0], probe.current!.children[1]), t = look(); setType(t)
     if (!t.ready) document.fonts.ready.then(() => { if (!gone) setType(look()) })
     return () => { gone = true }
-  }, [small])
-  const known = made ?? NONE, set = room > 0 && (small ? sort === 'photos' || !!made : !!type)
-  const parts = useMemo(() => (set ? lay(pieces, sort, room, small, known, small ? null : type) : []), [pieces, sort, room, small, set, type, small && made])
+  }, [upright])
+  const known = made ?? NONE, set = room > 0 && (upright ? sort === 'photos' || !!made : !!type)
+  const parts = useMemo(() => (set ? lay(pieces, sort, room, small, known, upright ? null : type) : []), [pieces, sort, room, small, set, type, upright && made])
   // The other choices, while nobody is waiting, so pressing one shows it at once.
   useEffect(() => {
     if (!set) return
     const rest = SORTS.filter((s) => s.id !== sort && !(small && s.id === 'all')).map((s) => s.id), soon = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 300)), drop = window.cancelIdleCallback ?? clearTimeout
-    let id = 0; const next = () => { const s = rest.shift(); if (s) { lay(only(all, s), s, room, small, known, small ? null : type); id = soon(next) } }
+    let id = 0; const next = () => { const s = rest.shift(); if (s) { lay(only(all, s), s, room, small, known, upright ? null : type); id = soon(next) } }
     id = soon(next); return () => drop(id)
   }, [all, parts])
   const stops = useMemo(() => { const out = new Map<string, number>(); for (const r of parts.flatMap((p) => p.rows)) { const c = centuryOf(r.year ?? null); if (c && !out.has(c)) out.set(c, r.year!) } return [...out.keys()] }, [parts])
@@ -125,7 +126,7 @@ export function Wall({ all, pieces, sort, small, made, hidden, inert, lit, years
           {parts.map((p) => (
             <section key={p.label} aria-label={p.label || undefined}>
               {p.label && <h2 class="dw-part">{p.label}</h2>}
-              <div role="list">{p.rows.map((r) => <Line key={r.cols.flat().map((c) => p.pieces[c.i].id).join(' ')} row={r} pieces={p.pieces} room={room} gap={small ? sizesFor(room).gap : COLUMNS.gap} made={known} hidden={hidden} lit={lit} onOpen={onOpen} />)}</div>
+              <div role="list">{p.rows.map((r) => <Line key={r.cols.flat().map((c) => p.pieces[c.i].id).join(' ')} row={r} pieces={p.pieces} room={room} gap={upright ? PHONE.gap : COLUMNS.gap} made={known} hidden={hidden} lit={lit} onOpen={onOpen} />)}</div>
             </section>
           ))}
         </Watch.Provider>

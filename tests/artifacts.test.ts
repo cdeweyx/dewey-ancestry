@@ -4,18 +4,18 @@ import test from 'node:test'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layColumns } from '../app/src/views/artifacts/columns.ts'
-import { layPhone, sizesFor, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
+import { layPhone, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
 import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { closerOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
-import { COLUMNS, EDGE, LIFT, LINES_TALL, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
+import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
 const family = (people: Person[], relatives: Person[] = []) => buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, show: [], parts: { flight: null, landing: null } } as Site)
 
-const PHONES = Array.from({ length: 40 }, (_, i) => 288 + i * 13), DESKS = Array.from({ length: 24 }, (_, i) => 590 + i * 48)
+const PHONES = Array.from({ length: 27 }, (_, i) => 288 + i * 13), LOW = [640, 664, 700, 752, 800], DESKS = Array.from({ length: 24 }, (_, i) => 590 + i * 48)
 /** Letters all as wide as each other, near enough to the real type. */
 const TYPE = { title: (t: string) => t.length * 8.6, small: (t: string) => t.length * 7.4, lines: [21, 20.25] as [number, number] }
 const shapes = (all: Piece[], desk = false): Shape[] => all.map((x) => ({ shape: x.shape, strip: x.strip, cap: x.cap, year: x.year, stone: x.stone, face: x.face, ...(desk && { words: wordsOf(x.title, x.under, '', TYPE) }) }))
@@ -30,34 +30,38 @@ function holds(rows: WallRow[], pieces: Piece[], room: number, gap: number) {
       const x = pieces[c.i]
       assert.ok(Math.abs(c.w / c.h - x.shape) < 1e-6 * x.shape + 1e-9, `${at}: a picture lost its shape`)
       assert.ok(c.w <= x.cap + 0.01, `${at}: bigger than it may be`)
-      assert.ok(c.w + 2 * EDGE <= c.room + 0.01 || r.slide, `${at}: a picture leaves its place`)
+      assert.ok(c.w + 2 * (EDGE + (c.mat ?? 0)) <= c.room + 0.01 || r.slide, `${at}: a picture leaves its place`)
+      if (c.mat) assert.ok(c.w > x.cap - 0.01, `${at}: more white around one that could be bigger`)
     }
   }
   assert.deepEqual(order(rows).sort((a, b) => a - b), pieces.map((_, i) => i), `${room}: every picture, once`)
 }
 /** A phone's wall. */
 function onPhone(pieces: Piece[], room: number, thinOk = 0) {
-  const s = sizesFor(room), rows = layPhone(shapes(pieces), room); holds(rows, pieces, room, s.gap)
+  const rows = layPhone(shapes(pieces), room); holds(rows, pieces, room, PHONE.gap)
+  for (const [n, r] of rows.entries()) { const h = r.cols.map(tallOf); assert.ok(Math.max(...h) - Math.min(...h) < 1.01, `row ${n} at ${room} isn't one height`) }
   assert.ok(rows.flatMap((r) => r.cols.flat()).filter((c) => pieces[c.i].strip && c.h < THIN * 0.66 - 0.01).length <= thinOk, `thin strips at ${room}`)
 }
-/** A computer's wall: the rule in DESIGN.md. Gives how many rows stop short of the right edge, not counting the last. */
-function onDesk(pieces: Piece[], room: number) {
-  const all = shapes(pieces, true), rows = layColumns(all, room); holds(rows, pieces, room, COLUMNS.gap)
+/** The years run down the wall: nothing in a row is more than a few years newer than anything over it. */
+const inTime = (rows: WallRow[], all: Shape[], at: string) => { let least = Infinity; for (const r of rows) { const y = r.cols.flat().map((c) => all[c.i].year!); assert.ok(Math.max(...y) <= least + COLUMNS.trade, `${at}: ${Math.max(...y)} under ${least}`); least = Math.min(least, ...y) } }
+/** A computer's wall, or a phone's held sideways: the rule in DESIGN.md. Gives how many rows stop short of the right edge, not counting the last. */
+function onDesk(pieces: Piece[], room: number, sizes = COLUMNS) {
+  const all = shapes(pieces, true), rows = layColumns(all, room, sizes); holds(rows, pieces, room, COLUMNS.gap)
   for (const [n, r] of rows.entries()) {
     const at = `row ${n} at ${room}`
     assert.ok(r.cols.length <= 6 && r.cols.flat().length <= 8, at)
-    for (const c of r.cols) { assert.ok(c.length <= 3 && c[0].room >= COLUMNS.narrow - 0.01, at); if (c.length > 1) assert.ok(c.every((x) => all[x.i].shape >= COLUMNS.stacks && x.room === c[0].room), `${at}: a tall one stands alone`) }
+    for (const c of r.cols) { assert.ok(c.length <= 3 && c[0].room >= sizes.narrow - 0.01, at); if (c.length > 1) assert.ok(c.every((x) => (all[x.i].shape >= sizes.stacks || all[x.i].cap / all[x.i].shape < sizes.small * 1.5) && x.room === c[0].room), `${at}: a tall one stands alone, unless it's small`) }
   }
-  // In order all the way down, but for the first row, which has the newest few in any order.
-  const read = order(rows), first = all.some((x) => x.face) ? rows[0]?.cols.flat().length ?? 0 : 0, used = read.slice(0, first)
-  if (used.every((i) => i < first)) assert.deepEqual(read.slice(first), all.map((_, i) => i).slice(first), `${room}: the years in order`); else assert.deepEqual(read, all.map((_, i) => i))
+  // The first row has the newest few in any order, when there's a face to put first.
+  const first = rows[0]?.cols.flat() ?? [], opens = !!first.length && !!all[first[0].i].face && first.every((c) => c.i < first.length)
+  inTime(opens ? rows.slice(1) : rows, all, `${room}`)
   return rows.slice(0, -1).filter((r) => !r.full).length
 }
 
 test('the wall holds for any mix of pictures at any width', () => {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const mix = (n: number, tag: string) => Array.from({ length: n }, (_, i) => { const strip = rnd() < 0.45, shape = strip ? 2 + rnd() ** 3 * 22 : 0.35 + rnd() * 1.6, w = Math.round(140 + rnd() ** 2 * 3200); return pic(`${tag}${i}`, w, Math.max(30, Math.round(w / shape)), { year: rnd() < 0.08 ? null : 1600 + Math.floor(rnd() * 420), kind: rnd() < 0.3 ? 'Photo' : 'Record' }) })
-  for (const n of [0, 1, 2, 7, 40, 190]) { const all = gather(family([person('p1', mix(n, `a${n}-`))])); assert.equal(all.length, n); for (const w of [...PHONES, 700, 790]) onPhone(all, w); for (const w of n > 100 ? DESKS.filter((_, i) => i % 4 === 0) : DESKS) onDesk(all, w) }
+  const mix = (n: number, tag: string) => Array.from({ length: n }, (_, i) => { const strip = rnd() < 0.45, shape = strip ? 2 + rnd() ** 3 * 22 : 0.35 + rnd() * 1.6, w = Math.round(140 + rnd() ** 2 * 3200); return pic(`${tag}${i}`, w, Math.max(30, Math.round(w / shape)), { year: 1600 + Math.floor(rnd() * 420), about: rnd() < 0.2, kind: rnd() < 0.3 ? 'Photo' : 'Record' }) })
+  for (const n of [0, 1, 2, 7, 40, 190]) { const all = gather(family([person('p1', mix(n, `a${n}-`))])); assert.equal(all.length, n); for (const w of PHONES) onPhone(all, w); for (const w of LOW) onDesk(all, w, SIDEWAYS); for (const w of n > 100 ? DESKS.filter((_, i) => i % 4 === 0) : DESKS) onDesk(all, w) }
 })
 test('on a computer every row runs from edge to edge when the scans are big enough, with nothing small in it', () => {
   const all = gather(family([person('p1', Array.from({ length: 90 }, (_, n) => { const strip = n % 5 === 3, shape = strip ? 4 + (n % 3) * 2 : [1.5, 0.75, 1.33, 1, 1.4][n % 5]; return pic(`x${n}`, 2400, Math.round(2400 / shape), { year: 2010 - n * 3, kind: n % 2 ? 'Record' : 'Photo' }) }))]))
@@ -70,6 +74,16 @@ test('a strip as long as the wall gets a row, and small scans share a column ins
   const strip = (cap: number, shape: number, year: number): Shape => ({ shape, strip: true, cap, year }), photo = (year: number): Shape => ({ shape: 1.5, strip: false, cap: 1600, year })
   const long = layColumns([strip(4000, 40, 1900)], 1000); assert.equal(long[0].cols[0][0].w, 990)
   const rows = layColumns([photo(1950), strip(500, 5, 1949), strip(500, 5, 1948), photo(1947)], 1200); assert.ok(rows.some((r) => r.cols.some((c) => c.length > 1)))
+})
+test('small scans get more white around them instead of leaving a hole or going soft', () => {
+  const photo = (year: number, cap = 1600): Shape => ({ shape: 1.4, strip: false, cap, year }), strip = (year: number, cap: number): Shape => ({ shape: 7, strip: true, cap, year }), stone = (year: number): Shape => ({ shape: 0.62, strip: false, cap: 900, year })
+  const all = Array.from({ length: 60 }, (_, i) => { const year = 2000 - i * 4; return [photo(year), strip(year, 520), stone(year), photo(year, 210), strip(year, 2400), photo(year)][i % 6] })
+  for (const [sizes, rooms] of [[COLUMNS, [601, 841, 1076, 1211, 1615]], [SIDEWAYS, LOW]] as const) for (const room of rooms) {
+    const rows = layColumns(all, room, sizes); let hole = 0, area = 0
+    for (const r of rows.slice(0, -1)) { const h = r.cols.map(tallOf), top = Math.max(...h); area += room * top; hole += (room - total(r.cols, sizes.gap)) * top + r.cols.reduce((n, c, i) => n + c[0].room * (top - h[i]), 0) }
+    assert.ok(hole / area < 0.02, `${room}: ${((hole / area) * 100).toFixed(1)}% of the wall is empty`)
+    for (const c of rows.flatMap((r) => r.cols.flat())) assert.ok(c.w <= all[c.i].cap + 0.01, `${room}`)
+  }
 })
 test('the room for the words between two pictures is worked out from where their lines turn', () => {
   assert.equal(linesAt([], 4, 100), 0); assert.equal(linesAt([50, 40], 4, 100), 1); assert.equal(linesAt([50, 50], 4, 100), 2)
@@ -88,10 +102,13 @@ test('a face cut out of a picture of two people isn’t shown beside it', () => 
   const all = gather(family([person('p1', [pic('face-p1', 300, 400), pic('with-p1-p2', 800, 600, { people: ['p1', 'p2'] })]), person('p2', [pic('face-p2', 300, 400, { people: ['p2'] })])]))
   assert.deepEqual(all.map((x) => x.id), ['with-p1-p2'])
 })
-test('newest first, and what nobody has dated comes last', () => {
-  const years = [1700, null, 1950, 1800, 2001, 1799], all = gather(family([person('p1', years.map((year, i) => pic(`x${i}`, 500, 400, { year })))]))
-  assert.deepEqual(all.map((x) => x.year), [2001, 1950, 1800, 1799, 1700, null])
-  assert.deepEqual(halves(all).map((x) => x.label), ['Since 2000', '1950 to 2000', '1800 to 1850', '1750 to 1800', '1700 to 1750', 'No Date']); assert.deepEqual(halves([]), [])
+test('only what has a year hangs, newest first, and a guessed year hangs in its place and says so', () => {
+  const dates: [number | null, boolean][] = [[1700, false], [null, false], [1950, false], [1800, false], [2001, false], [1799, false], [null, true], [1900, true], [1606, false]]
+  const mine = dates.map(([year, about], i) => pic(`x${i}`, 500, 400, { year, about })), f = family([person('p1', mine)]), all = gather(f)
+  assert.deepEqual(all.map((x) => x.year), [2001, 1950, 1900, 1800, 1799, 1700, 1606]); for (const id of ['x1', 'x6']) assert.equal(named(all, id), -1, id)
+  assert.match(all[named(all, 'x7')].under, /^About 1900/)
+  assert.deepEqual(halves(all).map((x) => x.label), ['Since 2000', '1950 to 2000', '1900 to 1950', '1800 to 1850', '1750 to 1800', '1700 to 1750', '1600 to 1650']); assert.deepEqual(halves([]), [])
+  assert.equal(piecesFor(f, [mine[1]]).length, 1, 'and one without a year still opens from somebody’s own page')
 })
 test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and the widest size in the finds list always wins', () => {
   const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40), pic('clipping', 600, 125)])])
@@ -173,12 +190,12 @@ test('one person cut out of a photo doesn’t hang beside it, and a link to the 
   ]))
   assert.deepEqual(all.map((x) => x.id).sort(), ['both', 'garden']); assert.equal(named(all, 'ada'), named(all, 'both'))
 })
-test('a computer’s wall opens on a face, with a gravestone last, and a wall of records is simply newest first', () => {
+test('a computer’s wall opens on a face, with stones and records last, and a wall of records runs newest first', () => {
   const stone = (year: number): Shape => ({ shape: 0.6, strip: false, cap: 1200, year, stone: true }), face = (year: number): Shape => ({ shape: 1.5, strip: false, cap: 2000, year, face: true }), note = (year: number): Shape => ({ shape: 5, strip: true, cap: 900, year })
   const all = [stone(2011), ...[2009, 2009].map(face), note(2009), ...[2008, 2008, 2003].map(face), stone(2002), note(2001), ...[1990, 1980, 1970].map(face)], records = all.filter((x) => !x.face)
   for (const room of [700, 1000, 1211, 1700]) {
-    const wall = layColumns(all, room), read = wall[0].cols.flat().map((c) => all[c.i]); assert.ok(read[0].face && wall[0].full, `${room}`); if (read.includes(all[0])) assert.ok(read.at(-1)!.stone, `${room}`)
-    assert.deepEqual(order(wall).sort((a, b) => a - b), all.map((_, i) => i)); assert.deepEqual(order(layColumns(records, room)), records.map((_, i) => i))
+    const wall = layColumns(all, room), read = wall[0].cols.flat().map((c) => all[c.i]); assert.ok(read[0].face && wall[0].full, `${room}`); if (read.includes(all[0])) assert.ok(!read.at(-1)!.face, `${room}`)
+    assert.deepEqual(order(wall).sort((a, b) => a - b), all.map((_, i) => i)); inTime(layColumns(records, room), records, `${room}`)
   }
 })
 test('a phone opens on the newest photo of somebody, alone and as wide as the row, and never on a gravestone', () => {

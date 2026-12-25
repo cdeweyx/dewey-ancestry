@@ -93,7 +93,7 @@ export function saysMore(sentence: string, had: string[]): boolean {
   return words(sentence).some((w) => !SMALL.has(w) && !seen.has(w))
 }
 
-/** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. It's worked out once for a visit. */
+/** Every picture that hangs on the wall, once. Each has a year, and a guessed one says "About". `dense` is how many of the screen's dots make a pixel, up to 2. It's worked out once for a visit. */
 export function gather(f: Family, dense = 1): Piece[] { const had = walls.get(f) ?? new Map<number, Piece[]>(), all = had.get(dense) ?? every(f, dense); walls.set(f, had.set(dense, all)); return all }
 const walls = new WeakMap<Family, Map<number, Piece[]>>()
 function every(f: Family, dense: number): Piece[] {
@@ -105,7 +105,8 @@ function every(f: Family, dense: number): Piece[] {
     const had = files.get(fileOf(x)) ?? files.set(fileOf(x), []).get(fileOf(x))!
     if (!had.some((y) => y.id === x.id)) had.push(x)
   }
-  const all = [...files.values()]
+  // One without a year has no place among the rest. It's still on somebody's own page.
+  const all = [...files.values()].filter((says) => says.some((x) => x.year !== null))
   // A round face cut from a picture of two people isn't another picture.
   const cut = new Set(all.flat().filter((x) => x.id.startsWith('with-')).flatMap((x) => x.people.map((p) => `face-${p}`)))
   // Neither is one person cut out of a photo that hangs here with everybody in it. It has the same proof, and the same caption but for the names left out.
@@ -113,7 +114,7 @@ function every(f: Family, dense: number): Piece[] {
   const inside = new Map<Picture[], string[]>()
   for (const says of all) { const w = says.map(wider); if (w.every(Boolean)) inside.set(w[0]!, [...(inside.get(w[0]!) ?? []), ...says.map((x) => x.id)]) }
   const gone = new Set([...inside.values()].flat())
-  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had) => pieceOf(f, had, dense, inside.get(had))).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
+  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had) => pieceOf(f, had, dense, inside.get(had))).sort((a, b) => b.year! - a.year!)
 }
 function pieceOf(f: Family, had: Picture[], dense: number, also: string[] = []): Piece {
   const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
@@ -152,10 +153,10 @@ const kinds = new WeakMap<Piece[], { photos: Piece[]; records: Piece[] }>()
 /** Finds a picture by any of the names it has in the family file. */
 export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id) || x.also.includes(id))
 
-/** Fifty years at a time, newest first, for the headings on a phone. Those without a year come last. */
+/** Fifty years at a time, newest first, for the headings on a phone. */
 export function halves(all: Piece[]): { label: string; pieces: Piece[] }[] {
   const out = new Map<string, Piece[]>()
-  for (const x of all) { const a = x.year === null ? 0 : Math.floor(x.year / 50) * 50, k = x.year === null ? 'No Date' : a >= 2000 ? 'Since 2000' : `${a} to ${a + 50}`; out.set(k, [...(out.get(k) ?? []), x]) }
+  for (const x of all) { const a = Math.floor(x.year! / 50) * 50, k = a >= 2000 ? 'Since 2000' : `${a} to ${a + 50}`; out.set(k, [...(out.get(k) ?? []), x]) }
   return [...out].map(([label, pieces]) => ({ label, pieces }))
 }
 /** The stops on the list of years: today, then each hundred years that has something in it. */

@@ -8,29 +8,33 @@ export const COLUMNS = {
   /** Space between columns */ gap: 20,
   /** No column is narrower, or its words would break after every one */ narrow: 122,
   /** Between two prints in a column: one line of title, the year, and the space around them. More lines take more. */ words: 68,
-  /** How tall a row likes to be, or one of strips side by side, and how far it may go */ want: 300, strips: 115, low: 60, high: 470,
+  /** How tall a row likes to be, or one of strips side by side, and how far it may go */ want: 300, strips: 115, low: 60, high: 470, /** and the first row */ first: 330,
   /** A strip is never thinner than this, a picture hardly ever smaller, and a face a bit bigger, unless its own pixels say so */ thin: 59, small: 150, face: 170,
   /** Only pictures at least this wide for their height share a column. A tall one stands alone. */ stacks: 1.15,
   /** The most pictures in a row */ most: 8,
   /** What stopping short of the edge costs, more than anything else does */ short: 12,
+  /** Pictures this many years apart may trade places for a better row */ trade: 8, /** A row that costs less than this is fine as it is */ fine: 1.6, /** How many trades are tried, so a big wall is still quick */ tries: 1000, /** and how many places one may move */ reach: 7,
+  /** The most extra white around a small picture that still looks like its edge */ white: 20,
 }
 
-/** A phone's wall. */
-export interface Sizes {
+/** The same wall on a phone held sideways, where a row and its words have to fit on a low screen. */
+export const SIDEWAYS: typeof COLUMNS = { ...COLUMNS, narrow: 108, want: 185, strips: 90, high: 280, first: 200, thin: 44, small: 85, face: 125 }
+
+/** An upright phone's wall. */
+export const PHONE = {
   /** Space between prints, side by side */
-  gap: number
+  gap: 14,
   /** How tall a row of pictures likes to be, and how far it may go to fill the row */
-  pic: { want: number; least: number; most: number }
-  /** The same for a row of handwriting */
-  ink: { want: number; least: number; most: number }
+  want: 150, least: 94, most: 460,
+  /** A strip this tall shows whole, and a longer one is a window onto it */
+  strip: 72,
   /** The narrowest a caption may be, whatever the print over it */
-  words: number
+  words: 100,
+  /** This much empty wall beside a print narrower than its words costs a row 1 */
+  bare: 10,
   /** This many years out of order cost a row 1, and stopping short of the edge costs 2. Fewer makes the years truer and the right edge rougher. */
-  across: number
+  across: 0.5,
 }
-export const PHONE: Sizes = { gap: 14, pic: { want: 150, least: 94, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112, across: 0.5 }
-/** The same phone held sideways, where a row is two thirds of the screen at most. */
-export const FLAT: Sizes = { gap: 20, pic: { want: 190, least: 150, most: 220 }, ink: { want: 120, least: 74, most: 190 }, words: 112, across: 5 }
 /** Under this many pixels of room a phone is upright, or close to it. */
 export const PHONE_ROOM = 640
 /** How tall a strip stands on a phone, where only its first words fit. */
