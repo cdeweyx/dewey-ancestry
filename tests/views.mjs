@@ -238,7 +238,7 @@ try {
   await t.goto(`${on}#/timeline`); await t.waitForSelector('.view h1'); const read = async (at) => { const x = await t.evaluate(() => [document.body.innerText, [...document.body.querySelectorAll('*')].flatMap((e) => ['aria-label', 'alt', 'title', 'placeholder'].map((a) => e.getAttribute(a) ?? '')).join(' ')].join(' ')); if (/not from the family/i.test(x)) shown.push(at); if (/from the time/i.test(x)) old.push(at) }
   for (const v of views) { await go(t, `#/${v}`, 900); await read(v) }
   await go(t, '#/artifacts', 900); await t.locator('.ar-hung button').first().click(); await W(t, 1200); await read('a picture open'); const how = t.locator('button', { hasText: 'How We Know' }).first(); if (await how.count()) { await how.click(); await W(t, 200); await read('how we know') } await t.keyboard.press('Escape'); await W(t, 700)
-  const kept = site.people.find((x) => x.id !== 'you' && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
+  const kept = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
   ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
 
   // A page says how sure we are of somebody's years, even when a line under it gives the same years on record.
