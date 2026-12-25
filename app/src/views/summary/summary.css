@@ -42,8 +42,10 @@
 
 /* ---- the cover */
 .v-summary .su-cover .su-shot { --tall: min(505px, 66vh); }
-.v-summary .su-cover-words { display: grid; gap: var(--dw-4); justify-items: start; }
-.v-summary h1 { margin-left: -.04em; font-size: min(4.235rem, 6vw); line-height: .95; }
+/* The room under it keeps the button's shadow from showing below the name when the first year lands. */
+.v-summary .su-cover-words { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dw-4); justify-items: start; padding-bottom: 28px; }
+/* A long word makes the title smaller, so it stays in its column (half an em a letter, and Goudy's are narrower). */
+.v-summary h1 { margin-left: -.04em; font-size: min(4.235rem, 6vw, (var(--dw-columns-left) - 44px) * 2 / var(--longest)); line-height: .95; overflow-wrap: break-word; max-width: 100%; }
 .v-summary .su-present { min-height: 46px; padding: 0 var(--dw-5); transition: scale var(--dw-press) ease-out; }
 
 /* ---- a chapter */
@@ -63,8 +65,8 @@
 
 /* ---- how a chapter's people lead to the family now, close under its last words */
 .v-summary .su-down { padding-top: 34px; }
-.v-summary .su-down ol { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
-.v-summary .su-down li { display: flex; align-items: center; }
+.v-summary .su-down ol { list-style: none; margin: 0; padding: 0; line-height: 1; text-wrap: balance; }
+.v-summary .su-down li { display: inline-flex; align-items: center; vertical-align: top; }
 /* The rows sit close, so it reads as one line that wraps. What's pressed is still 44px tall. */
 .v-summary .su-down a { position: relative; display: inline-flex; align-items: center; min-height: 38px; color: var(--dw-ink); text-decoration: none; }
 .v-summary .su-down a::after { content: ''; position: absolute; inset: -3px -8px; }
@@ -108,6 +110,7 @@
   .v-summary [data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; }
   .v-summary [data-small='true'] .su-cover:has(.su-shot)::before { display: none; }
   .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) .su-under, .v-summary [data-small='true'] .su-cover-words { padding: 0; }
+  .v-summary [data-small='true'] .su-of-cover { padding-inline: 0; }
 }
 
 /* ---- presenting */

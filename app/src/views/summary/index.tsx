@@ -57,7 +57,7 @@ export default function Summary(props: ViewProps) {
   useEffect(() => { if (shown.current && !showing) page.current?.querySelector<HTMLElement>(chapter ? `[data-chapter="${chapter.id}"] h2` : '.su-present')?.focus({ preventScroll: true }); shown.current = showing }, [showing])
 
   const present = () => { const go = () => setPath(['show', '1']); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
-  const title = story?.title || f.site.title
+  const title = story?.title || f.site.title, longest = Math.max(...tidy(title).split(/[\s-]+/).map((w) => w.length + 1))
   // The words come first on a computer, where they hold still beside the picture, and after it on a phone.
   const front = story?.cover && <div>
     <Shot key={`${small}`} pic={story.cover} small={small} first bare={small} onOpen={open(story.cover)} />
@@ -68,7 +68,7 @@ export default function Summary(props: ViewProps) {
       <header data-faces={!!story?.cover?.faces} class={`su-cover${small ? '' : ' dw-columns'}${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
         {small && front}
         <div class="su-cover-words">
-          <h1 class="dw-person" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
+          <h1 class="dw-person" ref={heading} tabIndex={-1} style={{ '--longest': longest }}>{tidy(title)}</h1>
           {story?.opening && <p class="su-opening dw-story">{tidy(story.opening)}</p>}
           {story && !small && <button class="su-present dw-glass dw-name" onClick={present}>Full Screen</button>}
           {bad && <div role="alert"><p>The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try Again</button></div>}
