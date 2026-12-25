@@ -34,9 +34,10 @@ export function hold(p: Pose, e: Eye, W: number, H: number, spot: { x: number; z
 /** A wheel or two fingers: closer or farther, keeping what's under the hand where it is. */
 export function closer(p: Pose, e: Eye, W: number, H: number, by: number, at: Spot): Eye { return hold(p, within(p, { ...e, d: e.d * by }), W, H, under(p, e, W, H, at), at) }
 
-/** Where everything in the picture goes when it's seen from somewhere else: a style for the flat parts, and a spot and a size for a face. */
-export function seenFrom(p: Pose, e: Eye, W: number, H: number) {
-  const back = inv(eyeOf(p, p, W, H)), raw = mul(eyeOf(p, e, W, H), back), m = raw.map((v) => v / raw[8]), size = Math.sqrt(p.d / e.d)
+/** Where everything in the picture goes when it's seen from somewhere else: a style for the flat parts, and a spot and a size for a face.
+ * `slip` is how far down the screen the map has slid its picture, which it does on the way to where it lands. */
+export function seenFrom(p: Pose, e: Eye, W: number, H: number, slip = 0) {
+  const back = inv(eyeOf(p, p, W, H)), raw = mul(eyeOf({ ...p, up: p.up - slip / H }, e, W, H), back), m = raw.map((v) => v / raw[8]), size = Math.sqrt(p.d / e.d)
   return {
     flat: `matrix3d(${[m[0], m[3], 0, m[6], m[1], m[4], 0, m[7], 0, 0, 1, 0, m[2], m[5], 0, 1].map((v) => +v.toPrecision(9)).join()})`,
     spot: (s: Spot) => { const q = put(m, s.x, s.y); return { x: q.x, y: q.y } }, size,
