@@ -6,9 +6,11 @@ It sits at the root of its own address, so the app's addresses stay relative (`b
 
 ## How the password works
 
-A small program on Cloudflare (`host/src/worker.js`) runs before every file. Without the password a visitor gets the sign-in page or a plain refusal, and no page, script, picture or data file.
+A small program on Cloudflare (`host/src/worker.js`) runs before every file. Without the password a visitor gets the sign-in page or a plain refusal, and no page, script, picture or data file of the family's.
 
-- **A visit lasts 30 days.** After that, or when the password changes, every file answers 401. The app then reloads itself, which brings the sign-in page (`app/src/door.ts`).
+Two files open without it: `share.jpg` and `apple-touch-icon.png`, in `host/src/open`. They're what a chat app shows when somebody shares the link, they're part of the door itself, and they hold nothing about the family. Like every picture they stay out of git, so in a new copy of the repo run `node host/make-placeholder.mjs` first, which draws plain ones. `node host/check-open.mjs` checks them. The real ones live in the data folder's `door/`. So does the finished password page, since it has pictures inside it. `host/src/sign-in.html` is a plain stand-in with the same form. `zsh host/before-upload.sh` puts them in `host/src/open` and stops if either is missing or a plain one, and so does `host.mjs release`, so a plain one can't go online. For the same reason the front page answers 200 when signed out, with the sign-in page. Every other address answers 401.
+
+- **A visit lasts 30 days.** After that, or when the password changes, every file but the front page answers 401. The app then reloads itself, which brings the sign-in page (`app/src/door.ts`).
 - **Guessing is slow.** Five wrong tries from one address, then a wait that grows from 1 minute to 60. Everyone new shares 20 wrong tries an hour. A device that has signed in before has its own count, so a stranger can't lock the family out.
 - **The password is never in git or at Cloudflare.** It's in `~/.config/dewey-ancestry` on this Mac. Cloudflare gets a fingerprint of it.
 
@@ -17,7 +19,7 @@ A small program on Cloudflare (`host/src/worker.js`) runs before every file. Wit
 Only the folder `npm run build:hosted` makes, which is `site/hosted` in the data folder. It holds everything Conor has said yes to, living people included.
 
 - **Pictures, records and sections** go up only when they're marked `"where": "hosted too"`. Anything with a `hosting` field stays home, whatever its mark says.
-- **The maps, landings, record prints and the opening's land** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
+- **The maps, landings, record prints and the stills of the Overview** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
 - **The held-back list** is `site-content/held-back.json` in the data folder.
 
 `tools/site/verify.mjs` stops the build if something held back got in, `tools/site/shown.mjs` stops it if a note to ourselves would show on a page, and `host/check-folder.mjs` looks again by file, by look and by name.
@@ -27,17 +29,18 @@ The names, dates and places of everyone in the family file are in the hosted cop
 ## Putting a new version up
 
 1. `python3 -I site-content/mark-hosted.py`, in the data folder. New pictures start as "this Mac only", and this marks the ones that may go up.
-2. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
-3. It stops if a view that's on, or the opening, is missing its files or their `hosted-ok` mark.
-4. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.
-5. Open the build in a browser, at computer and phone sizes.
-6. `cd host && node host.mjs release <built site>`
+2. When the family file, the map or a face has changed: `npm run stills`, with no other browser open. It takes the stills of the Overview again and puts them in `site/stills/opening/overview` in the data folder. Look at them, then add an empty `hosted-ok` file there. The build stops if any of the three has changed since they were taken.
+3. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
+4. It stops if a view that's on is missing its files, or the stills of the Overview are missing, or their `hosted-ok` mark.
+5. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG. `zsh host/before-upload.sh` runs it with the checks of the views' files and the whole record pages. `host/check-strips.py` looks for pieces of held-back pages.
+6. Open the build in a browser, at computer and phone sizes.
+7. `cd host && node host.mjs release <built site>`
 
 To try the door on this Mac first: `zsh host/local.sh <built site>`, then `node host/test.mjs http://localhost:8799 <password file>` and `node host/sweep.mjs <built site> http://localhost:8799 <password file>`. The test password is `~/.config/dewey-ancestry/test-password`.
 
 To look at the real address the way a person would: `node host/visit.mjs chromium|webkit computer|phone [slow]`. Its pictures go in `.context/tmp/look/online`, since they show the real family. `/sign-out` ends the visit on that device and clears what its browser kept. The page itself is never kept, so Back can't show it again: `node host/back.mjs chromium|webkit` checks that.
 
-**A first visit** has a limit, in `tools/site/first-visit.mjs`: the pack stops when what a phone or a computer loads before Start here goes over it. `node tests/first-visit.mjs <built site>` times it on a slow phone.
+**A first visit** has a limit, in `tools/site/first-visit.mjs`: the pack stops when what a phone or a computer loads before anybody presses anything goes over it. `node tests/first-visit.mjs <built site>` times it on a slow phone.
 
 ## Undoing it
 

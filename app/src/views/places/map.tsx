@@ -112,7 +112,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   }
   /** Where every name goes, clear of the frame's own controls and of the words on the water. */
   function place(s: Scene, taken: Box | null): Scene {
-    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 80, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 104, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
+    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 80, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 126, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
     const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 8] }) }
     for (const m of s.marks) if (m.kind === 'lead') m.lean = leanFor({ ...m, r: m.d / 2 }, blocked, s.id === 'crossings' ? EDGE : 0)
     const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean, soft: m.kind === 'around' }))
@@ -173,8 +173,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
         <Marks key={scene.key} s={scene} chosen={part && `${open}/${part}`} onPlace={onPlace} look={look} still={still} />
         {gone && gone.key !== scene.key && <Marks key={`${gone.key}-gone`} s={gone} chosen={null} onPlace={onPlace} look={look} still leaving />}
       </>}
-      {!open && ages.length > 1 && <fieldset class="pl-ages dw-glass"><legend>Years</legend>
-        {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All years' : `${y} to ${y + AGE - 1}`} /><span>{y ?? 'All'}</span></label>)}
+      {!open && ages.length > 1 && <fieldset class="pl-ages dw-years dw-glass"><legend>Years</legend>
+        {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All Years' : `${y} to ${y + AGE - 1}`} /><span class="dw-years-one">{y ?? 'All'}</span></label>)}
       </fieldset>}
       <p class="pl-quiet" role="status">{age === null || open ? '' : `${n} ${n === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
       {!open && age === null && nobody > 0 && <button class="pl-lost" data-place="somewhere" onClick={() => onPlace(['somewhere'])}><span class="dw-link">{cantPlace(nobody)}</span></button>}

@@ -11,7 +11,8 @@ import * as pw from 'playwright'
 
 const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), HERE = import.meta.dirname, T = mkdtempSync(path.join(tmpdir(), 'tabs-')), WORD = 'three made up words'
 const door = readFileSync(process.env.DOOR ?? path.join(HERE, '../host/src/worker.js'), 'utf8')
-  .replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}').replace(/^import PAGE .*$/m, () => `const PAGE = ${JSON.stringify(readFileSync(path.join(HERE, '../host/src/sign-in.html'), 'utf8'))}`)
+  .replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}').replace(/^import (SHARE|ICON) from '\.\/open\/.*$/gm, 'const $1 = new Uint8Array([1, 2, 3])') // the picture and icon a shared link shows, which this never asks for
+  .replace(/^import PAGE .*$/m, () => `const PAGE = ${JSON.stringify(readFileSync(path.join(HERE, '../host/src/sign-in.html'), 'utf8'))}`)
 writeFileSync(path.join(T, 'door.mjs'), door); const worker = (await import(pathToFileURL(path.join(T, 'door.mjs')))).default
 const PASSWORD_KEY = randomBytes(32).toString('hex'), KIND = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' }
 const env = {
@@ -54,7 +55,7 @@ try {
     const hid = await until(async () => !(await site(other)), 1000); ok(hid !== null && await covered(other), `the other tab is covered at once, before the door has answered (${hid} ms)`)
     let seen = 0; const gone = await until(async () => { if (await site(other)) seen++; return closed(other) }, 8000); ok(gone !== null && !seen, `then it's the password page, and nothing of the family showed on the way (${gone} ms)`)
     ok(await closed(one), 'the tab that signed out is on the password page'); await W(2500); ok(other.loads === 1, `it loaded once (${other.loads})`); slowOut = 0
-    await other.fill('#p', WORD); await other.click('button'); await other.waitForSelector('.op-start, .every-out', { timeout: 15000 }); await W(1500); ok(!(await covered(other)) && !(await closed(other)), 'signing in again opens it, and it stays open'); await c.close()
+    await other.fill('#p', WORD); await other.click('button'); await other.waitForSelector('.hud, .every-out', { timeout: 15000 }); await W(1500); ok(!(await covered(other)) && !(await closed(other)), 'signing in again opens it, and it stays open'); await c.close()
   }
   {
     const { c, one, other, press } = await two(true); await back(other); await W(700); ok(await site(other) && !(await covered(other)) && !other.loads, 'coming back to a tab while still signed in changes nothing')

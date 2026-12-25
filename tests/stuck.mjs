@@ -7,17 +7,17 @@ const [engine = 'chromium', shots] = process.argv.slice(2), port = +(process.env
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, isApp = /assets\/index-[^/]*\.js$/, site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)
 const fresh = async (size = [390, 844], touch = true) => { const p = await (await b.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: touch, deviceScaleFactor: touch ? 2 : 1 })).newPage(); p.setDefaultTimeout(20000); p.loads = 0; p.on('domcontentloaded', () => p.loads++); return p }
-const shot = (p, n) => (shots ? p.screenshot({ path: `${shots}/${engine}-${n}.jpg`, type: 'jpeg', quality: 80 }) : null), said = (p) => p.locator('.boot').isVisible(), open = (p) => p.locator('.op-start').isVisible()
+const shot = (p, n) => (shots ? p.screenshot({ path: `${shots}/${engine}-${n}.jpg`, type: 'jpeg', quality: 80 }) : null), said = (p) => p.locator('.boot').isVisible(), open = (p) => p.locator('.hud .over-years, .row').first().isVisible()
 const all = [
   async () => {
     for (const [name, stop] of [['never arrives', (r) => r.abort()], ['is gone', (r) => r.fulfill({ status: 404, body: 'no' })]]) {
       const p = await fresh(); await p.route(isApp, stop); const t = Date.now(); await p.goto(url); await p.waitForSelector('.boot').catch(() => {}); ok(await said(p), `when the site's code ${name}, the page says it didn't open (${Date.now() - t} ms)`)
-      if (name === 'is gone') await shot(p, 'stuck'); await p.unroute(isApp); await p.click('.boot button'); await p.waitForSelector('.op-start'); ok(!(await said(p)), 'and Try Again opens it'); await p.context().close()
+      if (name === 'is gone') await shot(p, 'stuck'); await p.unroute(isApp); await p.click('.boot button'); await p.waitForSelector('.hud'); ok(!(await said(p)), 'and Try Again opens it'); await p.context().close()
     }
   },
   async () => { // it comes, but slowly: the page waits, however long that is
     const p = await fresh(); let go; const held = new Promise((r) => { go = r }); await p.route(isApp, async (r) => { if (r.request().method() === 'HEAD') return r.continue(); await held; await r.continue().catch(() => {}) })
-    await p.goto(url, { waitUntil: 'commit' }); await p.waitForTimeout(21000); ok(!(await said(p)), 'on a slow line it’s still waiting after 21 seconds, and says nothing is wrong'); go(); await p.waitForSelector('.op-start'); await p.waitForTimeout(9000); ok(await open(p) && !(await said(p)) && p.loads === 1, 'then it opens, and nothing replaces it'); await p.context().close()
+    await p.goto(url, { waitUntil: 'commit' }); await p.waitForTimeout(21000); ok(!(await said(p)), 'on a slow line it’s still waiting after 21 seconds, and says nothing is wrong'); go(); await p.waitForSelector('.hud'); await p.waitForTimeout(9000); ok(await open(p) && !(await said(p)) && p.loads === 1, 'then it opens, and nothing replaces it'); await p.context().close()
   },
   async () => { // the line drops while it's loading
     const p = await fresh(); await p.route(isApp, async (r) => { if (r.request().method() === 'HEAD') return r.abort(); await new Promise(() => {}) }); const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector('.boot', { timeout: 25000 }).catch(() => {}); const s = (Date.now() - t) / 1000

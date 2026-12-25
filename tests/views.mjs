@@ -29,20 +29,20 @@ try {
   const off = await fresh(); await off.goto(`${url}#/tree`); await W(off, 1500)
   if (!(await off.locator('.views, .row').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
 
-  const p = await fresh(); await p.goto(on); await p.waitForSelector('.op-start', { timeout: 60000 })
+  const p = await fresh(); await p.goto(on); await p.waitForSelector('.hud', { timeout: 60000 })
   // Search is there from the first screen, in the place it keeps.
   {
     const at = () => p.evaluate(() => { const r = document.querySelector('.find').getBoundingClientRect(); return [r.left, r.top].map(Math.round).join() }), a = await p.locator('.find').count() ? await at() : 'none'
-    ok(await p.evaluate(() => { const c = document.querySelector('.opening'), f = document.querySelector('.find-open').getBoundingClientRect(); return !c.contains(document.elementFromPoint(f.x + f.width / 2, f.y + f.height / 2)) }), 'nothing on the first screen covers it')
+    ok(await p.evaluate(() => { const f = document.querySelector('.find-open'), r = f.getBoundingClientRect(); return f.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }), 'nothing on the first screen covers it')
     if (small) {
       const low = await p.evaluate(() => [...document.querySelectorAll('.row a')].map((e) => Math.round(e.getBoundingClientRect().height))); ok(low.every((h) => h >= 44), `the row's words are at least 44px tall to press (${low})`)
       const gap = await p.evaluate(() => { const f = document.querySelector('.find').getBoundingClientRect(), r = document.querySelector('.row .dw-bar').getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - f.right), Math.round(f.left - r.right)] }); ok(Math.abs(gap[0] - gap[1]) <= 1 && gap[2] === 10, `the first screen has the whole row, in the middle (${gap})`)
       await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 500); ok(await p.locator('[id^=hit-]').count() > 0 && await p.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'pressing it there opens Find Someone, ready to type')
-      await p.goBack(); await W(p, 700); ok(await p.locator('.op-start').isVisible() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
-      ok(await hash(p) === `#/person/${who.id}` && !(await p.locator('.opening').count()), 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.op-start', { timeout: 60000 })
+      await p.goBack(); await W(p, 700); ok(await p.locator('.sky:not(.covered)').count() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
+      ok(await hash(p) === `#/person/${who.id}`, 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.hud', { timeout: 60000 })
     }
     else ok(await p.locator('.find-open').isVisible(), 'Find Someone is on the first screen')
-    await p.click('.op-start'); await W(p, 3000); ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
+    await W(p, 3000); ok(await at() === a, `and it doesn’t move when the map comes in (${a} ${await at()})`)
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const came = () => new Set(p.got.flatMap((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.exec(u)?.[1] ?? [])), code = () => came().size, first = code() // a view can come in two files, and a picture opened before this shares one of the Artifacts'
@@ -90,8 +90,12 @@ try {
     // The top of a phone. The clock's own space can only be put on in Chrome's engine.
     const cdp = engine === 'chromium' ? await p.context().newCDPSession(p) : null, clock = cdp ? 59 : 0
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }); await W(p, 500) }
-    const veil = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.sky'), '::before'); return [c.content !== 'none', c.pointerEvents, c.backgroundImage].join(' ') })
-    ok(/^true none linear/.test(veil) && veil.includes(`${120 + clock}px`), `the map fades under the clock (${clock}px of its own space), and can still be pressed there`)
+    const veil = await p.evaluate(() => { const e = document.querySelector('.mist.is-top'), c = getComputedStyle(e), r = e.getBoundingClientRect(); return { shown: c.display === 'block' && c.visibility === 'visible', press: c.pointerEvents, top: r.top, tall: r.height, fades: /linear-gradient/.test(c.maskImage || c.webkitMaskImage) } })
+    ok(veil.shown && veil.press === 'none' && veil.top === 0 && veil.fades && Math.abs(veil.tall - clock - Math.min(96, height * 0.18)) < 1, `the map fades under the clock (${clock}px of its own space), and can still be pressed there (${JSON.stringify(veil)})`)
+    // And by eye, over black in place of the map: the first line of the screen is the page's own color, and it goes from there to nothing with no edge in it.
+    const mist = await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style id="bare">body * { visibility: hidden !important } .mist.is-top { visibility: visible !important } html, body { background: #000 !important }</style>'); return getComputedStyle(document.documentElement).getPropertyValue('--dw-mist').trim() })
+    const strip = await sharp(await p.screenshot({ clip: { x: 0, y: 0, width: 20, height: Math.round(clock + 110) } })).removeAlpha().raw().toBuffer({ resolveWithObject: true }), lines = Array.from({ length: strip.info.height }, (_, y) => strip.data[y * strip.info.width * 3 + 1]); await p.evaluate(() => document.querySelector('#bare').remove())
+    const jump = Math.max(...lines.slice(1).map((v, i) => Math.abs(v - lines[i]))); ok(Math.abs(lines[0] - parseInt(mist.slice(3, 5), 16)) <= 2 && lines.at(-1) <= 2 && jump <= 8, `and the fade starts in the page's own color and has no edge in it (from ${lines[0]} to ${lines.at(-1)}, at most ${jump} from one line to the next)`)
     await go(p, '#/everyone', 700); const head = await p.evaluate(() => { const y = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top); return { name: y('.name'), first: y('.view h1'), mask: getComputedStyle(document.querySelector('.view'), '::after').maskImage } })
     ok(head.name === 10 + clock && head.first === 88 + clock && head.mask.includes(`${62 + clock}px`) && head.mask.includes(`${102 + clock}px`) && head.mask.split('rgb').length >= 9, `a page starts under the name and fades by it (${head.name}, ${head.first})`)
     if (cdp && await pad()) { await go(p, '#/person/' + who.id, 1500); const [t] = (await pad()).split(','); ok(+t === 64 + clock, `with a page open, the map keeps a face clear of the name and the clock (${t})`) }
@@ -123,19 +127,28 @@ try {
     await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
   }
 
-  // Under an open page's last line there's nothing to read: not its own words, and not the view's.
-  for (const v of [...views, 'everyone']) {
+  // Under an open page's last line there's nothing to read: not its own words, and not the view's. The view is scrolled until some of its words are right there.
+  // A phone's page goes on below its row, from its top, and it's looked at once more with the fade taken away, when that has to show.
+  const wordy = []
+  // On a computer the wall in Artifacts goes on under the page and the bar, pictures and captions both, so it isn't looked at there.
+  for (const v of [...views, 'everyone'].filter((x) => small || x !== 'artifacts')) {
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
-    await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200)
+    await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200); if (small) await p.evaluate(() => { document.querySelector('.view .sheet-scroll').scrollTop = 0 })
     // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
     const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), round = r.bottom > innerHeight ? 0 : 28, x = Math.max(0, Math.ceil(r.left)) + round // inside its round corners, where the view can be seen
       document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - round - x, height: innerHeight - y } })
+    const there = v !== 'places' && await p.evaluate((foot) => {
+      const box = document.querySelector('.view-in'), near = () => [...(box?.querySelectorAll('*') ?? [])].filter((e) => !e.closest('.sheet') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 2)).flatMap((e) => { const w = document.createRange(); w.selectNodeContents(e); return [...w.getClientRects()] }).filter((r) => r.height && r.right > foot.x + 20 && r.left < foot.x + foot.width - 20), y = foot.y + 22
+      for (const r of near().sort((a, b) => Math.abs(a.top - y) - Math.abs(b.top - y)).slice(0, 12)) { const was = box.scrollTop; box.scrollTop += r.top - y; if (Math.abs(box.scrollTop - was - (r.top - y)) < 2) return true; box.scrollTop = was } return false
+    }, foot); if (there) { wordy.push(v); await W(p, 400) }
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
     await p.evaluate((map) => document.head.insertAdjacentHTML('beforeend', `<style id="no-words">${map ? '' : '.view-in, '}.sheet-scroll { visibility: hidden !important }</style>`), v === 'places'); // its map goes on beside the page, as it should
-    await W(p, 200); const none = await shot()
-    const off = await differs(all, none); await p.evaluate(() => { document.querySelector('#no-bar').remove(); document.querySelector('#no-words').remove() })
-    ok(foot.height > 50 && off < 9, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels)`)
+    await W(p, 200); const none = await shot(); let bare = none
+    if (small) { await p.evaluate(() => { document.querySelector('#no-words').disabled = true; document.head.insertAdjacentHTML('beforeend', '<style id="no-fade">.view.view.view::after { display: none !important }</style>') }); await W(p, 200); bare = await shot() }
+    const off = await differs(all, none), would = await differs(bare, none); await p.evaluate(() => { for (const x of ['#no-bar', '#no-words', '#no-fade']) document.querySelector(x)?.remove() })
+    ok(foot.height > 50 && off < 9 && (!small || would > 500), `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels${small ? `, and ${would} without its fade` : ''}${there ? ', with words of its own there' : ''})`)
   }
+  if (small) ok(wordy.length > 0, `and some views had words to put there (${wordy.join(', ')})`)
 
   // A person's page over that view.
   if (list) {
@@ -209,7 +222,7 @@ try {
     for (const short of [10, 40]) { await g.evaluate((n) => { const s = document.querySelector('.every .sheet-scroll'), e = s.parentElement; s.style.cssText = `flex: none; box-sizing: border-box; max-height: none; height: ${parseFloat(getComputedStyle(e).maxHeight) - parseFloat(getComputedStyle(e).paddingBottom) - n}px` }, short); await W(g, 400); tops.push(await g.evaluate(() => Math.round(document.querySelector('.every .sheet').getBoundingClientRect().top))) }
     ok(tops.join() === '64,104', `a page 10px short of the top line goes up to it, and one 40px short stays (${tops})`)
   }
-  { await go(g, '#/everyone', 700); const rows = await g.locator('.every-in li button').evaluateAll((all) => all.map((b) => { const [n, s] = b.children, r = b.getBoundingClientRect(), f = b.querySelector('.dw-round')?.getBoundingClientRect(), a = n.getBoundingClientRect(), l = s.getBoundingClientRect(); return { high: Math.round(r.height), under: !s.innerText || l.top >= a.bottom - 1 && Math.abs(l.left - a.left) < 1, face: !f || Math.abs((f.top + f.bottom) / 2 - (a.top + l.bottom) / 2) < 4 && (f.right <= a.left || f.left >= Math.max(a.right, l.right) - 1) && f.width === 40 } })
+  { await go(g, '#/everyone', 700); const rows = await g.locator('.every-in li button').evaluateAll((all) => all.map((b) => { const [n, s] = b.children, r = b.getBoundingClientRect(), f = b.querySelector('.dw-round')?.getBoundingClientRect(), a = n.getBoundingClientRect(), l = s.getBoundingClientRect(); return { high: Math.round(r.height), under: !s.innerText || l.top >= a.bottom - 1 && Math.abs(l.left - a.left) < 1, face: !f || Math.abs((f.top + f.bottom) / 2 - (a.top + l.bottom) / 2) < 1.5 && (f.right <= a.left || f.left >= Math.max(a.right, l.right) - 1) && f.width === 40 } })
     ), high = rows.map((x) => x.high).sort((a, b) => a - b); ok(high[0] === 57 && high[high.length >> 1] === 57 && rows.every((x) => x.under && x.face), `every row in Everyone is the same shape, with its line under the name (${high[0]} to ${high.at(-1)})`) }
   // Everyone's own layout stays out of a page that's open over it.
   if (!touch) { await go(g, `#/everyone/${who.id}`, 1200); const over = await g.evaluate(() => { const s = document.querySelector('.every .sheet').getBoundingClientRect(), w = document.querySelector('.every .sheet-scroll').getBoundingClientRect(); return [Math.round(document.querySelector('.views').getBoundingClientRect().top - s.bottom), Math.round(s.width - w.width)] }); ok(over[0] >= 15 && over[1] === 0, `a page over Everyone stops above the bar and fills its panel (${over})`) } await g.context().close()
@@ -222,7 +235,7 @@ try {
   const kept = site.people.find((x) => x.id !== 'you' && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
   ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
 
-  // A page says how sure we are of somebody's years the same way Lives does, even when a line under it gives the same years on record.
+  // A page says how sure we are of somebody's years, even when a line under it gives the same years on record.
   { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && x.back > 2).slice(0, 3).map((x) => x.id)
     const told = (id) => { const p = site.people.find((x) => x.id === id); return { text: `Lived from ${p.born.year} to ${p.died.year}.`, label: 'On record', source: 'A page' } }
     await d.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), x = await res.json(); for (const id of whose) { const p = Array.isArray(x.people) ? x.people.find((y) => y.id === id) : x.people[id]; if (p?.born) p.born.label = 'Probably'; if (p?.lines) p.lines.unshift(told(id)) } await r.fulfill({ response: res, json: x }) })

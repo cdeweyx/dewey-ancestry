@@ -21,7 +21,7 @@ The map is the first view, called Overview, and it's where everybody lands. Five
   - Only what's switched on shows. When one of a pair is ready, there's no choice to make, so none shows.
   - **Pressing the lit word** goes back to how the view opens. The frame closes the page, clears `path` and scrolls to the top. `start` goes up by one, so put back anything else you keep, like a filter or a zoom.
   - On a computer the Artifacts view has three choices of its own, so the frame draws no Photos and Records there.
-  - **Something that covers the whole page** (a picture opened up, the showing) gets `data-cover` on its element while it's there. The name, the six names, the choices and Find Someone hide, and a phone keeps its row.
+  - **Something that covers the whole page** (a picture opened up, the Summary at full screen) gets `data-cover` on its element while it's there. The name, the six names, the choices and Find Someone hide, and a phone keeps its row.
   - **A sheet of your own** on a phone: call `setSheet(true)` when it opens and `setSheet(false)` when it closes. The name and the two choices dim with the page behind it and can't be pressed, and the row stays bright on top of the sheet. The page behind is yours to dim, with `dw-dim`. A person's page does all of this itself. Inside a sheet, the words are gone by the row's top edge: lay the sheet's own color over its end with `mask-image: var(--under-bar)`.
   - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the first 64px free under the clock, for the name and the choice: `calc(64px + env(safe-area-inset-top))`.
 - **Finding something besides a person:** `offer(rows)` gives Find Someone your view's own rows (a place, say), each with a name, a few words under it and what a press does. Up to two show above the people, once what's typed starts a word in the name. Call `offer(null)` on the way out.
@@ -56,7 +56,7 @@ If it needs files made ahead of time, put them in `parts/views/<your view>/` in 
 5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
 6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.
 7. **Go through `setPath`** for a place somebody would go Back to. Use `'replace'` for a small change, like a filter.
-8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max`, `whole` and `label` are rules about how it may be shown, so keep to them.
+8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max`, `whole` and `label` are rules about how it may be shown, so keep to them. One marked `whole` is never trimmed, at any size: where the shape is fixed, use `object-fit: contain` and leave space around it. It never has a face. `node tests/whole.mjs` looks for a trimmed one in every view.
 9. **Clean up when it closes:** listeners, timers, frames, observers. A view is taken away when you leave it.
 10. **Design the phone on its own.** `small` says it's one. `still` says to leave out motion.
 

@@ -117,7 +117,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
       run.current?.stop(); run.current = null
       if (gone.current) return
       if (!live.current.quit?.()) { handed = { y: from && from.y, at: performance.now(), nodes: [...e.querySelectorAll(':scope > .sheet-scroll')], top, high: e.offsetHeight }; return }
-      if (!home || document.documentElement.dataset.show === 'true') return
+      if (!home) return
       // Only a picture of itself by then: the same one, put back under everything for its way out.
       queueMicrotask(() => {
         if (!home.isConnected) return
@@ -152,7 +152,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
 }
 
 /** The bar on top. A tap or a key opens the sheet all the way, and again puts it back. */
-export const Grip = ({ full, go }: { full: boolean; go(f: boolean): void }) => <button class="grip" onClick={() => go(!full)} aria-expanded={full} aria-label={full ? 'Show less' : 'Show more'}><i /></button>
+export const Grip = ({ full, go }: { full: boolean; go(f: boolean): void }) => <button class="grip" onClick={() => go(!full)} aria-expanded={full} aria-label={full ? 'Show Less' : 'Show More'}><i /></button>
 
 /**
  * Something else on the same panel: the next person, a chapter, or the same person down at their town. The glass and the Close button hold

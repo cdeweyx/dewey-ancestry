@@ -28,3 +28,5 @@ export function whichPages(finds, whole) {
 export const onlyOf = (notes, ids) => Object.fromEntries(Object.entries(notes).filter(([id]) => ids.has(id)))
 /** The finds with a rule in picture-rules.json, whatever it says. A list that can't be read stops the build, since guessing could mark a face. */
 export const ruled = (file) => { if (!Array.isArray(file?.rules) || !file.rules.every((x) => x.id)) throw new Error('picture-rules.json has no list of rules'); return file.rules.map((x) => x.id) }
+/** The ones whose rule is that only somebody's own cut-out may be shown. That cut-out is a portrait, so it can be their round face. No other picture with a rule can. */
+export const cutOuts = (file) => { ruled(file); return file.rules.filter((x) => /\bonly the cut-out of \S+ may be shown\b/i.test(x.rule ?? '')).map((x) => x.id) }

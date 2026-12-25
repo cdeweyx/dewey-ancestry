@@ -1,7 +1,7 @@
 import type { Family } from '../../data/family.ts'
 import { cap, kindWord, middleName, nameFor } from '../../data/words.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
-import { READS, STRIP, THIN } from './look.ts'
+import { READS, SOFT, STANDS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
 
 export type Sort = 'all' | 'photos' | 'records'
@@ -28,6 +28,7 @@ export interface Piece {
   reads: string
   /** Width over height */
   shape: number
+  /** Long and thin, so a phone shows a window onto it. One that's only ever shown whole isn't, whatever its shape. */
   strip: boolean
   /** A gravestone, which never opens a wall */
   stone: boolean
@@ -46,8 +47,8 @@ const shorter = (f: Family, people: string[], title: string) => (/["“]/.test(t
 const fileOf = (x: Picture) => x.sizes[x.sizes.length - 1]?.src ?? x.id
 /** The widest a print may be. What the finds list says always wins. After that nothing goes past its own pixels, two to a dot on a sharp
  *  screen. Writing is easier to read a little soft than tiny, so a strip may use one to a dot until it's as tall as a row of writing
- *  likes to be, and a very thin one may go a little past that. */
-const widest = (x: Picture, dense: number) => { const shape = x.width / x.height; return Math.min(x.max ?? Infinity, shape >= STRIP ? Math.max(x.width / dense, Math.min(x.width, READS * shape), THIN * shape) : x.width / dense) }
+ *  likes to be, and a very thin one may go a little past that. Any other small one may go a little soft too, so it isn't tiny beside the rest. */
+const widest = (x: Picture, dense: number) => { const shape = x.width / x.height; return Math.min(x.max ?? Infinity, shape >= STRIP ? Math.max(x.width / dense, Math.min(x.width, READS * shape), THIN * shape) : Math.max(x.width / dense, Math.min(x.width, STANDS * shape, (x.width / dense) * SOFT))) }
 /** A gravestone reads like a record, so it hangs with them. */
 export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`)
 export const isRecord = (x: Picture) => x.kind === 'Record' || isStone(x)
@@ -93,7 +94,7 @@ export function saysMore(sentence: string, had: string[]): boolean {
   return words(sentence).some((w) => !SMALL.has(w) && !seen.has(w))
 }
 
-/** Every picture that hangs on the wall, once. `dense` is how many of the screen's dots make a pixel, up to 2. It's worked out once for a visit. */
+/** Every picture that hangs on the wall, once. Each has a year, and a guessed one says "About". `dense` is how many of the screen's dots make a pixel, up to 2. It's worked out once for a visit. */
 export function gather(f: Family, dense = 1): Piece[] { const had = walls.get(f) ?? new Map<number, Piece[]>(), all = had.get(dense) ?? every(f, dense); walls.set(f, had.set(dense, all)); return all }
 const walls = new WeakMap<Family, Map<number, Piece[]>>()
 function every(f: Family, dense: number): Piece[] {
@@ -105,7 +106,8 @@ function every(f: Family, dense: number): Piece[] {
     const had = files.get(fileOf(x)) ?? files.set(fileOf(x), []).get(fileOf(x))!
     if (!had.some((y) => y.id === x.id)) had.push(x)
   }
-  const all = [...files.values()]
+  // One without a year has no place among the rest. It's still on somebody's own page.
+  const all = [...files.values()].filter((says) => says.some((x) => x.year !== null))
   // A round face cut from a picture of two people isn't another picture.
   const cut = new Set(all.flat().filter((x) => x.id.startsWith('with-')).flatMap((x) => x.people.map((p) => `face-${p}`)))
   // Neither is one person cut out of a photo that hangs here with everybody in it. It has the same proof, and the same caption but for the names left out.
@@ -113,7 +115,7 @@ function every(f: Family, dense: number): Piece[] {
   const inside = new Map<Picture[], string[]>()
   for (const says of all) { const w = says.map(wider); if (w.every(Boolean)) inside.set(w[0]!, [...(inside.get(w[0]!) ?? []), ...says.map((x) => x.id)]) }
   const gone = new Set([...inside.values()].flat())
-  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had) => pieceOf(f, had, dense, inside.get(had))).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
+  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had) => pieceOf(f, had, dense, inside.get(had))).sort((a, b) => b.year! - a.year!)
 }
 function pieceOf(f: Family, had: Picture[], dense: number, also: string[] = []): Piece {
   const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
@@ -125,7 +127,7 @@ function pieceOf(f: Family, had: Picture[], dense: number, also: string[] = []):
   const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
   const who = whoUnder(f, people, title, pic, label)
   return {
-    id: pic.id, also, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
+    id: pic.id, also, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: !pic.whole && pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
     when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
   }
 }
@@ -149,13 +151,17 @@ export function only(all: Piece[], sort: Sort): Piece[] {
   const had = kinds.get(all) ?? { photos: all.filter((x) => !isRecord(x.pic)), records: all.filter((x) => isRecord(x.pic)) }; kinds.set(all, had); return had[sort]
 }
 const kinds = new WeakMap<Piece[], { photos: Piece[]; records: Piece[] }>()
+/** Whether there are both photos and records, so there's something to choose between. */
+export const hasBoth = (all: Piece[]) => only(all, 'photos').length > 0 && only(all, 'records').length > 0
+/** What the wall shows when somebody asks for this. The other side when there's nothing on this one, so nobody lands on an empty wall. */
+export const sideOf = (all: Piece[], want: Sort): Sort => (!all.length || only(all, want).length ? want : want === 'photos' ? 'records' : 'photos')
 /** Finds a picture by any of the names it has in the family file. */
 export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id) || x.also.includes(id))
 
-/** Fifty years at a time, newest first, for the headings on a phone. Those without a year come last. */
+/** Fifty years at a time, newest first, for the headings on a phone. */
 export function halves(all: Piece[]): { label: string; pieces: Piece[] }[] {
   const out = new Map<string, Piece[]>()
-  for (const x of all) { const a = x.year === null ? 0 : Math.floor(x.year / 50) * 50, k = x.year === null ? 'No Date' : a >= 2000 ? 'Since 2000' : `${a} to ${a + 50}`; out.set(k, [...(out.get(k) ?? []), x]) }
+  for (const x of all) { const a = Math.floor(x.year! / 50) * 50, k = a >= 2000 ? 'Since 2000' : `${a} to ${a + 50}`; out.set(k, [...(out.get(k) ?? []), x]) }
   return [...out].map(([label, pieces]) => ({ label, pieces }))
 }
 /** The stops on the list of years: today, then each hundred years that has something in it. */

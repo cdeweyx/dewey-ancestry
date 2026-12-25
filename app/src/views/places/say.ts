@@ -14,11 +14,11 @@ export const stayYears = (s: Span) => (s.from === null ? '' : yearsSay([[s.from,
 
 /** What somebody did in the next place, from the kind of record we have there. */
 export function nextSay(s: Stay, place: string): string {
-  const y = s.next!.year
+  const y = s.next!.year, at = place.startsWith('somewhere ') ? place : `in ${place}`
   switch (s.next!.kind) {
-    case 'died': return `died in ${place}${y ? `, ${y}` : ''}`
-    case 'buried': return `buried in ${place}`
-    default: return `in ${place}${y ? ` by ${y}` : ''}`
+    case 'died': return `died ${at}${y ? `, ${y}` : ''}`
+    case 'buried': return `buried ${at}`
+    default: return `${at}${y ? ` by ${y}` : ''}`
   }
 }
 /** While somebody is being looked for, a place with nobody who matches fades back a little. */

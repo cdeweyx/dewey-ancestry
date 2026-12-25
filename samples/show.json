@@ -1,6 +1,0 @@
-[
-  { "title": "The Merrows", "text": "A made-up family, seen from above. The newest are close, and the oldest are far away.", "go": { "to": "home" } },
-  { "title": "Back to 1800", "text": "Forward is back in time.", "go": { "to": "year", "year": 1800 } },
-  { "title": "Walter Merrow", "text": "Walter joined up eleven days after a brother did, and came home to the same street.", "label": "Family story", "go": { "to": "person", "id": "p1" } },
-  { "title": "Everyone", "text": "That's the whole family. Ask for anyone.", "go": { "to": "home" } }
-]

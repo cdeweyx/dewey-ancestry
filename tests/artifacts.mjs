@@ -1,4 +1,5 @@
 // The Artifacts view in a real browser, on the made-up family: node tests/artifacts.mjs [url] [chromium|webkit] [WxH[xt]]
+// DENSE=1 draws one dot to a pixel, which takes a lot less memory.
 // It needs a build on this Mac, where ?views shows every view. Pointed at a build with the real family, it prints only counts.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
@@ -6,11 +7,11 @@ import { lend } from './lend.mjs'
 
 const [urlIn, engine = 'chromium', size = '1440x900'] = process.argv.slice(2)
 let server = null, url = urlIn
-if (!url) { server = await startServer({ root: 'build/sample', port: 4331, stay: true }); url = 'http://localhost:4331/' }
+if (!url) { server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4331), stay: true }); url = `http://localhost:${process.env.PORT ?? 4331}/` }
 const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views#/artifacts`
 // Whoever opened a browser and is watching its memory can lend it.
 const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
-const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
+const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: Number(process.env.DENSE ?? 2), ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 // It ends up large and on the screen, and not a speck where it set off from.
 const big = (p) => p.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
 // The middle of the frame, since a page can reach past it on every side.
@@ -29,6 +30,7 @@ try {
     return out
   })
   ok(wall.n > 0 && !wall.over && !wall.wide && !wall.small, `the wall holds together (${JSON.stringify(wall)})`)
+  if (!touch) { const list = await p.locator('.ar-years button').allInnerTexts(), years = list.map((x) => (x === 'Today' ? 2000 : +x)); ok(years.length > 1 && years.every((y, i) => !i || y < years[i - 1]), `the list of years goes back in order (${list})`) }
   if (!touch) { const edge = await p.evaluate(() => { const box = document.querySelector('.ar-wall').getBoundingClientRect(), rows = [...document.querySelectorAll('.ar-line')].slice(0, -1); let short = 0, low = 0, run = 0
     for (const l of rows) { const all = [...l.children]; if (box.right - all.at(-1).getBoundingClientRect().right > 1.5) short++; const ends = all.map((c) => [...c.querySelectorAll('.dw-print')].at(-1).getBoundingClientRect().bottom); if (Math.max(...ends) - Math.min(...ends) > 1) low++
       for (const c of all) { const h = [...c.querySelectorAll('.ar-hung button')]; for (let i = 1; i < h.length; i++) if (h[i].querySelector('.dw-print').getBoundingClientRect().top - h[i - 1].lastElementChild.getBoundingClientRect().bottom < 6) run++ } } return { short, low, run } })
@@ -62,7 +64,7 @@ try {
     await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.locator('.ar-turns button').first().click(); await W(p, 900); ok(!await on() && await pic() !== a && await p.locator('.ar-open').count() === 1, 'an arrow closes that page and goes on to the next picture')
     await p.keyboard.press('Escape'); ok(await shut(p) && !/lent|\?/.test((await hash(p)).slice(11)), `and one Escape after that closes the picture (${await hash(p)})`); await p.locator('.ar-hung button').first().click(); await p.waitForSelector('.ar-open'); await W(p, 700)
   }
-  await p.locator('.ar-open .ar-close').click({ clickCount: 2, delay: 20 }).catch(() => {}); ok(await shut(p) && /^#\/artifacts/.test(await hash(p)), `pressed twice, Close closes it once (${await hash(p)})`)
+  await p.locator('.ar-open .ar-close').click({ clickCount: 2, delay: 20 }).catch(() => {}); ok(await shut(p) && /^#\/artifacts(\/photos|\/records)?$/.test(await hash(p)), `pressed twice, Close closes it once (${await hash(p)})`)
   if (!touch) ok(await p.evaluate(() => { const of = (s) => { const c = getComputedStyle(document.querySelector(s)); return [c.fontFamily, c.fontWeight].join() }, all = [...document.querySelectorAll('.ar-choices button')]; return of('.ar-choices button') === of('.views a') && all.every((e) => parseFloat(getComputedStyle(e, '::before').height) >= 44) }), 'its choices are in the same type as the views’ names, and tall enough to press')
   if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.ar-choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.ar-choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
@@ -76,11 +78,21 @@ try {
   }
   ok(!q.said.length, `left for the Tree mid-load and reloaded, it has nothing to complain about ${[...new Set(q.said)].join(' | ')}`); await q.context().close()
   if (!urlIn) {
+    // The made-up family as it comes, with one picture nobody has dated.
+    const s = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch })).newPage(); s.setDefaultTimeout(9000); const ids = () => s.evaluate(() => [...document.querySelectorAll('.ar-hung button')].map((e) => e.dataset.id)), choice = () => s.evaluate(() => [...document.querySelectorAll('.ar-choices, nav.pair')].filter((e) => e.getClientRects().length).length)
+    await s.goto(`${on}/photos`); await s.waitForSelector('.ar-hung'); ok((await ids()).includes('merrow-bench') && !(await ids()).includes('merrow-harbour') && await choice() === 1, `one without a year isn’t on the wall (${await ids()})`)
+    await s.goto(`${url}?views#/person/p4`); await s.reload(); ok(await s.waitForFunction(() => /harbor/i.test(document.querySelector('.sheet')?.innerHTML ?? ''), null, { timeout: 9000 }).then(() => true, () => false), 'and it’s on the page of whoever is in it'); await s.context().close()
+    // Only one kind has a year: it opens on that, with no choice to make.
+    for (const [gone, end] of [['photos', ''], ['records', '/records']]) {
+      const c = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch })).newPage(); c.setDefaultTimeout(9000)
+      await lend(c, (j) => { for (const all of [j.people, j.relatives]) for (const x of Array.isArray(all) ? all : Object.values(all ?? {})) x.pictures &&= x.pictures.map((y) => ((y.kind === 'Record') === (gone === 'records') ? { ...y, year: null } : y)); return j })
+      await c.goto(on + end); await c.waitForSelector('.view h1'); ok(await c.waitForSelector('.ar-hung').then(() => true, () => false) && !await c.locator('.view', { hasText: 'Nothing here yet.' }).count() && await c.evaluate(() => ![...document.querySelectorAll('.ar-choices, nav.pair')].some((e) => e.getClientRects().length)), `with no dated ${gone} it opens on the others, and the choice is gone`); await c.context().close()
+    }
     const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ar-ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
     await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
     await l.goto(`${on}/records/lent-20`); const way = (t) => l.locator('.ar-ways button', { hasText: t }), frame = () => l.locator('.ar-stage > .ar-win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
     ok(await l.locator('.ar-open .ar-band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
-    ok(Math.abs(all.width - part.width) > 20 && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); { const back = await frame(); ok(Math.abs(back.height - part.height) < 1 && Math.abs(back.width - part.width) < 1, 'and Just This Part goes back') }
+    /* on a phone both are as wide as the screen */ ok(Math.max(Math.abs(all.width - part.width), Math.abs(all.height - part.height)) > 20 && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); { const back = await frame(); ok(Math.abs(back.height - part.height) < 1 && Math.abs(back.width - part.width) < 1, 'and Just This Part goes back') }
   }
   await l.goto(`${on}/nothing-here`); await l.waitForSelector('.ar-hung'); ok(await shut(l), 'an address that means nothing shows the wall'); await l.context().close()
   if (!touch) {

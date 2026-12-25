@@ -91,24 +91,6 @@
    "label": "On record",
    "picture": "page-p1-0",
    "place": "Massillon, Ohio"
-  },
-  {
-   "id": "m8",
-   "year": 2000,
-   "date": "2000",
-   "title": "{Lives} lives back to {year}",
-   "text": "Each of them was alive at the same time as the next.",
-   "people": [],
-   "label": null,
-   "picture": null,
-   "place": "",
-   "chain": "Family story",
-   "other": {
-    "title": "{Lives} lives back to {year}",
-    "text": "Each of them was alive at the same time as the next, and every step has a record.",
-    "label": null,
-    "chain": "On record"
-   }
   }
  ]
 }

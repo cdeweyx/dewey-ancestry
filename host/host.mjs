@@ -62,6 +62,9 @@ if (command === 'password') {
   if (!site || !existsSync(path.join(site, 'index.html'))) fail('Name the folder with the built site.')
   if (site !== path.join(HERE, 'empty') && JSON.parse(readFileSync(path.join(site, 'data/site.json'), 'utf8')).hosted !== true) fail('This build is for the Mac only. Make one for hosting.')
   if (!existsSync(at('secrets.json'))) fail('Set a password first.')
+  // Whatever else was checked or skipped, a door with a plain stand-in for its page, picture or icon never goes online.
+  const plain = await (await import('./check-open.mjs')).real(process.env.DATA ?? path.join(homedir(), 'Documents/development/projects.nosync/dewey-ancestry-data'), true)
+  if (plain.length) fail(`${plain.join('\n')}\nNothing went up. Run before-upload.sh first.`)
   wrangler(['deploy', '--assets', site, '--secrets-file', at('secrets.json'), '--message', 'release', ...rest.slice(1)])
 } else if (command === 'off') {
   wrangler(['deploy', '--config', 'wrangler.closed.jsonc', '--message', CLOSED])

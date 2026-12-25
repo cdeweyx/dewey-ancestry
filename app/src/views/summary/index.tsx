@@ -6,10 +6,11 @@ import '../../ui/columns.tsx'
 import { Down, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
 import { isBeside, slideFor, useRoom, type Room } from './room.ts'
+import { renew, tryAgain } from '../../news.ts'
 import { hasAny, linesOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
 
-/** The family's story, top to bottom: a cover, then a few years, each with two or three pictures and a few words. */
+/** The family's story, top to bottom: its title and first words, then a few years, each with two or three pictures and a few words. */
 export default function Summary(props: ViewProps) {
   const { f, base, heading, path, setPath, openPerson, openPicture, small, still, lit, person, inset } = props
   const [story, setStory] = useState(() => storyHere(base)), [bad, setBad] = useState(false), [tryNo, setTry] = useState(0)
@@ -17,14 +18,14 @@ export default function Summary(props: ViewProps) {
   useEffect(() => {
     if (!base || story) return
     let gone = false
-    setBad(false); loadStory(base).then((s) => { if (!gone) setStory(s) }, (e) => { console.warn('The story did not load:', e); if (!gone) setBad(true) })
+    setBad(false); loadStory(base).then((s) => { if (!gone) setStory(s) }, async (e) => { console.warn('The story did not load:', e); if (await renew()) return; if (!gone) setBad(true) })
     return () => { gone = true }
   }, [base, tryNo])
 
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of [...p.pictures, ...(p.sections ?? []).flatMap((s) => [...s.named.flatMap((n) => n.scan ?? []), ...(s.census?.pages ?? [])])]) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
   const pictureOf = (p: StoryPicture) => whole.get((!small && p.wide.page) || p.id) ?? whole.get(p.id)
   // The arrows go through the story's pictures, in the order it's told.
-  const all = useMemo(() => [...new Set([story?.cover, ...(story?.chapters ?? []).flatMap((c) => c.screens.flatMap((s) => [s.pic, s.also?.pic]))].flatMap((p) => (p && pictureOf(p)) || []))], [story, whole, small])
+  const all = useMemo(() => [...new Set((story?.chapters ?? []).flatMap((c) => c.screens.flatMap((s) => [s.pic, s.also?.pic])).flatMap((p) => (p && pictureOf(p)) || []))], [story, whole, small])
   const open = (p: StoryPicture) => { const x = pictureOf(p); return x ? () => openPicture(all, all.indexOf(x)) : null }
   const [years, setYears] = useState<number>(), room = useRoom(years), pressed = useRef<Element | null>(null)
 
@@ -73,23 +74,14 @@ export default function Summary(props: ViewProps) {
 
   const present = () => { const go = () => setPath(['show', '1']); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
   const title = story?.title || f.site.title, longest = Math.max(...tidy(title).split(/[\s-]+/).map((w) => w.length + 1))
-  // The words come first on a computer, where they hold still beside the picture, and after it on a phone.
-  const front = story?.cover && <div>
-    <Shot key={`${small}`} pic={story.cover} small={small} room={room} first bare={small} onOpen={open(story.cover)} />
-    {story.cover.caption && <p class="su-note su-of-cover dw-small">{tidy(story.cover.caption)}</p>}
-  </div>
   return (
     <div class={small ? 'su-page dw' : 'su-page dw dw-columns-room'} ref={page} data-small={small} style={years ? { '--su-years': `${years}px` } : undefined} onClickCapture={(e) => { pressed.current = (e.target as Element).closest('a') }}>
-      <header data-faces={!!story?.cover?.faces} class={`su-cover${small ? '' : ' dw-columns'}${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
-        {small && front}
-        <div class="su-cover-words">
-          <h1 class="dw-person" ref={heading} tabIndex={-1} style={{ '--longest': longest }}>{tidy(title)}</h1>
-          {story?.opening && <p class="su-opening dw-story">{tidy(story.opening)}</p>}
-          {story && !small && <button class="su-present dw-glass dw-name" onClick={present}>Full Screen</button>}
-          {bad && <div role="alert"><p>The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try Again</button></div>}
-          {!base && <p>The story isn’t here yet.</p>}
-        </div>
-        {!small && front}
+      <header class="su-cover">
+        <h1 class="dw-person" ref={heading} tabIndex={-1} style={{ '--longest': longest }}>{tidy(title)}</h1>
+        {story?.opening && <p class="su-opening dw-story">{tidy(story.opening)}</p>}
+        {story && !small && <button class="su-present dw-glass dw-name" onClick={present}>Full Screen</button>}
+        {bad && <div role="alert"><p>The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); tryAgain(() => setTry(tryNo + 1)) }}>Try Again</button></div>}
+        {!base && <p>The story isn’t here yet.</p>}
       </header>
       {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} away={!!person || inset.right > 0} onGo={visit} onWide={setYears} />}
       {story?.chapters.map((c) => (
@@ -134,8 +126,8 @@ function Years({ all, now, away, onGo, onWide }: { all: Chapter[]; now: string |
   useLayoutEffect(() => { const say = () => onWide(Math.ceil(bar.current!.offsetWidth)), o = new ResizeObserver(say); say(); o.observe(bar.current!); return () => o.disconnect() }, [])
   return (
     <nav ref={bar} class={`su-years${away ? ' is-away' : ''}`} inert={away || undefined} aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
-      <ol class="dw-glass" data-on={i >= 0}>{all.map((c) => (
-        <li key={c.id}><a href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
+      <ol class="dw-years dw-glass" data-on={i >= 0}>{all.map((c) => (
+        <li key={c.id}><a class="dw-years-one" href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
           onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onGo(c.id) }}>{c.year}</a></li>
       ))}</ol>
     </nav>

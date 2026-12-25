@@ -1,7 +1,9 @@
 // The door to the hosted site. It runs before every file: without the password, a visitor gets the sign-in page or a
 // plain refusal, and nothing else. If a secret is missing it refuses everyone.
 import { DurableObject } from 'cloudflare:workers'
-import PAGE from './sign-in.html'
+import PAGE from './open/sign-in.html' // the finished page, or a copy of the plain one beside this file
+import SHARE from './open/share.jpg'
+import ICON from './open/apple-touch-icon.png'
 
 const DAYS = 30, YEAR = 365
 // The password is short enough to guess, so the limit on guesses is what protects it. One visitor gets a few tries, then
@@ -20,7 +22,12 @@ export const HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
 }
-const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+// The only files anybody can get without the password: what a chat app shows when somebody shares the link. They're part of the door itself,
+// so asking for one never reaches the family's files. The name has to match exactly. Anything else, however close, is refused like the rest.
+const OPEN = new Map([['/share.jpg', [SHARE, 'image/jpeg']], ['/apple-touch-icon.png', [ICON, 'image/png']]])
+const open = ([file, type], head) => answer(200, head ? null : file, { 'Content-Type': type, 'Content-Length': String(file.byteLength), 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'cross-origin' })
 
 const page = (note) => PAGE.replace('{{note}}', () => note)
 
@@ -123,10 +130,14 @@ export default {
       if (!/^[a-f0-9]{64}$/.test(env.PASSWORD_PRINT ?? '') || [env.COOKIE_KEY, env.PASSWORD_KEY].some((k) => (k ?? '').length < 32)) return answer(503, 'Not open yet')
       if (url.pathname === '/sign-out') return signOut(request)
       const reading = request.method === 'GET' || request.method === 'HEAD'
+      if (reading && !url.search && OPEN.has(url.pathname)) return open(OPEN.get(url.pathname), request.method === 'HEAD')
       const ends = await signedIn(request, env)
       if (!ends) {
         if (request.method === 'POST' && url.pathname === '/sign-in') return await signIn(request, env)
-        return reading && (url.pathname === '/' || (request.headers.get('Accept') ?? '').includes('text/html')) ? signInPage(401) : answer(401, 'Sign in first')
+        // The front page itself is a plain 200, since a chat app may show no picture for a page that answers 401. It's the password page and nothing
+        // else, and nobody keeps a copy. Every other address still answers 401, which is what the site listens for.
+        if (reading && url.pathname === '/') return signInPage(200)
+        return reading && (request.headers.get('Accept') ?? '').includes('text/html') ? signInPage(401) : answer(401, 'Sign in first')
       }
       if (url.pathname === '/sign-in') return answer(303, null, { Location: '/' })
       if (!reading) return answer(405, 'Not allowed')

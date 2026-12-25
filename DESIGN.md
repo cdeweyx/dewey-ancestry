@@ -25,8 +25,11 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `--dw-line` | `#93a0b1` | Lines to brothers, sisters, husbands and wives |
 | `--dw-red` | `#a82e1c` | The family line |
 | `--dw-told` | The same red, 5px on and 5px off | A step on the family line that's only Family story |
-| `--dw-lens` | `#1b322d`, white words | The view that's open |
-| `--dw-lens-pale` | `#d6dfe7`, ink words | The choice you've made inside a view |
+| `--dw-mist` | `#e9eef2` | The page's own top and bottom edge, and the bars a phone's browser draws past them |
+| `--dw-lens` | Ink-blue glass, `rgb(46 60 88 / .82)` down to `rgb(24 38 64 / .76)`, white words | The view that's open |
+| `--dw-lens-soft` | `rgb(40 72 112 / .15)`, ink words | The choice you've made inside a view, on glass |
+| `--dw-lens-pale` | `#d6dfe7`, ink words | The same tint where there's no glass under it |
+| `--dw-deep` | `#1b322d` | The dark edge round words on the sea in Places |
 | `--dw-dot` | `#f2c14e`, rim `#7a4a12` | Somebody on a line with no picture |
 | Cloth | `#2a5a4b` to `#1f4a3d` to `#173a30` | The name, and nothing else |
 | Gilt | `#f4e3b8` to `#d9bd80` | The name, and the thin edge of a round picture |
@@ -77,22 +80,26 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 
 | | Fill | Shape |
 | --- | --- | --- |
-| A control | `rgb(252 253 251 / .8)` | Fully round ends |
-| Something you read from: a panel, open search and its results | The same color, solid. At .985, dark words behind it still show | 28px corners |
+| A control | White at 66% at the top and 62% at the foot, over a 9px blur with colors at 1.4. The left end is lighter, where the light lands | Fully round ends |
+| Something you read from: a panel, open search and its results | `rgb(252 253 251)`, solid. At .985, dark words behind it still show | 28px corners |
 
-- **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
-- **Shadow:** `1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165)`.
-- **On the map** the map draws the glass from `data-g`, and the fill on the page goes clear. The drawn glass uses the same tint: at least 62% for a control, and 80% when it sits over sea or another dark part. Don't use `backdrop-filter` over the map.
-- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, it's gone by the bar's top edge and clear 72px above that. The wall covers it, or the sheet's own color inside a sheet. At the top it's gone by 80px down, so no words show beside the controls.
+- **You see through a control.** The map, a picture or the Fan's lines show softly behind the words. It's the same glass on every view, so a bar that stays put while the page changes doesn't change with it.
+- **Edge:** a hair of ink all round, white where the light lands from high left, and shade along the far edge. That shade is what gives it a thickness. A soft pale band runs just inside the rim. Keep it soft: a second hard bright line looks like molded plastic.
+- **Shadow:** `1px 2px 3px rgb(20 35 55 / .2), 4px 9px 18px -1px rgb(20 35 55 / .24)`. Down and to the right only. All round, it turns into a gray outline.
+- **The dark lens** is a darker piece of the same glass, in the ink's own blue, with its own thin light edge. Green belongs to the name's cloth.
+- **Words:** at worst, ink on glass is 5.5 to 1 over black, ink on a picker's chosen one is 4.7, and white on the lens is 6.4 over white. `tests/glass.test.ts` works both out from the colors.
+- **Solid white** when somebody has asked for less transparency or more contrast.
+- **The blur** is only on glass that stays still. Nothing that moves across the map has one.
+- **Pictures** go on under the bar, where the glass shows them, and are gone at the page's own edge. **Words** are gone by the bar's top edge and clear 72px above that, covered by the wall, or by the sheet's own color inside a sheet. At the top they're gone by 80px down, so none show beside the controls.
 - At most six pieces of glass on a computer and four on a phone. Keep them where names don't go.
 
 ## Finding your way
 
 - **The name** is top left in every view, at 32 across and 26 down.
-- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away. It's solid over the Fan, since the lines run under it when somebody comes closer.
-- **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They're solid, since the Fan's lines run under them when somebody comes closer. They stay put too, since a panel starts below them.
-- **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
-- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
+- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away. It's glass over the Fan too: the lines run under it, blurred.
+- **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They stay put too, since a panel starts below them.
+- **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it. Enter opens the first match. When nothing matches, the nearest people come under "Close to That Name", with none picked, and Enter waits until somebody moves to one.
+- **The years** run down the right edge in one glass strip, 85px wide with 44px steps, one a century and one for today (All on Places). The words are Goudy 19. The chosen one sits on a pale lens with 12px or more on each side of the word, and the lens is 5px in from the glass all the way round, so the glass has 27px corners and the lens has 22. They're one style (`dw-years`), the map's too, where the lens slides with the map and says the year it's at. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name
 
@@ -128,15 +135,17 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 
 **The Artifacts wall on a computer** is one kind of row, from the left edge to the right edge, all the way down. That holds on Everything, Photos and Records.
 
-- **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone. Every column in a row comes to the same height, so the row fills the wall.
-- **The years stay in order.** Read a row left to right, and a column top to bottom. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
-- **Small scans stay sharp,** since no picture passes half its own pixels. A small one shares a column instead of leaving the row short.
-- **Rows are chosen together,** not one at a time, so a short one is rare. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall.
+- **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone, unless they're small. Every column in a row comes to the same height, so the row fills the wall.
+- **Only what has a year hangs here.** A guessed one hangs in its place and says "About 1900". One without a year is on the page of whoever is in it.
+- **The years run down the wall.** A row can hold them in any order, and nothing in it is more than 8 years newer than what's above. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
+- **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 200px tall may go 1.3 times past that. A small one gets more white on every side, so its print comes up to its row, and that's best under 20px. Or it shares a column.
+- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall. Only the last row may stop short, or one long clipping alone.
+- **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
 
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
+**Two exceptions.** One is the small scans on the Artifacts wall, above. The other is the Summary and the Timeline on a computer, where a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
 
 **Two columns** hold both of those pages on a computer (`Columns` and `Print` in `ui/columns.tsx`). The year, the title and the people hold still on the left, 112px in. Pictures and words go by on the right, 492px in and 700 wide. A print fills the 700 or takes half of it, and a scan shows only the part its words are about. Phones don't use this.
 
@@ -151,7 +160,7 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
 4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. The cut has to show what the title names, and a page of writing gets the usual label with no name in it. The year belongs to the title, after a comma, and the label stands apart ("The log cabin, in a county book, 1892  Probably"), so nobody reads the year as the doubtful part. The gold band covers every line the title is about. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
 5. The years of their life.
-6. The red line of names from them to Conor, broken where a step is only Family story. It moves up under the family when there's no story, so a page with little on it still says how they belong.
+6. The red line of names from them to Conor, whole where a step is On record and broken where it's Probably or Family story, the same as in the Summary. The first broken step of each kind has its word beside it, and the rest just break. When the unsure step is the one from them to their own child, a short broken piece comes down from the heading. A screen reader hears it with the child's name ("probably Bartholomew's child"). The line moves up under the family when there's no story, so a page with little on it still says how they belong.
 
 ## Everyone
 
@@ -174,6 +183,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
 - **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 102px, in eased steps (1, .97, .86, .6, .22, 0). With somebody's page open they're covered the same way, in the dimmed wall's color.
+- **The page's edges:** Safari and Chrome color the bars above and below a page with one flat color. So every view fades into `--dw-mist` at the very top and bottom, and the page has no edge. The same color is the body's background and the page's `theme-color`. The mist is under the glass, so the bars stand in it. Behind an open sheet the top one is only 36px deep. A picture on the dark ink has no mist, and the bars go dark with it.
 - **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, solid. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
@@ -186,14 +196,13 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 
 - The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
 - When somebody's picked, only their line to Conor is red, at 3px.
-- **A step that's only Family story** is broken, 5px on and 5px off (`--dw-told`), in the tree, on a page and on a phone. Everything else about the line stays the same, so broken always means we aren't sure.
+- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. On a person's page and in the Summary that's Probably and Family story both, and only On record is whole. In the tree it's still only Family story.
 - **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. They're the shape of the family, not people to press one by one. The branches over somebody are one thing to press, at least 44px across, and they stay over that person, never over a neighbor. No faces among them: they'd be too small to know.
 - **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
 - **When a page opens** the tree and the fan keep their size and slide left. How far:
   - **At least** until these are 24px clear of the panel: whoever's picked, everybody on the red line and the whole red edge, Conor's parents and sister in the tree, and his grandparents in the fan.
   - **Then further,** so more names are clear. The tree stops when its first name is 20px from the left of the screen, and bare branches may run off there. The fan stops when its first slice is.
   - **Nobody is cut in half.** A name or picture the panel's edge would still cross fades out in 150ms. Lines and slices run on under the panel. A line to somebody who faded goes with them if it would stop short of the panel, so no line points at nothing.
-  - **Lives in the Timeline slides too,** names, lines, band and years together. It goes until whoever's picked, their whole line and every name are 24px clear, then on until the last line is. It stops when the first name is 20px from the left of the screen. A year either edge would cross fades out.
 - Names that sit side by side keep 24px between them. Where they can't, both go to two lines.
 
 ### Moving up the tree
@@ -232,9 +241,7 @@ Both are one long page on the same two columns, so going between them feels like
 - **The Summary is told larger.** Its right column is up to 800px, ending 148px from the edge of the screen, so it's 800 at 1440 and about 695 at 1280. From 1400px up its words are 24px on 32px lines, 690px wide at most, and a picture is up to 440px tall. Below that they're 22 on 30, and 400.
 - **A picture under 420px wide has its words beside it** in the Summary, 40px to the right and level with its top, so nobody's portrait sits next to an empty half. The caption stays under the picture.
 - **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. Leave at least 10px of paper beside the words, and stop before the next column's rule. If the page has the very lines the story tells, show those, not the ones that only name the person. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed. The band goes on only when some of the lines aren't theirs: a list that's all family has none. What the page says is typed out under it only when it's in handwriting.
-- **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. A name has no years beside it unless two people in that same moment share it. There's 92px between one moment and the next. Stories or Lives is the view's own choice, in the top middle.
-- **Lives opens on one person,** with up to five people from the family line who were alive at the same time, each on a row of their own that says who they are and how old they were. These rows keep "Conor's", since the page is about somebody else and a bare "4th great-grandfather" would sound like that person's. Everybody else is the crowd of thin lines under them, dark when they were alive too. In the crowd that dark is at 70%, so the block stays quieter than the names over it. If one row has no room for "Conor's", every row leaves it out, so the rows still match. The years are only along the top, since every year is already on the screen.
-- **Somebody's close family takes the whole page.** The crowd fades out behind them, since there it would be too thin to read or press. Everyone, at the top right, brings it back. Whoever has no dates comes after the brothers and sisters who do.
+- **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. A name has no years beside it unless two people in that same moment share it. There's 92px between one moment and the next.
 - **The Summary opens** on one family picture as wide as the column, with everybody's shoulders in it. Beside it are the title at 72px on two lines, the opening sentence, and Full Screen. The sentence doesn't count the stories, since that number changes. (Not Present: next to a row of years, that reads as today.) A chapter ends on the red line of names, at 21px, from its oldest person down to Conor.
 - **The Summary ends on both sides meeting.** Conor's parents hang side by side, each half the column. Under the last words are two red lines of names, one for each side. They join and run to round pictures of Conor and his sister. The opening photo doesn't come back, since each picture shows once.
 - **With a person's page open** on the Summary, the year and its title fade out and the right column slides left, at its own size, until it's 24px clear of the panel. The name that was pressed stays at the same height.
@@ -289,6 +296,7 @@ Things move to show where they came from. Nothing plays by itself, and nothing f
 | A thumb over the fan, or the box on a record | The path, the card and the ink follow at once, with no easing | The same |
 | A picture opens | It grows from its place, spring .46 / 1, over the page you were on, darkened | Fades |
 | Changing views | The bar, the name and search hold still. The page changes under them, 260ms | Fades, 150ms |
+| The password page's cover opens onto the Overview, on the way in only | Shut until the Overview's still is here, then swings on its spine, 600ms. Gone within 1.5 seconds of pressing Open, or it doesn't play | The site is just there |
 | The name, pointed at | The map slips out, 260ms | The gilt brightens |
 | The name, pressed | Four folds, 60ms apart, all done in 900ms. Never holds up going home | The gilt brightens |
 

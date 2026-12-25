@@ -3,9 +3,10 @@ import { closeness, mainSpot, otherNames, sayPlace } from './family.ts'
 import { relationOf } from './words.ts'
 import type { Person } from './types.ts'
 
-const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l' }
-export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßł]/g, (c) => FOLD[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '')
-const words = (s: string) => fold(s).split(/[^a-z0-9×]+/).filter(Boolean)
+const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l', đ: 'd', œ: 'oe', ς: 'σ' }
+export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßłđœς]/g, (c) => FOLD[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '')
+/** Letters of any alphabet, with the marks some of them carry */
+const words = (s: string) => fold(s).split(/[^\p{L}\p{M}\p{N}×]+/u).filter(Boolean)
 
 /** `also` is the married name that matched, in words. */
 export interface Hit { person: Person; score: number; why: string; also: string; /** It matched a name the short form leaves out, so show the whole name. */ whole: boolean }
@@ -74,7 +75,7 @@ function word(q: string, e: Entry): [number, string] {
   if (e.name.some((w) => w.startsWith(q))) return e.short.some((w) => w.startsWith(q)) ? [10, 'name'] : [10, 'middle'] // the start of a name counts as much as all of it, so the order stays closest first
   const other = e.other.find((o) => o.words.includes(q)) ?? (q.length > 1 ? e.other.find((o) => o.words.some((w) => w.startsWith(q))) : undefined)
   if (other) return [6.5, `also ${other.say}`]
-  if (q.length > 3 && e.relation.includes(q)) return [6, 'relation']
+  if ((q.length > 3 || /^\d(st|nd|rd|th)$/.test(q)) && e.relation.includes(q)) return [6, 'relation']
   if (/^\d{3,4}$/.test(q) && e.years.includes(q)) return [6, 'year']
   if (q.length > 3 && e.name.some((w) => close(q, w) || near(q, w.slice(0, q.length)))) return [4, 'name']
   if (e.place.some((w) => w.startsWith(q)) && q.length > 2) return [3, 'place']

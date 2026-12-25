@@ -6,13 +6,9 @@ import { type ComponentChildren, Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Part } from './fit.ts'
 
-const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
 /** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. A month keeps its day on its line. */
 export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{“])'(?=\p{L})(?!(?:tis|twas|em|til|round)\b)/giu, '$1‘').replace(/'/g, '’')
   .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December) (?=\d{1,2}(?!\d))/g, '$1\u00a0')
-
-/** The four truth labels, always in words. The mark in front is only a second way to see the same thing. */
-export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MARK[label]}`}><i aria-hidden="true" />{tidy(label)}</span>
 
 /** What each label means, for when somebody presses one. */
 export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
@@ -36,10 +32,16 @@ export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
   return f?.face ? <span class={`face${big ? ' big' : ''}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '160px' : '56px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
-/** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. The sizes are in panel.css. */
-export const Round = ({ p, big }: { p: Person; big?: boolean }) => {
-  const f = faceOf(p)
-  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '112px' : '40px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
+/** How wide each round face is shown, for the browser to pick a file by. The same widths are in panel.css and system.css, so change them together. */
+const SIDEWAYS = '(max-height: 480px) and (min-width: 561px)', FACES = {
+  row: '34px', list: '40px', child: '80px',
+  near: `${SIDEWAYS} 52px, (max-width: 760px) 84px, 66px`,
+  page: `${SIDEWAYS} 84px, (max-width: 760px) 92px, 112px`,
+}
+/** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. `at` is where it is, which says how wide. */
+export const Round = ({ p, at = 'row' }: { p: Person; at?: keyof typeof FACES }) => {
+  const f = faceOf(p), big = at === 'page' || at === 'child'
+  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={FACES[at]} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
 /** Words that stay on one line where they fit. */
@@ -73,15 +75,4 @@ export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
     return () => { if (was?.isConnected && (document.activeElement === document.body || !document.activeElement)) was.focus({ preventScroll: true }) }
   }, [key, on])
   return ref
-}
-
-/** Keeps Tab inside an open window that covers everything else. */
-export function trapTab(e: KeyboardEvent) {
-  if (e.key !== 'Tab') return
-  const box = e.currentTarget as HTMLElement
-  const all = [...box.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input,select,[tabindex="0"]')].filter((x) => x.offsetParent !== null)
-  if (!all.length) return
-  const first = all[0], last = all[all.length - 1]
-  if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus() }
-  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
 }

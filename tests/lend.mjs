@@ -9,11 +9,16 @@ const drawn = (url) => { const [, w, h] = /lent-(\d+)-(\d+)/.exec(url).map(Numbe
 /** `change` may do something else to the family file on its way. */
 export const lend = async (p, change = (x) => x) => {
   await p.route(/\/data\/[^/]*\.json/, async (r) => {
-    const res = await r.fetch(), j = await res.json(), add = (id, who) => { if (who) who.pictures = [...(who.pictures ?? []), ...LENT.filter((x) => x.people[0] === id)] }
+    const res = await r.fetch(), j = await res.json(), add = (id, who) => { if (who) who.pictures = [...(who.pictures ?? []), ...structuredClone(LENT.filter((x) => x.people[0] === id))] }
     if (Array.isArray(j.people)) for (const x of j.people) add(x.id, /^p[1-4]$/.test(x.id) ? x : null); else for (const id of ['p1', 'p2', 'p3', 'p4']) if (j.people?.[id]?.pictures) add(id, j.people[id])
     if (j.format) j.views = { ...j.views, artifacts: 'parts/lent/' }
     await r.fulfill({ response: res, json: change(j) })
   })
   await p.route(/\/img\/lent-/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) }))
   await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-20': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.7, 0.346], lines: [[0.15, 0.44, 0.5, 0.03]] }, 'lent-5': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.8, 0.085], lines: [[0.15, 0.44, 0.5, 0.03]] } }, first: { 'lent-20': [0, 0.3], 'lent-5': null } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
+}
+/** Plain land for the Places map, which the made-up family has no drawing of: the size of the real sheet, in one color. */
+export const lendLand = async (p) => {
+  await p.route(/\/view_places[^/]*\/land\.json/, (r) => r.fulfill({ json: { map: { x: -360, y: -230, w: 2160, h: 1360, sizes: [{ w: 2160, src: 'lent-land.svg' }] }, close: {}, land: {}, round: {}, row: {} } }))
+  await p.route(/\/lent-land\.svg/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1360"><rect width="100%" height="100%" fill="#dfe6ec"/></svg>' }))
 }

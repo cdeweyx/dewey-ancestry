@@ -24,6 +24,10 @@ export interface Person {
   /** the family asked for no other surname on their page or in the search */
   birthNameOnly?: boolean
   spouses: string[]
+  /** What a husband or wife is called on this person's page, by their id, in the family's own words: "First wife", "Married 1995". Without it the page works it out */
+  spouseSays?: Record<string, string>
+  /** Husbands and wives a record proves that isn't in this copy of the site. Only that they were married, never which record */
+  wed?: string[]
   children: string[]
   /** Your own name, for your own page */
   ownName?: string
@@ -66,7 +70,7 @@ export interface Picture {
   /** what we covered or cut away before showing it */
   cut?: string
   license?: { name: string; url: string }
-  /** its license allows no changes: never cropped, tinted or cut to a shape */
+  /** its license allows no changes, or we have a rule about how it's shown: never cropped, tinted or cut to a shape, at any size. Where the shape is fixed, the whole of it goes in, with space around it */
   whole?: boolean
   reads: string
   /** Only one story uses it, so it never hangs in Artifacts. Anything without this does. */
@@ -86,12 +90,6 @@ export interface Picture {
 export interface Landing { pitch?: number; at?: { lat: number; lon: number; name: string; close: string } | null;
   level: 'place' | 'county'
   place: string
-}
-export interface ShowStep {
-  title: string
-  text: string
-  label?: Label
-  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string; /** go to this part instead of the picture's own */ zoom?: [number, number, number, number]; /** only this piece of it, from the start. The whole page is on the person's own page */ only?: [number, number, number, number] }
 }
 /** A finished part of the family's story. It's on the page of everybody it's about. */
 export interface Chapter {
@@ -117,10 +115,7 @@ export interface Site {
   /** A small print of the page that names somebody, for people with no photo */
   records?: Record<string, RecordPrint>
   chapters?: Chapter[]
-  show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
-  /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
-  tree?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string
   /** The folder of files made for one view alone, by the view's id */

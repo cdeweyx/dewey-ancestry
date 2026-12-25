@@ -145,6 +145,8 @@
    },
    "photo": {
     "file": "walter.svg",
+    "year": 1958,
+    "about": true,
     "sure": "fairly sure",
     "why": "A drawing made for this sample. Nobody real is in it."
    },

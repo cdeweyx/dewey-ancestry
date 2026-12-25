@@ -10,7 +10,7 @@ try {
   const p = await c.newPage(), why = []; p.setDefaultTimeout(30000)
   if (eng === 'chromium') { const s = await c.newCDPSession(p); await s.send('Page.enable'); s.on('Page.backForwardCacheNotUsed', (e) => why.push(...e.notRestoredExplanations.map((x) => `${x.type}:${x.reason}`))) }
   const seen = () => p.evaluate(() => ({ kept: window.__kept, marked: window.__mark ?? null, app: !!document.querySelector('.opening, .hud, .view, canvas'), door: !!document.querySelector('#p') }))
-  await p.goto(U); await p.fill('#p', word); await p.click('button'); await p.waitForSelector('.op-start:not([tabindex="-1"])'); await p.waitForTimeout(2500)
+  await p.goto(U); await p.fill('#p', word); await p.click('button'); await p.waitForSelector('.op-start:not([tabindex="-1"]), .hud:not([inert])'); await p.waitForTimeout(2500)
   await p.evaluate(() => { window.__mark = 'same page' }); await p.evaluate(() => { location.href = '/icon.svg' }); await p.waitForURL('**/icon.svg'); await p.waitForTimeout(800); await p.goBack({ waitUntil: 'commit' }); await p.waitForTimeout(1500)
   console.log(eng, channel ?? '', b.version(), 'control, Back while signed in:', JSON.stringify(await seen()), [...new Set(why)].join(' ')); why.length = 0
   await p.evaluate(() => { window.__mark = 'same page'; location.href = '/sign-out' }); await p.waitForSelector('#p'); await p.waitForTimeout(800); const film = []; let filming = true; const reel = (async () => { while (filming) { const t = Date.now(), b = await p.screenshot({ type: 'jpeg', quality: 70 }).catch(() => null); if (b) film.push(b); await new Promise((r) => setTimeout(r, Math.max(0, 40 - Date.now() + t))) } })()
