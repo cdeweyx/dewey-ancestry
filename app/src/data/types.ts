@@ -110,4 +110,6 @@ export interface Site {
   parts: { flight: string | null; landing: string | null }
   /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
   tree?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
+  /** The folder of files made for one view alone, by the view's id */
+  views?: Record<string, string>
 }

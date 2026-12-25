@@ -7,7 +7,11 @@
   --dw-ink: #152238; --dw-ink-2: #3d4963; --dw-ink-3: #4a556d;
   --dw-line: #93a0b1; --dw-red: #a82e1c;
   --dw-lens: #1b322d; --dw-lens-pale: #d6dfe7;
-  --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12;
+  --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12; --dw-mark: rgb(242 193 78 / .26);
+  /* A step that's only Family story, down the page and across it. In an svg it's stroke-dasharray="5 5". */
+  --dw-told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px);
+  --dw-told-across: repeating-linear-gradient(90deg, var(--dw-red) 0 5px, transparent 5px 10px);
+  --dw-fan-1: #b3c8d8; --dw-fan-2: #c3d3b5; --dw-fan-3: #e6d3ac; --dw-fan-12: #bccdc6;
 
   --dw-serif: Goudy, 'Goudy Old Style', Georgia, serif;
   --dw-sans: Hanken, system-ui, sans-serif;
@@ -66,7 +70,8 @@
 .dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
 .dw-find.is-open { width: 500px; background: var(--dw-glass-read); }
 
-.dw-side { position: fixed; top: 88px; right: 32px; width: 500px; max-height: calc(100dvh - 112px); box-sizing: border-box; padding: 36px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+/* It stops 16px above the bar, which never moves. */
+.dw-side { position: fixed; top: 88px; right: 32px; width: 500px; max-height: calc(100dvh - 184px); box-sizing: border-box; padding: 36px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
 
 /* A person's picture. Set --d to its size, and --own to the picture's own dark color as "r g b". */
 .dw-round { --d: 80px; --own: 70 66 62; position: relative; display: inline-block; width: var(--d); height: var(--d); box-sizing: border-box; padding: max(1.25px, calc(var(--d) * .013)); border-radius: 50%; background: linear-gradient(155deg, #f3dfae, #d3b373 50%, #b8955a); box-shadow: 0 1.5px 2px rgb(21 34 56 / .22), calc(var(--d) * .04) calc(var(--d) * .1) calc(var(--d) * .14) rgb(var(--own) / .45); }
@@ -77,16 +82,22 @@
 .dw-round.is-small { --d: 34px; }
 .dw-round.is-small::before, .dw-round.is-small::after { display: none; }
 
-/* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. */
-.dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * .5px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
+/* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. is-full lets it reach all of it, for the Summary on a computer. */
+.dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * var(--of, .5) * 1px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
 .dw-print > img { display: block; width: 100%; height: auto; }
+@media (min-width: 701px) { .dw-print.is-full { --of: 1; } }
+
+/* The row on a record that's about somebody. It multiplies, so the ink under it stays as dark as it was. */
+.dw-mark { background: var(--dw-mark); mix-blend-mode: multiply; pointer-events: none; }
 
 /* Phone parts: the card above the row, a person's sheet, and the picture row Places and the Timeline share. */
 /* Most people have no picture, so the picture's column is only there when it is. */
 .dw-card { display: grid; gap: 2px 16px; align-content: center; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
 .dw-card:has(> .dw-round) { grid-template-columns: 64px 1fr; }
 .dw-card .dw-round { --d: 64px; }
-.dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: rgb(252 253 251 / .95); }
+.dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); }
+/* Back to Conor, 12px above the row. */
+.dw-back { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px 0 5px; color: var(--dw-ink); font: 400 var(--dw-t-caption)/1 var(--dw-serif); cursor: pointer; }
 .dw-dim { position: fixed; inset: 0; background: rgb(21 34 56 / .34); }
 .dw-tap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer; }
 .dw-pic-row { display: grid; gap: 18px; align-items: center; min-height: 44px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
@@ -102,6 +113,10 @@
   .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 11px; font-size: 1.059rem; }
   .dw-find.is-round { justify-content: center; width: 52px; height: 52px; padding: 0; }
 }
+@media (max-width: 374px) {
+  .dw-bar > a, .dw-bar > button { padding: 0 8px; }
+  .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 0 7px; font-size: 1rem; }
+}
 
 .dw-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .dw :focus-visible { outline: 2px solid var(--dw-ink); outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 255 255 / .85); }
@@ -112,8 +127,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .dw-bar > .dw-lens { transition: translate var(--dw-lens-move) var(--dw-ease), width var(--dw-lens-move) var(--dw-ease); }
-  .dw-find, .dw-round, .dw-print { transition: scale var(--dw-press) ease-out; }
-  .dw-find:active, .dw-round:active, .dw-print:active { scale: .96; }
+  .dw-find, .dw-back, .dw-round, .dw-print { transition: scale var(--dw-press) ease-out; }
+  .dw-find:active, .dw-back:active, .dw-round:active, .dw-print:active { scale: .96; }
 }
 
 /* Goudy's own 1 looks like a capital I, so every number here is the even kind. Last, because `font:` resets it. */

@@ -27,11 +27,13 @@
 .op-ways { margin-top: 18px; } .op-ways.two { display: flex; gap: 12px; }
 .op-start { min-height: 54px; padding: 0 28px; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); cursor: pointer; }
 .op-start.waiting { color: var(--dw-ink-3); }
+/* Where the name lands: the same corner and size as in the frame (views.css). */
+.op-corner { position: absolute; left: 32px; top: 26px; width: 200px; visibility: hidden; }
 .op-find { position: absolute; top: 26px; right: 32px; } .op-find svg { width: 20px; height: 20px; }
 @media (max-height: 800px) { .op-title { bottom: 96px; } .op-title .dw-case { --w: clamp(230px, 34vh, 270px); } .op-title p, .op-ways { margin-top: 12px; } .op-start { min-height: 48px; } }
 
 /* A phone keeps the bottom for the row every view shares: 52px of glass, and the room under it. Nothing on the opening goes there. */
-.opening[data-shape='tall'] .op-title { left: 20px; right: 20px; bottom: calc(max(var(--row, 0px), 52px + max(16px, env(safe-area-inset-bottom))) + 16px); }
+.opening[data-shape='tall'] .op-title { left: 20px; right: 20px; bottom: calc(68px + max(0px, env(safe-area-inset-bottom) - 16px) + 16px); }
 .opening[data-shape='tall'] .dw-case { --w: 232px; }
 .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 12px; }
 .opening[data-shape='tall'] .op-start { width: 100%; min-height: 48px; text-align: center; }
@@ -42,7 +44,14 @@
 .opening[data-shape='tall'] .op-seat.g3 span { font-size: max(15px, calc(var(--name) * .86)); left: auto; right: calc(var(--r) + 4px); top: calc(var(--r) * -.12); translate: 0 0; }
 .opening[data-shape='tall'] .op-seat.g3.last span { left: calc(var(--r) * -.93); right: auto; top: calc(var(--low) + 4px); }
 /* With the browser's own bars showing a phone is short, so the words step closer together and the family keeps its room. */
-@media (max-height: 745px) { .opening[data-shape='tall'] .op-title { bottom: calc(max(var(--row, 0px), 52px + max(16px, env(safe-area-inset-bottom))) + 10px); } .opening[data-shape='tall'] .dw-case { --w: 176px; } .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 7px; } .opening[data-shape='tall'] .op-start { min-height: 44px; } }
+@media (max-height: 745px) { .opening[data-shape='tall'] .op-title { bottom: calc(68px + max(0px, env(safe-area-inset-bottom) - 16px) + 10px); } .opening[data-shape='tall'] .dw-case { --w: 176px; } .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 7px; } .opening[data-shape='tall'] .op-start { min-height: 44px; } }
+
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  .op-corner { --w: clamp(130px, calc(46.67vw - 38px), 144px); left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top) + (44px - var(--w) * 47 / 196) / 2); width: calc(var(--w) * 1.0204); }
+  .op-find { top: calc(10px + env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
+}
+/* A tablet held upright has the computer's bar, which is a little higher than a phone's row. */
+@media (min-width: 761px) { .opening[data-shape='tall'] .op-title { bottom: 112px; } }
 
 /* A hand on the picture: the words step aside, and the map is under the finger as soon as it's there. */
 .held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }

@@ -29,9 +29,9 @@ interface Finger { x: number; y: number; type: string; first: boolean; far: numb
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
 export interface Hand { eye(): Eye; /** Remembers where the fingers are now. Calling the result gives them to the map, mid-drag. */ pass(to: HTMLElement): () => void }
 
-export interface OpeningProps { hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onRetry(): void; onSettled(): void }
+export interface OpeningProps { /** The frame has Find Someone and the ways between views, so this has neither */ framed: boolean; hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onRetry(): void; onSettled(): void }
 
-export function Opening({ f, state, still, waiting, leaving, where, onStart, onFind, onList, onRetry, onSettled, hand, view }: OpeningProps) {
+export function Opening({ framed, f, state, still, waiting, leaving, where, onStart, onFind, onList, onRetry, onSettled, hand, view }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
   const canvas = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), people = useRef<HTMLDivElement>(null), ties = useRef<SVGSVGElement>(null), settled = useRef(false)
   const main = useRef<HTMLElement>(null), finish = useRef(() => {})
@@ -131,11 +131,12 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
   useEffect(() => { if (held) paint() }, [scene])
 
   // The name goes to the corner where it stays in every view, as soon as somebody sets off.
-  const cloth = useRef<HTMLHeadingElement>(null), off = held || leaving
+  const cloth = useRef<HTMLHeadingElement>(null), corner = useRef<HTMLElement>(null), off = held || leaving
   useLayoutEffect(() => {
     const e = cloth.current?.firstElementChild as HTMLElement | undefined; if (!off || !e) return
-    const r = e.getBoundingClientRect(), [x, y, w] = shape === 'wide' ? [32, 26, 200] : [16, 55, 147]
-    const go = e.animate([{ transform: 'none' }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${w / r.width})` }], { duration: still ? 0 : 460, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' })
+    const r = e.getBoundingClientRect(), { left: x, top: y, width: w } = corner.current!.getBoundingClientRect()
+    const plain = e.classList.contains('is-set') ? 1 / 1.0204 : 1 // a name set in type has no map edge beside it
+    const go = e.animate([{ transform: 'none' }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${(w * plain) / r.width})` }], { duration: still ? 0 : byHand ? TAKE : 460, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' })
     return () => go.cancel()
   }, [off])
 
@@ -204,8 +205,8 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
           : <><p class="dw-story">{WORDS.line}</p><div class="op-ways"><button class={`op-start dw-glass${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button></div></>}
         {f.site.madeUp && <p class="dw-small">The Merrows are a made-up family.</p>}
       </div>
-      {/* Where it stays in every view. On a phone it's part of the row at the bottom, which every view shares. */}
-      {shape === 'wide' && <button class="op-find dw-glass dw-find" onClick={onFind}><Icon name="find" />{WORDS.find}</button>}
+      <i ref={corner} class="op-corner" aria-hidden="true" />
+      {!framed && <button class="op-find dw-glass dw-find" onClick={onFind}><Icon name="find" />{WORDS.find}</button>}
     </main>
   )
 }
