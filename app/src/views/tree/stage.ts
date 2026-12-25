@@ -350,6 +350,8 @@ export class Stage {
   private held = 0
   private pointed: string | null = null
   private point(n: Node | null) { const k = n?.slot?.back ? n.key : null; if (k === this.pointed) return; this.pointed = k; this.host.style.cursor = k ? 'pointer' : ''; this.hooks.point(k ? n : null) }
+  /** Forgets who's pointed at, until the pointer moves again. */
+  forget() { this.pointed = null; this.host.style.cursor = '' }
   /** The card for whoever's pointed at in the fan. It hangs in the open sky, as near them as it can without covering any of the family. */
   tip: HTMLElement | null = null
   private hung = ''

@@ -103,6 +103,8 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   }, [scene, person, inset, lit, still, card])
   useEffect(() => { if (start) stage.current?.back() }, [start])
   useEffect(() => { if (!fan) setCard(null) }, [fan])
+  // a page that opens or closes comes before whoever the pointer was left over
+  useLayoutEffect(() => { if (!small) { setCard(null); stage.current?.forget() } }, [person])
 
   // ---- the phone's page opens at its foot, on Conor, and comes back to where it was
   const phone = small && !fan ? (scene as PhoneScene | null) : null, [away, setAway] = useState(false), gliding = useRef(0)
@@ -134,7 +136,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
-      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{kin.word(card)}</small>{(born || sure) && <small>{[born, sure].filter(Boolean).join(', ')}</small>}</div>}
+      {fan && !small && card && card.id !== person && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{kin.word(card)}</small>{(born || sure) && <small>{[born, sure].filter(Boolean).join(', ')}</small>}</div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
         {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
         <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small>{(born || sure) && <small>{[born, sure].filter(Boolean).join(', ')}</small>}</span>

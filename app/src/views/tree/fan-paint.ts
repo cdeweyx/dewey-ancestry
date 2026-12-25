@@ -45,11 +45,12 @@ function around(g: CanvasRenderingContext2D, { cx, cy, wheel }: FanScene, path: 
     })
     tail.forEach(({ n, out }, i) => {
       if (n.story !== story) return
-      const mid = (w: FanNode['wedge']) => (w.a0 + w.a1) / 2, before = i ? tail[i - 1] : edge.at(-1)
+      // on a phone it runs straight out to them. Everybody on the way is in line with it, since each piece stands over the one before
+      const mid = (w: FanNode['wedge']) => { const { a0, a1 } = wheel ? last! : w; return (a0 + a1) / 2 }, before = i ? tail[i - 1] : edge.at(-1)
       if (before) put(i ? (before.n.wedge.r0 + before.out) / 2 : before.out, mid(i ? before.n.wedge : n.wedge)); else put(n.wedge.r0, mid(n.wedge))
       to((n.wedge.r0 + out) / 2, mid(n.wedge))
     })
-    g.lineCap = story ? 'butt' : 'round'; g.setLineDash(story ? (wheel ? look.wheelBroken : look.broken).map((x) => x / zoom) : []); g.stroke()
+    g.lineCap = story ? 'butt' : 'round'; g.setLineDash(story ? (!wheel ? look.broken : edge.some(({ n }) => n.story) ? look.wheelBroken : look.wheelFine).map((x) => x / zoom) : []); g.stroke()
   }
   g.setLineDash([])
 }
