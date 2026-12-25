@@ -26,8 +26,8 @@ There are six sizes, and 1rem is 17px. Nothing goes under 15px.
 | `d-small`, `d-year` | 15px | Everything else |
 
 - A name is always `d-name` or bigger, and always the darkest thing in its row.
-- Years go in two columns, born then died, lined up on the right (`<Years>`). "about" sits in front in the quiet color, so the years still line up.
-- One year on its own says which it is ("born 1863") and moves to the right edge. Somebody with no years gets nothing.
+- Years read as a range, "1938 to 2018", and line up down the page (`<Years>`): born under born, died under died. "to" and "about" are in the quiet color.
+- One year on its own says which it is ("born 1863"). Somebody with no years gets nothing.
 - When nobody knows a name, print the relation instead ("Grandfather"), in the quiet color and a lighter weight. Never "Name not known".
 - No all caps, no wide letter spacing, no small label above a heading, no dots between facts.
 - Names wrap onto a second line. Never cut one off.
@@ -42,9 +42,10 @@ There are six sizes, and 1rem is 17px. Nothing goes under 15px.
 | `--text-3` | `#626c69` | `#a3b0ad` | "about", labels, hints in a field |
 | `--tone`, `--tone-2` | `#eef2f0`, `#e3e9e6` | white at 8%, 14% | A row under the mouse, then pressed or picked |
 | `--rule` | 16% ink | 16% white | The few lines there are |
-| `--mark` | `#a82e1c` | `#ff8a70` | The family's thread, and nothing else |
+| `--branch` | `#87918d` | `#7f8d8a` | Lines that join people |
+| `--mark` | `#a82e1c` | `#ff8a70` | The one line from you to somebody, and nothing else |
 
-- **The red means the family line.** It marks the thread on the map and the way back to you. It's never a button, a link or a warning.
+- **The red means the family line.** It marks the thread on the map, and in the tree the one line from you to whoever is picked. Every other line is `--branch`. It's never a button, a link or a warning.
 - Every text color reads at 4.5 to 1 or better on its ground and on `--tone`. On `--tone-2`, use `--text` and `--text-2`.
 - Paper is cool and nearly white. No cream, no paper texture.
 
@@ -85,6 +86,18 @@ Eight steps: `--s-1` 4px, `--s-2` 9, `--s-3` 13, `--s-4` 17, `--s-5` 26, `--s-6`
 - Buttons say where you're going: Start here, Find someone.
 - The four labels are exactly On record, Probably, Family story, We don't know.
 - Don't print a count on every heading.
+
+## The main screen
+
+The tree and the wheel both start from this.
+
+- **Background:** plain paper, `#fafbfa`, edge to edge. No map, texture, gradient or panel behind it.
+- **Lines:** `--branch`, 1.5px, the same for everybody at every depth. The picked person's line back to you is `--mark` at 2.5px. Lines never touch a name.
+- **Names:** Besley 500 at 17px. The person in the middle is 23px at weight 560. Years and relations are Hanken at 15px.
+- **Nothing shrinks below 15px.** When there isn't room, show fewer people, not smaller ones. Someone too far out to read is a line with no name until you move closer.
+- **Faces:** where a line ends in a face, it's a circle with no ring or shadow, 44px, or 72px for the person in the middle. In lists it's the small square print. Somebody with no photo is just their name, on the same line as everybody else.
+- **Somebody missing** is the relation in the quiet color ("Grandfather"), with their line drawn like any other.
+- **Along the top:** the small name on the left, everything else on the right as plain words. No bar, boxes or icons.
 
 ## On the map
 

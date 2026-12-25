@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildFamily, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
+import { buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
 import { lifeInOrder } from '../app/src/data/life.ts'
-import { buildIndex, fold, near, search } from '../app/src/data/search.ts'
+import { buildIndex, fold, matched, near, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -93,4 +93,20 @@ test('a home never reads as a birthplace', () => {
 })
 test('somebody off the map is shown with a relative who is on it', () => {
   for (const p of f.beside) assert.ok(f.people.includes(nearestOnMap(f, p)!), p.id)
+})
+
+test('close family comes first, whoever they are', () => {
+  const make = (relation: string, spouses: string[] = []) => ({ ...f.beside[0], id: `x-${relation}`, back: null, relation, spouses }) as Person
+  const order = ['Sister', 'Aunt', '1st cousin', 'Great-uncle', '2nd great-aunt'].map((r) => closeness(f, make(r)))
+  assert.deepEqual([...order].sort((a, b) => a - b), order)
+  assert.ok(order[0] > 1 && order[0] < 2 && order[1] > 2 && order[1] < 3)
+  const p = f.people.find((x) => x.back === 2)!
+  const married = closeness(f, make(`Married to ${p.name.short}`, [p.id]))
+  assert.ok(married > 2 && married < 2.1)
+})
+
+test('what you typed is marked, accents and all', () => {
+  assert.deepEqual(matched('Mary Ann Voss', 'ann'), ['Mary ', 'Ann', ' Voss'])
+  assert.deepEqual(matched('Ærlig Åse', 'as'), ['Ærlig ', 'Ås', 'e'])
+  assert.deepEqual(matched('Mary', 'zz'), ['Mary'])
 })
