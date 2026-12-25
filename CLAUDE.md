@@ -10,4 +10,5 @@ A private family-history site: the family from above. Forward is back in time, l
 - **Samples use the made-up Merrows,** labeled as made up.
 - Research is in `docs/research`. `00-lanes.md` says what each report had to answer.
 - **Work is tracked in Linear:** team Dewey Ancestry (ANC), project Dewey Ancestry. A PR that finishes an issue says `Fixes ANC-n`. One that doesn't keeps the key out of its title and branch, since merging closes the issue. Nothing about a real relative goes in Linear.
+- **The six views:** the map is the first. `docs/views.md` has the rules for building one of the others, all inside its own folder in `app/src/views`.
 - **Design:** `DESIGN.md` has the type, colors, spacing and pieces, and `app/src/styles/design.css` is the same thing in code. New screens use only those.

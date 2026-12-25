@@ -1,33 +1,54 @@
-# Hosting, when Conor says so
+# Hosting
 
-Nothing goes up until Conor says yes. Today the site runs from Conor's Mac only, and this page is the list for later.
+The hosted copy is at `ancestry.conordewey.com`, behind one shared password. The Mac copy keeps working on its own and doesn't need it.
+
+It sits at the root of its own address, so the app's addresses stay relative (`base: './'` in the Vite config). `conordewey.com/projects/dewey-ancestry` only forwards to it, and that forward belongs to the Personal Website project.
 
 ## How the password works
 
-The server checks the password before it sends anything: no page, script, picture or data file goes out first. It's in `server/hosted.mjs`, and `tests/site.test.ts` checks it. The host needs to run Node 24 or newer and serve over https. A host that only stores files won't do, because it can't check a password first.
+A small program on Cloudflare (`host/src/worker.js`) runs before every file. Without the password a visitor gets the sign-in page or a plain refusal, and no page, script, picture or data file.
 
-## What would be uploaded
+- **A visit lasts 30 days.** After that, or when the password changes, every file answers 401. The app then reloads itself, which brings the sign-in page (`app/src/door.ts`).
+- **Guessing is slow.** Five wrong tries from one address, then a wait that grows from 1 minute to 60. Everyone new shares 20 wrong tries an hour. A device that has signed in before has its own count, so a stranger can't lock the family out.
+- **The password is never in git or at Cloudflare.** It's in `~/.config/dewey-ancestry` on this Mac. Cloudflare gets a fingerprint of it.
 
-Only the folder that `npm run build:hosted` makes, plus `server/`. That build leaves out every picture, record and section marked "this Mac only", and stops if one gets in. Today that's all of them. A find that has a `hosting` field (about 40 do, from sites whose rules turn away automated requests or couldn't be read) stays out even if it's marked for hosting, until Conor decides on it and the field comes off. The picture files are left out too, not hidden. It also leaves out the flight and the landings until each has a file named `hosted-ok` in its folder.
+## What goes up
 
-The names, dates and places of everyone in the family file **are** in that folder, living people included.
+Only the folder `npm run build:hosted` makes, which is `site/hosted` in the data folder. It holds everything Conor has said yes to, living people included.
 
-## Steps
+- **Pictures, records and sections** go up only when they're marked `"where": "hosted too"`. Anything with a `hosting` field stays home, whatever its mark says.
+- **The maps, landings, record prints and first view** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
+- **The first view** has the nearest faces in it. When one of them is held back, the hosted copy needs a still of its own (below).
+- **The held-back list** is `site-content/held-back.json` in the data folder.
 
-1. Conor picks the host and the password, and says yes to putting the family's names on it.
-2. Check the rights for each picture, map and record. Mark the ones that can go up: `"where": "hosted too"` in the lists, and `hosted-ok` for the flight and the landings.
-3. Run `npm run build:hosted`, then open the result on this Mac and look at what's in it.
-4. Make the password's fingerprint with `node server/hosted.mjs --hash`, and give it to the host as the secret `DEWEY_PASSWORD_HASH`. The password itself isn't stored anywhere.
-5. Start it with `node server/hosted.mjs --site <the build> --port <the host's port>`.
-6. From a phone that isn't on home Wi-Fi, check that a page, a picture and `data/site.json` all ask for the password.
+`tools/site/verify.mjs` stops the build if something held back got in, and `host/check-folder.mjs` looks again by file, by look and by name.
 
-## Rights still to check
+The names, dates and places of everyone in the family file are in the hosted copy, living people included.
 
-- **Family photos, and scans that came through Ancestry.** Ancestry's terms limit sharing its copies, even when the record itself is public.
-- **Gravestone photos** taken by other people. Two say to ask first.
-- **The 1900 ship photo** can be shared with credit, unchanged, and not for business.
-- **The old maps.** Most are out of copyright, and some libraries ask for a credit line.
+## Putting a new version up
+
+1. `python3 -I site-content/mark-hosted.py`, in the data folder. New pictures start as "this Mac only", and this marks the ones that may go up.
+2. `npm run build:hosted`
+3. If it says the first view needs a new still: serve that build, run `node tools/site/still.mjs <url> <data folder>/site-content opening-hosted`, and build again.
+4. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.
+5. Open the build in a browser, at computer and phone sizes.
+6. `cd host && node host.mjs release <built site>`
+
+To try the door on this Mac first: `zsh host/local.sh <built site>`, then `node host/test.mjs http://localhost:8799 <password file>` and `node host/sweep.mjs <built site> http://localhost:8799 <password file>`. The test password is `~/.config/dewey-ancestry/test-password`.
+
+## Undoing it
+
+Run these from `host/`:
+
+- **Back one version:** `node host.mjs back`
+- **Offline, and on again:** `node host.mjs off`, then `node host.mjs on`
+- **What's live:** `node host.mjs status`
+- **A new password:** put it in `~/.config/dewey-ancestry/site-password`, run `node host.mjs password`, then release again. Everyone signs in again.
+
+## Credits
+
+The picture viewer shows each picture's source, linked to its page. A Creative Commons picture also names its license and links to it, and one that allows no changes is only ever shown whole. Norwegian records say "through Digitalarkivet". The fonts' license is in `app/public/fonts/OFL.txt` and goes up with them.
 
 ## Cost
 
-A small always-on server is usually a few dollars a month, plus a yearly fee for a web address if Conor wants one. Check current prices when choosing.
+Nothing, on Cloudflare's free plan. If that changes, it's Conor's decision before anything is bought. To stay free, each request has to take under 10 ms of computing, so the password check is a fast keyed one and the server never unpacks, resizes or rewrites a file.

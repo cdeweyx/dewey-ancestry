@@ -18,7 +18,7 @@ npm start              # opens it at http://localhost:4317
 | Command | What it does |
 |---|---|
 | `npm run build:family` | Builds the real family into the data folder, and makes `Dewey Ancestry.app` there to double-click |
-| `npm run build:hosted` | The same, without anything marked "this Mac only". Not hosted anywhere yet: see `docs/hosting.md` |
+| `npm run build:hosted` | The same, without anything marked "this Mac only". See `docs/hosting.md` |
 | `npm test` | The family logic, the builds, the server, the password and the privacy check |
 | `npm run test:browser` | A whole visit in Chromium and Safari's engine |
 

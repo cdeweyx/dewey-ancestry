@@ -19,7 +19,7 @@ export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: stri
 export const faceOf = (p: Person) => p.pictures.find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
 export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
-export const altFor = (x: Pic, p?: Person) => tidy([x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
+export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */
 export const Face = ({ p, big }: { p: Person; big?: boolean }) => {

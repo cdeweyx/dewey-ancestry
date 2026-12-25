@@ -357,7 +357,8 @@ export function Viewer({ list, start, still: stillAll, showing = false, leaving 
         <div class="viewer-words">
           <h2 ref={head} tabIndex={-1}>{close && !long && pic.reads ? `Reads: ${tidy(pic.reads)}` : picName(pic)}</h2>
           <div class={`viewer-cap${more ? ' all' : ''}`}><p ref={cap}>{!pic.calm && <b class="kind">{pic.kind}</b>}{pic.year && !picName(pic).includes(String(pic.year)) ? ` ${pic.about ? 'About ' : ''}${pic.year}.` : ''} {pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>{cut && <button class="viewer-more" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Less' : 'More'}</button>}</div>
-          <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(pic.label)}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}</p>
+          {pic.cut && <p class="viewer-cut">{tidy(pic.cut)}</p>}
+          <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(pic.label)}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}{pic.license && <a href={pic.license.url} target="_blank" rel="noreferrer">{pic.license.name}</a>}</p>
           {(pic.why || pic.missing) && <details><summary>How we know</summary>{pic.why && <p>{tidy(pic.why)}</p>}{pic.missing && <p><b>Still open.</b> {tidy(pic.missing)}</p>}</details>}
         </div>
         <div class="viewer-acts">

@@ -1,0 +1,5 @@
+/* The frame around the views beside the map: where things sit, and nothing about how they look. Each view's own look is in its folder. */
+.view { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.view-in { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.views { display: flex; flex-wrap: wrap; }
+.hud > .views { position: absolute; top: 0; left: 50%; translate: -50% 0; }

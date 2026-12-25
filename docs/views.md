@@ -1,0 +1,47 @@
+# The six views, and how to add one
+
+The map is the first view, called Overview, and it's where everybody lands. Five simpler views sit beside it: **Tree, Artifacts, Timeline, Places and Summary**. The frame around them is built, and each one can be built by somebody else at the same time.
+
+## What the frame does, so a view doesn't have to
+
+- **Addresses:** `#/tree`, `#/timeline/1880`, `#/places/oslo?person=p60`. The first word is the view, what follows is the view's own, and `?person=` is whose page is open over it. Back, forward and a copied link all work.
+- **Loading:** a view's code and styles are fetched the first time somebody opens it. If they can't be fetched, or the view stops with a mistake, that view says so and the rest keeps working.
+- **The map:** it's put away while a view covers it. It comes back exactly where it was.
+- **The switcher:** one link per view. Switching back returns to where you were in that view, scrolled to the same spot.
+- **A person's page, a picture, Find someone:** they open over any view and close back to it. `inset` says how many pixels an open page takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when no page is open. The page itself is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
+
+## Your view
+
+Everything is in `app/src/views/<your view>/`. You edit nothing outside it.
+
+| File | What it is |
+|---|---|
+| `index.tsx` | The view, as the default export. It gets `ViewProps` from `../view.ts`, and that's all it needs from the app |
+| `ready.ts` | `false` until it's finished. `true` puts it in the switcher for everybody |
+| Anything else | Your own parts and styles. Bring styles in from `index.tsx` |
+
+If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them.
+
+## Rules
+
+`tests/views.test.ts` checks the first four.
+
+1. **Bring in only** your own folder, `../view.ts`, `../../data/`, `../../ui/`, `../../motion.ts` and Preact. Never another view, and no new package.
+2. **Start every selector with `.v-<your view>`,** and every animation's name with `<your view>-`.
+3. **Colors come from `design.css`,** through its variables. So do type, spacing and pieces: `DESIGN.md` has them.
+4. **No real names, dates or pictures** in the code. Everything comes from `f`.
+5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
+6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.
+7. **Go through `setPath`** for a place somebody would go Back to. Use `'replace'` for a small change, like a filter.
+8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max`, `whole` and `label` are rules about how it may be shown, so keep to them.
+9. **Clean up when it closes:** listeners, timers, frames, observers. A view is taken away when you leave it.
+10. **Design the phone on its own.** `small` says it's one. `still` says to leave out motion.
+
+If you need something changed outside your folder, ask the chat that owns the frame.
+
+## Seeing it
+
+On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else.
+
+- `npm test` runs the rules above.
+- `node tests/views.mjs` opens every view in a real browser, on the made-up family. Give it an address, `webkit` and `390x844xt` for another build, engine or size.
