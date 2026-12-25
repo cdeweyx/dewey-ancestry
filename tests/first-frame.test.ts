@@ -42,6 +42,17 @@ test('a still lies exactly where the map has the same ground, at every size it w
     for (const [x, z] of SPOTS) { const [a, b] = was(x, 0.2, z), [c, d] = now(x, 0.2, z); near(p.lands((a / 390) * W, (b / 844) * H), [c, d], 0.05, `${W}x${H}, ${x} ${z}`) }
   }
 })
+test('a phone’s still goes on below the window, lying where the map has that ground too, and any other ends with it', () => {
+  for (const [W, H, eye] of EYES) {
+    const p = open([{ ...made(), tall: (844 + 264) / 844 }], { W, H }), was = camera(390, 844, HOME), now = camera(W, H, eye), high = parseFloat(p.img.style.height)
+    assert.ok(Math.abs(high - H * 1108 / 844) < 0.01 && p.box.style.backgroundSize === `100% ${p.img.style.height}`, p.img.style.height)
+    let under = 0
+    for (let z = 6; z > -20; z -= .25) { const [a, b] = was(-9, 0.2, z), [c, d] = now(-9, 0.2, z); if (b > 1108 || b < 844) continue; under++; near(p.lands((a / 390) * W, (b / 844) * H), [c, d], 0.05, `${W}x${H}, ${z}`) }
+    assert.ok(under, 'some of them are below the window')
+  }
+  const p = open([made()]); assert.equal(p.img.style.height, '844px'); assert.equal(p.box.style.backgroundSize, '100% 844px')
+})
+test('only an upright phone’s stills have ground below the window', () => { assert.deepEqual(KINDS.filter((x: any) => x.below).map((x: any) => x.name), ['phone', 'phone-bars']) })
 test('at a size in between it’s a few pixels off, and it’s exact before the map takes over', async () => {
   const W = 393, H = 852, eye = { x: -9.52, z: 6.48, d: 24.9 }, was = camera(390, 844, HOME), now = camera(W, H, eye)
   for (const calm of [true, false]) {
