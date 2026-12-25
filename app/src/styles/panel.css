@@ -40,7 +40,7 @@
 /* ---- who it is */
 .who { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--dw-4); min-height: 44px; padding-right: 26px; }
 .who.has-face { padding: 0; min-height: var(--panel-face); }
-.who > div { min-width: 0; } .who h2 { font-weight: 400; letter-spacing: 0; overflow-wrap: break-word; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; }
+.who > div { min-width: 0; } .who h2 { font-weight: 400; letter-spacing: 0; overflow-wrap: break-word; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; } .who .years { text-wrap: wrap; } .who .years > span { white-space: nowrap; }
 .who-face { flex: none; width: var(--panel-face); text-align: center; display: grid; justify-items: center; gap: var(--dw-1); margin-top: 20px; border-radius: 50%; }
 .who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); }
 

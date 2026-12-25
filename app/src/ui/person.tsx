@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
-import { apart, firstName, fromTo, kinLine, middleName, nameFor, own } from '../data/words.ts'
+import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears } from '../data/words.ts'
 import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
@@ -11,15 +11,24 @@ interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list
 
 const picturesOf = (p: Person) => p.pictures
 
+
+/** "1876 to 1951", and after it how sure we are when that isn't on record. Only at the top of a page: a face, a card and search have the years alone. */
+export function Years({ p }: { p: Person }) {
+  const sure = truth(sureOfYears(p)), first = p.story ? [p.story] : shortLife(p) ?? fewDates(lifeInOrder(p).dated)
+  // The lines right under it may say so already.
+  const told = first.some((l) => !firstHand(l.source) && truth(l.label) === sure)
+  return p.born || p.died ? <p class="dw-fact years"><span>{lifespan(p)}{sure && !told && ','}</span>{sure && !told && <> <span class="dw-small">{sure}</span></>}</p> : null
+}
+
 /** Whose page this is: the name, then who they are to Conor, then their years, with their picture at the right. */
 export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' | 'heading' | 'onPicture'>) {
-  const face = faceOf(p), when = p.born || p.died ? lifespan(p) : '', kin = tidy(kinLine(f, p))
+  const face = faceOf(p), kin = tidy(kinLine(f, p))
   return (
     <header class={`who${face ? ' has-face' : ''}`}>
       <div>
         <h2 ref={heading} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2>
         {kin && <p class="dw-fact">{kin}</p>}
-        {when && <p class="dw-fact">{when}</p>}
+        <Years p={p} />
       </div>
       {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{probably(face.label, p)}</span>}</button>}
     </header>
@@ -104,7 +113,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   // The red line stands right under the family unless a story, pictures or years come between them.
   const next = lineShows(f, p) && (!p.story || !some && !hasMore(p))
   // With no story the dates are the story, so they come before the family.
-  const dates = !short && some && <Dates p={p} onPicture={onPicture} />
+  const dates = !short && some && <Dates p={p} called={nameFor(f, p)} onPicture={onPicture} />
   return (
     <>
       <Ink p={p} onPicture={onPicture} />
@@ -160,6 +169,8 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
   const ends = show.map((x, n) => { const up = show[n - 1], next = show[n + 1]; return `${n && broken(up ?? down.length - 4, x ?? down.length - 4) ? ' up-told' : ''}${n < show.length - 1 && broken(x ?? down.length - 4, next ?? down.length - 4) ? ' down-told' : ''}` })
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
   const whys = [...steps].reverse().flatMap((s, i, up) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link ? [{ child, parent: s.person, link }] : [] })
+  // And the step before it, to their own parents, when that isn't certain.
+  for (const link of p.parents) { const parent = f.get(link.id); if (parent && link.why && truth(link.label)) whys.push({ child: p, parent, link }) }
   return (
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
@@ -174,7 +185,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
 }
 
 /** A few dates, then the whole life. A label that's the same for all of them is said once, on the thing to press. */
-function Dates({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
+function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of the page */ called: string; onPicture: Props['onPicture'] }) {
   const { dated, undated } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
   const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length
   // A section goes in the order of the life, after everything from its year or earlier.
@@ -194,7 +205,7 @@ function Dates({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
         <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">The Whole Life</span></button>}</div>
         {on && <div class="how-says dw-small"><ul>{reasons.map((ms) => <li key={ms[0].label + ms[0].source}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{[firstHand(ms[0].source) ? '' : meaning(ms[0].label), tidy(ms[0].source)].filter(Boolean).join(' ')}</span></li>)}</ul></div>}
       </div>
-      {p.name.known && p.id !== 'you' && p.name.full !== p.name.short && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
+      {p.name.known && p.id !== 'you' && p.name.full !== called && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
     </section>
   )
 }

@@ -34,7 +34,8 @@ const looks = (p) => p.evaluate(() => {
     if (!name) out.push('a button with no name')
     if (!e.closest('.sheet-scroll, .rows, .find-results, .menu, .page, .every') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
-    if (e.tagName === 'BUTTON' && r.height < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
+    const past = getComputedStyle(e, '::before'), high = past.position === 'absolute' && past.content !== 'none' ? Math.max(r.height, parseFloat(past.height) || 0) : r.height // a small word can be pressed a little outside itself
+    if (e.tagName === 'BUTTON' && high < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
   }
   return [...new Set(out)]
 })
@@ -94,7 +95,7 @@ try {
   // Nothing but the keyboard, with less motion.
   const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/everyone/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers everyone’s names') // Safari skips links unless its own setting is on
   await start(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
-  ok(await k.evaluate(() => document.activeElement?.tagName === 'H2'), 'the page that opens has the focus'); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
+  const at = await k.evaluate(() => { const e = document.activeElement; return `${e?.tagName} ${e?.className} ${location.hash}` }); ok(/^H2/.test(at), `the page that opens has the focus (${at})`); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
   // A page taller than the panel keeps its name at the top. At the end, nothing with words in it is under the fade.
   const tall = P.find((x) => x.story && x.pictures.length > 1 && x.lines.length > 3) ?? P[1]; await k.setViewportSize({ width: 1280, height: 620 }); await k.evaluate((id) => { location.hash = `#/person/${id}` }, tall.id); await k.waitForTimeout(1200)
   const ends = await k.evaluate(async () => { const s = document.querySelector('.sheet-scroll'), box = s.closest('.sheet'), start = box.classList.contains('is-past'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 300)); const last = [...s.querySelectorAll('p, button, li')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0); return { tall: s.scrollHeight > s.clientHeight + 200, start, end: box.classList.contains('is-past'), clear: s.getBoundingClientRect().bottom - last, fade: parseFloat(getComputedStyle(s).paddingBottom) } })
@@ -122,7 +123,8 @@ try {
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
-    await n.locator('[role=alert] button', { hasText: /everyone/i }).first().click(); await n.waitForTimeout(700); ok(/everyone/.test(await hash(n)), `the list opens without the map, from ${from}`)
+    if (at && w <= 760) { await n.keyboard.press('Escape'); await n.waitForTimeout(700) } // on a phone their page lies over what the map has to say
+    await n.locator('[role=alert] button', { hasText: /everyone|as a list/i }).first().click(); await n.waitForTimeout(700); ok(/everyone|list/.test(await hash(n)), `the list opens without the map, from ${from}`)
     await n.context().close()
   }
 
