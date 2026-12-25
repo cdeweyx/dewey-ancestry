@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
@@ -290,4 +290,21 @@ test('Conor has a first and last name like everybody else, and a middle one stil
 })
 test('a picture that isn’t the family’s says so, and every other kind keeps its own word', () => {
   assert.deepEqual(['From the time', 'Photo', 'Record', 'Drawing', 'Probably'].map(kindWord), ['Not from the family', 'Photo', 'Record', 'Drawing', 'Probably'])
+})
+test('"his wife" and "her husband" with the name make a couple married, only when the line is about the two of them', () => {
+  const who = (id: string, first: string, last: string, line = '', relation = 'Ancestor') => fit({ id, relation, name: { full: `${first} ${last}`.trim(), short: `${first} ${last}`.trim(), first, last, known: true }, parents: [], spouses: [], children: [], lines: line ? [{ text: line, label: 'On record', source: 'A page' }] : [] })
+  const wed = (line: string, a: [string, string] = ['Amos', 'Tolliver'], b: [string, string] = ['Mary', 'Quill'], as = ['Grandfather', 'Grandmother']) => {
+    const p = who('a', ...a, line, as[0]), w = who('b', ...b, '', as[1])
+    return saysMarried({ site: { ...site, people: [p, w, who('c', 'Robert', 'Finch'), who('d', 'Charlotte', 'Finch')], relatives: [] } }, p, w)
+  }
+  const hers = (line: string) => wed(line, ['Mary', 'Quill'], ['Benjamin', 'Tolliver'], ['Grandmother', 'Grandfather'])
+  for (const yes of ['He and his wife, Mary, sold a house on September 21.', 'His wife, Mary, signed with a mark.', 'The will also left his wife, Mary, a third of his land.', 'Amos and his wife Mary joined the church at Salem, Massachusetts.', 'In 1702 he and his second wife, Mary Quill, moved to New Haven, Connecticut.', 'He lived in Charlotte with his wife, Mary.', 'Amos’s will of October 9 names his wife, Mary.', 'He married Mary in 1702.', 'Mary and her husband, Amos, are on another page.']) assert.ok(wed(yes), yes)
+  for (const yes of ['She and her husband, Benjamin, sold a house.', 'Her husband, Benjamin Tolliver, died first.', 'Benjamin’s will left his wife, Mary, the farm.']) assert.ok(hers(yes), yes)
+  for (const no of [
+    'Robert’s wife, Mary, lived next door.', 'He lived beside the wife of Mary’s brother.', 'He sold the field to Robert and his wife, Mary.', 'Robert left his wife, Mary, the farm.',
+    'He worked for Robert. His wife, Mary, kept the shop.', 'His brother and his wife, Mary, came too.', 'He bought land from a neighbor and his wife, Mary.', 'His father’s second wife, Mary, raised him.',
+    'His wife, Mary’s mother, came too.', 'His wife, Mary Finch, came too.', 'His wife, Ann, was Mary’s sister.', 'Obadiah and his wife, Mary, were on the next page.', 'His wife signed too. Mary is on the next line.',
+  ]) assert.ok(!wed(no), no)
+  // "Her" can't be him, and "his" can't be her.
+  assert.ok(!hers('She worked for him and his wife, Benjamin.')); assert.ok(!wed('Her husband, Mary, is a slip of the pen.'))
 })

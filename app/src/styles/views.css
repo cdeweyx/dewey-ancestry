@@ -55,7 +55,9 @@
 .framed .years-bar .is-word { font-size: 16px; }
 
 /* Something that covers the page has it to itself. A phone keeps its row. */
-html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
+html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; opacity: 0; transition: none; } /* hidden alone, Chrome still drew the cloth's shadow */
+/* Held sideways there's no room for it, so what covers the page has all of the screen. Somebody's page over that brings the row back. */
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { html:has([data-cover]):not(:has([data-cover].is-under)) .row { visibility: hidden; } }
 
 /* A phone: one row along the bottom, over a person's page too, and the choice at the top right. `--row` is the room it takes. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
@@ -67,7 +69,9 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
   .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; }
   /* In large text the four words don't fit in one line, so they go in two rows of two. switcher.tsx says when. */
   .row > .dw-bar.is-two { display: grid; grid-template: 47px 47px / 1fr 1fr; height: var(--row-high); padding: 5px; box-sizing: border-box; border-radius: 26px; }
-  .dw-bar.is-two > a { font-size: min(1.176rem, 7.4vw, 30px); } .dw-bar.is-two > a::before { inset: 0; }
+  /* They're as large as fits, so a phone that enlarges words after that leaves these alone. */
+  .dw-bar.is-two > a, nav.pair.is-choice > a { -webkit-text-size-adjust: none; text-size-adjust: none; }
+  .dw-bar.is-two > a { font-size: min(max(1.176rem, 26px), 7.4vw, 30px); } .dw-bar.is-two > a::before { inset: 0; }
   .dw-bar.is-two > .dw-lens { inset-block: 0 auto; height: 47px; translate: var(--x) var(--y); }
   .name { left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); height: 44px; display: grid; align-items: center; --fold: 22px; z-index: 7; }
   .name .dw-case { --w: inherit; } .name.is-out { z-index: 8; } .name-map { top: 20%; height: 60%; }
@@ -91,3 +95,5 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
   [data-dim] .hud::after, :root[data-dim] .view.view::after { --foot-fade: 1; --foot-up: 0px; --head-fade: 0; opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
 }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }
+/* On its side a view's sheet can stand beside the view (`is-beside`): it goes up past the two choices, which wait until it's closed, and the name isn't dimmed. */
+@media (max-height: 480px) and (min-width: 561px) { html:has(.dw-sheet.is-beside:not(.is-leaving)) nav.pair { visibility: hidden; } html:has(.dw-sheet.is-beside) .name.is-dim::after { content: none; } }
