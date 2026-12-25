@@ -57,10 +57,10 @@
   .op-corner { --w: clamp(130px, calc(46.67vw - 38px), 144px); left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top) + (44px - var(--w) * 47 / 196) / 2); width: calc(var(--w) * 1.0204); }
   .op-find { top: calc(10px + env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
 }
-/* In large text the row is two lines tall (views.css), so the words step up with it, closer together. A short phone keeps the name and the button. */
+/* In large text the row is two lines tall (views.css), so the words step up with it, closer together, and the line is only read aloud, or the name would cover the person at the bottom. */
 :root[data-two-rows] .opening[data-shape='tall'] .op-title { bottom: calc(var(--row-high) + 26px + max(0px, env(safe-area-inset-bottom) - 16px)); }
 :root[data-two-rows] .opening[data-shape='tall'] .dw-case { --w: 176px; } :root[data-two-rows] .opening[data-shape='tall'] .op-title p, :root[data-two-rows] .opening[data-shape='tall'] .op-ways { margin-top: 7px; } :root[data-two-rows] .opening[data-shape='tall'] .op-start { min-height: 44px; }
-@media (max-height: 745px) { :root[data-two-rows] .opening[data-shape='tall'] .op-title .dw-story { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } :root[data-two-rows] .opening[data-shape='tall'] .op-ways { margin-top: 10px; } }
+:root[data-two-rows] .opening[data-shape='tall'] .op-title .dw-story { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } :root[data-two-rows] .opening[data-shape='tall'] .op-ways { margin-top: 10px; }
 /* A computer's window zoomed far in is as small as a phone, and wide. The words stay inside it, on the right. */
 @media (max-width: 760px) and (min-aspect-ratio: 1/1) and (pointer: fine) { .opening[data-shape='wide'] .op-title { left: auto; right: 16px; bottom: calc(var(--row-high, 52px) + 26px); } .opening[data-shape='wide'] .op-title .dw-case { --w: 176px; } .opening[data-shape='wide'] .op-title p, .opening[data-shape='wide'] .op-ways { margin-top: 5px; } .opening[data-shape='wide'] .op-start { min-height: 44px; } }
 /* A tablet held upright has the computer's bar, which is a little higher than a phone's row. */
@@ -72,6 +72,17 @@
 @media (max-height: 300px) { .op-people, .op-lines, .op-ties, .op-years { visibility: hidden; } }
 /* A phone held sideways: the words fit between the two who crossed and the row. */
 @media (max-height: 480px) and (pointer: coarse) { .opening[data-shape='wide'] .op-title { bottom: calc(var(--row-high, 52px) + 16px + max(0px, env(safe-area-inset-bottom) - 16px) + 10px); } .opening[data-shape='wide'] .op-title .dw-case { --w: 176px; } .opening[data-shape='wide'] .op-title p, .opening[data-shape='wide'] .op-ways { margin-top: 7px; } .opening[data-shape='wide'] .op-start { min-height: 44px; } .opening[data-shape='wide'] .op-haze { height: 90px; } }
+
+/* Large text, measured in the text itself: a rem here is a letter's size, so bigger text makes a smaller screen. The years and the two who
+   crossed go where the words need their room, and on the smallest phones held sideways at any size. With a phone held sideways the line
+   is only read aloud, so the name and the button stay on the screen. */
+.opening { container: opening / size; }
+@media (pointer: fine) { @container opening (max-width: 49rem) { .opening[data-shape='wide'] :is(.op-year, .op-seat.g3) { visibility: hidden; } } }
+@media (max-height: 480px) and (pointer: coarse) {
+  @container opening (max-width: 42rem) or ((max-width: 49rem) and (max-height: 19.5rem)) { .opening[data-shape='wide'] :is(.op-year, .op-seat.g3) { visibility: hidden; } .opening[data-shape='wide'] .op-title { left: min(64%, 100% - 7.4rem - 16px); right: max(16px, env(safe-area-inset-right)); } .opening[data-shape='wide'] .op-start { white-space: nowrap; } }
+  @container opening (max-height: 16.5rem) { .opening[data-shape='wide'] .op-title .dw-story { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .opening[data-shape='wide'] .op-ways { margin-top: 10px; } }
+  @container opening (max-height: 10rem) { .opening[data-shape='wide'] .op-title .dw-small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+}
 
 /* A hand on the picture: the words step aside, and the map is under the finger as soon as it's there. */
 .held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }

@@ -34,8 +34,9 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000, f
     if (p.g === 1 && p.up.length === 1 && p.up[0].role !== 'parent') p.up[0].alone = true
   }
   P.sort((a, b) => a.g - b.g)
-  if (P[0].up.length === 2 && P[0].up.every((a) => a.role === 'parent')) { P[0].up[0].side = 0; P[0].up[1].side = 1 }
-  const side = (a) => a.side ?? (a.role === 'father' ? 0 : a.role === 'mother' ? 1 : 0)
+  const side = (a) => a.side ?? (a.role === 'mother' ? 1 : 0)
+  // Two parents never share a side, or they'd stand in the same spot. Whoever is known to be the father keeps the left, and otherwise the first one listed.
+  for (const p of P) if (p.up.length === 2 && side(p.up[0]) === side(p.up[1])) { const [a, b] = p.up, swap = b.role === 'father' && a.role !== 'father'; a.side = swap ? 1 : 0; b.side = swap ? 0 : 1 }
   // years, country and how many people stand behind each one
   for (const p of P) {
     const spot = (p.raw.places ?? []).find((s) => s.lat != null && landOf(s.lat, s.lon) >= 0)

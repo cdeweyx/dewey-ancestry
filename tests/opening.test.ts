@@ -72,3 +72,18 @@ test('nothing in the app shows the older still of the map, which had a dot for a
   const src = new URL('../app/src/', import.meta.url), files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x))
   assert.deepEqual(files.filter((x) => readFileSync(new URL(x, src), 'utf8').includes('site.opening')), [])
 })
+
+test('two parents with no side given, or the same one, never stand in the same spot', () => {
+  const at = (id: string, back: number, parents: { id: string; role: string }[] = []) => ({ id, back, parents, places: [], born: { year: 1990 - back * 28 } })
+  for (const [one, two] of [['parent', 'parent'], ['father', 'parent'], ['parent', 'father'], ['mother', 'parent'], ['parent', 'mother'], ['father', 'father'], ['mother', 'mother']]) {
+    const pair = (a: string, b: string) => [{ id: a, role: one }, { id: b, role: two }]
+    const made = { people: [at('you', 0, pair('a', 'b')), at('a', 1, pair('c', 'd')), at('b', 1, pair('e', 'f')), at('c', 2, pair('g', 'h')), at('d', 2), at('e', 2), at('f', 2), at('g', 3), at('h', 3)] }
+    for (const [shape, W, H, apart] of [['wide', 1665, 930, 60], ['tall', 390, 844, 40]] as const) {
+      const rows = packed(layout(made, { shape })) as Row[], { spots } = build(rows, shape, W, H), x = (id: string) => spots[rows.findIndex((r) => r[0] === id)].x
+      for (const [a, b] of ['ab', 'cd', 'ef', 'gh']) {
+        assert.ok(Math.abs(x(a) - x(b)) > (a === 'g' ? 15 : apart), `${shape}, ${one} and ${two}: ${a} and ${b} are ${Math.abs(x(a) - x(b)).toFixed(0)}px apart`)
+        if (one !== two) assert.equal(x(a) < x(b), one === 'father' || two === 'mother', 'a father stands on the left and a mother on the right')
+      }
+    }
+  }
+})
