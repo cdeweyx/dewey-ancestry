@@ -67,7 +67,7 @@
 .dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: linear-gradient(#2f4742, var(--dw-lens) 85%); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16), inset 0 1.25px .5px rgb(255 255 255 / .3), 0 1px 3px rgb(10 30 25 / .4); }
 .dw-bar > [aria-current], .dw-bar > [aria-pressed='true'] { color: #fff; }
 /* A view's own choices, along the top: the same bar, smaller, with a pale lens. */
-.dw-bar.is-choice { height: 46px; }
+.dw-bar.is-choice { height: 46px; background: var(--dw-glass-read); }
 .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 4px 18px 0; font-size: 1.118rem; color: var(--dw-ink); }
 .dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: 1px 1px 4px rgb(20 35 55 / .12); }
 
