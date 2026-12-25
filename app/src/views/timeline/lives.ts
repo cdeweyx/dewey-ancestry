@@ -2,7 +2,7 @@
 import type { Family } from '../../data/family.ts'
 import { byBirth, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
 import type { Label, Person, When } from '../../data/types.ts'
-import { cap, relationWord } from '../../data/words.ts'
+import { cap, kin as kinTo, lower, relationWord } from '../../data/words.ts'
 
 /** How a line ends: at a year, in three dots because the file has no plain year, or at today. The dots show in somebody's own row. In the crowd every line is solid. */
 export type End = 'known' | 'dots' | 'today'
@@ -111,7 +111,7 @@ export function pack(lives: Life[], s: Scale, k: Look): { bars: Bar[]; rows: num
 
 // ---- One person's close family
 
-export interface Kin { life: Life; /** "Mother", "Brother", what they are to the picked person */ word: string; near: number }
+export interface Kin { life: Life; /** "Mother", "Brother", what they are to the picked person */ word: string; near: number; /** it's a row for whoever was alive at the same time, so it says who they are to Conor instead of the word */ only?: boolean }
 const either = (f: Family, p: Person, man: string, woman: string, other: string) => ({ man, woman, none: other })[manOrWoman(f, p) ?? 'none']
 /** "Grandmother", "Great-grandson": the shared word for a parent so many steps back, or the same for a child. */
 const great = (n: number, base: string) => (n < 2 ? base : `${n === 2 ? 'Grand' : 'Great-grand'}${base.toLowerCase()}`)
@@ -156,6 +156,13 @@ export function apart(f: Family, k: Kin, me: Person, first: string): string {
   return d === 0 ? (!exact ? 'About the same age' : 'Born the same year') : Cap(`${about(exact)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
 }
 
+/** The small words after a name in a row, the fullest first: who they are, then how far apart they were from the picked person. People who are there for being alive at the same time all say who they are to Conor, so one list never means two people by "great-grandfather". */
+export function rowWords(f: Family, k: Kin, me: Person, first: string, years: string): string[] {
+  const p = k.life.p, who = !k.only ? k.word : p.id === 'you' ? '' : kinTo(f, p), rest = (k.word && apart(f, k, me, first)) || years
+  const full = who && rest ? `${who}, ${lower(rest)}` : who || rest
+  return k.only ? [full, rest] : [full]
+}
+
 // ---- Lives that reach back, one overlapping the next
 
 export interface Link { life: Life; /** years shared with the one before */ shared: number; /** the weakest parent link between You and them */ label: Label }
@@ -184,14 +191,26 @@ export function chain(f: Family, at: Map<string, Life>, allow: Label = 'Probably
   }
 }
 
-/** Who Lives opens on when nobody has been picked: a grandparent or older with a face and both years, whose life touched the most others. */
+/** A line shared this briefly could be a slip in one date, so it isn't worth a name. */
+const ENOUGH = 5
+/** The two sides of a birth, for people who are only alive at the same time: "80 when Ann was born" and "Born when Ann was 84". */
+const ELDER = 'parent', YOUNGER = 'child'
+/** People on the family line who were alive with somebody, the ones worth naming first: whoever was born first, whoever was born last, then whoever is furthest in years from those already there. */
+export function company(lives: Life[], me: Life, most = Infinity): Kin[] {
+  const left = lives.filter((l) => l !== me && l.p.back !== null && l.p.name.known && !l.guess && shared(me, l) >= ENOUGH).sort((a, b) => a.from - b.from || b.to - a.to), out: Life[] = []
+  const take = (i: number) => out.push(...left.splice(i, 1))
+  if (left.length) take(0)
+  if (left.length) take(left.length - 1)
+  while (left.length && out.length < most) { const far = left.map((l) => Math.min(...out.map((o) => Math.abs(o.from - l.from)))); take(far.indexOf(Math.max(...far))) }
+  return out.slice(0, most).map((life) => ({ life, word: life.from < me.from ? ELDER : YOUNGER, near: 2, only: true }))
+}
+
+/** Who Lives opens on when nobody has been picked: of the grandparents and older whose life touched yours, the one alive with somebody born the longest ago. */
 export function opensOn(lives: Life[]): Life | null {
-  const good = [(l: Life) => l.p.back !== null && l.p.back > 1 && l.start === 'known' && l.end === 'known' && l.p.name.known && l.p.pictures.some((x) => x.face), (l: Life) => l.p.back !== null && l.p.back > 1 && l.p.name.known && !l.guess, () => true]
-  for (const g of good) {
-    const some = lives.filter(g)
-    if (some.length) return some.map((l) => [l, lives.filter((o) => together(l, o)).length] as const).sort((a, b) => b[1] - a[1])[0][0]
-  }
-  return null
+  const you = lives.find((l) => l.p.id === 'you'), old = lives.filter((l) => l.p.back !== null && l.p.back > 1 && l.p.name.known && !l.guess)
+  const reach = (l: Life) => Math.min(l.from, ...lives.filter((o) => o.p.back !== null && !o.guess && shared(l, o) >= ENOUGH).map((o) => o.from))
+  const good = [old.filter((l) => you && l.start === 'known' && l.end !== 'dots' && shared(you, l) >= ENOUGH), old, lives].find((x) => x.length)
+  return good ? good.map((l) => [l, reach(l)] as const).sort((a, b) => a[1] - b[1] || a[0].from - b[0].from)[0][0] : null
 }
 
 /** Which side of their line somebody's name goes on: the wanted side if it has the room, then the other, then whichever has more. */

@@ -7,7 +7,7 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, besideOf, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
+import { allLives, apart, besideOf, chain, closeFamily, company, opensOn, pack, rowWords, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf } from '../app/src/ui/fit.ts'
@@ -85,6 +85,23 @@ test('close family comes nearest first, with how far apart they were in plain wo
   assert.deepEqual(kin.map((k) => [k.life.p.id, k.word]), [['Old', 'Father'], ['Ma', 'Daughter'], ['you', 'Grandchild']])
   assert.deepEqual(kin.map((k) => apart(f, k, me, 'Gran')), ['80 when Gran was born', 'Born when Gran was 50', 'Born when Gran was 80'])
   assert.ok(together(at.get('Gran')!, at.get('you')!) && !together(at.get('Old')!, at.get('Ma')!))
+})
+test('the few beside somebody are the first born and the last born, then whoever is furthest from them, and only on the family line', () => {
+  const { lives, at } = three(), say = (id: string, most?: number) => company(lives, at.get(id)!, most).map((k) => k.life.p.id)
+  assert.deepEqual(say('Gran'), ['Old', 'you', 'Ma']); assert.deepEqual(say('Gran', 2), ['Old', 'you']); assert.deepEqual(say('Gran', 1), ['Old'])
+  const g = family({ Kit: { born: '1900', died: '1980' }, Sam: { born: '1870', died: '1940' }, Lee: { born: '1950', living: true }, Brief: { born: '1978', living: true }, Lost: {} }), few = company(g.lives, g.at.get('Kit')!)
+  assert.deepEqual(few.map((k) => k.life.p.id), ['Sam', 'Lee'], 'two years together is too few to name')
+  assert.deepEqual(few.map((k) => apart(g.f, k, g.f.get('Kit')!, 'Kit')), ['30 when Kit was born', 'Born when Kit was 50'])
+})
+test('a row says who somebody is: to the picked person in a family, and to Conor among people alive at the same time', () => {
+  const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', '1910 to 2000, Family story')
+  assert.deepEqual(closeFamily(f, at, 'Gran').map((k) => say(k)[0]), ['Father, 80 when Gran was born', 'Daughter, born when Gran was 50', 'Grandchild, born when Gran was 80'])
+  const [old, you] = company(lives, at.get('Gran')!).map(say); assert.match(old[0], /’s .*, 80 when Gran was born$/); assert.equal(old[1], '80 when Gran was born', 'with no room it gives up who they are'); assert.equal(you[0], 'Born when Gran was 80')
+  const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.deepEqual(say(me), ['1910 to 2000, Family story']); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000, Family story$/)
+})
+test('it opens on whoever was alive with you and with somebody born the longest ago', () => {
+  assert.equal(opensOn(three().lives)?.p.id, 'Gran'); assert.equal(opensOn([]), null)
+  assert.equal(opensOn(family({ Kit: { born: '1900', died: '1980' }, Sam: { born: '1870', died: '1940' } }).lives)?.p.id, 'Sam', 'with nobody to start from, somebody still')
 })
 test('moments come oldest first, and a picture or a person this family doesn’t have is left out', () => {
   const { f, at } = three(), m = (id: string, year: number, more = {}) => ({ id, year, title: 'A title', text: 'Some words.', ...more })
