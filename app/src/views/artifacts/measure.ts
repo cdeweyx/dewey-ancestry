@@ -31,6 +31,15 @@ export function wordsOf(title: string, under: string, label: string, type: Type)
   return (w) => { let i = from.length - 1; while (i > 0 && w < from[i]) i--; return room[i] }
 }
 
+/** The narrowest its words may be: a word is never broken in two. With `lines`, the title and the line under it take no more than that many each, unless that asks for more than `most`. */
+export function leastOf(title: string, under: string, label: string, type: Type, lines?: [number, number], most = 0): number {
+  const split = (s: string, by: (t: string) => number) => s.split(' ').filter(Boolean).map(by), top = split(title, type.title), low = split(under, type.small), sure = split(label, type.small)
+  const word = Math.ceil(Math.max(0, ...top, ...low, ...sure)) + 1; if (!lines) return word
+  const one = type.title('a a') - 2 * type.title('a'), two = type.small('a a') - 2 * type.small('a'), fits = (w: number) => linesAt(top, one, w - 1) <= lines[0] && linesAt(low, two, w - 1, sure) <= lines[1]
+  let w = word; while (w < most && !fits(w)) w += 4
+  return w
+}
+
 let seen: { key: string; type: Type } | null = null
 /** The app's own type, measured on this screen. */
 export function typeOf(title: Element, small: Element): Type & { ready: boolean } {

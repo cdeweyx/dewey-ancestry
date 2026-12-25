@@ -75,7 +75,9 @@
 /* One frame for everything: the picture on the left, its top level with the words, and the arrows where the bar was. So nothing jumps from one to the next. */
 .v-artifacts .is-wide { --card: clamp(300px, 39.0625vw, 500px); }
 .v-artifacts .is-wide .ar-shown { position: fixed; inset: var(--dw-page-top) calc(var(--card) + 64px) 96px 32px; }
-.v-artifacts .is-wide .ar-words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+.v-artifacts .is-wide .ar-words { position: fixed; top: var(--dw-page-top); right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 28px; }
+/* The words of a tall one are gone before its edge, as they are on a person's page. Only the words fade, so the glass keeps its own edge. */
+.v-artifacts .is-wide .ar-read { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 32px 36px calc(var(--panel-fade) - 12px); scroll-padding-bottom: var(--panel-fade); border-radius: 28px; mask-image: linear-gradient(#000 calc(100% - var(--panel-fade)), transparent calc(100% - var(--panel-out))); }
 .v-artifacts .is-wide .ar-words h2 { padding-right: 36px; }
 .v-artifacts .is-wide .ar-close { position: fixed; top: calc(var(--dw-page-top) + 12px); right: 44px; border-radius: 50%; background: none; }
 .v-artifacts .is-wide .ar-band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }

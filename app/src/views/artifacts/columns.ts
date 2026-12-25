@@ -5,11 +5,13 @@ import { COLUMNS, EDGE, STANDS } from './look.ts'
 let C: typeof COLUMNS = COLUMNS
 
 /** A picture on its way into the wall: what `Shape` says, with the numbers this asks for over and over worked out once. */
-interface Item { i: number; x: Shape; cap: number; per: number; strip: boolean; stacks: boolean; words(w: number): number }
+interface Item { i: number; x: Shape; cap: number; per: number; strip: boolean; stacks: boolean; /** its longest word */ least: number; words(w: number): number }
 type Col = Item[]
 interface Try { cols: Col[]; ws: number[]; h: number; full: boolean; sum: number; k: number }
 
 const WHITE = 2 * EDGE
+/** No column is narrower than this, or than a word in it. */
+const narrow = (c: Col) => { let w = C.narrow; for (const x of c) if (x.least > w) w = x.least; return w }
 /** How tall a column is this wide. Between two in a column are the first one's words. */
 function tall(c: Col, w: number): number {
   let h = WHITE
@@ -17,12 +19,12 @@ function tall(c: Col, w: number): number {
   return h
 }
 /** The widest a column may be: as wide as the smallest picture in it can go, so every print has the same thin edge. */
-const widest = (c: Col, free: number) => { let w = free; for (const x of c) w = Math.min(w, x.cap + WHITE); return Math.max(C.narrow, w) }
+const widest = (c: Col, free: number) => { let w = free; for (const x of c) w = Math.min(w, x.cap + WHITE); return Math.max(narrow(c), w) }
 /** How wide a column is when it stands `h` tall. */
 function wide(c: Col, h: number, most: number): number {
-  if (c.length === 1) return Math.max(C.narrow, Math.min(most, (h - WHITE) / c[0].per + WHITE))
+  if (c.length === 1) return Math.max(narrow(c), Math.min(most, (h - WHITE) / c[0].per + WHITE))
   if (tall(c, most) <= h) return most
-  let a = C.narrow, b = most
+  let a = narrow(c), b = most
   if (tall(c, a) >= h) return a
   // The pictures grow evenly with the width and the words shrink a line at a time, so a straight guess lands in two or three.
   for (let n = 0; n < 12 && b - a > 0.05; n++) {
@@ -173,7 +175,7 @@ function trade(all: Item[], room: number): Try[] {
  *  bottom in a column. All the rows are chosen together, since a good one here can leave a bad one under it. */
 export function layColumns(shapes: Shape[], room: number, sizes = COLUMNS): Row[] {
   C = sizes
-  const items = shapes.map((x, i): Item => ({ i, x, cap: x.cap, per: 1 / x.shape, strip: x.strip, stacks: x.shape >= C.stacks || x.cap / x.shape < STANDS + 1, words: x.words ?? (() => C.words) }))
+  const items = shapes.map((x, i): Item => ({ i, x, cap: x.cap, per: 1 / x.shape, strip: x.strip, stacks: x.shape >= C.stacks || x.cap / x.shape < STANDS + 1, least: x.least ?? 0, words: x.words ?? (() => C.words) }))
   const first = opening(items, room), rest = first ? without(items, first) : items, out = trade(rest, room)
   if (first) out.unshift(first)
   const rows = out.map(({ cols, ws, h: high, full }): Row => {

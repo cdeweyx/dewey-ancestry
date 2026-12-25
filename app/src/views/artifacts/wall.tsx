@@ -7,7 +7,7 @@ import { layColumns } from './columns.ts'
 import { layPhone, tallOf, total, type Cell, type Row } from './layout.ts'
 import { COLUMNS, EDGE, LOOSE, NEAR, PHONE, PHONE_ROOM, SIDEWAYS } from './look.ts'
 import { firstOf, leadOf, NONE, type Made } from './made.ts'
-import { typeOf, wordsOf, type Type } from './measure.ts'
+import { leastOf, typeOf, wordsOf, type Type } from './measure.ts'
 import { centuryOf, halves, only, SORTS, type Piece, type Sort } from './pieces.ts'
 
 /** The smallest file that's still sharp this wide. */
@@ -82,10 +82,11 @@ function Line({ row, pieces, room, gap, made, hidden, lit, onOpen }: { row: Row;
 interface Part { label: string; pieces: Piece[]; rows: Row[] }
 /** Every wall that's been worked out, so coming back to one is free. */
 const done = new WeakMap<Piece[], Map<string, Part[]>>()
-/** The wall at one width. `type` is the app's own type on this screen, for a computer, where words stand between two pictures. */
-function lay(pieces: Piece[], sort: Sort, room: number, small: boolean, made: Made, type: (Type & { ready: boolean }) | null): Part[] {
-  const had = done.get(pieces) ?? new Map<string, Part[]>(), key = `${sort} ${room} ${small} ${type?.ready} ${type?.lines} ${small && Object.keys(made.first)}`, was = had.get(key); if (was) return was
-  const rows = (all: Piece[]) => (type ? layColumns(all.map((x) => ({ ...x, words: wordsOf(tidy(x.title), tidy(x.sure ? x.under.slice(0, x.under.lastIndexOf(x.sure)) : x.under), tidy(x.sure), type) })), room, small ? SIDEWAYS : COLUMNS) : layPhone(sort === 'records' ? all.map((x) => ({ ...x, lead: firstOf(made, x) })) : all, room))
+/** The wall at one width. `type` is the app's own type on this screen. */
+function lay(pieces: Piece[], sort: Sort, room: number, small: boolean, made: Made, type: Type & { ready: boolean }): Part[] {
+  const had = done.get(pieces) ?? new Map<string, Part[]>(), key = `${sort} ${room} ${small} ${type.ready} ${type.lines} ${small && Object.keys(made.first)}`, was = had.get(key); if (was) return was
+  const said = (x: Piece): [string, string, string, Type] => [tidy(x.title), tidy(x.sure ? x.under.slice(0, x.under.lastIndexOf(x.sure)) : x.under), tidy(x.sure), type]
+  const rows = (all: Piece[]) => (small && room < PHONE_ROOM ? layPhone(all.map((x) => ({ ...x, least: leastOf(...said(x), PHONE.lines, PHONE.wide), ...(sort === 'records' && { lead: firstOf(made, x) }) })), room) : layColumns(all.map((x) => ({ ...x, words: wordsOf(...said(x)), least: leastOf(...said(x)) })), room, small ? SIDEWAYS : COLUMNS))
   const parts = (small && sort === 'photos' ? halves(pieces) : [{ label: '', pieces }]).map((p) => ({ ...p, rows: rows(p.pieces) }))
   if (had.size > 12) had.clear() // a window dragged wider asks for one after another
   done.set(pieces, had.set(key, parts)); return parts
@@ -98,21 +99,20 @@ export function Wall({ all, pieces, sort, small, made, hidden, inert, lit, years
     return () => o.disconnect()
   }, [])
   const upright = small && room < PHONE_ROOM
-  // The words between two pictures are measured in the real type, so it's done again if that type was still on its way.
+  // Its words are measured in the real type, so it's done again if that type was still on its way.
   const probe = useRef<HTMLSpanElement>(null), [type, setType] = useState<(Type & { ready: boolean }) | null>(null)
   useLayoutEffect(() => {
-    if (upright) { setType(null); return }
     let gone = false; const look = () => typeOf(probe.current!.children[0], probe.current!.children[1]), t = look(); setType(t)
     if (!t.ready) document.fonts.ready.then(() => { if (!gone) setType(look()) })
     return () => { gone = true }
-  }, [upright])
-  const known = made ?? NONE, set = room > 0 && (upright ? sort === 'photos' || !!made : !!type)
-  const parts = useMemo(() => (set ? lay(pieces, sort, room, small, known, upright ? null : type) : []), [pieces, sort, room, small, set, type, upright && made])
+  }, [])
+  const known = made ?? NONE, set = room > 0 && !!type && (!upright || sort === 'photos' || !!made)
+  const parts = useMemo(() => (set ? lay(pieces, sort, room, small, known, type!) : []), [pieces, sort, room, small, set, type, upright && made])
   // The other choices, while nobody is waiting, so pressing one shows it at once.
   useEffect(() => {
     if (!set) return
     const rest = SORTS.filter((s) => s.id !== sort && !(small && s.id === 'all')).map((s) => s.id), soon = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 300)), drop = window.cancelIdleCallback ?? clearTimeout
-    let id = 0; const next = () => { const s = rest.shift(); if (s) { lay(only(all, s), s, room, small, known, upright ? null : type); id = soon(next) } }
+    let id = 0; const next = () => { const s = rest.shift(); if (s) { lay(only(all, s), s, room, small, known, type!); id = soon(next) } }
     id = soon(next); return () => drop(id)
   }, [all, parts])
   const stops = useMemo(() => { const out = new Map<string, number>(); for (const r of parts.flatMap((p) => p.rows)) { const c = centuryOf(r.year ?? null); if (c && !out.has(c)) out.set(c, r.year!) } return [...out.keys()] }, [parts])
