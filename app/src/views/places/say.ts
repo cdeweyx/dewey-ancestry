@@ -1,0 +1,105 @@
+import type { Family } from '../../data/family.ts'
+import { nameFor } from '../../data/words.ts'
+import type { Person, Picture } from '../../data/types.ts'
+import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Stay } from './count.ts'
+import type { Files, Land, Move } from './files.ts'
+
+/** "1474 to 1891", or two runs of years with a gap between them. Never that somebody lived there all that time. */
+export const yearsSay = (runs: [number, number][]) => runs.map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`)).join(', ')
+/** Years that stay on one line together. */
+export const held = (s: string) => s.replace(/(\d{4}) to (\d{4})/g, '$1\u00a0to\u00a0$2')
+export const stayYears = (s: Stay) => (s.from === null ? '' : yearsSay([[s.from, s.to!]]))
+
+/** What somebody did in the next place, from the kind of record we have there. */
+export function nextSay(s: Stay, place: string): string {
+  const y = s.next!.year
+  switch (s.next!.kind) {
+    case 'died': return `died in ${place}${y ? `, ${y}` : ''}`
+    case 'buried': return `buried in ${place}`
+    default: return `in ${place}${y ? ` by ${y}` : ''}`
+  }
+}
+/** While somebody is being looked for, a place with nobody who matches fades back a little. */
+export const dims = (lit: ReadonlySet<string> | null, stays: Stay[]) => !!lit && !stays.some((s) => lit.has(s.person.id))
+export const inside = (name: string) => name.replace(/^The /, 'the ')
+
+/** What a screen reader says for a place on the map. The size of its dot shows how many people, so the words say it too. One person is said by name, since a press opens them. */
+export function markSay(f: Family, name: string, around: boolean, now: Stay[], all: Stay[]): string {
+  const place = around ? `Around ${inside(name)}` : name
+  return `${place}, ${all.length === 1 ? nameFor(f, all[0].person) : people(now.length)}`
+}
+
+/** Finds a picture anywhere in the family by its id. One that was left out of this copy of the site just isn't here. */
+const books = new WeakMap<object, Map<string, Picture>>()
+export function pictureById(f: Pick<Family, 'site' | 'people' | 'beside'>, id: string): Picture | undefined {
+  let b = books.get(f.site)
+  if (!b) books.set(f.site, (b = new Map([...f.people, ...f.beside].flatMap((p) => p.pictures.map((x): [string, Picture] => [x.id, x])))))
+  return b.get(id)
+}
+export interface Look { pic: Picture | null; /** how the picture is cut */ shot: Shot | null; land: Land | null }
+/** What a place looks like: its own picture first, then its land. */
+export function lookOf(f: Family, files: Files, area: string, part?: string, circle?: boolean): Look {
+  const rule = part ? files.atlas.parts.find((p) => p.area === area && p.id === part) : files.atlas.areas.find((a) => a.id === area)
+  for (const shot of [...(circle && rule?.circle ? [rule.circle] : []), ...(rule?.pictures ?? [])]) { const pic = pictureById(f, shot.id); if (pic) return { pic, shot, land: files.lands?.land[area] ?? null } }
+  return { pic: null, shot: null, land: files.lands?.land[area] ?? null }
+}
+/** The few words under a picture. The whole caption is with the picture when it's opened. */
+export const shotParts = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title, pic.label && pic.label !== 'On record' ? pic.label : pic.kind === 'From the time' ? pic.kind : ''].filter(Boolean) as string[] : [])
+/** The country, where it says something the name doesn't, and the years. */
+export const underSay = (a: Area, runs = a.runs) => [a.country === a.name || a.country === AMERICA ? '' : a.country, yearsSay(runs)].filter(Boolean).join(', ')
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
+export const cantPlace = (n: number) => `${COUNT[n] ?? n} ${n === 1 ? 'person' : 'people'} we can’t place`
+export const people = (n: number) => (n === 1 ? '1 person' : `${n} people`)
+
+/** Which district and town a place's full name belongs to, going by the people who were there. */
+const named = new WeakMap<Places, Map<string, string[]>>()
+function whereIs(places: Places, atlas: Atlas, name: string): string[] {
+  let by = named.get(places)
+  if (!by) {
+    named.set(places, (by = new Map()))
+    for (const a of places.areas) for (const s of a.stays) for (const x of s.spots) if (!by.has(x.name)) by.set(x.name, [a.id])
+    for (const a of places.areas) for (const p of a.parts) for (const s of p.stays) for (const x of s.spots) by.set(x.name, [a.id, p.id])
+  }
+  const known = by.get(name)
+  if (known) return known
+  const id = areaFor(atlas, { kind: 'home', year: null, until: null, about: false, name, lat: null, lon: null, close: null }).id, town = slug(name.split(', ')[0])
+  const part = places.byId.get(id)?.parts.find((p) => p.id === slug(name) || slug(p.name) === town)
+  return part ? [id, part.id] : [id]
+}
+/** Somebody who left a place, or several who left together, the checked sentence about it if there is one, and every place they went in order: the stops, then the end. */
+export interface Leaving { who: Stay[]; move: Move | null; to: string[][] }
+/** Who left a place, oldest first. A town also has the moves to another town in the same district. */
+export function leaving(places: Places, atlas: Atlas, moves: Move[], area: string, part: string | null, stays: Stay[]): Leaving[] {
+  const out: Leaving[] = [], from = moves.map((m) => ({ m, from: whereIs(places, atlas, m.from), to: whereIs(places, atlas, m.to) }))
+    .filter((x) => x.from[0] === area && (part ? x.from[1] === part && x.to.join() !== x.from.join() : x.to[0] !== area))
+  for (const s of stays) {
+    const mine = from.filter((x) => x.m.people.includes(s.person.id)), x = mine.find((q) => q.to[0] === s.next?.area) ?? mine[0]
+    if (!x) { if (s.next) out.push({ who: [s], move: null, to: [[s.next.area]] }); continue }
+    const same = out.find((l) => l.move === x.m)
+    if (same) { same.who.push(s); continue }
+    // The districts on the way, when following them one by one does lead there.
+    const way: string[][] = []
+    let at = s.next?.area
+    while (at && at !== x.to[0] && way.length < 6) { way.push([at]); at = places.byId.get(at)?.stays.find((q) => q.person === s.person)?.next?.area }
+    const end = x.to[0] === area ? x.to : [x.to[0]]
+    out.push({ who: [s], move: x.m, to: at && at === x.to[0] && x.to[0] !== area ? [...way, end] : [end] })
+  }
+  // The moves we can tell come first, then who sailed on a ship we know, then the ones known only by where they were next.
+  const rank = (l: Leaving) => (l.move ? 0 : atlas.voyages.some((v) => v.people.includes(l.who[0].person.id)) ? 1 : 2)
+  return out.sort((a, b) => rank(a) - rank(b))
+}
+/** The family file's own line about somebody on a ship. */
+export const shipLine = (p: Person | undefined, ship: string) => p && [...p.lines, ...(p.story ? [p.story] : [])].find((l) => l.text.includes(ship))
+
+/** The people of a place, by the town or parish they were in first. Only the ones with a few people get a part of their own. */
+export function byPart(a: Area, few = 5, short = 24): { part: Area['parts'][number] | null; stays: Stay[] }[] {
+  if (a.stays.length <= short) return [{ part: null, stays: a.stays }]
+  const big = a.parts.filter((p) => p.stays.length >= few), left = new Set(a.stays), out: { part: Area['parts'][number] | null; stays: Stay[] }[] = []
+  for (const part of big) {
+    const here = new Set(part.stays.map((s) => s.person)), stays = [...left].filter((s) => here.has(s.person))
+    for (const s of stays) left.delete(s)
+    if (stays.length) out.push({ part, stays })
+  }
+  if (left.size) out.push({ part: null, stays: [...left] })
+  return out
+}

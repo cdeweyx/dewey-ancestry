@@ -168,7 +168,7 @@ export function apart(f: Family, k: Kin, me: Person, first: string): string {
 
 /** The small words after a name in a row, the fullest first: who they are, then how far apart they were from the picked person. People who are there for being alive at the same time all say who they are to Conor, so one list never means two people by "great-grandfather". `bare` leaves out the "Conor's". */
 /** How sure we are never follows a comma: it stands a little apart, as on a person's page. */
-export const apartFrom = (words: string, label: string) => [words, label].filter(Boolean).join('\u2002\u2002')
+export const apartFrom = (words: string, label: string) => [words, label].filter(Boolean).join('\u2002')
 export function rowWords(f: Family, k: Kin, me: Person, first: string, years: string, bare = false): string[] {
   const p = k.life.p, who = !k.only ? k.word : p.id === 'you' ? '' : bare ? kinWord(f, p) : kinTo(f, p), rest = (k.word && apart(f, k, me, first)) || years
   const full = !who || !rest ? who || rest : rest.startsWith('Probably') ? apartFrom(who, rest) : `${who}, ${lower(rest)}`

@@ -1,0 +1,11 @@
+{
+ "areas": [
+  {"id":"new-england","name":"New England","country":"America","ends":["Massachusetts","Maine"]},
+  {"id":"crete","name":"Crete","country":"Greece","ends":["Crete, Greece"]},
+  {"id":"corfu","name":"Corfu","country":"Greece","is":["Corfu, Ionian Islands, Greece"]},
+  {"id":"nafplio","name":"Nafplio","country":"Greece","ends":["Nafplio, Greece"]},
+  {"id":"greece","name":"Greece","country":"Greece","ends":["Greece"],"wide":true}
+ ],
+ "parts": [],
+ "voyages": []
+}

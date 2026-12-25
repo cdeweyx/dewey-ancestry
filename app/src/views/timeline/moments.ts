@@ -82,7 +82,7 @@ export function frameFor(x: Picture): Frame {
   const own = x.width / x.height, all = { ratio: own, at: '50% 50%', cut: null }
   if (x.whole) return all
   // A line of ink is too thin to read whole, so it's the cut of the person's own line.
-  if (x.line && (own > 2 || own < 1)) return { ratio: 2, at: '50% 50%', cut: x.line.wide }
+  if (x.line && (own > 2 || own < 1)) return { ratio: x.line.shape ?? 2, at: '50% 50%', cut: x.line.wide }
   // A strip that isn't too thin is shown whole, so its last column isn't lost.
   if (own > 4.5) return { ratio: 3, at: `${x.zoom ? within(x.zoom[0] + x.zoom[2] / 2, 3 / own) : 0}% 50%`, cut: null }
   if (own > 2.6 || (x.max ?? x.width) < 500) return all

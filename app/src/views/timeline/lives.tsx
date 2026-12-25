@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lifespan } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
-import { yearsOf as saidYears } from '../../data/words.ts'
+import { sayYears } from '../../data/words.ts'
 import { settle, type Moving } from '../../motion.ts'
 import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
-import { apartFrom, beside, called, centuries, closeFamily, company, inOrder, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
+import { beside, called, centuries, closeFamily, company, inOrder, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
 import { FEW, LINE, REACH, ROW, ROW_MOST, SCALE_TOP, STRIP, THICK } from './look.ts'
 import { FEEL, floorFor, slideBy, yearCut } from './slide.ts'
 
@@ -13,8 +13,8 @@ interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person
 type Row = Kin
 
 const plainYears = (p: Person) => (p.living && !p.born ? '' : lifespan(p))
-/** Somebody's years, and how sure we are of them when no record gives them: "Probably 1822 to 1896". Never how sure on a living person. */
-const yearsOf = (p: Person) => { const { years, label } = saidYears(p); return (p.living ? '' : apartFrom(years, label)) || plainYears(p) }
+/** Somebody's years, and how sure we are of them when no record gives them: "Probably 1822 to 1896". */
+const yearsOf = (p: Person) => sayYears(p) || plainYears(p)
 /** The path to somebody in this half of the view. */
 export const livesPath = (id: string, risen = false) => ['lives', id, ...(risen ? ['family'] : [])]
 
