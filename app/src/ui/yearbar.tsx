@@ -2,14 +2,17 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 
 const NOW = 2026
 /** The years, as a bar you slide. Across the bottom on a computer, up the right edge on a phone, where forward is up. */
-export function YearBar({ first, year, onYear, upright }: { first: number; year: number; onYear(y: number, live: boolean): void; upright: boolean }) {
+export function YearBar({ first, year, onYear, upright, even = false }: { /** Every century, and today, the same step apart */ even?: boolean; first: number; year: number; onYear(y: number, live: boolean): void; upright: boolean }) {
   const start = Math.floor(first / 100) * 100
   const bar = useRef<HTMLDivElement>(null)
   const [hand, setHand] = useState<number | null>(null)
   const ticks = [NOW, ...Array.from({ length: Math.floor((1900 - start) / 100) + 1 }, (_, i) => 1900 - i * 100)]
-  const at = (y: number) => ((Math.min(NOW, Math.max(start, y)) - start) / (NOW - start)) * 100
+  // Evenly, the last step is 1900 to today and it's as long as a century.
+  const steps = ticks.length - 1, part = (y: number) => { const c = Math.min(NOW, Math.max(start, y)); return even ? (c <= 1900 ? (c - start) / 100 : steps - 1 + (c - 1900) / (NOW - 1900)) / steps : (c - start) / (NOW - start) }
+  const yearAt = (t: number) => { const k = t * steps; return even ? (k <= steps - 1 ? start + k * 100 : 1900 + (k - steps + 1) * (NOW - 1900)) : start + t * (NOW - start) }
+  const at = (y: number) => part(y) * 100
   const shown = Math.round(hand ?? year)
-  const from = (e: PointerEvent) => { const b = bar.current!.getBoundingClientRect(); const t = upright ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width; return Math.round(start + Math.min(1, Math.max(0, t)) * (NOW - start)) }
+  const from = (e: PointerEvent) => { const b = bar.current!.getBoundingClientRect(); const t = upright ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width; return Math.round(yearAt(Math.min(1, Math.max(0, t)))) }
   const last = useRef(0)
   const down = (e: PointerEvent) => { bar.current!.setPointerCapture(e.pointerId); const y = from(e); setHand(y); onYear(y, false) }
   const move = (e: PointerEvent) => { if (hand === null) return; const y = from(e); setHand(y); if (e.timeStamp - last.current > 60) { last.current = e.timeStamp; onYear(y, true) } }
@@ -26,10 +29,10 @@ export function YearBar({ first, year, onYear, upright }: { first: number; year:
   useLayoutEffect(() => { const e = box.current!, tell = () => { e.dataset.g = `${Math.min(e.offsetWidth, e.offsetHeight) / 2},.7,.42`; setClear(((upright ? 1.9 : 4.3) * parseFloat(getComputedStyle(document.documentElement).fontSize) * (NOW - start)) / Math.max(1, upright ? bar.current!.offsetHeight : bar.current!.offsetWidth)) }; tell(); const o = new ResizeObserver(tell); o.observe(e); return () => o.disconnect() }, [upright])
   const word = shown >= 2000 ? 'Today' : String(shown)
   return (
-    <div class={`years-bar pane${upright ? ' upright' : ''}`} ref={box}>
+    <div class={`years-bar pane${upright ? ' upright' : ''}`} style={even ? { '--steps': ticks.length } : undefined} ref={box}>
       <div class="years-track" ref={bar} role="slider" tabIndex={0} aria-label="Year" aria-orientation={upright ? 'vertical' : 'horizontal'} aria-valuemin={start} aria-valuemax={NOW} aria-valuenow={shown} aria-valuetext={shown >= 2000 ? 'Today' : `Around ${shown}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setHand(null)} onKeyDown={key}>
-        {ticks.map((t) => <span key={t} class={`tick${Math.abs(t - shown) < clear ? ' under' : ''}`} style={upright ? { top: `${at(t)}%` } : { left: `${at(t)}%` }}>{t === NOW ? 'Today' : t}</span>)}
-        <span class="bead" style={upright ? { top: `${at(shown)}%` } : { left: `${at(shown)}%` }}>{word}</span>
+        {ticks.map((t) => <span key={t} class={`tick${t === NOW ? ' is-word' : ''}${(even ? Math.abs(part(t) - part(shown)) * steps < .66 : Math.abs(t - shown) < clear) ? ' under' : ''}`} style={upright ? { top: `${at(t)}%` } : { left: `${at(t)}%` }}>{t === NOW ? 'Today' : t}</span>)}
+        <span class={`bead${word === 'Today' ? ' is-word' : ''}`} style={upright ? { top: `${at(shown)}%` } : { left: `${at(shown)}%` }}>{word}</span>
       </div>
     </div>
   )

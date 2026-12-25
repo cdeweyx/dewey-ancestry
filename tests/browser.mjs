@@ -6,7 +6,7 @@ import { startServer } from '../server/server.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
-if (!url) { server = await startServer({ root: 'build/sample', port: 4329, stay: true }); url = 'http://localhost:4329/' }
+if (!url) { server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4329), stay: true }); url = `http://localhost:${process.env.PORT ?? 4329}/` }
 const [w, h, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x))
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], done = []
@@ -123,6 +123,7 @@ try {
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
     if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
+    if (at && w <= 760) { await n.keyboard.press('Escape'); await n.waitForTimeout(700) } // on a phone their page lies over what the map has to say
     await n.locator('[role=alert] button', { hasText: /everyone|as a list/i }).first().click(); await n.waitForTimeout(700); ok(/everyone|list/.test(await hash(n)), `the list opens without the map, from ${from}`)
     await n.context().close()
   }

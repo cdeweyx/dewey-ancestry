@@ -7,7 +7,7 @@
   --panel-row: 39px;          /* a name to press */
   --panel-face: 112px; --panel-face-row: 34px;
   --panel-years: 6.1rem;      /* the column the dates are in */
-  --find-top: 26px; --find-high: 48px; --find-rest: 172px; --find-face: 40px; --find-near: 66px;
+  --find-top: 26px; --find-high: 48px; --find-rest: max(172px, 10.1rem); --find-face: 40px; --find-near: 66px;
   --panel-glass: rgb(252 253 251 / .985); /* words on the map behind it can't be read through it */
   --line-dot: 12px; --line-wide: 3px;
 }
@@ -25,7 +25,7 @@
 .sheet::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: var(--panel-round); background: var(--panel-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
 @media (prefers-reduced-transparency: reduce) { .sheet::before { background: #fcfdfb; } }
 @media (forced-colors: active) { .sheet::before { border: 1px solid; } }
-.sheet-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--panel-gap); align-content: start; padding: var(--panel-pad) var(--panel-pad) var(--panel-fade); scroll-padding-block: 84px var(--panel-fade); mask-image: linear-gradient(transparent var(--from, 0px), #000 var(--to, 0px) calc(100% - var(--panel-fade)), transparent); border-radius: var(--panel-round); outline: none; scrollbar-width: none; }
+.sheet-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--panel-gap); align-content: start; padding: var(--panel-pad) var(--panel-pad) var(--panel-fade); scroll-padding-block: 84px var(--panel-fade); mask-image: linear-gradient(transparent var(--from, 0px), #000 var(--to, 0px) calc(100% - var(--panel-fade)), var(--panel-end, transparent) calc(100% - var(--panel-out, 0px))); border-radius: var(--panel-round); outline: none; scrollbar-width: none; }
 .sheet-scroll::-webkit-scrollbar { display: none; }
 .sheet-x { position: absolute; right: 12px; top: 12px; z-index: 1; border-radius: 50%; }
 .sheet-x .icon, .find-x .icon { width: 1.3rem; height: 1.3rem; stroke-width: 1.7; }
@@ -40,7 +40,7 @@
 /* ---- who it is */
 .who { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--dw-4); min-height: 44px; padding-right: 26px; }
 .who.has-face { padding: 0; min-height: var(--panel-face); }
-.who > div { min-width: 0; } .who h2 { font-weight: 400; letter-spacing: 0; overflow-wrap: break-word; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; }
+.who > div { min-width: 0; } .who h2 { font-weight: 400; letter-spacing: 0; overflow-wrap: break-word; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; } .who .years { text-wrap: wrap; } .who .years > span { white-space: nowrap; }
 .who-face { flex: none; width: var(--panel-face); text-align: center; display: grid; justify-items: center; gap: var(--dw-1); margin-top: 20px; border-radius: 50%; }
 .who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); }
 
@@ -62,7 +62,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .more-of { position: relative; font-family: var(--dw-sans); color: var(--dw-ink); }
 .how-says { display: grid; gap: var(--dw-2); padding-top: var(--dw-2); line-height: 1.45; animation: fade var(--dw-press); }
 .how-says ul { display: grid; gap: var(--dw-3); } .how-says b { display: block; font-weight: 550; color: var(--dw-ink); } .how-says li span { display: block; }
-.sure-of { margin-left: .6em; font-family: var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
+.sure-of { margin-left: .35em; font-family: var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
 .act { display: inline-flex; align-items: center; min-height: var(--panel-row); color: var(--dw-ink); } .act:disabled { opacity: .5; }
 .life .acts-of { margin-top: var(--dw-2); } .acts-of > .how-is { font-size: var(--dw-t-fact); }
 .acts-of { display: flex; flex-wrap: wrap; gap: 0 var(--dw-5); align-items: center; }
@@ -92,6 +92,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .ink .print-says { display: flex; flex-wrap: wrap; gap: 0 .6rem; } .ink .print-says > span { font: 400 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 /* Up to three side by side, all as tall as each other, filling the width. A small one stops at half its own pixels. */
 .prints { display: flex; align-items: flex-start; gap: var(--dw-3); }
+.prints .print-of { min-height: 44px; }
 .prints li { flex: var(--shape) 1 10px; min-width: 0; max-width: calc(var(--px, 9999) * .5px + 10px); }
 .prints:not(.is-all) .is-later { display: none; }
 .prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 180px), 100%); }
@@ -112,7 +113,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 
 /* ---- people in somebody's records: their names are the headings */
 .named, .named-count { display: grid; gap: var(--dw-2); justify-items: start; } .named h4 { margin: 0; font-weight: 400; color: var(--dw-ink); }
-.named > ul { display: grid; gap: var(--dw-4); margin-block: var(--dw-2); } .named b { display: block; font-weight: 400; } .named button.dw-story { min-height: var(--panel-row); }
+.named > ul { display: grid; gap: var(--dw-4); margin-block: var(--dw-2); } .named b { display: block; font-weight: 400; } .named button.dw-story { min-height: var(--panel-row); margin-right: .6rem; }
 
 /* ---- the years of the maps under a town */
 .map-years { border: 0; padding: 0; display: flex; gap: var(--dw-1); } .map-years label { position: relative; } .map-years input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -140,8 +141,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .found .when { white-space: nowrap; } .found li > span:first-child { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .found .dw-round { flex: none; --d: var(--find-face); }
 .found [aria-selected='true'] { background: rgb(21 34 56 / .06); }
 .found mark { background: none; color: inherit; text-decoration: underline 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-.find-near { display: flex; justify-content: space-between; padding: var(--dw-2) 0; }
-.find-near li { flex: 1 1 0; min-width: 0; } .find-near button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: var(--dw-1) 2px; border-radius: 16px; text-align: center; }
+.find-near { display: flex; flex-wrap: wrap; gap: var(--dw-2) 0; justify-content: space-between; padding: var(--dw-2) 0; }
+.find:not(.is-phone) .find-near { margin-inline: -14px; } .find-near li { flex: 1 1 0; min-width: min-content; } .find-near button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: var(--dw-1) 2px; border-radius: 16px; text-align: center; }
 .find-near .dw-round { --d: var(--find-near); margin-bottom: var(--dw-2); } .find-near .dw-small { line-height: 1.2; }
 .find-dot { display: grid; place-items: center; height: var(--find-near); margin-bottom: var(--dw-2); } .find-dot::before { content: ''; width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
 
@@ -158,14 +159,19 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* Close family stands right over the field, three to a row, with the last row nearest the thumb. */
 .find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; } .find.is-phone .find-near .dw-small { display: none; }
 
+/* What stands behind the open search would show through its glass. */
+.dock { transition: opacity var(--dw-close); } .hud:has(~ .find.is-open:not(.is-phone)) :is(.dock, .years-bar) { opacity: 0; pointer-events: none; }
+
 /* ---- everyone's name on one page */
 .every { position: fixed; inset: 0; z-index: 5; /* under the bar and Find Someone */ overflow-y: auto; color-scheme: light; }
-.every-in { max-width: 1180px; margin: 0 auto; padding: 26px 32px 140px; } .every-home { display: inline-flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; }
+.every-in { --side: calc((100vw - 1180px) / 2); margin: 0 max(190px, var(--side)) 0 max(0px, var(--side)); /* names stay clear of the search button */ padding: 26px 32px 140px; } .every-home { display: inline-flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; }
 .every h1 { font-weight: 400; letter-spacing: 0; margin: var(--dw-6) 0 var(--dw-5); }
 .every section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 var(--dw-6); margin-top: var(--dw-7); } .every h2 { font-weight: 400; letter-spacing: 0; padding-top: 6px; }
 .every ul { columns: 17rem 3; column-gap: var(--dw-6); } .every li { break-inside: avoid; }
 .every-out { margin-top: var(--dw-7); } .every-out a { text-decoration: none; min-height: 44px; }
-.every li button { display: block; width: 100%; min-height: var(--panel-row); padding: 7px 0; } .every li .dw-small { margin-left: .35rem; white-space: nowrap; }
+.every li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; width: 100%; min-height: var(--panel-row); padding: 7px 0; } .every li span { min-width: 0; overflow-wrap: break-word; } .every li .dw-small { line-height: 1.3; } .every .when { white-space: nowrap; }
+/* Names go out before the bar at the bottom, so nothing is read through it. */
+.every::after { content: ''; position: fixed; inset: auto 0 0; height: 130px; pointer-events: none; background: linear-gradient(transparent, var(--dw-wall-edge) 55%); }
 .every [aria-current] .dw-name { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -173,6 +179,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .row-of:is(button):hover .dw-name, .every li button:hover .dw-name, .find-near button:hover .dw-name { text-decoration: underline 1px; text-underline-offset: .2em; }
   .sheet-x:hover, .find-x:hover, .found li:hover { background: rgb(21 34 56 / .06); }
 }
+/* A title takes the focus so it's read out, and there's nothing on it to press. */
+:is(.sheet, .every) :is(h1, h2):focus-visible { outline: none; box-shadow: none; }
 :is(.sheet, .find, .every) button { outline-offset: 0; } .row-of:focus-visible, .every li button:focus-visible { border-radius: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   /* The field is already where it ends up. Only the glass behind the words grows into it. */
@@ -190,8 +198,10 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
   .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
   .sheet::before { border-radius: var(--panel-round) var(--panel-round) 0 0; }
-  :root { --panel-fade: 92px; }
-  .sheet-scroll { padding: 34px var(--panel-pad) calc(92px + env(safe-area-inset-bottom)); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
+  :root { --panel-glass: #fcfdfb; --sheet-end: var(--panel-glass); --panel-fade: calc(var(--edge-of-bar) + 76px); --panel-out: var(--edge-of-bar); } /* gone before it reaches the bar, so nothing is read through the glass */
+  /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
+  [data-dim] :is(.view, .hud) > .sheet { --panel-end: #000; } [data-dim] :is(.view, .hud) > .sheet-dim { background: none; }
+  .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
   .sheet-x { background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
   .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 22px; }
   .sheet-bar { display: block; position: absolute; left: 50%; top: 9px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
@@ -204,13 +214,12 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
   .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
-  .every-in { padding: 16px 20px 120px; } .every section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
+  .every-in { margin: 0; padding: 16px 20px 120px; } .every section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
 }
 /* A phone on its side has the panel beside the view, and every row counts. */
 @media (max-height: 480px) and (min-width: 561px) {
-  :root, :root.framed { --panel-wide: min(420px, 52vw); --panel-side: max(12px, env(safe-area-inset-right)); --panel-top: 68px; --panel-foot: var(--foot, 10px); --panel-pad: 20px; --find-top: 10px; --panel-face: 84px; }
+  :root, :root.framed { --panel-wide: min(420px, 52vw); --panel-side: max(16px, env(safe-area-inset-right)); --panel-top: 68px; --panel-foot: var(--foot, 10px); --panel-pad: 20px; --find-top: 10px; --panel-face: 84px; }
   .ground-sheet { top: 10px; max-height: calc(100dvh - 20px); } .ground-sheet .grip { display: none; }
-  .find.is-phone:not(.is-here) { bottom: 10px; right: calc(var(--panel-side) + var(--panel-wide) + 10px); }
 }
 /* With letters twice the size on a narrow screen, the dates go over their words. */
 @media (max-width: 24rem) { .dates > li { grid-template-columns: minmax(0, 1fr); } }

@@ -69,6 +69,8 @@ export interface Picture {
   /** in the showing: the one piece of it on screen */
   only?: [number, number, number, number]
   reads: string
+  /** Only one story uses it, so it never hangs in Artifacts. Anything without this does. */
+  wall?: false
   /** A square crop of the face, for a round frame */
   face: { w: number; src: string }[] | null
   label: string | null
@@ -119,6 +121,8 @@ export interface Site {
   opening?: { wide: string; tall: string } | null
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
+  /** Where the rest of the family file is, when this is only its first part */
+  rest?: string
   /** The folder of files made for one view alone, by the view's id */
   views?: Record<string, string>
 }

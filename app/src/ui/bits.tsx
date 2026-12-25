@@ -1,3 +1,4 @@
+import { picturesOf } from '../data/chapters.ts'
 import type { Label, Person, Picture as Pic } from '../data/types.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
@@ -16,7 +17,7 @@ export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: stri
   return <img class={cls} alt={alt} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={width} width={pic.width} height={pic.height} loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} />
 }
 
-export const faceOf = (p: Person) => p.pictures.find((x) => x.face) ?? null
+export const faceOf = (p: Person) => picturesOf(p).find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
 export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
 export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))

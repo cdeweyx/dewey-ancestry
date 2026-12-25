@@ -3,16 +3,22 @@ import { useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
-import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears } from '../data/words.ts'
+import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears, yearsOf } from '../data/words.ts'
+import { picturesOf } from '../data/chapters.ts'
 import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
 interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void; onLand?: (() => void) | null; /** From a page with no map in it */ onSee?: (() => void) | null; /** Where a chapter can be read. A page without it doesn't offer any */ onChapter?(slug: string): void; heading: preact.Ref<HTMLHeadingElement> }
 
-const picturesOf = (p: Person) => p.pictures
 
-/** "1876 to 1951", and after it how sure we are when that isn't on record. Only at the top of a page: a face, a card and search have the years alone. */
-export const Years = ({ p }: { p: Person }) => { const sure = truth(sureOfYears(p)); return p.born || p.died ? <p class="dw-fact">{lifespan(p)}{sure && <span class="dw-small">, {sure}</span>}</p> : null }
+
+/** Their years at the top of a page, with how sure we are when that isn't on record. */
+export function Years({ p }: { p: Person }) {
+  const first = p.story ? [p.story] : shortLife(p) ?? fewDates(lifeInOrder(p).dated), sure = truth(sureOfYears(p))
+  // The lines right under it may say so already.
+  const told = !!sure && first.some((l) => !firstHand(l.source) && truth(l.label) === sure), { years, label } = told ? { years: lifespan(p), label: '' } : yearsOf(p)
+  return p.born || p.died ? <p class="dw-fact years"><span>{years}{label && ','}</span>{label && <> <span class="dw-small">{label}</span></>}</p> : null
+}
 
 /** Whose page this is: the name, then who they are to Conor, then their years, with their picture at the right. */
 export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' | 'heading' | 'onPicture'>) {
@@ -88,7 +94,7 @@ function abreast(show: Pic[]): Set<Pic> {
 /** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
 function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(p)
-  const show = pics.filter((x) => x !== lead).sort((a, b) => Number(a.kind !== 'Photo') - Number(b.kind !== 'Photo'))
+  const last = (x: Pic) => (x.kind === 'Photo' ? 0 : (x.whole || !x.line) && x.width > x.height * 4 ? 2 : 1), show = pics.filter((x) => x !== lead).sort((a, b) => last(a) - last(b)) // a long thin strip of a page goes last
   if (!show.length) return null
   const wide = all || show.length === 1, on = abreast(show)
   return (
@@ -107,7 +113,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   // The red line stands right under the family unless a story, pictures or years come between them.
   const next = lineShows(f, p) && (!p.story || !some && !hasMore(p))
   // With no story the dates are the story, so they come before the family.
-  const dates = !short && some && <Dates p={p} onPicture={onPicture} />
+  const dates = !short && some && <Dates p={p} called={nameFor(f, p)} onPicture={onPicture} />
   return (
     <>
       <Ink p={p} onPicture={onPicture} />
@@ -163,11 +169,13 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
   const ends = show.map((x, n) => { const up = show[n - 1], next = show[n + 1]; return `${n && broken(up ?? down.length - 4, x ?? down.length - 4) ? ' up-told' : ''}${n < show.length - 1 && broken(x ?? down.length - 4, next ?? down.length - 4) ? ' down-told' : ''}` })
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
   const whys = [...steps].reverse().flatMap((s, i, up) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link ? [{ child, parent: s.person, link }] : [] })
+  // And the step before it, to their own parents, when that isn't certain.
+  for (const link of p.parents) { const parent = f.get(link.id); if (parent && link.why && truth(link.label)) whys.push({ child: p, parent, link }) }
   return (
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
       <ol>{show.map((n, i) => { if (n === null) return <li key="more" class={`is-more${ends[i]}`}><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
-        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={[n ? '' : first?.role.split(',')[0], apart(f, x)].filter(Boolean).join(', ')} onOpen={onOpen} />}</li> })}</ol>
+        const x = down[n]; return <li key={x.id} class={ends[i].trim() || undefined}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={(n ? apart(f, x) : first?.role) ?? ''} onOpen={onOpen} />}</li> })}</ol>
       <div class="told">{press}{on && <div class="how-says dw-small">
         {p.proof?.weakest && <p>{tidy(p.proof.weakest)}</p>}{whyNot(p).map((w) => <p key={w}>{w}</p>)}
         <ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><span>{[link.label && tidy(link.label), link.why && tidy(link.why), link.record && `${tidy(link.record)}${link.held ? `. Held by: ${tidy(link.held)}` : ''}`].filter(Boolean).map((s) => String(s).replace(/\.$/, '')).join('. ')}.</span>{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul>
@@ -177,7 +185,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
 }
 
 /** A few dates, then the whole life. A label that's the same for all of them is said once, on the thing to press. */
-function Dates({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
+function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of the page */ called: string; onPicture: Props['onPicture'] }) {
   const { dated, undated } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
   const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length
   // A section goes in the order of the life, after everything from its year or earlier.
@@ -185,7 +193,7 @@ function Dates({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
   const rows = [...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : [])], sure = (m: Moment) => (firstHand(m.source) ? '' : truth(m.label))
   const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow(same && !firstHand(rows[0]?.source) ? said(rows[0]?.label ?? null) : '', rows.some((m) => m.source || m.label))
-  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <span class="dw-small sure-of">{sure(m)}</span>}</p></li>
+  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <> <span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
   const reasons = [...new Map(rows.map((m) => [`${m.label}|${m.source}`, rows.filter((x) => x.label === m.label && x.source === m.source)])).values()]
   return (
     <section class="life"><h3 class="sr">Life</h3>
@@ -197,7 +205,7 @@ function Dates({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
         <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">The Whole Life</span></button>}</div>
         {on && <div class="how-says dw-small"><ul>{reasons.map((ms) => <li key={ms[0].label + ms[0].source}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{[firstHand(ms[0].source) ? '' : meaning(ms[0].label), tidy(ms[0].source)].filter(Boolean).join(' ')}</span></li>)}</ul></div>}
       </div>
-      {p.name.known && p.id !== 'you' && p.name.full !== p.name.short && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
+      {p.name.known && p.id !== 'you' && p.name.full !== called && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
     </section>
   )
 }
@@ -206,7 +214,7 @@ const Why = ({ why, missing }: { why: string; missing: string }) => { const { on
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
-  const c = s.census, sure = (l: Label) => truth(l) && <span class="dw-small sure-of">{truth(l)}</span>
+  const c = s.census, sure = (l: Label) => truth(l) && <> <span class="dw-small sure-of">{truth(l)}</span></>
   return (
     <section class="named" aria-label={tidy(s.title)}>
       <h4 class="dw-part">{tidy(s.title)}</h4>

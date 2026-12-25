@@ -86,7 +86,7 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
       const age = clamp((2000 - c) / 600, 0, 1)
       LANDS.forEach((l) => { if (quad(l.x0, l.x1, z0, z1)) { g.fillStyle = `rgb(${mix(124, 214, age)},${mix(146, 189, age)},${mix(104, 139, age)})`; g.fill(); g.strokeStyle = '#f4ead2'; g.lineWidth = 1.5; g.stroke() } })
       const y = project(-12.4, zOf(c - 100) - 1)
-      if (y.s && c - 100 < 2000 && zOf(c - 100) - 1 > near) { g.fillStyle = '#ffffffd9'; g.font = `500 ${clamp(y.s * 1.1, 13, 60)}px Bodoni, serif`; g.textAlign = 'right'; g.fillText(String(c - 100), Math.max(y.x, clamp(y.s * 2.6, 46, 150)), y.y) }
+      if (y.s && c - 100 < 2000 && zOf(c - 100) - 1 > near) { g.fillStyle = `rgb(255 255 255 / ${.85 * clamp((y.y - 72) / 48, 0, 1)})`; g.font = `500 ${clamp(y.s * 1.1, 13, 60)}px Bodoni, serif`; g.textAlign = 'right'; g.fillText(String(c - 100), Math.max(y.x, clamp(y.s * 2.6, 46, 150)), y.y) }
     }
     const lit = new Set<string>()
     for (let d = dots.get(picked ?? over ?? '') ?? null; d; d = d.child) lit.add(d.p.id)
@@ -177,6 +177,6 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
     destroy: () => { active = false; cancelAnimationFrame(raf); events.abort(); labels.textContent = ''; done?.() },
   }
   size(); flight.home({ instant: true }); active = false; flight.setActive(true); onProgress(1)
-  ;(window as any).__flight = { ready: true, plain: true, cam, stats: () => ({}), at: (id: string) => { const d = dots.get(id); return d ? [d.sx, d.sy, d.sr] : null } }
+  ;(window as any).__flight = { ready: true, plain: true, cam, people: list, inset: () => inset, stats: () => ({}), at: (id: string) => { const d = dots.get(id); return d ? [d.sx, d.sy, d.sr] : null } }
   return flight
 }

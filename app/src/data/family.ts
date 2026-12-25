@@ -1,5 +1,5 @@
 import type { Person, Site, Spot } from './types.ts'
-import { apart, callThem, cap, FAR, kin, nameFor, own } from './words.ts'
+import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
@@ -247,7 +247,7 @@ const MANY = 6
 /** The people around somebody: the family they were born into, the family they had, and with a big family the rest of it, folded by kind.
  *  Whoever leads to Conor always shows. With the red line right under them, `line` leaves that one to it, so nobody is named twice in a row. */
 export function around(f: Family, p: Person, line = false): Kin[][] {
-  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, apart(f, person)].filter(Boolean).join(', ') })
+  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, person.born || person.died ? lower(apart(f, person)) : ''].filter(Boolean).join(', ') })
   const steps = toConor(f, p), next = steps[steps.length - 2]?.person, rest: Kin[] = []
   const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
   // A parent nobody knows leaves no gap.
@@ -265,7 +265,7 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   } else up.push(...sib)
 
   // Conor's own line runs through one child, who always shows.
-  const child = kids.map((k) => { const word = { man: 'Son', woman: 'Daughter', '': 'Child' }[manOrWoman(f, k) ?? '']; return row(k, k === next && k.id !== 'you' && k.back !== null && k.back < FAR ? `${word}, ${kin(f, k)}` : word) })
+  const child = kids.map((k) => { const word = { man: 'Son', woman: 'Daughter', '': 'Child' }[manOrWoman(f, k) ?? '']; return row(k, word) })
   const seen = !many || child.length < 3 ? child : child.filter((k) => k.person === next)
   const folded = child.filter((k) => !seen.includes(k)), here = seen.filter((k) => !line || k.person !== next)
   if (folded.length) rest.push({ more: `${folded.length} ${seen.length ? 'Other ' : ''}Children`, rows: folded })
