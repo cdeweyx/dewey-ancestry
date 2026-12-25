@@ -1,0 +1,103 @@
+/* The timeline. Colors, type and spacing are the system's (styles/system.css), and what this view adds is in the first rule. */
+.v-timeline .tl {
+  --tl-pale: color-mix(in srgb, var(--dw-line) 46%, var(--dw-wall)); --tl-alive: var(--dw-ink-3); --tl-picked: var(--dw-ink);
+  --tl-side: clamp(48px, 6.6vw, 136px); --tl-top: 104px; --tl-foot: 112px; --tl-between: clamp(96px, 16vh, 168px); --tl-gap: clamp(36px, 4.2vw, 72px);
+  position: relative; min-height: 100%;
+}
+.v-timeline .tl-link { display: inline-flex; align-items: center; min-height: 44px; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+
+/* The two pieces of glass. They step aside while somebody's page is open. */
+.v-timeline .tl-two { position: fixed; z-index: 3; top: 26px; left: 50%; translate: -50% 0; transition: opacity var(--dw-press); }
+.v-timeline .tl-years { position: fixed; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 62px; padding: 5px; transition: opacity var(--dw-press); }
+.v-timeline .tl-years button { position: relative; height: 44px; font: 400 1.118rem/1 var(--dw-serif); text-align: center; }
+.v-timeline .tl-lens { position: absolute; left: 5px; right: 5px; top: 0; height: var(--h); translate: 0 var(--y); border-radius: 99px; background: var(--dw-lens-pale); }
+.v-timeline [data-none] .tl-lens { opacity: 0; }
+.v-timeline .tl-away { opacity: 0; }
+
+/* Stories */
+.v-timeline .tl-stories { display: grid; gap: var(--tl-between); padding: var(--tl-top) calc(var(--tl-side) + 24px) calc(var(--tl-foot) + 20vh) var(--tl-side); max-width: 1680px; margin-inline: auto; }
+.v-timeline .tl-stories > li { scroll-margin-top: var(--tl-top); }
+.v-timeline .tl-one { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--tl-gap); align-items: center; }
+.v-timeline .tl-one figure { min-width: 0; width: 100%; }
+.v-timeline .tl-one figure button { width: 100%; }
+.v-timeline .tl-one .tl-pic { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; object-position: var(--at); }
+.v-timeline .tl-one span.tl-pic { display: grid; place-items: center; color: var(--dw-ink-2); }
+.v-timeline .tl-one figcaption { margin-top: 12px; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
+.v-timeline .tl-year { font: 400 var(--dw-t-part)/1.15 var(--dw-serif); color: var(--dw-ink-2); }
+.v-timeline .tl-one h2 { margin-top: 4px; font: 400 var(--dw-t-person)/1.08 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
+.v-timeline .tl-more { margin-top: 18px; }
+.v-timeline .tl-label { margin-top: 8px; }
+.v-timeline .tl .truth { font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-3); }
+.v-timeline .tl .truth i { display: none; }
+.v-timeline .tl-who { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 18px; }
+.v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+.v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+/* A long strip of ink runs the whole width with its words under it, and a moment with no picture is set the same way. */
+.v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 26px; }
+.v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--tl-gap); }
+.v-timeline :is(.tl-strip, .tl-words) .tl-more { grid-column: 2; grid-row: 1 / span 2; margin-top: 4px; }
+.v-timeline .tl-small { grid-template-columns: auto minmax(0, 1fr); }
+.v-timeline .tl-small figure { width: 340px; }
+
+/* Lives that reach back */
+.v-timeline .tl-chain li { position: relative; height: 68px; }
+.v-timeline .tl-chain button { position: absolute; left: var(--start); bottom: 12px; min-height: 44px; display: flex; align-items: end; text-align: left; white-space: nowrap; }
+.v-timeline .tl-chain .tl-late button { left: auto; right: calc(100% - var(--stop)); }
+.v-timeline .tl-chain small { font: 450 var(--dw-t-small)/1.3 var(--dw-sans); color: var(--dw-ink-2); }
+.v-timeline .tl-chain .truth { margin-left: 8px; }
+.v-timeline .tl-life { position: absolute; bottom: 5px; left: var(--start); width: calc(var(--stop) - var(--start)); height: 4px; background: var(--tl-picked); }
+.v-timeline .tl-both { position: absolute; top: -9px; bottom: 5px; background: var(--dw-lens-pale); }
+
+/* Lives */
+.v-timeline .tl-full { height: 100%; min-height: 520px; }
+.v-timeline .tl-lives { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 92px calc(var(--tl-side) + 24px) 100px var(--tl-side); }
+.v-timeline .tl-head { display: flex; align-items: center; justify-content: space-between; gap: 26px; min-height: 44px; margin-bottom: 18px; }
+.v-timeline .tl-head h2 { font: 400 var(--dw-t-part)/1.15 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); }
+.v-timeline .tl-head h2 button { min-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.v-timeline .tl-stage { position: relative; min-height: 0; }
+/* The drawing reads its three colors from here. */
+.v-timeline .tl-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--tl-picked); outline-color: var(--tl-alive); border: 0 solid var(--tl-pale); touch-action: manipulation; }
+.v-timeline .tl-stage .tl-hit { cursor: pointer; }
+.v-timeline .tl-scale span { position: absolute; top: 0; translate: -50% 0; font: 400 1.118rem/1.2 var(--dw-serif); color: var(--dw-ink-2); }
+.v-timeline .tl-band { position: absolute; background: var(--dw-lens-pale); opacity: .6; animation: timeline-band var(--dw-close) var(--dw-ease); }
+.v-timeline .tl-keys { position: absolute; inset: 0; pointer-events: none; }
+.v-timeline .tl-tag { position: absolute; z-index: 1; translate: 0 calc(-100% - 5px); display: flex; align-items: baseline; gap: 8px; padding: 2px 9px 3px; margin-inline: -9px; border-radius: 99px; background: var(--dw-wall-light); white-space: nowrap; pointer-events: none; }
+.v-timeline .tl-tag:not(.tl-picked) { z-index: 2; box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+.v-timeline :is(.tl-tag, .tl-close-family) small { font: 450 var(--dw-t-small)/1.3 var(--dw-sans); color: var(--dw-ink-2); }
+.v-timeline .tl-over { position: absolute; z-index: 1; height: 4px; translate: 0 -50%; background: var(--tl-picked); pointer-events: none; }
+.v-timeline .tl-close-family li { position: absolute; left: 0; right: 0; pointer-events: none; animation: timeline-in var(--dw-close) var(--dw-ease) 90ms backwards; }
+.v-timeline .tl-close-family button { position: absolute; bottom: 0; display: flex; align-items: baseline; gap: 9px; height: 100%; white-space: nowrap; pointer-events: auto; }
+.v-timeline .tl-close-family button > * { margin-top: auto; margin-bottom: 17px; }
+.v-timeline .tl-close-family .tl-me b { font-size: var(--dw-t-part); }
+.v-timeline .tl-close-family button[aria-current] b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.v-timeline .tl-rest { position: absolute; left: 0; }
+@keyframes timeline-in { from { opacity: 0; } }
+@keyframes timeline-band { from { opacity: 0; } }
+
+/* A phone: rows, and one moment at a time. The frame's name and its two choices sit over the top. */
+.v-timeline .tl-rows { padding: calc(92px + env(safe-area-inset-top)) 20px calc(104px + env(safe-area-inset-bottom)); }
+.v-timeline .tl-page { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.v-timeline .tl-close { position: fixed; z-index: 3; top: calc(82px + env(safe-area-inset-top)); right: 16px; }
+.v-timeline .tl-page .tl-one { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+.v-timeline .tl-page .tl-one:not(.tl-small) .dw-print { padding: 0; box-shadow: none; }
+.v-timeline .tl-page .tl-one .tl-pic { min-height: 240px; }
+.v-timeline .tl-page .tl-one figcaption { padding-inline: 20px; }
+.v-timeline .tl-page .tl-say { display: block; padding-inline: 20px; }
+.v-timeline .tl-page .tl-one h2 { font-size: 2rem; }
+.v-timeline .tl-page .tl-words { padding-top: calc(140px + env(safe-area-inset-top)); }
+.v-timeline .tl-page .tl-small figure { width: auto; padding: calc(140px + env(safe-area-inset-top)) 20px 0; }
+.v-timeline .tl-page .tl-small figcaption { padding-inline: 0; }
+.v-timeline .tl-page .tl-more { margin-top: 12px; }
+.v-timeline .tl-page .tl-chain { padding: calc(100px + env(safe-area-inset-top)) 20px 0; }
+.v-timeline .tl-next { margin-top: 48px; padding-inline: 20px; }
+
+.v-timeline .tl-bad { display: grid; justify-items: center; gap: 12px; padding: 34vh 20px 0; text-align: center; font: 400 var(--dw-t-story)/1.32 var(--dw-serif); }
+
+@media (hover: hover) and (pointer: fine) {
+  .v-timeline .tl-who button:hover .dw-name, .v-timeline .tl-close-family button:hover b, .v-timeline .tl-chain button:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+  .v-timeline .tl-head h2 button:hover, .v-timeline .tl-link:hover { text-decoration-color: currentColor; }
+}
+@media (prefers-reduced-motion: no-preference) { .v-timeline .tl:not(.tl-calm) .tl-lens { transition: translate var(--dw-lens-move) var(--dw-ease); } }
+@media (prefers-reduced-motion: reduce) { .v-timeline :is(.tl-band, .tl-close-family li) { animation: none; } }
+.v-timeline .tl-calm :is(.tl-band, .tl-close-family li) { animation: none; }
+.v-timeline .tl-calm .dw-lens { transition: none; }

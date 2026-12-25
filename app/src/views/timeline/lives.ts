@@ -1,0 +1,190 @@
+// Whose lives overlapped, worked out from the family file. Nothing here draws anything, so the computer, the phone and the tests share it.
+import type { Family } from '../../data/family.ts'
+import { byBirth, siblings, siblingWord, saysMarried } from '../../data/family.ts'
+import type { Label, Person, When } from '../../data/types.ts'
+
+/** How a line ends: at a year we know, in three dots because we aren't sure, or at today. */
+export type End = 'known' | 'dots' | 'today'
+export interface Life {
+  p: Person
+  /** The solid part runs only between years somebody was surely living */
+  from: number; to: number
+  start: End; end: End
+  /** Nothing of their own says when they lived. They sit near their family, drawn only in dots. */
+  guess: boolean
+}
+
+export const unsure = (w: When | null) => !w || w.about || w.label === 'Family story' || w.label === "We don't know" || /[a-z]/i.test(w.text)
+const says = (w: When | null, word: string) => !!w && new RegExp(`\\b${word}\\b`, 'i').test(w.text)
+
+/** Years this person was surely living, apart from their own birth and death: a home, a journey, a baptism, a child's birth. */
+function seenAlive(f: Family, p: Person): number[] {
+  const out: number[] = []
+  for (const s of p.places) if (!s.about && s.year !== null && (s.kind === 'home' || s.kind === 'journey' || s.kind === 'baptized')) { out.push(s.year); if (s.until) out.push(s.until) }
+  // A father can have died in the months before, so a child's birth counts for them from the year before.
+  for (const k of f.children(p.id)) if (k.born && !unsure(k.born)) out.push(k.born.year - (k.parents.find((q) => q.id === p.id)?.role === 'mother' ? 0 : 1))
+  return out
+}
+
+function lifeOf(f: Family, p: Person, now: number): Life | null {
+  const b = p.born, d = p.living ? null : p.died
+  const bornSure = !unsure(b), diedSure = !unsure(d)
+  let seen = seenAlive(f, p)
+  if (bornSure) seen = seen.filter((y) => y >= b!.year)
+  if (diedSure) seen = seen.filter((y) => y <= d!.year)
+  if (says(d, 'before')) seen = seen.filter((y) => y <= d!.year)
+  if (says(b, 'after')) seen = seen.filter((y) => y >= b!.year)
+  seen = seen.filter((y) => y <= now)
+  if (!b && !d && !seen.length && !p.living) return null
+  const last = p.living ? now : d && !says(d, 'before') ? d.year : null
+  const from = bornSure ? b!.year : says(b, 'after') && seen.length ? Math.min(...seen) : Math.min(...(b ? [b.year] : []), ...seen, ...(b || seen.length ? [] : [d ? d.year : now]))
+  const to = p.living ? now : diedSure ? d!.year : Math.max(from, last ?? from, ...seen)
+  return { p, from: Math.min(from, to), to, start: bornSure ? 'known' : 'dots', end: p.living ? 'today' : diedSure ? 'known' : 'dots', guess: false }
+}
+
+/** Everybody in the family, oldest first. Whoever nothing can place in time comes back in `lost`, so nobody goes missing quietly. */
+export function allLives(f: Family, now = new Date().getFullYear()): { lives: Life[]; lost: Person[] } {
+  const all = [...f.people, ...f.beside], at = new Map<string, Life>()
+  for (const p of all) { const l = lifeOf(f, p, now); if (l) at.set(p.id, l) }
+  // Somebody with no year of their own sits a generation from a child or a parent, or beside a husband, wife, brother or sister.
+  let left = all.filter((p) => !at.has(p.id))
+  while (left.length) {
+    const found: Life[] = []
+    for (const p of left) {
+      const near = (ps: (Person | undefined)[]) => ps.flatMap((x) => (x && at.has(x.id) ? [at.get(x.id)!.from] : []))
+      const kids = near(f.children(p.id)), beside = near([...p.spouses.map((id) => f.get(id)), ...siblings(f, p)]), over = near(p.parents.map((q) => f.get(q.id)))
+      const y = kids.length ? Math.min(...kids) - 28 : beside.length ? beside[0] : over.length ? Math.max(...over) + 28 : null
+      if (y !== null) found.push({ p, from: Math.min(y, now), to: Math.min(y, now), start: 'dots', end: 'dots', guess: true })
+    }
+    if (!found.length) break
+    for (const l of found) at.set(l.p.id, l)
+    left = left.filter((p) => !at.has(p.id))
+  }
+  const place = new Map(all.map((p, i) => [p.id, i]))
+  return { lives: [...at.values()].sort((a, b) => a.from - b.from || b.to - a.to || place.get(a.p.id)! - place.get(b.p.id)!), lost: left }
+}
+
+/** Years two lives surely shared, by the years alone. Never less than none. */
+export const shared = (a: Life, b: Life) => (a.guess || b.guess ? 0 : Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from)))
+export const together = (a: Life, b: Life) => a.p.id !== b.p.id && shared(a, b) > 0
+
+// ---- The scale of years
+
+export interface Scale { first: number; last: number; width: number; perYear: number; x(year: number): number; year(x: number): number }
+/** One fixed scale for the whole family. A year is always in the same place, whoever is picked. */
+export function scaleFor(lives: Life[], width: number, now = new Date().getFullYear(), pad: [number, number] = [0, 0]): Scale {
+  const first = Math.floor((Math.min(now - 100, ...lives.map((l) => l.from)) - 1) / 10) * 10, last = now
+  const perYear = Math.max(0.01, (width - pad[0] - pad[1]) / (last - first))
+  return { first, last, width, perYear, x: (y) => pad[0] + (y - first) * perYear, year: (x) => first + (x - pad[0]) / perYear }
+}
+/** Every hundred years inside the scale. */
+export const centuries = (s: Pick<Scale, 'first' | 'last'>) => { const out: number[] = []; for (let y = Math.ceil(s.first / 100) * 100; y <= s.last; y += 100) out.push(y); return out }
+
+// ---- Packing
+
+export interface Look { /** how far three dots reach past the end of a line */ dots: number; /** clear space between two lines in a row */ gap: number; /** the shortest line anybody gets */ least: number }
+export interface Bar { life: Life; row: number; /** the solid part, in pixels */ x0: number; x1: number; /** with its dots */ a: number; z: number }
+
+export function barOf(l: Life, s: Scale, k: Look): Omit<Bar, 'row'> {
+  if (l.guess) { const x = s.x(l.from); return { life: l, x0: x, x1: x, a: x, z: x + k.dots } }
+  const x1 = Math.max(s.x(l.to), s.x(l.from) + k.least), x0 = l.end === 'today' ? Math.min(s.x(l.from), s.x(l.to) - k.least) : s.x(l.from), end = l.end === 'today' ? s.x(l.to) : x1
+  return { life: l, x0, x1: end, a: x0 - (l.start === 'dots' ? k.dots : 0), z: end + (l.end === 'dots' ? k.dots : 0) }
+}
+/** Each life takes the first row with room for it, so the rows are as few as they can be. */
+export function pack(lives: Life[], s: Scale, k: Look): { bars: Bar[]; rows: number } {
+  const ends: number[] = []
+  const bars = lives.map((l) => barOf(l, s, k)).sort((m, n) => m.a - n.a || n.z - m.z).map((b) => {
+    let row = ends.findIndex((e) => e + k.gap <= b.a)
+    if (row < 0) row = ends.length
+    ends[row] = b.z
+    return { ...b, row }
+  })
+  return { bars, rows: ends.length }
+}
+
+// ---- One person's close family
+
+export interface Kin { life: Life; /** "Mother", "Brother", what they are to the picked person */ word: string; near: number }
+const great = (n: number, base: string) => (n < 2 ? base : `${n === 2 ? 'Grand' : 'Great-grand'}${base.toLowerCase()}`)
+
+/** Parents, brothers, sisters, whoever they married and children, always. Then up to three generations each way, only if their lives overlapped. Closest first. */
+export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[] {
+  const me = f.get(id), mine = at.get(id)
+  if (!me || !mine) return []
+  const out = new Map<string, Kin>()
+  const add = (p: Person | undefined, word: string, near: number) => { const life = p && at.get(p.id); if (life && p.id !== id && !out.has(p.id)) out.set(p.id, { life, word, near }) }
+  const role = (r: string) => (r === 'father' ? 'Father' : r === 'mother' ? 'Mother' : 'Parent')
+  for (const q of me.parents) add(f.get(q.id), role(q.role), 1)
+  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(me, p) || saysMarried(p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? 'Married' : 'With', 1.1) }
+  for (const k of byBirth(f.children(id))) add(k, 'Child', 1.2)
+  for (const s of siblings(f, me)) add(s, siblingWord(f, s), 1.3)
+  let up = me.parents.flatMap((q) => f.get(q.id) ?? []), down = f.children(id)
+  for (let n = 2; n <= 3; n++) {
+    const over = up.flatMap((p) => p.parents.map((q) => ({ p: f.get(q.id), r: role(q.role) }))), under = down.flatMap((p) => f.children(p.id))
+    for (const { p, r } of over) if (p && at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, r), n)
+    for (const p of byBirth(under)) if (at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, 'Child'), n + 0.1)
+    up = over.flatMap(({ p }) => p ?? []); down = under
+  }
+  return [...out.values()].sort((a, b) => a.near - b.near)
+}
+/** The nearest `most`, and then the picked person among them, oldest first. */
+export function rowsFor(f: Family, at: Map<string, Life>, id: string, most: number): (Kin | { life: Life; word: ''; near: 0 })[] {
+  const me = at.get(id)
+  return me ? [{ life: me, word: '' as const, near: 0 as const }, ...closeFamily(f, at, id).slice(0, most)].sort((a, b) => a.life.from - b.life.from || a.near - b.near) : []
+}
+
+const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`
+/** How far apart they were, in a few words: "31 when Ann was born", "4 years older", "Died 3 years before Ann was born". Nothing at all when a date is missing. */
+export function apart(f: Family, k: Kin, me: Person, first: string): string {
+  const p = k.life.p, about = (...w: (When | null)[]) => (w.some(unsure) ? 'about ' : '')
+  const plain = (w: When | null) => w && !says(w, 'before') && !says(w, 'after') ? w : null
+  const mine = plain(me.born), theirs = plain(p.born), gone = p.living ? null : plain(p.died)
+  if (!mine) return ''
+  const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  if (f.children(p.id).includes(me) || /father|mother|parent/i.test(k.word)) {
+    if (gone && gone.year < mine.year) return Cap(`${about(gone, mine) ? 'died about' : 'died'} ${years(mine.year - gone.year)} before ${first} was born`)
+    return theirs && mine.year > theirs.year ? Cap(`${about(theirs, mine)}${mine.year - theirs.year} when ${first} was born`) : ''
+  }
+  if (!theirs) return ''
+  if (/child$/i.test(k.word)) return theirs.year > mine.year ? `Born when ${first} was ${about(theirs, mine)}${theirs.year - mine.year}` : ''
+  const d = theirs.year - mine.year
+  return d === 0 ? (about(theirs, mine) ? 'About the same age' : 'Born the same year') : Cap(`${about(theirs, mine)}${years(Math.abs(d))} ${d < 0 ? 'older' : 'younger'}`)
+}
+
+// ---- Lives that reach back, one overlapping the next
+
+export interface Link { life: Life; /** years shared with the one before */ shared: number; /** the weakest parent link between You and them */ label: Label }
+const WORSE: Label[] = ['On record', 'Probably', 'In the family tree', 'Family story', "We don't know"]
+/** The weakest word on any parent link from You up to somebody. A living person’s own parents need no record. Any other link nobody labeled counts as only being in the tree. */
+export function lineLabel(f: Family, id: string): Label {
+  const line = f.line(id).map((s) => s.person)
+  return line.slice(1).reduce<Label>((worst, p, i) => {
+    const child = line[i], label = child.parents.find((q) => q.id === p.id)?.label ?? (child.living ? 'On record' : 'In the family tree')
+    return WORSE.indexOf(label) > WORSE.indexOf(worst) ? label : worst
+  }, 'On record')
+}
+/** From You to the earliest-born person on the line who was alive with you for at least `least` years, then the same again from them, until nobody is left.
+ *  Only somebody with both years known counts, and only through links as good as `allow`. Works at any length. */
+export function chain(f: Family, at: Map<string, Life>, allow: Label = 'Probably', least = 5, from = 'you'): Link[] {
+  const me = at.get(from)
+  if (!me) return []
+  const sure = (l: Life) => l.start === 'known' && l.end !== 'dots'
+  const pool = f.people.flatMap((p) => { const l = at.get(p.id); return l && p.id !== from && sure(l) && f.line(p.id).length > 1 ? [{ l, label: lineLabel(f, p.id) }] : [] }).filter((x) => WORSE.indexOf(x.label) <= WORSE.indexOf(allow))
+  const out: Link[] = [{ life: me, shared: 0, label: 'On record' }]
+  for (;;) {
+    const now = out[out.length - 1].life
+    const next = pool.filter(({ l }) => l.from < now.from && shared(now, l) >= least).sort((a, b) => a.l.from - b.l.from || WORSE.indexOf(a.label) - WORSE.indexOf(b.label) || shared(now, b.l) - shared(now, a.l))[0]
+    if (!next) return out
+    out.push({ life: next.l, shared: shared(now, next.l), label: next.label })
+  }
+}
+
+/** Who Lives opens on when nobody has been picked: a grandparent or older with a face and both years, whose life touched the most others. */
+export function opensOn(lives: Life[]): Life | null {
+  const good = [(l: Life) => l.p.back !== null && l.p.back > 1 && l.start === 'known' && l.end === 'known' && l.p.name.known && l.p.pictures.some((x) => x.face), (l: Life) => l.p.back !== null && l.p.back > 1 && l.p.name.known && !l.guess, () => true]
+  for (const g of good) {
+    const some = lives.filter(g)
+    if (some.length) return some.map((l) => [l, lives.filter((o) => together(l, o)).length] as const).sort((a, b) => b[1] - a[1])[0][0]
+  }
+  return null
+}
