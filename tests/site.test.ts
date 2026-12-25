@@ -15,6 +15,7 @@ import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, unsettled } 
 import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
+import { nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
@@ -299,4 +300,10 @@ test('nothing loads on a phone before the password, and a wrong one is slowed do
     assert.equal((await form(password)).status, 429)
     s.stopPhone(); await assert.rejects(get(url))
   } finally { s.close() }
+})
+
+test('the name’s strip comes from the coast: nearest to 60% sea, or the first free spot with none', () => {
+  const sea = [40, 90, 120, 255], land = [230, 215, 175, 255]
+  assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
+  assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })

@@ -94,7 +94,11 @@ export function App({ f: family }: { f: Family }) {
     const base = phone ? { top: onPerson ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
     // With the frame, nothing stands at the sides of a phone: only the row, below. An open page takes most of the height, and there a
     // face would slide under the name. Held sideways it's as little as the name and the row take.
-    if (switching && document.querySelector('.row')) Object.assign(base, upright ? { top: onPerson ? 64 : 0, right: 0, bottom: 98 } : { top: 54, right: 0, bottom: 68 })
+    if (switching && document.querySelector('.row')) {
+      // Measured, so the clock's space and the home bar's are in it: 54 and 68 from the edges without them.
+      const name = document.querySelector('.name')?.getBoundingClientRect().bottom ?? 54, row = innerHeight - document.querySelector('.row')!.getBoundingClientRect().top
+      Object.assign(base, upright ? { top: onPerson ? name + 10 : 0, right: 0, bottom: row + 30 } : { top: name, right: 0, bottom: row })
+    }
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the family stands above it.
