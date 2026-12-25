@@ -63,7 +63,6 @@
 .v-places .pl-ways { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .v-places .pl-ways path { fill: none; stroke: var(--dw-red); stroke-width: 3; stroke-linecap: round; }
 .v-places .pl-ways .pl-way-edge { stroke: var(--cream); stroke-width: 5.6; stroke-opacity: .8; }
-.v-places .pl-ways .is-probably path { stroke-dasharray: 9 7; }
 .v-places .pl-ways circle { fill: var(--dw-red); stroke: var(--cream); stroke-width: 1.6; }
 .v-places .pl .pl-ship { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 0 6px; pointer-events: none; }
 /* Two ships on one line are two words to press, each with its own page. */
