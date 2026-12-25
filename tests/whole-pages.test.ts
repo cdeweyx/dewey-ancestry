@@ -51,9 +51,9 @@ test('108 whole pages may go online', { skip: !lists.every((f) => existsSync(f))
 test('a find only one story uses gets no Whole Page here', () => {
   assert.deepEqual(ids([find('a'), find('b', { wall: false }), find('c', { wall: true })], ['a', 'b', 'c'].map((x) => whole(x))), ['a', 'c'])
 })
-test('the mark that keeps a find off the wall gets to the site, and nothing else changes', () => {
+test('the mark that keeps a find off the wall gets to the site, and nothing else changes', async () => {
   const item = (id: string, more = {}) => ({ id, kind: 'Record', people: ['a'], title: id, caption: id, file: `ready/${id}.jpg`, where: 'hosted too', ...more })
-  const all = listPictures([{ id: 'a', name: { short: 'a' } }], { items: [item('will', { wall: false }), item('letter'), item('deed', { wall: true })] }, { photos: '/f', finds: '/g' })
+  const all = await listPictures([{ id: 'a', name: { short: 'a' } }], { items: [item('will', { wall: false }), item('letter'), item('deed', { wall: true })] }, { photos: '/f', finds: '/g' })
   assert.deepEqual(all.map((x: { id: string; wall?: boolean }) => [x.id, x.wall]), [['will', false], ['letter', undefined], ['deed', undefined]])
 })
 test('what was written by hand about a find goes only when the find does', () => {
