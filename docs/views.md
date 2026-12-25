@@ -66,4 +66,5 @@ The Summary has no folder of its own files. `tools/site/story.mjs` makes its wor
 - **The words** come from `stories/finished/summary.json` in the data folder, and nowhere else. The Merrows' are in `samples/summary.json`.
 - **The crops** are in `stories/finished/summary-looks.json`, by find id: `look` for a computer and `phone` for a phone, as parts of the picture (left, top, width, height). `"id#2"` is the crop for the second screen that shows the same page. `of` is the start of the file's own hash, so a crop for a replaced file isn't used.
 - **`hosted` is on every screen.** `null` means it's fine online as it is. Otherwise it holds what goes online in its place. A screen without it stops the hosted copy, and so does a picture that stays on this Mac.
+- **The line down to today** closes a chapter when it has a `line`: the id of the person it starts with. The names and how sure each step is come from the tree, so nobody writes them.
 - **Presenting** plays the same story at `#/summary/show`.

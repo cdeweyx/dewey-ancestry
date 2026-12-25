@@ -51,6 +51,12 @@ export function linkNames(words, ids, people, tell = () => {}) {
   return out
 }
 
+/** Whether a title has anything in it that the words don't. */
+export function saysMore(title, words) {
+  const list = (t) => plain(t).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], has = new Set(list(words))
+  return list(title).some((w) => !has.has(w) && !['a', 'an', 'the', 'in', 'at', 'on', 'of', 'and', 'by', 'to', 'probably', 'about', 's'].includes(w))
+}
+
 const inside = (r) => Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number') && r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 1.001 && r[1] + r[3] <= 1.001
 /** The part to show on a phone when nobody has picked one: a long strip gets taller around the same line. A picture that's a strip itself has no more height to give, so it's cut to its start. */
 export function phonePart([x, y, w, h], W, H) {
@@ -102,13 +108,15 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     made.set(key, p); return p
   }
   const kindOf = (s) => { const k = /^(ink|face|place)\b/.exec(str(s.kind))?.[1]; return k ?? (s.find ? (pics.get(s.find)?.kind === 'Record' ? 'ink' : 'place') : 'words') }
-  const caption = (s, p) => words(s.caption, 'A caption') || (p && p.title.length <= 80 ? p.title : '')
+  // A photo's own title stands in for a caption nobody wrote, unless the words beside it already say it. A record's own words are its caption.
+  const caption = (s, p, kind) => words(s.caption, 'A caption') || (p && kind !== 'ink' && p.title.length <= 80 && saysMore(p.title, s.words) ? (s.label === 'Probably' ? p.title.replace(/^Probably (\p{Lu})/u, '$1') : p.title) : '')
   const lines = (t, where) => words(t, where).split(/\s+\/\s+/).filter(Boolean)
 
   for (const s of (story.chapters ?? []).flatMap((c) => c.screens ?? [])) for (const id of [...(s.people ?? []), ...(s.hosted?.people ?? [])]) if (!byId.has(id)) throw new Error(`The story lists somebody who isn't in the family file (${id})`)
   const chapters = [], used = new Map(), times = new Map()
   for (const c of story.chapters ?? []) {
     if (!Number.isInteger(c.year)) throw new Error('A chapter has no year')
+    if (c.line && !byId.has(c.line)) throw new Error(`The line for ${c.year} starts with somebody who isn't in the family file (${c.line})`)
     const again = used.get(c.year) ?? 0; used.set(c.year, again + 1)
     const screens = []
     let last = null // the picture before this one, so a held one isn't made or shown twice
@@ -127,10 +135,10 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
       const text = linkNames(words(s.words, where), s.people, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`))
       // A record's own words go under its picture. Without the picture they'd have nothing to stand under.
       const ink = !hosted || s.find ? lines(s.ink_words, where) : []
-      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}) })
+      if (text || p || ink.length) screens.push({ kind: p || hold ? kind : 'words', ...(hold ? { hold: true } : {}), ...(p ? { pic: p, caption: caption(s, p, kind) } : {}), words: text, ...(ink.length ? { ink } : {}), ...(label ? { label } : {}) })
       last = { find: s.find ?? null, kind }
     }
-    if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens })
+    if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens, ...(c.line ? { line: c.line } : {}) })
   }
   const c = story.cover, front = c && hosted && c.hosted ? { ...c.hosted } : c
   const shown = front?.find ? await picture(front.find, 'The cover', 'face', looks.cover ? 'cover' : front.find) : null

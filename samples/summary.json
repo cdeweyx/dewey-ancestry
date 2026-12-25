@@ -12,6 +12,7 @@
   {
    "year": 1852,
    "title": "One trunk from Nafplio",
+   "line": "p4",
    "screens": [
     {
      "kind": "place",
@@ -104,6 +105,7 @@
   {
    "year": 1950,
    "title": "The same street",
+   "line": "p1",
    "screens": [
     {
      "kind": "face",

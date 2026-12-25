@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Family } from '../../data/family.ts'
+import { nameFor, type Family, type Step as Kin } from '../../data/family.ts'
+import type { Person } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
-import { piecesOf, type Cut, type Screen, type StoryPicture } from './story.ts'
+import { piecesOf, surenessOf, type Cut, type Screen, type StoryPicture } from './story.ts'
 
 /** One watcher for every picture on the page. It says when one is about a screen away. */
 let watch: { io: IntersectionObserver; root: Element; says: Map<Element, () => void> } | null = null
@@ -20,7 +21,11 @@ function whenNear(el: Element, say: () => void) {
 
 export const srcset = (c: Cut) => c.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')
 export const biggest = (c: Cut) => c.sizes[c.sizes.length - 1].src
-export const shapeOf = (c: Cut) => (c.w / c.h >= 3 ? 'strip' : c.w / c.h >= 1.15 ? 'wide' : 'tall')
+/** How a picture sits on a computer: a line of ink across the page, a big one across it, or beside its words. */
+export const shapeOf = (c: Cut) => (c.w / c.h >= 3 ? 'strip' : c.w / c.h >= 1.6 && c.max >= 1000 ? 'wide' : 'side')
+/** A few words on their own can be large. */
+const FEW = 8
+export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
 /** One picture, at its own shape and never past its own size. It's fetched about a screen ahead, and its place is held in its own color. */
 export function Shot({ pic, small, first, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; onOpen: (() => void) | null }) {
@@ -42,7 +47,7 @@ export function Shot({ pic, small, first, onOpen }: { pic: StoryPicture; small: 
 export function Words({ f, text, at, onPerson, big }: { f: Family; text: string; at: string; onPerson: ((id: string) => void) | null; big?: boolean }) {
   if (!text) return null
   return (
-    <p class={big ? 'words big dw-part' : 'words dw-story'}>
+    <p class={isFew(text) ? 'words few dw-person' : big ? 'words big dw-part' : 'words dw-story'}>
       {piecesOf(tidy(text)).map((x) => typeof x === 'string' ? x : !onPerson || !f.get(x.id) ? x.name
         : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
     </p>
@@ -56,4 +61,23 @@ export function Note({ screen, caption, kind }: { screen: Screen; caption?: stri
   const from = kind === 'From the time' || kind === 'Drawing' ? kind : ''
   if (!caption && !screen.label && !from) return null
   return <p class="note dw-small">{caption && <span>{tidy(caption)}</span>}{from && from !== caption && <span>{from}</span>}{screen.label && <span class="dw-quiet">{tidy(screen.label)}</span>}</p>
+}
+
+/** How the people in a chapter lead to the family now: one name a generation, joined by the family's red line, which is paler further back. */
+export function Down({ f, line, at, onPerson }: { f: Family; line: Kin[]; at: string; onPerson(id: string): void }) {
+  if (line.length < 2) return null
+  const sure = surenessOf(line), whole = (p: Person) => nameFor(f, p), n = line.length
+  return (
+    <div class="down">
+      <ol aria-label={`From ${whole(line[0].person)} to ${whole(line[n - 1].person)}, parent to child`}>
+        {line.map(({ person: p }, i) => (
+          <li key={p.id} style={{ '--near': `${Math.round(35 + 65 * i / (n - 1))}%` }}>
+            <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={whole(p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
+              {!i || !p.name.known ? whole(p) : whole(p).split(' ')[0]}</a>
+          </li>
+        ))}
+      </ol>
+      {sure && sure !== 'On record' && <p class="dw-small dw-quiet">{tidy(sure)}</p>}
+    </div>
+  )
 }

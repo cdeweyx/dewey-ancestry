@@ -15,6 +15,8 @@ import { credit, licenseOf, listPictures, pack, sizeNote } from '../tools/site/p
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
+import { buildFamily } from '../app/src/data/family.ts'
+import { lineOf, surenessOf } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -145,6 +147,15 @@ test('the story links only the people a screen lists, keeps the cover’s captio
   assert.equal(s.chapters[0].screens[0].words, '[Walter](p1) met [Josephine Merrow](p194) and Raymond.'); assert.equal(s.chapters[0].screens[1].words, 'Here is [the welder](p1), Walter.')
   assert.equal(s.cover.caption, 'Nobody knows whose this is.')
   for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ words: '[Nobody](p777)' }, /p777/]] as const) await assert.rejects(told(tale(screen(bad))), why)
+})
+test('a chapter ends with the line down to today only when the story asks, and it says the least sure step', async () => {
+  const one = tale(screen()), asked = { ...one, chapters: [{ ...one.chapters[0], line: 'p4' }] }, made = await told(asked), f = buildFamily(made.site), c = JSON.parse(made.text).chapters[0]
+  const line = lineOf(f, c); assert.equal(line[0].person.id, 'p4'); assert.equal(line.at(-1)!.person.id, 'you')
+  for (const [i, x] of line.slice(1).entries()) assert.ok(x.person.parents.some((q) => q.id === line[i].person.id), 'every step is parent to child')
+  assert.deepEqual(lineOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
+  const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
+  assert.equal(surenessOf([step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record')]), 'Probably')
+  await assert.rejects(told({ ...one, chapters: [{ ...one.chapters[0], line: 'p777' }] }), /p777/)
 })
 test('the same story keeps its name, and a held picture is made once', async () => {
   const story = tale(screen({ kind: 'ink' }), screen({ kind: 'ink, same picture held', words: 'Mary was 16.' })), a = await told(story), b = await told(story), s = JSON.parse(a.text).chapters[0].screens

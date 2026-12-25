@@ -1,10 +1,11 @@
+import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, PictureKind } from '../../data/types.ts'
 
 // The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
 export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number }
 export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
 export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; words: string; ink?: string[]; label?: Label }
-export interface Chapter { id: string; year: number; title: string; screens: Screen[] }
+export interface Chapter { id: string; year: number; title: string; screens: Screen[]; /** who the line down to today starts with, when the story asks for one */ line?: string }
 export interface Story { format: 1; title: string; opening: string; cover: (StoryPicture & { caption?: string }) | null; chapters: Chapter[] }
 
 const had = new Map<string, Promise<Story>>(), here = new Map<string, Story>()
@@ -29,6 +30,15 @@ export function stepsOf(s: Story): Step[] {
       return { is: 'screen', chapter, screen, pic: was?.pic ?? null, ink: screen.ink ?? (screen.hold ? was?.ink : undefined), caption: was?.caption }
     })]
   })]
+}
+
+/** The line that closes a chapter, oldest first. Only a chapter whose story names somebody has one. */
+export const lineOf = (f: Pick<Family, 'line'>, c: Pick<Chapter, 'line'>) => (c.line ? f.line(c.line).toReversed() : [])
+/** The least sure step on a line, in words. */
+export function surenessOf(line: Kin[]): Label | '' {
+  const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
+  const said = line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? [])
+  return said.reduce<Label | ''>((a, b) => (!a || RANK.indexOf(b) > RANK.indexOf(a) ? b : a), '')
 }
 
 /** Words cut into plain text and names that open a page. */
