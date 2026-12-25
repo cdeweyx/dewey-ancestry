@@ -3,6 +3,7 @@ import { App } from './app.tsx'
 import { buildFamily } from './data/family.ts'
 import type { Site } from './data/types.ts'
 import './styles/base.css'
+import './styles/design.css'
 import './styles/site.css'
 
 const root = document.getElementById('root')!
