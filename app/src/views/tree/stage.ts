@@ -172,7 +172,7 @@ export class Stage {
       const d = 2 * Math.round(b.node.r) * big; if (b.face.dataset.d !== `${d}`) { b.face.dataset.d = `${d}`; b.face.style.setProperty('--d', `${d}px`); b.big = big; this.place(b) }
       const need = 2 * b.node.r * z * Math.min(3, devicePixelRatio || 1) * 0.98, file = (b.pics.find((p) => p.w >= need) ?? b.pics.at(-1))?.src; if (file && file !== b.pic) { b.pic = file; (b.face.firstElementChild as HTMLImageElement).src = file }
     }
-    for (const [k, el] of this.overs) { const o = this.scene!.over.find((q) => q.root === k); if (o) el.inert = o.x0 * z + at.x > end - 24 }
+    for (const [k, el] of this.overs) { const o = this.scene!.over.find((q) => q.root === k); if (o) el.inert = o.x0 * z + at.x > end - 24 || this.bodies.get(k)?.cut.to === 1 }
   }
 
   /** On a phone, whoever the top fade would cut in half waits until the page has moved a little. `up` is how far they've come in. */
@@ -342,7 +342,7 @@ export class Stage {
       if (l.is === 'twig') {
         const k = get(l.kid), p = get(l.parent); if (!k || !p) continue
         const heat = this.hot.get(l.root)?.x ?? 0, found = this.wanted.has(l.parent) ? 1 : 1 - 0.6 * this.seek.x, y0 = k.y - k.up, h = (p.y - y0) * look.bend
-        g.strokeStyle = css(mix(mix(RED, WALL, pale.x * (1 - heat * 0.7)), GRAY, dim * (1 - heat * 0.5)), on * found * Math.min(k.a.x, p.a.x) * this.shown(l.root) * there(l.root)); g.lineWidth = Math.min(look.trunk, look.twig + Math.sqrt(l.many) * 0.22) + heat * 0.5
+        g.strokeStyle = css(mix(mix(RED, WALL, pale.x * (1 - heat * 0.7)), GRAY, dim * (1 - heat * 0.5)), on * found * Math.min(k.a.x, p.a.x) * this.shown(l.root) * (1 - (get(l.root)?.cut.x ?? 0))); g.lineWidth = Math.min(look.trunk, look.twig + Math.sqrt(l.many) * 0.22) + heat * 0.5
         g.beginPath(); g.moveTo(k.x, y0); g.bezierCurveTo(k.x, y0 + h, p.x, p.y - h, p.x, p.y); g.stroke(); continue
       }
       const lit = red.get(l.key)
