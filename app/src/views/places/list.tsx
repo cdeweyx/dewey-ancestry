@@ -1,6 +1,6 @@
 import { useMemo } from 'preact/hooks'
 import { nameFor, type Family } from '../../data/family.ts'
-import { AMERICA, type Area, leaders, type Places } from './count.ts'
+import { AMERICA, type Area, inTurn, type Places, slug } from './count.ts'
 import type { Files } from './files.ts'
 import { landPic, Shown } from './shown.tsx'
 import { PictureRow } from '../../ui/picture-row.tsx'
@@ -8,9 +8,9 @@ import { lookOf, yearsSay } from './say.ts'
 
 interface Props { f: Family; places: Places; files: Files; onPlace(id: string): void }
 
-/** The phone's Places: the biggest one edge to edge, the others as picture rows, then every other place by country. There's no map to drag. */
+/** The phone's Places: the biggest one edge to edge, the others as picture rows from the oldest, then every other place by country. There's no map to drag. */
 export function List({ f, places, files, onPlace }: Props) {
-  const lead = useMemo(() => leaders(places), [places]), [first, ...others] = lead
+  const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead
   const rest = useMemo(() => {
     const by = new Map<string, Area[]>()
     for (const a of places.areas) if (!lead.includes(a)) by.set(a.country, [...(by.get(a.country) ?? []), a])
@@ -18,18 +18,19 @@ export function List({ f, places, files, onPlace }: Props) {
   }, [places])
   return (
     <div class="pl-list">
+      {!places.areas.length && <p class="dw-story pl-empty">There are no places here yet.</p>}
       {first && <button class="pl-first" data-place={first.id} onClick={() => onPlace(first.id)}>
         <Shown look={lookOf(f, files, first.id)} name={first.name} width="100vw" plain />
-        <span class="pl-first-say"><span class="dw-person">{first.name}</span><span class="dw-small">{[first.country, yearsSay(first.runs)].filter(Boolean).join(', ')}</span></span>
+        <span class="pl-first-say"><span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{[first.country, yearsSay(first.runs)].filter(Boolean).join(', ')}</span></span>
       </button>}
-      <ul class="pl-rows">
+      <ul class="pl-rows" role="list">
         {others.map((a) => <li key={a.id}><PlaceRow f={f} files={files} a={a} onPlace={onPlace} /></li>)}
         {(files.atlas.voyages.length > 0) && <li><button class="pl-line" data-place="crossings" onClick={() => onPlace('crossings')}><span class="dw-name">The Crossings</span></button></li>}
       </ul>
       {rest.map(([country, list]) => (
-        <section key={country} aria-labelledby={`pl-${country}`}>
-          <h2 class="dw-part" id={`pl-${country}`}>{country}</h2>
-          <ul class="pl-lines">{list.map((a) => {
+        <section key={country} aria-labelledby={`pl-${slug(country)}`}>
+          <h2 class="dw-part" id={`pl-${slug(country)}`}>{country}</h2>
+          <ul class="pl-lines" role="list">{list.map((a) => {
             const one = a.stays.length === 1 ? a.stays[0].person : null, name = a.wide ? `Somewhere in ${a.name}` : a.name
             return <li key={a.id}><button class="pl-line" data-place={a.id} onClick={() => onPlace(a.id)}><span class="dw-name">{name}</span> <span class="dw-small">{one ? nameFor(f, one) : yearsSay(a.runs)}</span></button></li>
           })}</ul>

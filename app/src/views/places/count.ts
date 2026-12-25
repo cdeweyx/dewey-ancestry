@@ -73,7 +73,7 @@ export function km(aLat: number, aLon: number, bLat: number, bLon: number): numb
   const r = Math.PI / 180, x = Math.sin(((bLat - aLat) * r) / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(((bLon - aLon) * r) / 2) ** 2
   return 12742 * Math.asin(Math.sqrt(x))
 }
-export const slug = (s: string) => s.toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+export const slug = (s: string) => s.toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
 
 function fits(r: Omit<AreaRule, 'country' | 'id' | 'name'>, s: Spot): boolean {
   if (r.close && !(s.close && r.close.includes(s.close))) return false
@@ -175,6 +175,11 @@ export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_
 export function leaders(p: Places, most = 12): Area[] {
   const real = p.areas.filter((a) => !a.wide && a.stays.length > 1), next = real[most]
   return real.slice(0, most).filter((a) => !next || a.stays.length > next.stays.length)
+}
+/** The order they're shown in: the biggest first, then the rest from the oldest. */
+export function inTurn(p: Places): Area[] {
+  const [first, ...rest] = leaders(p)
+  return first ? [first, ...rest.sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999) || b.stays.length - a.stays.length)] : []
 }
 /** How well we know a place. When fewer than half of its people have a source at every step, it's a family story, and the page says so once. */
 export function toldAs(stays: Stay[]): Label | null {

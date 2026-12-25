@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Site, Spot } from '../app/src/data/types.ts'
-import { areaFor, countPlaces, during, inOrder, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
+import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
+import type { Move } from '../app/src/views/places/files.ts'
+import { leaving } from '../app/src/views/places/say.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
 
@@ -90,6 +92,30 @@ test('the places that lead never split a tie', () => {
   const got = count(NO_ATLAS, ...at(4, 'Ohio'), ...at(3, 'Iowa'), ...at(3, 'Utah'), ...at(1, 'Maine'))
   assert.deepEqual(leaders(got, 2).map((a) => a.name), ['Ohio'])
   assert.deepEqual(leaders(got).map((a) => a.name), ['Ohio', 'Iowa', 'Utah'], 'one person isn’t a place that leads')
+})
+test('the biggest place comes first, and the rest from the oldest', () => {
+  const at = (n: number, state: string, year: number | null) => Array.from({ length: n }, (_, i) => person(`${state}${i}`, spot('born', year, `Ada, ${state}`)))
+  const got = count(NO_ATLAS, ...at(5, 'Ohio', 1850), ...at(4, 'Iowa', 1900), ...at(3, 'Utah', null), ...at(2, 'Maine', 1650))
+  assert.deepEqual(inTurn(got).map((a) => a.name), ['Ohio', 'Maine', 'Iowa', 'Utah'])
+  assert.deepEqual(inTurn(count(NO_ATLAS)), [])
+})
+const move = (from: string, to: string, ...people: string[]): Move => ({ from, to, words: `${from} to ${to}`, label: 'On record', people })
+test('a checked move with a stop on the way is told once, with the stop and the end', () => {
+  const life = [spot('born', 1900, 'Ada, Ohio'), spot('home', 1920, 'Beloit, Iowa'), spot('died', 1950, 'Provo, Utah')], got = count(NO_ATLAS, person('a', ...life), person('b', ...life))
+  const [one, ...more] = leaving(got, NO_ATLAS, [move('Ada, Ohio', 'Provo, Utah', 'a', 'b')], 'ohio', null, got.byId.get('ohio')!.stays)
+  assert.equal(more.length, 0, 'two who left together are one entry')
+  assert.deepEqual([one.who.map((s) => s.person.id), one.to], [['a', 'b'], [['iowa'], ['utah']]])
+})
+test('a move whose stop the family file doesn’t have still shows, and leads to the end', () => {
+  const got = count(NO_ATLAS, person('a', spot('born', 1900, 'Ada, Ohio'), spot('died', 1950, 'Provo, Utah')))
+  assert.deepEqual(leaving(got, NO_ATLAS, [move('Ada, Ohio', 'Beloit, Iowa', 'a')], 'ohio', null, got.byId.get('ohio')!.stays)[0].to, [['iowa']])
+})
+test('a move inside one district belongs to the town, and nobody else gets it', () => {
+  const got = count(NO_ATLAS, person('a', spot('born', 1900, 'Ada, Ohio', 'town', 40, -83), spot('died', 1950, 'Lima, Ohio', 'town', 41, -84)), person('b', spot('born', 1900, 'Ada, Ohio', 'town', 40, -83))), ohio = got.byId.get('ohio')!, moves = [move('Ada, Ohio', 'Lima, Ohio', 'a')]
+  assert.deepEqual(leaving(got, NO_ATLAS, moves, 'ohio', null, ohio.stays), [])
+  const ada = ohio.parts.find((p) => p.name === 'Ada')!, lima = ohio.parts.find((p) => p.name === 'Lima')!
+  assert.deepEqual(leaving(got, NO_ATLAS, moves, 'ohio', ada.id, ada.stays).map((l) => [l.who[0].person.id, l.to]), [['a', [['ohio', lima.id]]]])
+  assert.deepEqual(leaving(got, NO_ATLAS, moves, 'ohio', lima.id, lima.stays), [])
 })
 test('everybody in the made-up family with a place is counted, and once in each district', () => {
   for (const atlas of [NO_ATLAS, sampleAtlas]) {

@@ -13,15 +13,33 @@ export interface Files { atlas: Atlas; lands: Lands | null; words: Words }
 
 const NO_WORDS: Words = { places: {}, moves: [], crossings: null }
 const had = new Map<string, Promise<Files>>()
-/** Everything made ahead for this view. Any part that's missing is left out, and the view still says who was where. */
+const TRIES = 2, WAIT = 8000
+/** One file, asked for twice at most. A copy without it answers with a page or a 404, and that's a real answer. */
+async function get<T>(url: string, none: T, good: (x: T) => unknown): Promise<{ got: T; failed: boolean }> {
+  for (let i = 0; i < TRIES; i++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(WAIT) })
+      if (r.status < 500 && !(r.ok && /json/.test(r.headers.get('content-type') ?? ''))) return { got: none, failed: false }
+      if (r.ok) { const x = await r.json() as T; if (good(x)) return { got: x, failed: false } }
+    } catch { /* cut off, too slow or half a file: once more */ }
+  }
+  return { got: none, failed: true }
+}
+/** Everything made ahead for this view. Any part that's missing is left out, and the view still says who was where. One that failed is asked for again on the next visit. */
 export function filesAt(base: string | null): Promise<Files> {
-  const key = base ?? ''
-  let p = had.get(key)
+  if (!base) return Promise.resolve({ atlas: NO_ATLAS, lands: null, words: NO_WORDS })
+  let p = had.get(base)
   if (!p) {
-    const get = <T,>(name: string, none: T): Promise<T> => (base ? fetch(base + name).then((r) => (r.ok && /json/.test(r.headers.get('content-type') ?? '') ? r.json() as Promise<T> : none), () => { had.delete(key); return none }) : Promise.resolve(none))
-    p = Promise.all([get<Atlas>('atlas.json', NO_ATLAS), get<Lands | null>('land.json', null), get<Words>('words.json', NO_WORDS)])
-      .then(([atlas, lands, words]) => ({ atlas, words, lands: lands && { ...lands, base: at(lands.base, base!), map: at(lands.map, base!), land: at(lands.land, base!) } }))
-    had.set(key, p)
+    p = Promise.all([
+      get<Atlas>(`${base}atlas.json`, NO_ATLAS, (x) => x?.areas && x.parts && x.voyages),
+      get<Lands | null>(`${base}land.json`, null, (x) => x?.base && x.map && x.land && x.borders),
+      get<Words>(`${base}words.json`, NO_WORDS, (x) => x?.places && x.moves),
+    ]).then(([atlas, lands, words]) => {
+      if (atlas.failed || lands.failed || words.failed) had.delete(base)
+      const l = lands.got
+      return { atlas: atlas.got, words: words.got, lands: l && { ...l, base: at(l.base, base), map: at(l.map, base), land: at(l.land, base) } }
+    })
+    had.set(base, p)
   }
   return p
 }

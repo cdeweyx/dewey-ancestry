@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Pace, spring } from '../../motion.ts'
+import type { Family } from '../../data/family.ts'
 import { type Area, during, leaders, type Part, type Places, type Stay, type Voyage } from './count.ts'
 import type { Files, Land } from './files.ts'
-import { inside } from './say.ts'
+import { type Box, type Dot, heir, lay, type Level, type Side } from './lay.ts'
+import { markSay } from './say.ts'
 import { toPlane } from './plane.ts'
 
 interface Cam { x: number; y: number; k: number }
-interface Mark { id: string; name: string; path: string[]; x: number; y: number; stays: Stay[]; around: boolean; /** 0 leads, 1 another place, 2 a town inside one, 3 a crossing */ level: 0 | 1 | 2 | 3; area: string; year?: number }
+interface Mark { id: string; name: string; path: string[]; x: number; y: number; stays: Stay[]; around: boolean; level: Level; area: string; year?: number }
 
 /** Everything about how the map moves and what shows when, in one place. */
-const LOOK = { pad: 92, most: 12, others: 1.5, towns: 5, plate: 0.62, plateIn: 420, dot: 4, grow: 1.15, spring: 13, wheel: 0.0016, step: 1.9, glide: 0.0045, half: 22 }
+const LOOK = { pad: 92, most: 12, others: 1.5, ships: 2.4, towns: 5, plate: 0.62, plateIn: 420, dot: 4, grow: 1.15, spring: 13, wheel: 0.0016, step: 1.9, glide: 0.0045, half: 22 }
 const AGE = 100
 
 const mid = (stays: Stay[]): [number, number] | null => {
@@ -29,7 +31,7 @@ function routesOf(voyages: Voyage[]): Route[] {
   return [...by.values()].map((ships, i) => { const a = toPlane(...ships[0].from.at), b = toPlane(...ships[0].to.at); return { ships, a, b, c: pull(a, b, i) } })
 }
 
-export function PlacesMap({ places, files, covered, still, start, right, onPlace }: { places: Places; files: Files; /** a place's page is open over it */ covered: boolean; still: boolean; start: number; /** the room a person's page takes */ right: number; onPlace(path: string[]): void }) {
+export function PlacesMap({ f, places, files, covered, still, start, right, onPlace }: { f: Family; places: Places; files: Files; /** a place's page is open over it */ covered: boolean; still: boolean; start: number; /** the room a person's page takes */ right: number; onPlace(path: string[]): void }) {
   const box = useRef<HTMLDivElement>(null), paper = useRef<HTMLCanvasElement>(null), [age, setAge] = useState<number | null>(null)
   const lands = files.lands!, routes = useMemo(() => routesOf(files.atlas.voyages), [files])
   const marks = useMemo(() => {
@@ -44,7 +46,7 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
   }, [places, routes])
   const ages = useMemo(() => {
     const ys = places.areas.flatMap((a) => (a.from === null ? [] : [a.from, a.to!])); if (!ys.length) return []
-    const out: number[] = []; for (let y = Math.floor(Math.min(...ys) / AGE) * AGE; y <= Math.max(...ys); y += AGE) out.push(y)
+    const out: number[] = []; for (let y = Math.floor(Math.min(...ys) / AGE) * AGE; y <= Math.max(...ys); y += AGE) if (places.areas.some((a) => during(a.stays, y, y + AGE - 1).length)) out.push(y)
     return out
   }, [places])
   const live = useRef({ age, still, covered }); live.current = { age, still, covered }
@@ -60,6 +62,7 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
 
     // ---- pictures of the land, each fetched when it's first needed
     const art = new Map<string, { img: ImageBitmap | HTMLImageElement | HTMLCanvasElement; since: number } | null>()
+    const tried = new Set<string>()
     let soft: HTMLCanvasElement | null = null
     /** A close-up's edges fade, so it has no seam where it meets the wider map under it. */
     const feather = () => {
@@ -78,7 +81,7 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
         let use: HTMLImageElement | HTMLCanvasElement = img
         if (plate) { use = document.createElement('canvas'); use.width = img.naturalWidth; use.height = img.naturalHeight; const c = use.getContext('2d')!; c.drawImage(img, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(feather(), 0, 0, use.width, use.height) }
         art.set(id, { img: use, since: performance.now() }); draw()
-      }, () => {}) // the wider map stays, and the names are all there
+      }, () => { if (!tried.has(id)) { tried.add(id); setTimeout(() => { if (!gone) { art.delete(id); draw() } }, 3000) } }) // once more, and then the wider map stays, and the names are all there
       return null
     }
     const lines = new Path2D()
@@ -109,28 +112,35 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
         g.beginPath(); g.moveTo(r.a[0], r.a[1]); g.quadraticCurveTo(r.c[0], r.c[1], r.b[0], r.b[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1
       }
     }
+    /** The century strip and the two buttons, which no name goes under. */
+    let blocked: Box[] = []
+    const plateTo = (area: string) => (lands.map[area] ? (W * LOOK.plate) / lands.map[area].w : base * LOOK.towns)
     const names = () => {
-      const { age } = live.current, near = cam.k / base, open = new Set(Object.entries(lands.map).filter(([, l]) => l.w * cam.k > W * LOOK.plate).map(([id]) => id)), taken: number[][] = [[0, 0, 240, 84], [W - 230, 0, W, 84]]
-      const hits = (b: number[]) => b[0] < 8 || b[2] > W - 8 || taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])
-      const list = marks.map((m) => {
-        const towns = open.has(m.area) || (!lands.map[m.area] && near > LOOK.towns), n = m.level === 3 ? 1 : age === null ? m.stays.length : during(m.stays, age, age + AGE - 1).length
-        const on = n > 0 && (m.level === 3 ? near < 2.4 && (age === null || (m.year! >= age && m.year! < age + AGE)) : m.level === 2 ? towns : !(towns && places.byId.get(m.area)!.parts.length) && (m.level === 0 || near > LOOK.others || age !== null))
-        return { m, n, on, x: X(m.x), y: Y(m.y), r: m.level === 3 ? 0 : LOOK.dot + LOOK.grow * Math.sqrt(n) }
+      const { age } = live.current, near = cam.k / base
+      const dots = marks.map((m): Dot => {
+        const towns = m.level !== 3 && cam.k > plateTo(m.area), n = m.level === 3 ? Number(age === null || (m.year! >= age && m.year! < age + AGE)) : age === null ? m.stays.length : during(m.stays, age, age + AGE - 1).length
+        const on = m.level === 3 ? near < LOOK.ships : m.level === 2 ? towns : !(towns && places.byId.get(m.area)!.parts.length) && (m.level === 0 || near > LOOK.others || age !== null)
+        return { id: m.id, area: m.area, level: m.level, n, on, x: X(m.x), y: Y(m.y), r: m.level === 3 ? 0 : LOOK.dot + LOOK.grow * Math.sqrt(n), w: size.get(m.id) ?? 80 }
       })
-      const up = list.filter((q) => q.on && q.x > -60 && q.x < W + 60 && q.y > -40 && q.y < H + 40)
-      for (const q of up) if (q.m.level !== 3) taken.push([q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r])
-      const side = new Map<string, string>()
-      for (const q of [...up].sort((a, b) => Number(a.m.level === 3) - Number(b.m.level === 3) || b.n - a.n)) {
-        const w = size.get(q.m.id) ?? 80, h = q.m.level === 0 ? 15 : 12, gap = q.r + 7, { x, y } = q
-        const tries: [string, number[]][] = q.m.level === 3 ? [['c', [x - w / 2, y - h, x + w / 2, y + h]]] : [['r', [x + gap, y - h, x + gap + w, y + h]], ['l', [x - gap - w, y - h, x - gap, y + h]], ['b', [x - w / 2, y + q.r + 3, x + w / 2, y + q.r + 3 + 2 * h]], ['t', [x - w / 2, y - q.r - 3 - 2 * h, x + w / 2, y - q.r - 3]]]
-        const fit = tries.find(([, b]) => !hits(b)); if (fit) { side.set(q.m.id, fit[0]); taken.push(fit[1]) }
+      sides = lay(dots, W, H, blocked)
+      for (const q of dots) {
+        const n = nodes.get(q.id)!, now = sides.get(q.id)!; if (n.dataset.side !== now) n.dataset.side = now
+        if (now === 'off') continue
+        const [x, y] = now === 'away' ? [Math.max(22, Math.min(W - 22, q.x)), Math.max(22, Math.min(H - 22, q.y))] : [q.x, q.y]
+        n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const r = q.r.toFixed(1); if (n.dataset.r !== r) { n.dataset.r = r; n.style.setProperty('--r', r) }
       }
-      const upIds = new Set(up.map((q) => q.m.id))
-      for (const q of list) {
-        const n = nodes.get(q.m.id)!, on = upIds.has(q.m.id) && (q.m.level !== 3 || side.has(q.m.id)), was = n.dataset.side, now = on ? side.get(q.m.id) ?? 'none' : 'off'
-        if (was !== now) n.dataset.side = now
-        if (on) { n.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; const r = q.r.toFixed(1); if (n.dataset.r !== r) { n.dataset.r = r; n.style.setProperty('--r', r) } }
-      }
+      // Zooming in turns a place into its towns. If it had the focus, the biggest town showing takes it, so the keyboard never loses its place.
+      const had = focused(); if (had && sides.get(had.id) === 'off') { const to = heir(had.id, dots, sides); handing = true; (to ? nodes.get(to)! : el).focus({ preventScroll: true }); handing = false }
+    }
+    let sides = new Map<string, Side>(), handing = false
+    const focused = () => { const id = (document.activeElement as HTMLElement | null)?.dataset?.mark; return id && nodes.get(id) === document.activeElement ? marks.find((m) => m.id === id) : undefined }
+    /** Brings a mark into sight, at a distance where it shows. */
+    const show = (m: Mark) => {
+      if (handing) return
+      const side = sides.get(m.id), x = X(m.x), y = Y(m.y), w = side === 'none' ? (size.get(m.id) ?? 80) + 30 : 40
+      if (side !== 'away' && x > 40 && x < W - w && y > 90 && y < H - 90) return
+      const most = m.level === 3 ? base * LOOK.ships : m.level === 2 ? LOOK.most : plateTo(m.area), least = m.level === 1 && live.current.age === null ? base * LOOK.others * 1.05 : 0
+      to({ k: Math.max(least, Math.min(most * 0.95, (goal ?? cam).k)), x: m.x, y: m.y })
     }
     // ---- moving
     let goal: Cam | null = null, from: number[] = [], speed = [0, 0, 0], began = 0, coast: [number, number] | null = null, last = 0
@@ -140,6 +150,7 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
     const tick = (now: number) => {
       frame = 0; again = false
       if (gone || live.current.covered) return
+      if (live.current.still) { if (goal) { cam = goal; goal = null } coast = null }
       if (goal) {
         const t = (now - began) / 1000, s = from.map((o, i) => spring(o, speed[i], t, LOOK.spring))
         // Zoom and place move together, so a town that's in the middle at the end comes there in a straight line.
@@ -163,11 +174,12 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
     // The opening frame holds every place that leads, and nothing of the empty north.
     const lead = marks.filter((m) => m.level === 0), all = marks.filter((m) => m.level < 2), use = lead.length ? lead : all
     const span = (l: Mark[]) => [Math.min(...l.map((m) => m.x)), Math.min(...l.map((m) => m.y)), Math.max(...l.map((m) => m.x)), Math.max(...l.map((m) => m.y))]
-    const world = all.length ? span(all) : [0, 0, 1, 1]
+    const world = all.length ? span(all).map((v, i) => v + (i < 2 ? -300 : 300)) : [0, 0, 1, 1]
     const home = (): Cam => { if (!use.length) return cam; const [x0, y0, x1, y1] = span(use), side = Math.min(190, W * 0.13), k = Math.min((W - 2 * side) / Math.max(200, x1 - x0), (H - 2 * LOOK.pad - 60) / Math.max(120, y1 - y0)); return { k, x: (x0 + x1) / 2, y: (y0 + y1) / 2 } }
     const fit = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h || (w === W && h === H)) return
       W = w; H = h; ratio = Math.min(2, devicePixelRatio || 1); cv.width = W * ratio; cv.height = H * ratio
+      const o = el.getBoundingClientRect(); blocked = [[0, 0, 240, 84], [W - 230, 0, W, 84], ...[...el.querySelectorAll('.pl-ages, .pl-zoom')].map((n): Box => { const r = n.getBoundingClientRect(); return [r.left - o.left - 6, r.top - o.top - 6, r.right - o.left + 6, r.bottom - o.top + 6] })]
       const c = home(); base = c.k; if (!moved) cam = { ...c }
       hold(); if (frame) cancelAnimationFrame(frame); tick(performance.now())
     }
@@ -175,9 +187,9 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
     const watch = new ResizeObserver(fit); watch.observe(el)
 
     api.current = {
-      home: (quick) => { to(home(), quick); moved = false }, zoom: (by) => to(about(W / 2, H / 2, (goal ?? cam).k * by)),
+      home: (quick) => { to(home(), quick); moved = false }, zoom: (by) => { const m = focused(), seen = m && sides.get(m.id) !== 'away'; to(about(seen ? X(m.x) : W / 2, seen ? Y(m.y) : H / 2, (goal ?? cam).k * by)) },
       pan: (dx, dy) => { const c = goal ?? cam; to({ k: c.k, x: c.x + dx / c.k, y: c.y + dy / c.k }) },
-      show: (m) => { const x = X(m.x), y = Y(m.y); if (x < 40 || x > W - 40 || y < 90 || y > H - 90) to({ ...cam, x: m.x, y: m.y }) },
+      show,
       clear: (id, r) => { const m = marks.find((q) => q.id === id); if (m && X(m.x) > W - r - 60) to({ ...cam, x: m.x + r / 2 / cam.k }) }, tell: draw,
     }
 
@@ -193,9 +205,9 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
       if (down.size === 2) { const [a, b] = [...down.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), [mx, my] = local({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }); cam = about(mx, my, (cam.k * d) / (gap || d)); gap = d }
       cam.x -= (e.clientX - was.clientX) / cam.k / down.size; cam.y -= (e.clientY - was.clientY) / cam.k / down.size; pace.add(e); hold(); draw()
     }
-    const lift = (e: PointerEvent) => { if (!down.delete(e.pointerId)) return; if (!down.size && dragged && !live.current.still && e.type === 'pointerup') { const v = pace.speed(e); if (Math.hypot(...v) > 80) { coast = v; last = performance.now(); draw() } } }
+    const lift = (e: PointerEvent) => { if (!down.delete(e.pointerId)) return; setTimeout(() => { if (!down.size) dragged = false }); if (!down.size && dragged && !live.current.still && e.type === 'pointerup') { const v = pace.speed(e); if (Math.hypot(...v) > 80) { coast = v; last = performance.now(); draw() } } }
     const click = (e: MouseEvent) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false } }
-    const wheel = (e: WheelEvent) => { e.preventDefault(); stop(); moved = true; const [x, y] = local(e), d = e.deltaMode ? e.deltaY * 18 : e.deltaY; cam = about(x, y, cam.k * Math.exp(-Math.max(-160, Math.min(160, d)) * (e.ctrlKey ? 0.009 : LOOK.wheel))); hold(); draw() }
+    const wheel = (e: WheelEvent) => { if (!e.ctrlKey && (e.target as Element).closest('.pl-ages')) return; e.preventDefault(); stop(); moved = true; const [x, y] = local(e), d = e.deltaMode ? e.deltaY * 18 : e.deltaY; cam = about(x, y, cam.k * Math.exp(-Math.max(-160, Math.min(160, d)) * (e.ctrlKey ? 0.009 : LOOK.wheel))); hold(); draw() }
     const twice = (e: MouseEvent) => { if ((e.target as Element).closest('button, label')) return; const [x, y] = local(e); to(about(x, y, cam.k * LOOK.step)) }
     el.addEventListener('pointerdown', press); el.addEventListener('pointermove', drag); el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift); el.addEventListener('click', click, true); el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('dblclick', twice)
     return () => { gone = true; cancelAnimationFrame(frame); watch.disconnect(); art.clear(); api.current = null; el.removeEventListener('pointerdown', press); el.removeEventListener('pointermove', drag); el.removeEventListener('pointerup', lift); el.removeEventListener('pointercancel', lift); el.removeEventListener('click', click, true); el.removeEventListener('wheel', wheel); el.removeEventListener('dblclick', twice) }
@@ -212,19 +224,21 @@ export function PlacesMap({ places, files, covered, still, start, right, onPlace
     if (move) api.current?.pan(...move); else if (e.key === '+' || e.key === '=') api.current?.zoom(LOOK.step); else if (e.key === '-') api.current?.zoom(1 / LOOK.step); else return
     e.preventDefault()
   }
+  const now = age === null ? 0 : places.areas.filter((a) => during(a.stays, age, age + AGE - 1).length).length
   return (
-    <div class={`pl-map${covered ? ' is-covered' : ''}`} ref={box} onKeyDown={keys} role="group" aria-label="Map of the family’s places">
+    <div class={`pl-map${covered ? ' is-covered' : ''}`} ref={box} onKeyDown={keys} role="group" aria-label="Map of the family’s places" tabIndex={-1}>
       <canvas ref={paper} aria-hidden="true" />
+      {ages.length > 1 && <fieldset class="pl-ages dw-glass"><legend>Years</legend>
+        {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All years' : `${y} to ${y + AGE - 1}`} /><span>{y ?? 'All'}</span></label>)}
+      </fieldset>}
+      <p class="pl-quiet" role="status">{age === null ? '' : `${now} ${now === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
+      <div class="pl-zoom"><button class="dw-glass dw-tap" aria-label="Closer" onClick={() => api.current?.zoom(LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg></button><button class="dw-glass dw-tap" aria-label="Farther" onClick={() => api.current?.zoom(1 / LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg></button></div>
       {marks.map((m) => (
-        <button key={m.id} class={`pl-mark is-${['lead', 'other', 'town', 'ship'][m.level]}${m.around ? ' is-around' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side="off" aria-label={m.level === 3 ? `${m.name}, a crossing` : `${m.around ? 'Around ' : ''}${m.around ? inside(m.name) : m.name}`}
+        <button key={m.id} class={`pl-mark is-${['lead', 'other', 'town', 'ship'][m.level]}${m.around ? ' is-around' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side="off" aria-label={m.level === 3 ? `${m.name}, a crossing` : markSay(f, m.name, m.around, age === null ? m.stays : during(m.stays, age, age + AGE - 1), m.stays)}
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) api.current?.show(m) }} onClick={() => { pressed.current = m.id; onPlace(m.path) }}>
           {m.level !== 3 && <i />}<span class={`pl-name ${m.level === 0 ? 'dw-part' : m.level === 3 ? 'dw-small' : 'dw-name'}`}>{m.name}</span>
         </button>
       ))}
-      {ages.length > 1 && <fieldset class="pl-ages dw-glass"><legend>Years</legend>
-        {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All years' : `${y} to ${y + AGE - 1}`} /><span>{y ?? 'All'}</span></label>)}
-      </fieldset>}
-      <div class="pl-zoom"><button class="dw-glass dw-tap" aria-label="Closer" onClick={() => api.current?.zoom(LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg></button><button class="dw-glass dw-tap" aria-label="Farther" onClick={() => api.current?.zoom(1 / LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg></button></div>
     </div>
   )
 }
