@@ -4,12 +4,12 @@ import { type Family, type Kin, type Near, around, lifespan, toConor } from '../
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears, yearsOf } from '../data/words.ts'
+import { picturesOf } from '../data/chapters.ts'
 import { MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
 interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void; onLand?: (() => void) | null; /** From a page with no map in it */ onSee?: (() => void) | null; /** Where a chapter can be read. A page without it doesn't offer any */ onChapter?(slug: string): void; heading: preact.Ref<HTMLHeadingElement> }
 
-const picturesOf = (p: Person) => p.pictures
 
 
 /** Their years at the top of a page, with how sure we are when that isn't on record. */
@@ -193,7 +193,7 @@ function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
   const rows = [...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : [])], sure = (m: Moment) => (firstHand(m.source) ? '' : truth(m.label))
   const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow(same && !firstHand(rows[0]?.source) ? said(rows[0]?.label ?? null) : '', rows.some((m) => m.source || m.label))
-  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <span class="dw-small sure-of">{sure(m)}</span>}</p></li>
+  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{!same && sure(m) && <> <span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
   const reasons = [...new Map(rows.map((m) => [`${m.label}|${m.source}`, rows.filter((x) => x.label === m.label && x.source === m.source)])).values()]
   return (
     <section class="life"><h3 class="sr">Life</h3>
@@ -214,7 +214,7 @@ const Why = ({ why, missing }: { why: string; missing: string }) => { const { on
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
-  const c = s.census, sure = (l: Label) => truth(l) && <span class="dw-small sure-of">{truth(l)}</span>
+  const c = s.census, sure = (l: Label) => truth(l) && <> <span class="dw-small sure-of">{truth(l)}</span></>
   return (
     <section class="named" aria-label={tidy(s.title)}>
       <h4 class="dw-part">{tidy(s.title)}</h4>

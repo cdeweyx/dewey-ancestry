@@ -66,7 +66,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 
 Steps: 4, 8, 12, 18, 26, 36, 48, 80.
 
-- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px. The years sit 24px from the right.
+- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px, for the years too, so they line up under Find Someone.
 - Inside a panel, 36px on every side. Between parts of a page, 48.
 - Rows in a panel are 39px apart on a computer and at least 44px on a phone.
 - Space separates things. No lines between rows, no boxes around groups, no cards inside panels.
@@ -81,9 +81,9 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 | Something you read from: a panel, open search and its results | The same at .96, never under .9 | 28px corners |
 
 - **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
-- **Shadow:** `1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18)`.
+- **Shadow:** `1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165)`.
 - **On the map** the map draws the glass from `data-g`, and the fill on the page goes clear. The drawn glass uses the same tint: at least 62% for a control, and 80% when it sits over sea or another dark part. Don't use `backdrop-filter` over the map.
-- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, fade the last 140px of the page to the wall. At the top it's gone by 80px down, so no words show beside the controls.
+- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, it's gone by the bar's top edge and clear 72px above that. The wall covers it, or the sheet's own color inside a sheet. At the top it's gone by 80px down, so no words show beside the controls.
 - At most six pieces of glass on a computer and four on a phone. Keep them where names don't go.
 
 ## Finding your way
@@ -92,7 +92,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 - **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away.
 - **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They stay put too, since a panel starts below them.
 - **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
-- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
+- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name
 
@@ -151,7 +151,8 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **The row:** 52px tall, 16px in from the sides, in the same place in every view: Map, Tree, Artifacts, Story, 20px words with about 10px either side, under the same dark lens. Search is its own 52px glass circle, 10px to the right. Both step aside only while somebody types.
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
-- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px.
+- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 98px.
+- **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .96. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
 - **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.

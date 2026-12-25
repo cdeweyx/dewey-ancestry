@@ -16,3 +16,6 @@ export function doubtIn(how: { label: Label }[]): Label | null {
   for (const { label } of how) if (label !== 'On record') n.set(label, (n.get(label) ?? 0) + 1)
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
+
+/** What hangs on their page. A picture meant for one story (`wall: false`) stays in that story. */
+export const picturesOf = (p: Person) => p.pictures.filter((x) => x.wall !== false)

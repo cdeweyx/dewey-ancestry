@@ -6,7 +6,7 @@ import { startServer } from '../server/server.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
-if (!url) { server = await startServer({ root: 'build/sample', port: 4329, stay: true }); url = 'http://localhost:4329/' }
+if (!url) { server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4329), stay: true }); url = `http://localhost:${process.env.PORT ?? 4329}/` }
 const [w, h, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x))
 const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
 const bad = [], done = []
@@ -115,10 +115,10 @@ try {
 
   // A map that starts and never draws. It tries again by itself, then lets people into everything else, from the front and from somebody's own link.
   const blank = `export const createFlight = async () => new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}) })`
-  const sick = { ...site, parts: { ...site.parts, flight: 'parts/blank/flight.js' } }, who = P.find((x) => x.name.known && x.lines.length)
+  const who = P.find((x) => x.name.known && x.lines.length)
   for (const at of ['', `#/person/${who.id}`]) {
     const n = await fresh(); let tries = 0
-    await n.route(/data\/site\.json/, (r) => r.fulfill({ json: sick })); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
+    await n.route(/data\/first-[^/]*\.json/, async (r) => { const x = await (await r.fetch()).json(); await r.fulfill({ json: { ...x, parts: { ...x.parts, flight: 'parts/blank/flight.js' } } }) }); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
     await n.goto(url + at); await n.waitForSelector('[role=alert]', { timeout: 60000 }).catch(() => {})
     const from = at ? 'a person’s link' : 'the opening'
     ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)

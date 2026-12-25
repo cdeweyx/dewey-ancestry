@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
+import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
 import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
@@ -251,4 +252,10 @@ test('a name nobody has offers the closest one, and nonsense offers nothing', ()
   assert.ok(off(fold(nearest(index, typo) ?? ''), fold(typo)) <= 3)
   assert.equal(nearest(index, 'xqzvwkj'), null)
   assert.equal(off('quimby', 'quinby'), 1)
+})
+
+test('a picture meant for one story stays off their own page', () => {
+  const p = { pictures: [{ id: 'a' }, { id: 'b', wall: false }, { id: 'c' }] } as unknown as Person
+  assert.deepEqual(picturesOf(p).map((x) => x.id), ['a', 'c'])
+  assert.doesNotMatch(readFileSync(new URL('../app/src/ui/person.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../app/src/ui/bits.tsx', import.meta.url), 'utf8'), /\.pictures\b/, 'a page asks picturesOf, so none slips by')
 })
