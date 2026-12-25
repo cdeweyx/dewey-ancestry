@@ -5,12 +5,20 @@ import type { Person } from './data/types.ts'
 export interface Said { label: string; text: string; source: string }
 export interface Words { land: Said[]; landOlder?: Said[]; card?: Said[]; maps: Said[]; drawing?: Said; credit?: string; ink?: { title: string; note: string }; buttons?: Record<string, string> }
 export type LandStep = 'land' | 'page' | 'ink'
-export interface OnTheGround { ready: Promise<void>; toPage(): void; toInk(): void; toLand(): void; back(): void; setYear(t: number): void; zoom(f: number): void; setInset(i: Inset): void; pause(on: boolean): void; close(): void }
+export interface OnTheGround { ready: Promise<void>; toPage(): void; toInk(): void; toLand(): void; back(): void; setYear(t: number): void; zoom(f: number): void; setInset(i: Inset): void; pause(on: boolean): void; close(): void
+  /** Take the flight's last picture and carry on down from exactly there. Settles on the ground. */
+  begin(o: { canvas: HTMLCanvasElement; flight: unknown }): Promise<unknown>
+  /** Come down on its own, from open sky. */
+  enter(o?: { instant?: boolean }): Promise<unknown>
+  /** Climb to the view the flight left off at, then call `onRise`. */
+  rise(): void
+}
 interface LandingApi {
   load(base: string): Promise<void>
   can(id: string): string | null
   words(id: string): Words
-  open(host: HTMLElement, o: { person: Person; base: string; inset: Inset; reduced: boolean; quality: 'full' | 'light'; instant?: boolean; onStep(s: LandStep | { step: LandStep }): void; onState?(s: unknown): void; onRise(v?: unknown): void; onError(e: { reason: string }): void; onProgress?(n: number): void }): OnTheGround
+  town(id: string): { lat: number; lon: number; name: string; close: string } | null
+  open(host: HTMLElement, o: { person: Person; base: string; inset: Inset; reduced: boolean; quality: 'high' | 'low'; hold?: boolean; onStep(s: LandStep | { step: LandStep }): void; onState?(s: unknown): void; onRise(v?: unknown): void; onError(e: { reason: string }): void; onProgress?(n: number): void }): OnTheGround
 }
 declare global { interface Window { Landing?: LandingApi } }
 

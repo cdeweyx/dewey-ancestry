@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, isSolid, lifespan, mainPlace } from '../data/family.ts'
+import { callThem, isSolid, lifespan, mainPlace, mainSpot, sayPlace } from '../data/family.ts'
 import { fold } from '../data/search.ts'
 import type { Person, Picture } from '../data/types.ts'
-import { Face, useFocusHere } from './bits.tsx'
+import { Face, tidy, useFocusHere } from './bits.tsx'
 import { useFinder } from './finder.tsx'
 import { Icon } from './icons.tsx'
 import { PersonBody, PersonHead } from './person.tsx'
@@ -46,8 +46,10 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('close')
   const find = useFinder(f)
+  const hits = useMemo(() => (q.trim() ? find(q, 500) : []), [f, q])
+  const also = new Map(hits.filter((h) => h.also).map((h) => [h.person.id, h.also]))
   const groups = useMemo((): [string, Person[]][] => {
-    if (q.trim()) return [['', find(q, 500).map((h) => h.person)]]
+    if (q.trim()) return [['', hits.map((h) => h.person)]]
     const m = new Map<string, Person[]>()
     const add = (k: string, p: Person) => m.set(k, [...(m.get(k) ?? []), p])
     const byName = (a: Person, b: Person) => fold(a.name.last || a.name.full).localeCompare(fold(b.name.last || b.name.full)) || fold(a.name.first).localeCompare(fold(b.name.first)) || (b.born?.year ?? 0) - (a.born?.year ?? 0)
@@ -59,12 +61,12 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
     }
     return [...m]
   }, [f, q, sort])
-  const total = f.shown.length
+  const beside = f.beside.filter((p) => f.shown.includes(p)).length, total = f.shown.length - beside
   const found = groups.reduce((n, g) => n + g[1].length, 0)
   return (
     <div class="everyone">
       <h1 ref={heading} tabIndex={-1}>Everyone who led to you</h1>
-      <p class="lead">{total} people, back to {f.first < 1000 ? 'the earliest' : `about ${Math.round(f.first / 10) * 10}`}.</p>
+      <p class="lead">{total} people, back to {f.first < 1000 ? 'the earliest' : `about ${Math.round(f.first / 10) * 10}`}{beside ? `, and ${beside} more relatives` : ''}.</p>
       <div class="tools">
         <label class="search"><Icon name="find" /><span class="sr">Find someone by name, place or year</span><input type="search" value={q} placeholder="A name, a place or a year" onInput={(e) => setQ(e.currentTarget.value)} autocomplete="off" autocorrect="off" spellcheck={false} /></label>
         {!q.trim() && <fieldset class="seg"><legend class="sr">Order</legend>{([['close', 'Closest first'], ['name', 'By name'], ['place', 'By place']] as const).map(([k, t]) => <label key={k}><input type="radio" name="order" checked={sort === k} onChange={() => setSort(k)} /><span>{t}</span></label>)}</fieldset>}
@@ -72,7 +74,7 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
       <p class="sr" role="status">{q.trim() ? `${found} found` : ''}</p>
       {!found && <p class="plain-say">Nobody here matches “{q.trim()}”. Try the first few letters, or a place.</p>}
       {groups.map(([name, ps]) => <section key={name} class="group">{name && <h2>{name} <small>{ps.length}</small></h2>}
-        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><Face p={p} /><span class="row-name"><b>{callThem(p)}</b><small>{q.trim() || sort !== 'close' ? f.relation(p) : lifespan(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? lifespan(p) : mainPlace(p) ?? 'Place not known'}</span><small>{isSolid(p) ? (p.living ? '' : 'Every step has a source') : 'Family story'}</small></span></button></li>)}</ul>
+        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><Face p={p} /><span class="row-name"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? f.relation(p) : lifespan(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? lifespan(p) : sayPlace(mainSpot(p)) ?? 'Place not known'}</span><small>{isSolid(p) ? (p.living ? '' : 'Every step has a source') : 'Family story'}</small></span></button></li>)}{!q.trim() && sort === 'close' && f.people.filter((c) => c.back !== null && ps[0]?.back === c.back + 1 && c.back < 3).flatMap((c) => c.parents.filter((x) => !x.id).map((x) => <li key={c.id + x.role} class="row-none"><b>{tidy(x.why ?? "We don't know").replace(/\.$/, '')}</b><small>{callThem(c)}’s {x.role}</small></li>))}</ul>
       </section>)}
     </div>
   )

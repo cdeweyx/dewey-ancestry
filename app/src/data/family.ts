@@ -1,4 +1,4 @@
-import type { Person, Site } from './types.ts'
+import type { Person, Site, Spot } from './types.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 
@@ -107,10 +107,62 @@ export function lifespan(p: Person): string {
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** The place that says the most about where somebody lived, for one line under a name. */
-export function mainPlace(p: Person): string | null {
-  const by = (k: string) => p.places.find((s) => s.kind === k)?.name
-  return by('home') ?? by('born') ?? by('baptized') ?? by('died') ?? p.places[0]?.name ?? null
+/** The place that says the most about where somebody lived: the home we know best, then where they were born, baptized or died. */
+export function mainSpot(p: Person): Spot | null {
+  const near = ['town', 'near', 'county', 'region']
+  const best = (k: string) => p.places.filter((s) => s.kind === k).sort((a, b) => Number(b.lat != null) - Number(a.lat != null) || near.indexOf(a.close ?? 'region') - near.indexOf(b.close ?? 'region'))[0]
+  const all = ['home', 'born', 'baptized', 'died'].flatMap((k) => best(k) ?? [])
+  return all.find((s) => s.lat != null) ?? all[0] ?? p.places[0] ?? null
+}
+export const mainPlace = (p: Person): string | null => mainSpot(p)?.name ?? null
+/** Where the flight stops for somebody, and what it says there, so a home never reads as a birthplace. */
+export function stopAt(p: Person) {
+  const s = mainSpot(p)
+  if (!s || s.lat == null || s.lon == null) return undefined
+  const did = ({ home: 'lived', born: 'born', baptized: 'baptized', died: 'died' } as Record<string, string>)[s.kind]
+  // A home has its own year, since the map beside it shows the year they were born.
+  const when = s.kind === 'home' && s.year ? (s.about ? `, about ${s.year}` : `, ${s.year}`) : ''
+  return { lat: s.lat, lon: s.lon, name: s.name, close: s.close ?? 'region', say: `${did ? did + ' ' : ''}${s.close === 'near' ? 'near' : 'in'} ${s.name}${when}` }
+}
+
+/** "Born in Reston, Virginia" or "Lived near Centralia, Oklahoma". The verb is always there, so a home never reads as a birthplace. */
+export function sayPlace(s: Spot | null | undefined): string | null {
+  if (!s) return null
+  const did = ({ home: 'Lived', born: 'Born', baptized: 'Baptized', died: 'Died', buried: 'Buried' } as Record<string, string>)[s.kind]
+  return did ? `${did} ${s.close === 'near' ? 'near' : 'in'} ${s.name}` : s.name
+}
+
+/** Names somebody had by marriage, or that a child of theirs has, each with the words that say how. Only for women, since here it's
+ *  the wife's name that changes. We say "married" only when the file does. */
+export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Person): { last: string; say: string }[] {
+  const all = [...f.site.people, ...(f.site.relatives ?? [])]
+  const she = all.some((k) => k.parents.some((q) => q.id === p.id && q.role === 'mother')) || /mother|aunt|sister/i.test(p.relation) || p.spouses.some((id) => all.some((k) => k.parents.some((q) => q.id === id && q.role === 'father')))
+  if (!she || !p.name.known) return []
+  const out = new Map<string, string>()
+  for (const id of p.spouses) {
+    const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
+    out.set(s.name.last, saysMarried(p, s) || saysMarried(s, p) || /^Married/.test(p.relation) || /^Married/.test(s.relation) ? `married ${s.name.last}` : `with ${callThem(s)}`)
+  }
+  for (const k of f.children(p.id)) if (k.id !== 'you' && k.name.last && k.name.last !== p.name.last && !out.has(k.name.last)) out.set(k.name.last, `mother of ${callThem(k)}`)
+  return [...out].map(([last, say]) => ({ last, say }))
+}
+/** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
+export const saysMarried = (a: Person, b: Person) => [...a.lines, ...(a.story ? [a.story] : [])].some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n)))
+
+/** For somebody who isn't on the map: the closest person who is. */
+export function nearestOnMap(f: Family, p: Person): Person | null {
+  if (f.people.includes(p)) return p
+  const seen = new Set([p.id]); let level = [p]
+  while (level.length) {
+    const next: Person[] = []
+    for (const a of level) for (const id of [...a.parents.map((q) => q.id), ...a.children, ...a.spouses, ...f.children(a.id).map((k) => k.id)]) {
+      const b = id && !seen.has(id) ? f.get(id) : undefined
+      if (b) { seen.add(b.id); next.push(b) }
+    }
+    const on = next.find((b) => f.people.includes(b)); if (on) return on
+    level = next
+  }
+  return null
 }
 
 /** What to call somebody in a sentence or on a button. */

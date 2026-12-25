@@ -34,9 +34,9 @@ const make = (o: any = {}) => { const out = path.join(box, `out-${Math.random().
 const all = (d: string): string[] => readdirSync(d).flatMap((n) => { const f = path.join(d, n); return statSync(f).isDirectory() ? all(f) : [f] })
 
 test('a label or a picture changes on the next build, and nothing is left behind', async () => {
-  const a = await make({ finds: { items: [item('one'), item('two', { label: 'Not confirmed' })] } })
+  const a = await make({ finds: { items: [item('one'), item('two', { label: 'Family story' })] } })
   const pics = (s: any) => s.site.people.find((p: any) => p.id === 'p2').pictures
-  assert.deepEqual(pics(a).map((x: any) => [x.id, x.label]), [['one', 'Probably'], ['two', 'Not confirmed']])
+  assert.deepEqual(pics(a).map((x: any) => [x.id, x.label]), [['one', 'Probably'], ['two', 'Family story']])
   const b = await make({ finds: { items: [item('two')] } })
   assert.deepEqual(pics(b).map((x: any) => [x.id, x.label]), [['two', 'Probably']])
   const gone = pics(a)[0].sizes[0].src.slice(4, 20)
@@ -49,7 +49,7 @@ test('picture files say nothing: no names, no camera details', async () => {
   for (const f of all(path.join(out, 'img'))) { assert.match(path.basename(f), /^[a-f0-9]{16}-\d+\.webp$/); assert.ok(!readFileSync(f).includes('camera-secret')) }
 })
 test('a hosted build leaves out everything marked this Mac only', async () => {
-  const items = [item('one'), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' })]
+  const items = [item('one'), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' }), item('four', { where: 'hosted too', hosting: 'not for hosting until somebody decides' })]
   const { site, r } = await make({ finds: { items }, hosted: true })
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
@@ -67,6 +67,9 @@ test('somebody taken out of the family file can’t leave a trace, and the old s
   const family = sample(); family.people[3].lines = [{ text: 'Shared a room with Quentin Zebulon Marsh.', label: 'Family story' }]
   await assert.rejects(pack({ family, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, known }), /p777/)
   assert.ok(existsSync(path.join(out, 'index.html')))
+  // Somebody still here keeps their own name, even when part of it is the same as a name that's gone.
+  const same = sample(); same.people[3].name = { ...same.people[3].name, full: 'Quentin Zebulon Marsh Tolliver', short: 'Quentin Tolliver' }
+  await pack({ family: same, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out: path.join(box, 'same-name'), known })
   assert.deepEqual(traces('met quentin-zebulon marsh', new Map([[fingerprint('Quentin Zebulon Marsh'), 'p777']])), ['p777'])
 })
 test('the family’s own portrait stays first, and a found picture of a couple replaces their cut-outs', () => {

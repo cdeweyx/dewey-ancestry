@@ -76,8 +76,9 @@ export interface ShowStep {
   title: string
   text: string
   label?: Label
-  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string }
+  go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string; /** go to this part instead of the picture's own */ zoom?: [number, number, number, number] }
 }
+export interface RecordPrint { src: string; w: number; h: number; title: string; label: Label; year: number | null }
 export interface Site {
   format: 1
   title: string
@@ -88,6 +89,8 @@ export interface Site {
   /** Brothers, sisters, aunts, cousins and spouses. They have pages but no spot in the flight */
   relatives: Person[]
   landings: Record<string, Landing>
+  /** A small print of the page that names somebody, for people with no photo */
+  records?: Record<string, RecordPrint>
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
 }

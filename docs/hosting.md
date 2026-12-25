@@ -8,7 +8,7 @@ The server checks the password before it sends anything: no page, script, pictur
 
 ## What would be uploaded
 
-Only the folder that `npm run build:hosted` makes, plus `server/`. That build leaves out every picture, record and section marked "this Mac only", and stops if one gets in. Today that's all of them. It also leaves out the flight and the landings until each has a file named `hosted-ok` in its folder.
+Only the folder that `npm run build:hosted` makes, plus `server/`. That build leaves out every picture, record and section marked "this Mac only", and stops if one gets in. Today that's all of them. A find that has a `hosting` field (about 40 do, from sites whose rules turn away automated requests or couldn't be read) stays out even if it's marked for hosting, until Conor decides on it and the field comes off. The picture files are left out too, not hidden. It also leaves out the flight and the landings until each has a file named `hosted-ok` in its folder.
 
 The names, dates and places of everyone in the family file **are** in that folder, living people included.
 
