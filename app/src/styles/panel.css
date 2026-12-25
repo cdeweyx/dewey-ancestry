@@ -256,9 +256,9 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 }
 /* With letters twice the size on a narrow screen, the dates go over their words. */
 @media (max-width: 24rem) { .dates > li { grid-template-columns: minmax(0, 1fr); } }
-/* On a phone "Probably Celia" stays on one line under the face, unless the type is large. */
+/* On a phone "Probably Celia" stays on one line under the face, unless the type is large. The smallest phones on their side give that room to the name. */
 .sheet-scroll { container: sheet / inline-size; }
-@media (max-width: 760px), (max-height: 480px) and (min-width: 561px) { @container sheet (min-width: 17rem) { .who-face { width: auto; min-width: var(--panel-face); justify-items: end; } .who-face .dw-small { white-space: nowrap; } } }
+@media (max-width: 560px), (max-width: 760px) and (min-height: 481px), (max-height: 480px) and (min-width: 761px) { @container sheet (min-width: 17rem) { .who-face { width: auto; min-width: var(--panel-face); justify-items: end; } .who-face .dw-small { white-space: nowrap; } } }
 /* With letters twice the size on a phone, the face goes under the name, so a long name and the years have the whole width. */
 @media (max-width: 760px) { @container sheet (max-width: 15rem) {
   .who h2 { --size: 44px; } .who.has-face h2 { --clear: 44px; } .who .years > span:first-child { white-space: normal; }
