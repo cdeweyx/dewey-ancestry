@@ -65,7 +65,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   const area = places.byId.get(open), near: Close | undefined = area && lands.close[area.id], [W, H] = size ?? [0, 0]
   const scene = !size ? null : sceneOf()
   function sceneOf(): Scene {
-    const home = whole(W, H, lands.map), room: Box = [24, LOOK.top, W - side - 32, H - LOOK.bar], small = home.k < 0.95, scale = Math.max(0.72, Math.min(1.3, home.k ** 0.6)), mx = (room[0] + room[2]) / 2, my = (room[1] + room[3]) / 2
+    const home = whole(W, H, lands.map), room: Box = [24, LOOK.top, W - side - 32, H - LOOK.bar], small = home.k < 0.95, scale = home.k < 0.85 ? home.k : Math.min(1.3, home.k ** 0.6), mx = (room[0] + room[2]) / 2, my = (room[1] + room[3]) / 2
     if (area && !lost.includes(area)) {
       const at = spots.find((s) => s.a === area)?.m ?? [720, 450], cam = near ? close(W, H, near, room) : { k: home.k * LOOK.nearer, x: mx - at[0] * home.k * LOOK.nearer, y: my - at[1] * home.k * LOOK.nearer }
       const towns = area.parts.filter((p) => p.lat != null && p.lon != null), many = towns.length > 20, marks: Mark[] = []

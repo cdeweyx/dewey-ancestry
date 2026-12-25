@@ -127,9 +127,11 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
       <ul role="list">{left.map(({ who, move, to }) => {
         const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
         const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t ? [{ path: p, name: t.name }] : [] })
+        // A sentence that already says probably doesn't need the word again after it.
+        const label = move?.label ?? line?.label, sure = label === 'Probably' && /\bprobably\b/i.test(move?.words ?? '') ? null : label
         return <li key={x.person.id} class="dw-story">
-          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? upper(nextSay(x, there(end))) : nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
-          {(move?.label ?? line?.label) && <Told>{(move?.label ?? line!.label) as Label}</Told>}
+          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? `${firstName(x.person)}${x.next?.kind === 'died' ? '' : ' was'} ` : ''}${nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
+          {sure && <Told>{sure}</Told>}
         </li>
       })}</ul>
     </section>
@@ -154,12 +156,13 @@ function Linked({ text, ways }: { text: string; ways: { name: string; /** to say
   for (;;) {
     const hit = ways.map((w) => ({ w, name: w.name, i: rest.indexOf(w.name) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0]
     if (!hit) break
-    out.push(rest.slice(0, hit.i), <button key={hit.name} class="pl-in dw-link" onClick={hit.w.go}>{hit.w.say ?? hit.name}</button>)
-    rest = rest.slice(hit.i + hit.name.length); ways = ways.filter((w) => w !== hit.w)
+    // A comma right after a name stays on its line.
+    const after = rest.slice(hit.i + hit.name.length), mark = /^[.,;:]*/.exec(after)![0]
+    out.push(rest.slice(0, hit.i), <span key={hit.name} class="pl-kept"><button class="pl-in dw-link" onClick={hit.w.go}>{hit.w.say ?? hit.name}</button>{mark}</span>)
+    rest = after.slice(mark.length); ways = ways.filter((w) => w !== hit.w)
   }
   return <>{out}{rest}</>
 }
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** The ships we know. The chapter tells it. Until there is one, each ship has the family file's own lines, and no word that they were the only ones who crossed. */
 export function Crossings(c: Common) {

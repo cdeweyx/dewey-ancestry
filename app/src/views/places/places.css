@@ -54,7 +54,7 @@
 .v-places .pl .pl-mark:focus-visible { outline: none; box-shadow: none; z-index: 2; }
 .v-places .pl .pl-mark:focus-visible > .pl-name { outline: 2px solid var(--dw-ink); outline-offset: 4px; background: var(--dw-wall-light); }
 .v-places .pl-mark[aria-current] > .pl-name > b { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
-.v-places .pl-mark[aria-current] > i { box-shadow: 0 0 0 4px var(--dw-wall-light); }
+.v-places .pl-mark[aria-current] > i { box-shadow: 0 0 0 2.5px var(--dw-wall-light); }
 
 /* The crossings, over open water. A line fades out where the record only says where they were bound. */
 .v-places .pl-ways { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -142,7 +142,8 @@
 .v-places .pl-everyone > * + * { margin-top: var(--dw-6); }
 .v-places .pl-left > ul, .v-places .pl-ships > li > ul { display: grid; gap: var(--dw-4); }
 .v-places .pl-left li { font-size: var(--dw-t-caption); line-height: 1.35; }
-.v-places .pl .pl-in { position: relative; font: inherit; }
+.v-places .pl .pl-in { position: relative; font: inherit; white-space: normal; }
+.v-places .pl-kept { white-space: nowrap; }
 .v-places .pl .pl-who { display: inline-grid; align-items: center; min-height: 44px; }
 .v-places .pl-ships { display: grid; gap: var(--dw-7); }
 .v-places .pl-ships > li > ul { margin-top: var(--dw-3); gap: 0; }
