@@ -26,8 +26,8 @@ try {
     for (let k = 0; k < 5; k++) { await page.waitForTimeout(900); look(`flying to ${id}`) }
     if (land) {
       await page.evaluate((x) => { location.hash = `#/home/${x}` }, id); const at = all.length
-      for (let k = 0; k < 9; k++) { await page.waitForTimeout(900); look(`on the ground at ${landings[id].place}`) }
-      await page.locator('.back-btn').click().catch(() => {}); for (let k = 0; k < 4; k++) { await page.waitForTimeout(900); look('coming back up') }
+      for (let k = 0; k < 13; k++) { await page.waitForTimeout(900); look(`on the ground at ${landings[id].place}`) }
+      await page.locator('.back-btn').click().catch(() => {}); for (let k = 0; k < 10; k++) { await page.waitForTimeout(900); look("coming back up") }
       console.log(`${landings[id].place}: most +${Math.max(...all.slice(at))}, after coming back +${all.at(-1)}`)
     }
   }

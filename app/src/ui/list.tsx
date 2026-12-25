@@ -59,12 +59,12 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
     }
     return [...m]
   }, [f, q, sort])
-  const total = f.shown.length
+  const beside = f.beside.filter((p) => f.shown.includes(p)).length, total = f.shown.length - beside
   const found = groups.reduce((n, g) => n + g[1].length, 0)
   return (
     <div class="everyone">
       <h1 ref={heading} tabIndex={-1}>Everyone who led to you</h1>
-      <p class="lead">{total} people, back to {f.first < 1000 ? 'the earliest' : `about ${Math.round(f.first / 10) * 10}`}.</p>
+      <p class="lead">{total} people, back to {f.first < 1000 ? 'the earliest' : `about ${Math.round(f.first / 10) * 10}`}{beside ? `, and ${beside} more relatives` : ''}.</p>
       <div class="tools">
         <label class="search"><Icon name="find" /><span class="sr">Find someone by name, place or year</span><input type="search" value={q} placeholder="A name, a place or a year" onInput={(e) => setQ(e.currentTarget.value)} autocomplete="off" autocorrect="off" spellcheck={false} /></label>
         {!q.trim() && <fieldset class="seg"><legend class="sr">Order</legend>{([['close', 'Closest first'], ['name', 'By name'], ['place', 'By place']] as const).map(([k, t]) => <label key={k}><input type="radio" name="order" checked={sort === k} onChange={() => setSort(k)} /><span>{t}</span></label>)}</fieldset>}

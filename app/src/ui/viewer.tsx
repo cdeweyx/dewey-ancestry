@@ -18,6 +18,7 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
   const raf = useRef(0)
   const [state, setState] = useState<'loading' | 'ok' | 'bad'>('loading')
   const [close, setClose] = useState(false)
+  const [long, setLong] = useState(false)
   const head = useFocusHere<HTMLHeadingElement>(null)
 
   // Small scans have a width they shouldn't go past. On a sharp screen they start a little under it, so they stay crisp.
@@ -50,10 +51,14 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
     to({ k, x: g.x + (ox / pw) * (1 / g.k - 1 / k), y: g.y + (oy / ph) * (1 / g.k - 1 / k) })
   }
   const whole = () => to({ k: 1, x: 0.5, y: 0.5 }, true)
+  // On a phone held upright a wide strip fits as an unreadable ribbon, so it opens close up, at its left end, ready to drag along.
+  const ribbon = () => { const { w, h, ph, pw } = fit(); return !pic.zoom && !pic.calm && h > w * 0.7 && pw / ph > 2 && ph < h * 0.4 }
+  const read = (): View => { const { h, ph } = fit(); return hold({ k: clamp((h * 0.62) / ph, 1, 3.2), x: 0, y: 0.5 }) }
   const part = () => { if (!pic.zoom) return; const [x, y, zw, zh] = pic.zoom, { w, h, pw, ph } = fit(); to({ k: Math.min(w / (zw * pw), h / (zh * ph)) * 0.86, x: x + zw / 2, y: y + zh / 2 }, true) }
 
   // A picture the browser already has can finish before this runs, so ask instead of waiting for a load that's been and gone.
   useEffect(() => { const e = img.current; setState(e?.complete && e.naturalWidth ? 'ok' : 'loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); paint() }, [i])
+  useEffect(() => { if (state !== 'ok') return; const r = ribbon(); setLong(r); if (r) { v.current = goal.current = read(); paint(); setClose(true) } }, [state, i])
   // On the big screen nobody is at the controls, so once the room has seen the whole page we move in to the words that matter.
   useEffect(() => { if (!showing || state !== 'ok' || !pic.zoom) return; const t = setTimeout(part, 2600); return () => clearTimeout(t) }, [showing, state, i])
   useEffect(() => { const o = new ResizeObserver(() => { goal.current = hold(goal.current); v.current = goal.current; paint() }); o.observe(stage.current!); return () => { o.disconnect(); cancelAnimationFrame(raf.current) } }, [i])
@@ -93,12 +98,13 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
     <div class="viewer" role="dialog" aria-modal="true" aria-label={picName(pic)} onKeyDown={trapTab}>
       <div class="viewer-stage" ref={stage}>
         <img key={pic.id} ref={img} class={`${state}${most1 && !pic.calm && pic.kind !== 'From the time' ? ' print' : ''}`} alt={altFor(pic)} src={pic.sizes[pic.sizes.length - 1].src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
+        {long && close && !showing && <p class="viewer-drag pane">Drag sideways to read it</p>}
         {state === 'loading' && <p class="viewer-say">Opening…</p>}
         {state === 'bad' && <p class="viewer-say">This picture didn’t load. Close it and try again.</p>}
       </div>
       <div class="viewer-foot">
         <div class="viewer-words">
-          <h2 ref={head} tabIndex={-1}>{close && pic.reads ? `Reads: ${pic.reads}` : picName(pic)}</h2>
+          <h2 ref={head} tabIndex={-1}>{close && !long && pic.reads ? `Reads: ${pic.reads}` : picName(pic)}</h2>
           <p>{!pic.calm && <b class="kind">{pic.kind}</b>}{pic.year && !picName(pic).includes(String(pic.year)) ? ` ${pic.about ? 'About ' : ''}${pic.year}.` : ''} {pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>
           <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(pic.label)}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}</p>
           {(pic.why || pic.missing) && <details><summary>How we know</summary>{pic.why && <p>{tidy(pic.why)}</p>}{pic.missing && <p><b>Still open.</b> {tidy(pic.missing)}</p>}</details>}

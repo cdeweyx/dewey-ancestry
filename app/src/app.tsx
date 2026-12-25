@@ -69,11 +69,13 @@ export function App({ f }: { f: Family }) {
 
   // ---- the flight
   const tellInset = useCallback(() => {
-    const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: 76, right: 62, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
+    const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
+    if (base.right === 0 && document.querySelector('.hint')) base.bottom += 72 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     const i = insets.current
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
+  useEffect(tellInset, [learn, started, person?.id, state])
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
   useEffect(() => {
     if (list && !flight.current) return // the list never waits for the maps, or loads them
