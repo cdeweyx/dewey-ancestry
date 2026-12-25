@@ -237,7 +237,7 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 
 Both are one long page on the same two columns, so going between them feels like turning a page. They share `dw-columns`: `Columns` and `Print` in `ui/columns.tsx`.
 
-- **The left column** starts 112px in. It holds the big year (120px in the Summary, 72px in the Timeline) and the title at 27px. It stays put while that chapter's or moment's pictures go by, so nobody loses the year.
+- **The left column** starts 112px in. It holds the big year (120px in the Summary, 72px in the Timeline) and the title at 27px. It stays put while that chapter's or moment's pictures go by, so nobody loses the year. Where names there have to wrap, people stand further apart than the lines of one name.
 - **The right column** starts 492px in and is 700px wide in the Timeline. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. In the Timeline nothing goes under a picture, since the title and the sentence already say what it is. In the Summary a caption is there only when it says something they don't.
 - **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px in the Timeline. They can reach their own full pixels here, and no further.
 - **The Summary is told larger.** Its right column is up to 800px, ending 148px from the edge of the screen, so it's 800 at 1440 and about 695 at 1280. From 1400px up its words are 24px on 32px lines, 690px wide at most, and a picture is up to 440px tall. Below that they're 22 on 30, and 400.
