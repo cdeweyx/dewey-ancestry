@@ -27,7 +27,7 @@ try {
   }
   // Until the lens has stood in one place for half a second.
   const still = async (p) => { let was = null, same = 0; for (let i = 0; i < 60 && same < 3; i++) { await p.waitForTimeout(250); const at = await p.evaluate(() => document.querySelector('.over-years .dw-years-lens').getBoundingClientRect().top); same = at === was ? same + 1 : 0; was = at } }
-  // The map's years are the same strip as every other view's: 84 wide, steps of 44, and a lens 5 in from the glass all round with 12 beside its word, or more in larger text.
+  // The map's years are the same strip as every other view's: 85 wide, steps of 44, and a lens 5 in from the glass all round with 12 beside its word, or more in larger text.
   for (const [w, h] of [[1280, 720], [1440, 900]]) for (const size of [100, 150, 200]) {
     const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage()
     await p.addInitScript((size) => { const set = () => (document.documentElement ? (document.documentElement.style.fontSize = `${1.0625 * size}%`) : requestAnimationFrame(set)); set() }, size)

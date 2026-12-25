@@ -10,7 +10,7 @@
 }
 /* What's pressed on a name reaches 8px past it, and that never makes the page scroll sideways. */
 /* The room to the right of the story. The years are as wide as four digits at any text size, and the story always ends 14 clear of them. */
-.v-summary .su-page { --dw-columns-side: max(clamp(108px, 11.57vw, 148px), var(--su-years, 84px) + 46px); }
+.v-summary .su-page { --dw-columns-side: max(clamp(108px, 11.57vw, 148px), var(--su-years, 85px) + 46px); }
 .v-summary .su-page { overflow-x: clip; min-height: 100%; box-sizing: border-box; padding-block: var(--dw-columns-top) 9rem; }
 .v-summary :is(h1, h2):focus { outline: none; box-shadow: none; }
 

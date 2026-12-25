@@ -32,10 +32,9 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   // On a phone it's a sheet, so the name and the two choices dim with the wall behind it.
   useEffect(() => { setSheet(!!one) }, [!!one])
 
-  const pre = picked ? [picked] : [], stepped = useRef(false), closing = useRef(false), shut = useRef(-1e9)
-  // A second quick press on Close lands on whatever hangs under it, and isn't meant for that.
-  const open = (x: string) => { if (performance.now() - shut.current < 350) return; stepped.current = true; setPath([...pre, x]) }
-  const close = () => { shut.current = performance.now(); if (stepped.current) { stepped.current = false; closing.current = true; history.back() } else setPath(pre, 'replace') }
+  const pre = picked ? [picked] : [], stepped = useRef(false), closing = useRef(false)
+  const open = (x: string) => { stepped.current = true; setPath([...pre, x]) }
+  const close = () => { if (stepped.current) { stepped.current = false; closing.current = true; history.back() } else setPath(pre, 'replace') }
   // A step back that only came to another picture hasn't closed it yet.
   useEffect(() => { if (!closing.current) return; closing.current = false; if (id) setPath(pre, 'replace') }, [id])
 
