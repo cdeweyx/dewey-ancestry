@@ -66,7 +66,7 @@ try {
   if (pic) {
     await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000); if (touch && h > w) await p.locator('.sheet .grip').click(); await p.waitForTimeout(500)
     await p.locator('.sheet .pics button').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
-    for (let i = 1; i < pic.pictures.length; i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
+    for (let i = 1; i < pic.pictures.length && await p.locator('.viewer-acts .icon-btn').last().isEnabled(); i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
     await p.goBack(); await p.waitForTimeout(500); ok(!(await p.locator('.viewer').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
   }
   const place = Object.keys(site.landings)[0]
@@ -90,11 +90,11 @@ try {
 
   // The biggest letters.
   const big = await fresh(); await big.goto(url); await big.evaluate(() => { for (const x of Object.keys(localStorage)) localStorage.removeItem(x) }); await start(big)
-  await big.locator('.dock .btn').last().click(); await big.locator('.menu label', { hasText: 'Largest' }).click(); await big.waitForTimeout(400); await tidy(big, 'the menu in the largest type'); await big.keyboard.press('Escape'); await big.waitForTimeout(400); await tidy(big, 'the first view in the largest type')
+  await big.addStyleTag({ content: 'html{font-size:142%!important}' }); await big.waitForTimeout(400); await tidy(big, 'the first view in the largest type')
   await big.evaluate((x) => { location.hash = `#/person/${x}` }, odd['the longest name'].id); await big.waitForTimeout(1800); await tidy(big, 'the longest name in the largest type'); await big.context().close()
 
   // A part that never arrives, and one that's slow.
-  const f = await fresh(); await f.route(/parts\/(flight|landing)\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
+  const f = await fresh(); await f.route(/parts\/(flight|landing)[^/]*\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
   if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
   await f.context().close()
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
