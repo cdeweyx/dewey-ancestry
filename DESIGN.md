@@ -91,7 +91,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 - **The name** is top left in every view, at 32 across and 26 down.
 - **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away. It's solid over the Fan, since the lines run under it when somebody comes closer.
 - **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They're solid, since the Fan's lines run under them when somebody comes closer. They stay put too, since a panel starts below them.
-- **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
+- **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it. Enter opens the first match. When nothing matches, the nearest people come under "Close to That Name", with none picked, and Enter waits until somebody moves to one.
 - **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name

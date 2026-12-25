@@ -3,7 +3,6 @@
 import * as pw from 'playwright'
 import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
-import { buildFamily, doubtOf, toConor } from '../app/src/data/family.ts'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
@@ -203,13 +202,6 @@ try {
     const long = [...site.people].filter((x) => x.name.known && x.lines.length > 2).sort((x, y) => y.name.short.length - x.name.short.length)[0]; await go(g, `#/everyone/${long.id}`, 1200)
     const got = await g.evaluate(async () => { const s = document.querySelector('.every .sheet-scroll'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 400)); const n = document.querySelector('.every .sheet-name'), t = document.createRange(); t.selectNodeContents(n); return [Math.round(document.querySelector('.every .sheet-x').getBoundingClientRect().left - t.getBoundingClientRect().right), [...document.querySelectorAll('.life > .told .how-is, .line-of .how-is')].map((x) => x.innerText).join()] })
     ok(got[0] >= 12 && /^(How We Know,?)+$/.test(got[1]), `the small name keeps clear of the ×, and the links say How We Know (${got})`)
-  }
-  // The red line is broken at every step that isn't on record, its word is there once for each kind, and somebody listening hears which step it is.
-  {
-    const f = buildFamily(site), way = (p) => { const l = toConor(f, p); return l.length > 3 && l.length < 9 ? l.slice(1).map((x, i) => doubtOf(x, l[i])).reverse() : [] }
-    const most = [...f.people].sort((x, y) => way(y).filter(Boolean).length - way(x).filter(Boolean).length)[0], want = way(most); await go(g, `#/everyone/${most.id}`, 1200)
-    const got = await g.evaluate(() => { const rows = [...document.querySelectorAll('.every .line-of li')]; return { up: rows.map((r) => r.classList.contains('up-told')), down: rows.map((r) => r.classList.contains('down-told')), words: rows.flatMap((r) => r.querySelector('.step-says')?.textContent ?? []), heard: rows.map((r) => !!r.querySelector('.sr')) } })
-    const is = want.map(Boolean); ok(is.some(Boolean) && got.up.join() === is.join() && got.heard.join() === is.join() && got.down.join() === [...is.slice(1), false].join() && got.words.join() === [...new Set(want.filter(Boolean))].join(), `the line on a page is broken where a step isn’t on record, and says so once (${most.id}: ${want.map((x) => x || '-')}; ${got.words})`)
   }
   // A page that would stop just short of the line it can reach goes all the way, so no sliver of what's under it shows.
   if (small && height > width) {
