@@ -71,7 +71,7 @@ try {
     await p.evaluate((x) => { location.hash = `#/list/${x}` }, who.id); await p.waitForTimeout(500); await tidy(p, `${what} as plain reading`)
   }
 
-  const pic = by((x) => x.pictures.length > 1)
+  const pic = by((x) => x.name.known && x.pictures.length > 1)
   if (pic) {
     await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000)
     await p.locator('.sheet .print-of').first().click(); await p.waitForSelector('.ar-open h2', { timeout: 8000 }); await p.waitForTimeout(700); await tidy(p, 'a picture')
