@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import type { Cut } from './story.ts'
 
 /** The room for a picture on a computer: how wide its column is and how tall it may be, in pixels, without its white edge. The styles have the same numbers. */
 export interface Room { wide: number; tall: number; /** the window */ w: number; h: number; /** one rem, since larger text needs more room */ rem: number; /** where the column starts and ends across it */ left: number; end: number }
-const EDGE = 10, BESIDE = 420, LEAST = 250, BETWEEN = 40
-export function roomIn(w: number, h: number, rem = 17): Room {
-  const left = Math.max(w * .0778, w / 2 - 608) + Math.min(380, w * .264), side = Math.min(148, Math.max(108, w * .1157))
+const YEARS = 62, EDGE = 10, BESIDE = 420, LEAST = 250, BETWEEN = 40
+export function roomIn(w: number, h: number, rem = 17, /** how wide the years are, which grows with the text */ years = YEARS): Room {
+  const left = Math.max(w * .0778, w / 2 - 608) + Math.min(380, w * .264), side = Math.max(Math.min(148, Math.max(108, w * .1157)), years + 46)
   const all = Math.min(800, w - left - side)
   return { w, h, rem, left, end: left + all, wide: all - EDGE, tall: Math.min(w >= 1400 ? 440 : 400, h * .62) }
 }
@@ -23,13 +23,13 @@ export function slideFor({ w, left, end }: Room, taken: number): { by: number; w
 /** Full Screen is for a whole room. A picture that can fill most of it goes over its words, up to 1040 by 560 on a 1440 by 900 screen, and a smaller one stands beside them. */
 export function onTop(c: Cut, room: Room) { return widthIn(c, { wide: room.w * .7222, tall: room.h * .6222 }) >= room.w * .625 }
 
-const now = () => roomIn(document.documentElement.clientWidth, innerHeight, parseFloat(getComputedStyle(document.documentElement).fontSize))
-export function useRoom(): Room {
-  const [room, set] = useState(now)
+const now = () => ({ w: document.documentElement.clientWidth, h: innerHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) })
+export function useRoom(years?: number): Room {
+  const [win, set] = useState(now)
   useEffect(() => {
     let t = 0
     const f = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => set((was) => { const n = now(); return n.w === was.w && n.h === was.h && n.rem === was.rem ? was : n })) }
-    addEventListener('resize', f); return () => { cancelAnimationFrame(t); removeEventListener('resize', f) }
-  }, [])
-  return room
+    f(); addEventListener('resize', f); return () => { cancelAnimationFrame(t); removeEventListener('resize', f) }
+  }, [years]) // text that changes size while the page is open says nothing, but the years get wider
+  return useMemo(() => roomIn(win.w, win.h, win.rem, years), [win, years])
 }
