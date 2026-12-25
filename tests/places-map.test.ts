@@ -4,7 +4,7 @@ import type { Family } from '../app/src/data/family.ts'
 import type { Person } from '../app/src/data/types.ts'
 import { countPlaces, type Stay, slug, unplaced } from '../app/src/views/places/count.ts'
 import { filesAt } from '../app/src/views/places/files.ts'
-import { between, type Box, close, type Dot, lay, LEAST, linesOf, roomFor, SOFT, whole } from '../app/src/views/places/lay.ts'
+import { between, type Box, close, type Dot, edgeSpots, lay, LEAST, linesOf, roomFor, SOFT, whole } from '../app/src/views/places/lay.ts'
 import { cantPlace, dims, markSay } from '../app/src/views/places/say.ts'
 
 const dot = (id: string, x: number, y: number, more: Partial<Dot> = {}): Dot => ({ id, lead: false, n: 10, x, y, r: 8, w: 100, h: 20, ...more })
@@ -41,6 +41,12 @@ test('the whole map fills any window, and never gets so small that the names col
     assert.ok(c.k >= LEAST - 1e-9, `${W} by ${H}`)
     assert.ok(c.x + map.x * c.k <= 0.01 && c.y + map.y * c.k <= 0.01 && c.x + (map.x + map.w) * c.k >= W - 0.01 && c.y + (map.y + map.h) * c.k >= H - 0.01, `${W} by ${H} shows an edge`)
   }
+})
+test('a place past the edge goes level with where it is, or the nearest free spot, and never on anything', () => {
+  const taken: Box[] = [[0, 0, 246, 80], [60, 420, 160, 520], [300, 200, 400, 300]], past = [{ id: 'low', y: 470, w: 110 }, { id: 'high', y: 20, w: 120 }, { id: 'mid', y: 250, w: 100 }, { id: 'same', y: 252, w: 90 }]
+  const at = edgeSpots(past, 700, taken); assert.equal(at.get('mid'), 250); assert.equal(at.get('high'), 102); assert.equal(at.get('low'), 398)
+  const rooms = past.map((q): Box => [0, at.get(q.id)! - 22, q.w, at.get(q.id)! + 22])
+  for (const [i, a] of rooms.entries()) { assert.ok(a[1] >= 0 && a[3] <= 700); for (const b of [...taken, ...rooms.slice(i + 1)]) assert.ok(apart(a, b)) }
 })
 test('a close picture covers the window, soft edges and all, with the place in the room its page leaves', () => {
   const pic = { x: 1000, y: 200, w: 400, h: 260, focus: [1160, 310, 60, 50] as Box }
@@ -97,7 +103,7 @@ test('the view’s files come once, with the folder in front of each picture', a
 test('a file that fails once is asked for again', async () => {
   const { files } = await serve('http://two/', (n, time) => { if (n === 'atlas.json' && time === 1) throw new TypeError('cut off'); if (n === 'land.json' && time === 1) return json({}, 503); return all(n) })
   assert.equal(files.atlas.areas.length, 1)
-  assert.ok(files.lands)
+  assert.ok(files.lands); assert.equal(files.failed, false)
 })
 test('half a file, or the wrong thing in it, never stops the view', async () => {
   const bad = () => new Response('{"areas": [', { headers: { 'content-type': 'application/json' } })
@@ -105,9 +111,14 @@ test('half a file, or the wrong thing in it, never stops the view', async () => 
   assert.deepEqual([files.atlas.areas, files.lands, files.words.moves], [[], null, []])
   assert.equal((await serve('http://three/', all)).files.atlas.areas.length, 1, 'and the next visit asks again')
 })
+test('when only the map doesn’t come, that’s said, and asking again brings it', async () => {
+  const { files } = await serve('http://five/', (n) => { if (n === 'land.json') throw new TypeError('cut off'); return all(n) })
+  assert.deepEqual([files.failed, files.lands, files.atlas.areas.length], [true, null, 1])
+  const again = (await serve('http://five/', all)).files; assert.ok(again.lands); assert.equal(again.failed, false)
+})
 test('a copy made without them is a real answer, so it isn’t asked twice', async () => {
   const { files, asked } = await serve('http://four/', () => new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } }))
-  assert.equal(files.lands, null)
+  assert.equal(files.lands, null); assert.equal(files.failed, false)
   assert.equal(asked.length, 3)
   assert.deepEqual((await filesAt(null)).atlas.areas, [])
 })

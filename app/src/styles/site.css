@@ -151,6 +151,7 @@ input::placeholder { color: var(--cream-2); opacity: 1; } input::-webkit-search-
 /* a phone lying down: the person beside the map, not over it */
 @media (max-height: 480px) and (min-width: 561px) {
   :root { --top: max(.6rem, env(safe-area-inset-top)); --foot: max(.6rem, env(safe-area-inset-bottom)); }
+  .ground .zoom { bottom: auto; top: var(--top); } /* the note about the map has the bottom left to itself */
   .plate { padding: .5rem 1rem; min-width: 12.5rem; } .plate h1 { font-size: var(--d-xs); } .where { margin-top: 0; min-height: 0; display: flex; column-gap: var(--s-2); white-space: nowrap; } .where small { display: none; }
   .years-bar:not(.upright) { height: 3.1rem; } .bead { height: 2.4rem; } .hint { bottom: calc(var(--foot) + 3.6rem); }
   .menu { top: var(--top); max-height: calc(100dvh - var(--top) - var(--foot)); width: min(29rem, 60vw); }

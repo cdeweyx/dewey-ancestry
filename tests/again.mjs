@@ -11,7 +11,7 @@ const who = (await (await fetch(`${url}data/site.json`)).json()).people.find((x)
 const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}-${engine}.png` }) }
 const fresh = async (width, height, o = {}) => { const c = await b.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...o }), p = await c.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', (e) => ok(false, `an error: ${e.message}`)); return p }
 /** One part of the check. When it stops, the others still run. */
-const part = async (name, f) => { try { await f() } catch (e) { ok(false, `${name}: stopped, ${e.message.split('\n')[0]}`) } }
+const part = async (name, f) => { try { await f() } catch (e) { ok(false, `${name}: stopped, ${e.message.split('\n').slice(0, 4).join(' ')}`) } }
 /** How far a color is from another, as WCAG counts it. */
 const apart = (x, y) => { const l = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }, [a, z] = [l(x), l(y)].sort((m, n) => n - m); return (a + 0.05) / (z + 0.05) }
 const nums = (s) => (s.match(/[\d.]+/g) ?? []).map(Number)
@@ -23,7 +23,7 @@ const mark = (p) => p.evaluate(() => { window.__same = true }), same = (p) => p.
 const LANDING = `(() => { const said = (text) => ({ label: 'On record', text, source: 'Drawn for this test' })
   window.Landing = { load: async () => {}, can: () => 'ink', town: () => null, words: () => ({ land: [said('A made-up town.')], maps: [said('A made-up map, 1911')], card: [said('A made-up page.')], ink: { title: 'A made-up name', note: 'Written for this test.' } }),
     open(host, o) { const n = document.createElement('div'); n.className = 'landing-note'; n.textContent = 'Drawing Redrawn from a made-up map'; const put = (i) => { n.style.cssText = 'position:absolute;left:0;top:0;transform:translate(21px,' + (innerHeight - i.bottom) + 'px) translateY(-100%)' }; put(o.inset); host.append(n)
-      const step = (s) => () => o.onStep(s); return { ready: new Promise((ok) => { window.__open = ok }), toPage: step('page'), toInk: step('ink'), toLand: step('land'), back: step('land'), setYear() {}, zoom() {}, setInset: put, pause() {}, close() { n.remove() }, begin: async () => {}, enter: async () => {}, rise() { o.onRise() } } } } })()`
+      const step = (s) => () => o.onStep(s); return { ready: new Promise((ok) => { window.__open = ok }), toPage: step('page'), toInk: step('ink'), toLand: step('land'), back: step('land'), setYear() {}, zoom(n) { (window.__zooms ??= []).push(n > 1 ? 'closer' : 'farther') }, setInset: put, pause() {}, close() { n.remove() }, begin: async () => {}, enter: async () => {}, rise() { o.onRise() } } } } })()`
 for (const [w, h, touch] of [[1280, 800], [1440, 900], [844, 390, true], [390, 844, true]]) await part(`a town at ${w}x${h}`, async () => {
   const p = await fresh(w, h, { hasTouch: !!touch, isMobile: !!touch && engine === 'chromium' })
   await p.route(/\/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), j = await res.json(); if (j.parts) { j.parts = { ...j.parts, landing: 'parts/made-up/landing.js' }; j.landings = { [who.id]: { level: 'place', place: 'Merrowton', pitch: 48, at: null } } } await r.fulfill({ response: res, json: j }) })
@@ -33,6 +33,11 @@ for (const [w, h, touch] of [[1280, 800], [1440, 900], [844, 390, true], [390, 8
   const clear = async (what, q) => { const n = await over(q); ok(n === 'beside it' || n >= 8, `${w}x${h}, ${what} is clear of the bar (${n})`) }
   await p.goto(`${url}?views#/home/${who.id}`); await p.waitForSelector('.going'); await p.waitForFunction(() => window.__open); await p.waitForTimeout(1200); await clear('“Going down to…”', '.going'); await shot(p, `town-going-${w}`)
   await p.evaluate(() => window.__open()); await p.waitForSelector('.ground.on .zoom'); await p.waitForTimeout(1500); await clear('Closer and Farther', '.zoom'); await clear('the note about the old map', '.landing-note'); await shot(p, `town-${w}`)
+  const near = await p.evaluate(() => { const [a, b] = ['.zoom', '.landing-note'].map((q) => document.querySelector(q).getBoundingClientRect()), page = document.querySelector('.ground-sheet').getBoundingClientRect(), on = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom; return [on(a, b) && 'the note', on(a, page) && 'the page', on(a, document.querySelector('.back-btn').getBoundingClientRect()) && 'Back'].filter(Boolean).join() })
+  ok(!near, `${w}x${h}, Closer and Farther are on top of nothing (${near || 'clear'})`)
+  // A real press, wherever the button is drawn: it zooms and nothing else opens.
+  for (const name of ['Closer', 'Farther']) { const r = await p.getByRole('button', { name, exact: true }).boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(150) }
+  const pressed = await p.evaluate(() => [(window.__zooms ?? []).join(), location.hash].join(' ')); ok(pressed === `closer,farther #/home/${who.id}`, `${w}x${h}, pressing Closer and then Farther zooms and opens nothing (${pressed})`)
   await p.setViewportSize({ width: w, height: h - 20 }); await p.waitForTimeout(300); await clear('and in a window that changed size, the note', '.landing-note'); await p.setViewportSize({ width: w, height: h })
   await p.locator('.acts-of .act').click(); await p.waitForTimeout(300); await p.locator('.acts-of .act').click(); await p.waitForSelector('.reads'); await p.waitForTimeout(900); await clear('the words under a name', '.reads'); await clear('Closer and Farther beside it', '.zoom'); await shot(p, `town-name-${w}`)
   await p.context().close()
@@ -40,9 +45,9 @@ for (const [w, h, touch] of [[1280, 800], [1440, 900], [844, 390, true], [390, 8
 
 // A picture whose code or styles don't come.
 for (const [w, h] of [[1280, 800], [390, 844]]) await part(`a picture at ${w}`, async () => {
-  const p = await fresh(w, h); let off = false, slow = false; await lend(p)
-  await p.route(/\/assets\/(over|artifacts)-[^/]*\.(js|css)/, async (r) => { if (slow) await new Promise((ok) => setTimeout(ok, 1500)); return off ? r.abort() : r.continue() })
-  off = slow = true; await p.goto(`${url}?views#/person/${who.id}`); await p.waitForSelector('.sheet .print-of'); await p.waitForTimeout(800); await mark(p); const at = await p.evaluate(() => location.hash)
+  const p = await fresh(w, h); await lend(p)
+  await p.route(/\/assets\/(over|artifacts)-[^/]*\.(js|css)/, async (r) => { if (slow) await new Promise((ok) => setTimeout(ok, 4000)); return r.continue().catch(() => {}) }); let slow = true
+  await p.goto(`${url}?views#/person/${who.id}`); await p.waitForSelector('.sheet .print-of'); await p.waitForTimeout(800); await mark(p); const at = await p.evaluate(() => location.hash); await p.context().setOffline(true)
   await p.locator('.sheet .print-of').first().click()
   // Read on the sheet laid over the page, with white under it, which is the worst it can be.
   const words = () => p.evaluate(() => { const c = (e) => getComputedStyle(e).color; return { over: getComputedStyle(document.querySelector('.picture-wait .dw-over')).backgroundColor, on: [...document.querySelectorAll('.picture-wait p, .picture-wait .btn:not(.main)')].map((e) => [e.textContent, c(e)]) } })
@@ -51,9 +56,8 @@ for (const [w, h] of [[1280, 800], [390, 844]]) await part(`a picture at ${w}`, 
   ok(await p.getByRole('button', { name: 'Try Again', exact: true }).count() === 1, `${w} wide, there's a Try Again on it`)
   await enter(p, 'Try Again'); await p.waitForSelector('.picture-wait [role=alert]'); await p.waitForTimeout(1200)
   ok(await p.evaluate(() => document.activeElement?.textContent) === 'Try Again', `${w} wide, still not there: Try Again keeps the keyboard`)
-  off = false; await enter(p, 'Try Again'); await p.waitForTimeout(2500); if (!await same(p)) console.log('       (the page was loaded again)')
-  if (await p.locator('.ar-open').count() === 0) await p.locator('.sheet .print-of').first().click()
-  await p.waitForSelector('.ar-open h2'); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.ar-open')).position === 'fixed') && (await p.evaluate(() => location.hash)).startsWith(at), `${w} wide, and once it can be fetched the picture opens, looking as it does`)
+  await p.context().setOffline(false); await enter(p, 'Try Again')
+  await p.waitForSelector('.ar-open h2'); ok(await same(p) && await p.evaluate(() => getComputedStyle(document.querySelector('.ar-open')).position === 'fixed') && (await p.evaluate(() => location.hash)).startsWith(at), `${w} wide, and with the internet back the picture opens in the same page, looking as it does`)
   await p.context().close()
 })
 
@@ -92,7 +96,7 @@ for (const [w, h] of [[1280, 420], [1440, 560], [390, 600]]) await part(`Everyon
 })
 
 // The map's years, with the keyboard on them.
-for (const [w, h] of [[1280, 800], [390, 844]]) await part(`the years at ${w}`, async () => {
+for (const [w, h] of [[1280, 800], [1440, 900]]) await part(`the years at ${w}`, async () => {
   const p = await fresh(w, h); await p.goto(`${url}?views`); await p.waitForSelector('.over-years .years-track'); await p.waitForTimeout(1200); await p.keyboard.press('Tab'); await p.locator('.over-years .years-track').focus(); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(500); await shot(p, `years-${w}`)
   const s = await p.evaluate(() => { const e = document.querySelector('.over-years'), s = getComputedStyle(e), r = e.getBoundingClientRect(); return { line: s.outlineStyle, wide: parseFloat(s.outlineWidth), color: s.outlineColor, out: parseFloat(s.outlineOffset), room: innerWidth - r.right, white: /255, 255, 255/.test(s.boxShadow) } }), n = apart(nums(s.color).slice(0, 3), [255, 255, 255])
   ok(s.line === 'solid' && s.wide >= 2 && s.white && n >= 4.5 && s.room >= s.out + s.wide, `the years at ${w} wide have a dark ring on white, all of it in the window (${n.toFixed(1)} to 1, ${Math.round(s.room)}px of room)`); await p.context().close()

@@ -1,4 +1,4 @@
-// The views' own files: maps must be our own drawn ones, byte for byte, and the Summary must hold nothing from a private screen.
+// The views' own files: maps must be our own drawn ones, byte for byte, and the Summary must say only our finished steps, with only pictures that may go up.
 //   node check-views.mjs <built site> <data folder>
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -8,7 +8,7 @@ const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
 
-const story = path.join(DATA, 'stories/finished/summary.json'), finds = read(path.join(DATA, 'finds/finds.json')), at = new Map(finds.items.map((x) => [x.id, x]))
+const story = path.join(DATA, 'stories/finished/steps.json'), lines = path.join(DATA, 'stories/finished/steps-looks.json'), before = path.join(DATA, 'stories/finished/summary.json'), finds = read(path.join(DATA, 'finds/finds.json')), at = new Map(finds.items.map((x) => [x.id, x]))
 const mark = new Map([...finds.items.map((x) => [x.id, x.where === 'hosted too' && !x.hosting]), ...(finds.sections ?? []).flatMap((s) => [...(s.named ?? []), ...(s.census?.pages ?? [])].map((y) => [y.id, s.where === 'hosted too' && y.where === 'hosted too' && !s.hosting]))])
 
 // 1. Everything in parts is a copy of a file in our own parts folder. A new view, or a file from anywhere else, stops here until somebody has looked.
@@ -38,28 +38,44 @@ for (const n of folders) {
   if (!existsSync(path.join(parts, n, 'hosted-ok'))) wrong.push(`parts/${n} isn't marked for hosting`)
 }
 
-// 2. The Summary. Where a screen has a public version, nothing of the private one may be anywhere in the copy: not its picture, its id or its words.
+// 2. The Summary. Every step is one of our finished ones, in the same order, and every picture in it may go up. The story before this one had screens
+// with a private version, and nothing of those may be anywhere in the copy: not the picture, its id or its words, unless the finished steps say the same.
 const tidy = (t) => String(t ?? '').replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\["n/]/g, ' ').replace(/[‘’]/g, "'").replace(/<[^>]*>/g, ' ').replace(/[^\p{L}\p{N}']+/gu, ' ').toLowerCase().trim()
 const said = (s) => [s?.words, s?.ink_words, s?.caption, s?.source].flatMap((t) => String(t ?? '').split(/(?<=[.!?])\s+|\s+\/\s+/)).map(tidy).filter((t) => t.split(' ').length >= 3)
-let hidden = 0, screens = 0
 if (folders.some((n) => /^view_summary-/.test(n))) {
-  if (!existsSync(story)) wrong.push('The copy has a Summary, and its story isn’t in stories/finished to compare it with')
+  if (!existsSync(story) || !existsSync(lines)) wrong.push('The copy has a Summary, and its finished steps aren’t in stories/finished to compare it with')
   else {
-    const all = read(story), text = files.filter((f) => /\.(html|js|css|json|svg|txt|webmanifest)$/.test(f)).map((f) => { const raw = readFileSync(f, 'utf8'); return { f, raw, words: tidy(raw) } }), told = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map(read)
-    for (const [where, s] of [['the cover', all.cover], ...all.chapters.flatMap((c) => c.screens.map((s, i) => [`screen ${i + 1} of ${c.year}`, s]))]) {
-      if (!s) continue; screens++
-      if (where !== 'the cover' && s.hosted === undefined) { wrong.push(`${where} doesn't say what goes online`); continue }
-      const shows = s.hosted ? s.hosted.find : s.find
-      if (shows && mark.get(shows) !== true) wrong.push(`${where} shows ${shows} online, and that isn't marked to go up`)
-      if (!s.hosted) continue
-      hidden++; const own = said(s.hosted).join(' | '), secret = said(s).filter((t) => !own.includes(t)), name = s.find && s.find !== s.hosted.find && mark.get(s.find) !== true ? s.find : null
-      const pic = name && at.get(name)?.file && path.join(DATA, 'finds', at.get(name).file), print = pic && existsSync(pic) ? sum(pic).slice(0, 12) : null
-      for (const { f, raw, words } of text) { if (name && raw.includes(name)) wrong.push(`${rel(f)} names the private picture of ${where} (${name})`); for (const t of secret) if (words.includes(t)) wrong.push(`${rel(f)} has private words from ${where}: ${t.split(' ').length} words, "${t.split(' ').slice(0, 4).join(' ')}…"`) }
-      if (print) for (const f of files) if (path.basename(f).startsWith(print) || (/\.(jpe?g|png|webp)$/i.test(f) && statSync(f).size === statSync(pic).size && sum(f).startsWith(print))) wrong.push(`${rel(f)} is the private picture of ${where}`)
+    const all = read(story), looks = read(lines), told = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map(read)
+    const may = (id, where) => { if (mark.get(id) !== true) wrong.push(`${where} shows ${id} online, and that isn't marked to go up`) }
+    all.steps.forEach((s, i) => { if (s.hosted !== undefined || s.private !== undefined) wrong.push(`Step ${i + 1} has a private version, and this check doesn't know how to read one`); for (const id of [s.photo?.find, ...(s.faces ?? []).map((x) => x.find)].filter(Boolean)) may(id, `Step ${i + 1}`) })
+    for (const [k, l] of Object.entries(looks)) if (l?.find) may(l.find, `The lines for step ${k}`)
+    // Every word in the copy's own story is one of ours. Names and labels are short, so each string is looked for whole.
+    const ours = new Set([...says(all), ...says(looks)].map(tidy)), shown = new Set()
+    if (told.length !== 1) wrong.push(`The copy has ${told.length} Summaries`)
+    for (const t of told) {
+      if (t.format !== 2 || !Array.isArray(t.steps)) { wrong.push('The Summary in the copy isn’t the one made of steps'); continue }
+      if (t.steps.length !== all.steps.length) wrong.push(`The Summary has ${t.steps.length} steps, and ours has ${all.steps.length}`)
+      if (tidy(t.title) !== tidy(all.title)) wrong.push('The Summary’s title isn’t ours')
+      t.steps.forEach((s, i) => {
+        const mine = all.steps[i] ?? {}, note = [mine.label, mine.source].map(tidy).filter(Boolean).join(' ')
+        for (const [what, a, b] of [['bold words', s.bold, mine.bold], ['words', s.words, mine.words], ['source', s.note, note]]) if (tidy(a) !== tidy(b)) wrong.push(`Step ${i + 1}'s ${what} aren't the finished ones`)
+        const rest = [...(s.big ?? []).map((x) => x.text), ...(s.places ?? []), ...(s.faces ?? []).flatMap((x) => [x.name, x.words]), s.photo?.caption].filter(Boolean)
+        for (const x of rest) if (!ours.has(tidy(x))) wrong.push(`Step ${i + 1} has words that aren't in the finished steps (${tidy(x).split(' ').length} words)`)
+        for (const x of [s.photo, ...(s.faces ?? []), ...(s.lines ?? [])]) if (x) { shown.add(x.id); may(x.id, `Step ${i + 1} in the copy`) }
+      })
     }
-    const ids = told.flatMap((t) => [t.cover, ...t.chapters.flatMap((c) => c.screens.map((s) => s.pic))]).filter(Boolean).flatMap((p) => [p.id, p.wide?.page, p.phone?.page]).filter(Boolean)
-    for (const id of new Set(ids)) if (mark.get(id) !== true && !/^(face|own|living|you)|^p\d+$/.test(id)) wrong.push(`The Summary shows ${id}, and that isn't marked to go up`)
-    note.push(`The Summary: ${screens} screens checked with the cover, ${hidden} with a private version, ${new Set(ids).size} pictures shown`)
+    let hidden = 0
+    if (existsSync(before)) {
+      const was = read(before), text = files.filter((f) => /\.(html|js|css|json|svg|txt|webmanifest)$/.test(f)).map((f) => { const raw = readFileSync(f, 'utf8'); return { f, raw, words: tidy(raw) } }), now = all.steps.flatMap((s) => [s.bold, s.words, s.source, s.photo?.caption]).map(tidy).join(' | ')
+      for (const [where, s] of [['the cover', was.cover], ...was.chapters.flatMap((c) => c.screens.map((s, i) => [`screen ${i + 1} of ${c.year}`, s]))]) {
+        if (!s?.hosted) continue
+        hidden++; const own = said(s.hosted).join(' | '), secret = said(s).filter((t) => !own.includes(t) && !now.includes(t)), name = s.find && s.find !== s.hosted.find && mark.get(s.find) !== true ? s.find : null
+        const pic = name && at.get(name)?.file && path.join(DATA, 'finds', at.get(name).file), print = pic && existsSync(pic) ? sum(pic).slice(0, 12) : null
+        for (const { f, raw, words } of text) { if (name && raw.includes(name)) wrong.push(`${rel(f)} names the private picture of ${where} (${name})`); for (const t of secret) if (words.includes(t)) wrong.push(`${rel(f)} has private words from ${where}: ${t.split(' ').length} words`) }
+        if (print) for (const f of files) if (path.basename(f).startsWith(print) || (/\.(jpe?g|png|webp)$/i.test(f) && statSync(f).size === statSync(pic).size && sum(f).startsWith(print))) wrong.push(`${rel(f)} is the private picture of ${where}`)
+      }
+    }
+    note.push(`The Summary: ${all.steps.length} steps the same as ours, ${shown.size} pictures shown, ${hidden} private screens of the one before looked for`)
   }
 }
 console.log(`parts: ${Object.entries(count).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}`)

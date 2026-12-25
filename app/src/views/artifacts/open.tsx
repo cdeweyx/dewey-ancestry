@@ -7,6 +7,7 @@ import { Icon } from '../../ui/icons.tsx'
 import { altFor, MEANS, Round, tidy } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
+import { Lost, useAgain } from './again.tsx'
 import { EDGE } from './look.ts'
 import { closerOf, goldOf, isLedger, leadOf, pageOf, placeOf, rowOf, startOf, type Made, type Row } from './made.ts'
 import { called, ROOM, saysMore, type Piece } from './pieces.ts'
@@ -190,7 +191,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
           <section class="ar-words" aria-label="About This Picture"><About key={x.id} {...about} />{turns}</section>
         </Leaf>
       ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About This Picture"><div class="ar-read"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></div></section>{turns}{close}</>}
-      {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
+      {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" onLoad={(e) => { e.currentTarget.style.visibility = '' }} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /></span>}
       <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
     </div>
   )
@@ -210,19 +211,22 @@ function Leaf({ leaving, onClose, close, children }: { leaving: boolean; onClose
 
 /** A strip on a phone: the ink large, and the whole strip under it with a window to slide along. */
 function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: { current: HTMLDivElement | null } }) {
+  const src = sharpest(x.pic, 300 * x.shape), { bad, busy, again, lose } = useAgain(src), [here, setHere] = useState(false), [thin, setThin] = useState(sharpest(x.pic, innerWidth))
   const rail = useRef<HTMLDivElement>(null), win = useRef<HTMLSpanElement>(null)
   const show = () => { const e = box.current, w = win.current; if (!e || !w) return; const all = e.scrollWidth; w.style.left = `${(e.scrollLeft / all) * 100}%`; w.style.width = `${(e.clientWidth / all) * 100}%`; rail.current!.hidden = all <= e.clientWidth + 2 }
   useLayoutEffect(() => {
     const e = box.current!, put = () => { e.scrollLeft = Math.max(0, at * e.scrollWidth - 8); show() }
     put(); const o = new ResizeObserver(put); o.observe(e); return () => o.disconnect()
-  }, [x, at])
+  }, [x, at, bad])
   const drag = (e: PointerEvent) => { if (e.type === 'pointermove' && !(e.buttons & 1)) return; const r = rail.current!.getBoundingClientRect(), i = box.current!; if (e.type === 'pointerdown') rail.current!.setPointerCapture(e.pointerId); i.scrollLeft = ((e.clientX - r.left) / r.width) * i.scrollWidth - i.clientWidth / 2 }
   // Tall enough to read, and never so tall that less than a quarter of the line is in the window.
   const some = `calc(var(--across) / ${x.shape})`, top = x.pic.max ? `min(var(--ink), ${x.pic.max / x.shape}px)` : `min(var(--ink), max(min(${Math.round(x.pic.height)}px, ${some}), var(--least)))`
   return (
     <>
-      <div class="ar-ink" ref={box} tabIndex={0} role="group" aria-label="The writing. Scroll sideways to read it." onScroll={show} style={{ height: top }}><span class="ar-ink-in"><img src={sharpest(x.pic, 300 * x.shape)} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} onLoad={show} />{row && <Band row={row} shape={x.shape} />}</span></div>
-      <div class="ar-rail dw-print" ref={rail} aria-hidden="true" onPointerDown={drag} onPointerMove={drag}><span class="ar-rail-in"><img src={sharpest(x.pic, innerWidth)} alt="" width={x.pic.width} height={x.pic.height} draggable={false} /><span class="ar-window" ref={win} /></span></div>
+      <div class="ar-ink" ref={box} tabIndex={bad ? undefined : 0} role="group" aria-label={bad ? undefined : 'The writing. Scroll sideways to read it.'} onScroll={show} style={{ height: top }}>
+        {bad ? <Lost busy={busy} again={again} /> : <span class="ar-ink-in"><img src={src} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} style={here ? undefined : { visibility: 'hidden' }} onLoad={() => { setHere(true); show() }} onError={() => { setHere(false); lose() }} />{here && row && <Band row={row} shape={x.shape} />}</span>}
+      </div>
+      {!bad && <div class="ar-rail dw-print" ref={rail} aria-hidden="true" style={here ? undefined : { visibility: 'hidden' }} onPointerDown={drag} onPointerMove={drag}><span class="ar-rail-in"><img src={thin} alt="" width={x.pic.width} height={x.pic.height} draggable={false} onError={() => setThin(src)} /><span class="ar-window" ref={win} /></span></div>}
     </>
   )
 }
