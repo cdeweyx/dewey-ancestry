@@ -6,8 +6,8 @@ import { Case } from '../ui/case.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { Eye } from './hand.ts'
 import { closer, hold, seenFrom, under } from './hand.ts'
-import { BESIDE, build, draw, FACE, GAP, match, POSE, run, tie, unitOf, yearAt } from './scene.ts'
-import type { Row, ShapeName, Spot } from './scene.ts'
+import { BESIDE, build, draw, FACE, GAP, match, nameOf, POSE, run, tie, unitOf, yearAt } from './scene.ts'
+import type { Row, Spot } from './scene.ts'
 import '../styles/system.css'
 import '../styles/opening.css'
 
@@ -24,9 +24,6 @@ const YEARS = [1900, 1800, 1700, 1600]
 
 /** How big a face is, half across: You, parents, grandparents, the ones who crossed, and a brother or sister. */
 const SIZE = { wide: [44, 40, 35, 27, 29], tall: [24, 22, 20, 15, 17] }
-
-/** Names shrink with a small screen so neighbors never touch, and never under 15px. */
-export const nameOf = (shape: ShapeName, unit: number) => (shape === 'wide' ? Math.min(21, Math.max(16, 21 * unit)) : Math.min(18, Math.max(15, 18 * unit)))
 
 interface Finger { x: number; y: number; type: string; first: boolean; far: number }
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */

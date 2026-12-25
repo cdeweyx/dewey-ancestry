@@ -48,7 +48,8 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000, f
   }
   for (const p of [...P].reverse()) p.n = (p.gap ? 0 : 1) + p.up.reduce((s, a) => s + a.n, 0)
   P[0].x = near.you; P[0].fix = true
-  for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + near.off[p.g - 1][p.g < 2 || side(p) === side(p.kid) ? 0 : 1] * (side(p) ? 1 : -1); p.fix = true }
+  // When only one parent is known, they stand right over their child, and nothing marks the other.
+  for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + (p.kid.up.some((a) => a.gap) ? 0 : 1) * near.off[p.g - 1][p.g < 2 || side(p) === side(p.kid) ? 0 : 1] * (side(p) ? 1 : -1); p.fix = true }
   for (const p of P) p.want = p.fix ? p.x : p.want ?? (p.kid.land === p.land ? p.kid.want : STRIP[p.land]()[0] + 3)
 
   // Who stands four back in America keeps their place in the family more than their exact town, the same as in the flight.

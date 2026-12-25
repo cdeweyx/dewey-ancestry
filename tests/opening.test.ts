@@ -49,3 +49,15 @@ test('somebody small on the map goes by the start of the short name the family u
   assert.equal(firstName(who('Arne Merrow', 'Nils')), 'Arne')
   assert.equal(firstName(who('', '', { id: 'you', ownName: 'Sam Merrow' })), 'Sam')
 })
+
+test('the only parent we know stands right over their child, and nothing is drawn for the other', () => {
+  const at = (id: string, back: number, parents: { id: string; role: string }[]) => ({ id, back, parents, places: [], born: { year: 1990 - back * 28 } })
+  const made = { people: [at('you', 0, [{ id: 'a', role: 'father' }, { id: 'b', role: 'mother' }]), at('a', 1, [{ id: 'c', role: 'father' }, { id: 'd', role: 'mother' }]), at('b', 1, [{ id: 'e', role: 'mother' }]), at('c', 2, []), at('d', 2, []), at('e', 2, [])] }
+  for (const [shape, W, H] of [['wide', 1665, 930], ['tall', 390, 844]] as const) {
+    const rows = packed(layout(made, { shape })) as Row[], i = rows.findIndex((r) => r[0] === 'e'), scene = build(rows, shape, W, H), line = scene.lines.find((l) => l.row === i)!
+    assert.equal(rows[i][3], rows[rows[i][1]][3])
+    assert.equal(scene.lines.some((l) => rows[l.row][6] & GAP), false)
+    assert.ok([...line.at].every((v, k) => k % 2 || Math.abs(v - scene.spots[i].x) < 0.01), 'the line goes straight up')
+    if (shape === 'tall') assert.ok(line.at.at(-1)! > scene.spots[i].y + 20 + 15, 'and stops under the name')
+  }
+})

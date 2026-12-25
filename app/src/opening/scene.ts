@@ -53,7 +53,10 @@ export function runOf(rows: Row[]) {
 export const parentsOf = (rows: Row[], i: number) => { const of = rows[i][6] & BESIDE ? rows[i][1] : i; return rows.flatMap((r, j) => (r[1] === of && !(r[6] & BESIDE) ? [j] : [])) }
 
 /** A line in the closest family: straight up from the person for `clear`, past every name, then a round turn to the side of their parent. */
-export function nearLine(A: Spot, Z: Spot, clear: number, out = new Float32Array((N + 1) * 2)) {
+export function nearLine(A: Spot, Z: Spot, clear: number, under = 0, out = new Float32Array((N + 1) * 2)) {
+  // Somebody right overhead: the line stops under their name, and eases back to their middle as they move aside.
+  const side = Math.abs(Z.x - A.x)
+  if (side < 8) { const top = Z.y + under * (1 - side / 8); for (let j = 0; j <= N; j++) { out[j * 2] = A.x + (Z.x - A.x) * (j / N); out[j * 2 + 1] = A.y + (top - A.y) * (j / N) } return out }
   const high = Math.abs(A.y - Z.y), r = Math.min(Math.abs(Z.x - A.x), Math.max(high - clear, high * 0.25)), dir = Math.sign(Z.x - A.x), straight = high - r
   for (let j = 0; j <= N; j++) {
     const t = j / N
@@ -74,11 +77,15 @@ export function besideLine(S: Spot, of: Spot, up: number, r: number) {
 export const unitOf = (shape: ShapeName, W: number, H: number) => (shape === 'wide' ? H / 930 : Math.min(H / 844, W / 390))
 /** How far above a brother or sister their line turns, clear of every name, and how round that turn is. */
 const UNDER: Record<ShapeName, [number, number]> = { wide: [48, 9], tall: [27, 7] }
+/** Names shrink with a small screen so neighbors never touch, and never under 15px. */
+export const nameOf = (shape: ShapeName, unit: number) => (shape === 'wide' ? Math.min(21, Math.max(16, 21 * unit)) : Math.min(18, Math.max(15, 18 * unit)))
+/** From the middle of a grandparent's face to just under their name. On a computer the name is beside the face, so the line runs up to them. */
+const underName = (shape: ShapeName, unit: number) => (shape === 'wide' ? 0 : 20 * unit + 5 + nameOf(shape, unit))
 /** One of the closest family's lines as a path, for wherever everybody is right now. */
 export function tie(rows: Row[], i: number, at: Spot[], shape: ShapeName, unit: number, into?: Float32Array<ArrayBuffer>) {
   const [up, r] = UNDER[shape].map((v) => v * unit)
   if (rows[i][6] & BESIDE) return besideLine(at[i], at[rows[i][1]], up, r)
-  const a = nearLine(at[rows[i][1]], at[i], up + r, into); let d = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}`
+  const a = nearLine(at[rows[i][1]], at[i], up + r, underName(shape, unit), into); let d = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}`
   for (let j = 2; j < a.length; j += 2) d += `L${a[j].toFixed(1)} ${a[j + 1].toFixed(1)}`
   return d
 }
@@ -88,12 +95,14 @@ export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scen
   const high = rowsOf(shape, H, unit)
   const flat = rows.map((r) => project(pose, W, H, r[3], r[4]))
   const spots = rows.map((r, i) => (r[2] < 3 ? { x: flat[i].x, y: high[r[2]] } : { x: flat[i].x, y: flat[i].y }))
+  // A grandparent whose other half isn't known stands right over their child on the screen, whatever the camera's angle.
+  rows.forEach((r, i) => { if (r[2] === 2 && !(r[6] & BESIDE) && rows.some((q) => q[1] === r[1] && q[6] & GAP)) spots[i].x = spots[r[1]].x })
   const trail = runOf(rows), lines: Line[] = []
   rows.forEach((p, i) => {
     if (p[1] < 0 || p[6] & (BESIDE | GAP)) return
     const c = rows[p[1]], sea = !!(p[6] & SEA), near = p[2] < 3
     let at = new Float32Array((N + 1) * 2), k = 1.3
-    if (near) at = nearLine(spots[p[1]], spots[i], clear)
+    if (near) at = nearLine(spots[p[1]], spots[i], clear, underName(shape, unit))
     else {
       k = 0
       const A = spots[p[1]], Z = spots[i], m = (c[4] + p[4]) / 2, dx = p[3] - c[3]
