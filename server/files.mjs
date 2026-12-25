@@ -39,8 +39,8 @@ export async function serveFile(root, req, res, { keep = false } = {}) {
   // since they hold nothing about the family, and loading them again on every return fills up its memory.
   const fixed = /^\/(img\/[0-9a-f]{16}-|assets\/|parts\/\w+-[0-9a-f]{10}\/)/.test(name), maps = /^\/parts\/flight-[0-9a-f]{10}\//.test(name)
   const cache = keep && fixed ? 'private, max-age=31536000, immutable' : keep ? 'private, no-cache' : maps ? 'private, max-age=86400, immutable' : 'no-store'
-  if (keep && req.headers['if-none-match'] === tag) { res.writeHead(304, { ...HEADERS, 'Cache-Control': cache, ETag: tag, Vary: 'Accept-Encoding' }); return res.end() }
-  res.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'Content-Length': size, 'Cache-Control': cache, Vary: 'Accept-Encoding', ...squeezed, ...(keep ? { ETag: tag } : {}) })
+  if (keep && req.headers['if-none-match'] === tag) { res.writeHead(304, { ...HEADERS, 'Cache-Control': cache, ETag: tag, ...(small ? { Vary: 'Accept-Encoding' } : {}) }); return res.end() }
+  res.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'Content-Length': size, 'Cache-Control': cache, ...(small ? { Vary: 'Accept-Encoding' } : {}), ...squeezed, ...(keep ? { ETag: tag } : {}) })
   if (req.method === 'HEAD') return res.end()
   createReadStream(from).on('error', () => res.destroy()).pipe(res)
 }

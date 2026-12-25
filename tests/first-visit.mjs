@@ -13,7 +13,7 @@ const fresh = async () => { const p = await (await b.newContext({ viewport: { wi
 const start = '.opening .btn.main:not([disabled])', W = (p, n) => p.waitForTimeout(n), isRest = /data\/rest-/
 
 try {
-  { // The same files, over a slow connection. Our own server doesn't squeeze them, so the speed is raised by as much as squeezing saves.
+  { // The same files, over a slow connection. If a build has no squeezed copies, the speed is raised by as much as squeezing would save.
     const p = await fresh(), w = weigh(root, 'phone'), listed = new Set(w.files.map((f) => f[0]))
     if (engine === 'chromium') { const s = await p.context().newCDPSession(p); await s.send('Network.enable'); const raw = (await Promise.all([...listed].map(async (f) => +(await fetch(url + f, { method: 'HEAD' })).headers.get('content-length')))).reduce((x, y) => x + y, 0); await s.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8 * raw / (w.KB * 1024), uploadThroughput: 7.5e5 / 8 }) }
     const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector(start, { timeout: 60000 }); const ready = Date.now(), took = (ready - t) / 1000
