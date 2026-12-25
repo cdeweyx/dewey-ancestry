@@ -10,19 +10,20 @@ const b = await pw[engine].launch(), bad = [], ok = (yes, what) => { if (!yes) b
 const site = await (await fetch(`${url}data/site.json`)).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.some((y) => y.face)).id
 
 /** What's open: the address, and everything that lies on top of a view. */
-const state = (p) => p.evaluate(() => JSON.stringify([location.hash.replace(/^#\/?$/, '#/'), ...['.sheet:not(.leaving)', '.ar-open:not([inert])', '.find.is-open', '.pl-close', '.tl-close', 'dialog[open]'].map((s) => document.querySelectorAll(s).length)]))
+const state = (p) => p.evaluate(() => JSON.stringify([location.hash.replace(/^#\/?$/, '#/'), ...['.sheet:not(.leaving)', '.ar-open:not([inert])', '.find.is-open', '.pl-close', '.tl-close', '.picture-wait', 'dialog[open]'].map((s) => document.querySelectorAll(s).length)]))
 // Where it starts, how it's opened from there, and its Close. `press` is a button to open it with, and otherwise it's an address.
 const CASES = [
   ['somebody over the map', '#/', { to: `#/person/${who}` }, '.sheet-x'], ['somebody over the Tree', '#/tree', { to: `#/tree?person=${who}` }, '.sheet-x'], ['somebody over the wall', '#/artifacts', { to: `#/artifacts?person=${who}` }, '.sheet-x'],
   ['somebody over the Timeline', '#/timeline', { to: `#/timeline?person=${who}` }, '.sheet-x'], ['somebody over Everyone', '#/everyone', { to: `#/everyone/${who}` }, '.sheet-x'],
   ['a picture over somebody', `#/person/${who}`, { press: '.sheet .who-face' }, '.ar-close'], ...[0, 1, 2, 3].map((n) => [`picture ${n + 1} on the wall`, '#/artifacts', { press: '.ar-hung button', n }, '.ar-close']),
   ['Find Someone over the wall', '#/artifacts', { press: '.find-open' }, '.find-x'], ['Find Someone over the Tree', '#/tree', { press: '.find-open' }, '.find-x'],
-  ['a moment', '#/timeline', { to: '#/timeline/m1' }, '.tl-close'], ['a place', '#/places', { to: '#/places/greece' }, '.pl-close'], ['Full Screen', '#/summary', { press: '.su-present' }, 'button[aria-label="Leave Full Screen"]'],
+  ['a moment', '#/timeline', { to: '#/timeline/m1' }, '.tl-close'], ['a place', '#/places', { to: '#/places/greece' }, '.pl-close'], ['somebody we can’t find, over the Tree', '#/tree', { to: '#/tree?person=nobody' }, '.view-say [data-close]'], ['a picture that didn’t open', `#/person/${who}`, { press: '.sheet .who-face', stop: /assets\/over-/ }, '.picture-wait [data-close]'],
+  ['Full Screen', '#/summary', { press: '.su-present' }, 'button[aria-label="Leave Full Screen"]'],
 ]
 async function one([name, from, how, x], width, height, touch) {
   const c = await b.newContext({ viewport: { width, height }, hasTouch: touch }), p = await c.newPage(), at = `${width}x${height}, ${name}`; p.setDefaultTimeout(9000)
   try {
-    await lend(p); await p.goto(`${url}?views${from}`); await p.waitForTimeout(1800); const before = await state(p)
+    await lend(p); if (how.stop) await p.route(how.stop, (r) => r.abort()); await p.goto(`${url}?views${from}`); await p.waitForTimeout(1800); const before = await state(p)
     if (how.to) await p.evaluate((h) => { location.hash = h }, how.to); else { const e = p.locator(how.press).nth(how.n ?? 0); if (!await e.isVisible()) return null; await e.click() }
     await p.waitForTimeout(1500); if (!await p.locator(x).last().isVisible()) return null // at this size it has no Close of its own
     const r = await p.locator(x).last().boundingBox(), on = [r.x + r.width / 2, r.y + r.height / 2], open = await state(p)

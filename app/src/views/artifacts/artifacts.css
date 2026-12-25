@@ -24,6 +24,10 @@
 .v-artifacts .ar-hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
 .v-artifacts .ar-no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-small); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
 
+/* Beside somebody's page on a computer the pictures go on under the bar, and their captions are gone by the page's bottom edge, as words are in every other view. */
+.v-artifacts [data-beside] .ar-hung .dw-print { position: relative; z-index: 0; }
+.v-artifacts [data-beside] .ar-wall::before { content: ''; position: fixed; z-index: 0; inset: 0; pointer-events: none; background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); /* the wall's own */ mask-image: linear-gradient(to top, #000 var(--panel-foot), transparent calc(var(--panel-foot) + 72px)); }
+
 .v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; translate: -50% 0; }
 .v-artifacts .ar-choices button::before { content: ''; position: absolute; inset: -5px 0; }
 .v-artifacts .ar-years { z-index: 1; }
