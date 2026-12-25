@@ -177,6 +177,6 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
     destroy: () => { active = false; cancelAnimationFrame(raf); events.abort(); labels.textContent = ''; done?.() },
   }
   size(); flight.home({ instant: true }); active = false; flight.setActive(true); onProgress(1)
-  ;(window as any).__flight = { ready: true, plain: true, cam, people: list, stats: () => ({}), at: (id: string) => { const d = dots.get(id); return d ? [d.sx, d.sy, d.sr] : null } }
+  ;(window as any).__flight = { ready: true, plain: true, cam, people: list, inset: () => inset, stats: () => ({}), at: (id: string) => { const d = dots.get(id); return d ? [d.sx, d.sy, d.sr] : null } }
   return flight
 }

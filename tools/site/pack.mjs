@@ -3,7 +3,7 @@
 //   node tools/site/pack.mjs --family            the real family, into the data folder (never into this repo)
 //   node tools/site/pack.mjs --family --hosted   the same, without anything marked "this Mac only"
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
 import sharp from 'sharp'
@@ -100,6 +100,9 @@ async function squareFace(file, by) {
   const side = Math.min(w, h)
   return sharp(upright.data).extract({ left: Math.round((w - side) / 2), top: h > w * 2.2 ? 0 : Math.round((h - side) * 0.42), width: side, height: side }).png().toBuffer()
 }
+/** Folders of a build made before. A picture file is named for what it was made from and its width, so the same name is the same
+ * picture and doesn't need making again. After changing how they're made, build once with --fresh. */
+let before = []
 async function writeSizes(file, out, widths) {
   const src = Buffer.isBuffer(file) ? file : readFileSync(file)
   const hash = createHash('sha256').update(src).digest('hex').slice(0, 16)
@@ -108,6 +111,8 @@ async function writeSizes(file, out, widths) {
   for (const w of widths) {
     const real = Math.min(w, width)
     const name = `img/${hash}-${real}.webp`
+    const had = !existsSync(path.join(out, name)) && before.map((d) => path.join(d, name)).find((f) => existsSync(f))
+    if (had) cpSync(had, path.join(out, name), { mode: constants.COPYFILE_FICLONE })
     if (!existsSync(path.join(out, name))) await sharp(src).rotate().resize({ width: real }).webp({ quality: w > 1600 ? 84 : 80 }).toFile(path.join(out, name)) // sharp drops camera data unless told to keep it
     sizes.push({ w: real, src: name })
     if (real === width) break
@@ -325,6 +330,7 @@ if (import.meta.main) {
     const whole = maybe(path.join(DATA, 'finds/whole-pages.json'), { items: [] }).items.filter((x) => x.status !== 'ready' && !x.alreadyWhole).flatMap((x) => x.pages.map((p) => p.file))
     const never = [...(keepOff.never ?? []), ...whole].map((f) => path.join(DATA, f))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
+    if (!process.argv.includes('--fresh')) before = ['next', 'mac', 'hosted'].map((n) => path.join(DATA, 'site', n))
     console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views') }, dist, out, hosted, known: watch, never, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })

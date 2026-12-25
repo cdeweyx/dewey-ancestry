@@ -54,7 +54,7 @@ test('the family file comes in two parts, and together they’re the whole of it
   assert.equal(first.rest, `data/${names.find((n) => n.startsWith('rest-'))}`)
   // The first part has every name, date, place and link, and nothing a page would say.
   for (const [i, p] of site.people.entries()) for (const k of ['id', 'name', 'places', 'spouses', 'children', 'back', 'relation']) assert.deepEqual(first.people[i][k], p[k])
-  assert.ok(first.people.every((p: any) => !p.lines.length && !p.story && p.pictures.every((x: any) => x.face && !x.sizes.length && !x.caption)))
+  assert.ok(first.people.every((p: any) => !p.lines.length && !p.story && p.pictures.every((x: any) => x.face && x.sizes.length === 1 && !x.caption)))
   assert.ok(first.people.find((p: any) => p.id === 'p2').pictures.length === 1)
   delete first.rest; addRest(first, rest); assert.deepEqual(first, site)
   assert.deepEqual(split(site).rest, rest)

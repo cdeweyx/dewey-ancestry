@@ -68,7 +68,11 @@ html:has([data-cover]) :is(.pair, .views, .views-find) { visibility: hidden; }
   .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }
   /* An open page goes on behind the row, with room left at its end. */
   .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: auto; right: 0; max-height: none; } .row ~ main .sheet-scroll { padding-bottom: calc(var(--row) + 4.5rem); }
-  .row ~ main > .sheet:not(.ground-sheet)::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgb(var(--slate)); mask-image: var(--under-bar); }
+}
+/* Upright, an open page comes up from the bottom, and its words are gone by the row too. It covers itself, in its own color (`--sheet-end`), whatever its height is just then. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hud::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mask-image: var(--under-bar); opacity: 0; transition: opacity .2s; }
+  [data-dim] .hud::after, [data-dim] .view::after { opacity: 1; z-index: 3; background: var(--sheet-end, rgb(var(--slate))); }
 }
 @media (max-height: 480px) and (min-width: 561px) { .framed .hud > .sheet:not(.ground-sheet), .framed .view > .sheet { top: calc(var(--top) + 3.2rem); right: var(--edge); bottom: var(--foot); } }
 @media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) { .row.has-picture { display: none; } }
