@@ -156,7 +156,7 @@ export class Stage {
   private scroller() { return this.host.closest<HTMLElement>('.view-in') }
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
   private aim(cut: boolean) {
-    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = this.opts.slide ? 0 : (w - s.width * z) / 2 // sideways, the phone's wheel leaves room for the card at the right
+    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = !this.opts.slide ? (w - s.width * z) / 2 : w > s.width + 1 ? look.clearOfName : 0 // sideways, the phone's wheel stands between the site's name and the card
     const lit = inset.right && !this.opts.scrolls ? s.nodes.filter((n) => n.label && (this.onWay.size ? this.onWay : this.wanted).has(n.key)) : []
     if (lit.length) {
       const boxes = lit.map((n) => pressBox(n)), free = w - inset.right

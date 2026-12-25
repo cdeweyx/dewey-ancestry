@@ -37,6 +37,8 @@ export const look = {
   fanEven: [1, 0.92, 1, 0.6, 0.12],
   /** a phone's: the middle, the parents, and the sides with their names in. Then the rest, which grow or shrink to fill the screen */
   wheel: [34, 22, 70], wheelOut: [22, 16, 13, 11, 9, 8, 7, 6.2, 5.6, 5, 4.6, 4.2, 4, 3.8, 3.6, 3.4, 3.2], wheelName: 19, wheelEven: [1, 0.92, 0.8, 0.5, 0.12], wheelBroken: [3.5, 3],
+  /** on a phone turned sideways, how far the wheel moves over to miss the name at the top left */
+  clearOfName: 72,
   /** past this ring, the pieces are slivers, and one line takes over from the edge around them: on a computer, and on a phone */
   sliver: [7, 5] as const, gap: 1.5,
   /** while somebody's picked: how far everybody else's color goes back, and how strongly their name and picture stay */
