@@ -30,3 +30,5 @@ export function noteIn(text, key = '') {
 }
 /** Each place a note got through: the page, the pattern and the line. `allowed` are the few places somebody has looked at and said yes to. */
 export const notesIn = (x, name, allowed = []) => [...words(x, name)].flatMap(([at, text]) => { const n = noteIn(text, at.split('/').at(-1)); return n && !allowed.some((a) => at.endsWith(a)) ? [`A note to ourselves would show on a page. ${at} has ${n}: ${text}`] : [] })
+/** What a find's note says to a visitor. A sentence that says how large to show the scan is for the builder, so it's left out. */
+export const noSizes = (t) => t.replace(/(^|[.?!]["”]?\s+)[^.?!]*\b(?:pixels|show it (?:small|whole|no wider))\b[^.?!]*(?:[.?!]|$)/g, '$1').trim()

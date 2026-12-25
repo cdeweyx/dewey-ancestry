@@ -12,7 +12,7 @@ import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
 import { censusTitles, cleanPerson, credit, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
-import { noteIn, notesIn } from '../tools/site/shown.mjs'
+import { noSizes, noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -518,4 +518,9 @@ test('a record that was already joined shows its own lines, each the full width,
 test('a chapter’s title has to be in title case, unless it’s somebody’s own words', () => {
   for (const t of ['The Crossings', 'The Cook at Oakdale', 'The Farms Around Øystad', 'How We Got Here', '1635 and After', 'I was born and raised here', '“I was born and raised here.”']) assert.ok(isTitled(t), t)
   for (const t of ['The crossings', 'The farms around Øystad', 'the Cook', 'Born here']) assert.ok(!isTitled(t), t)
+})
+test('a find’s note loses the sentence about how large to show the scan, and keeps the rest', () => {
+  const cut = { 'The stone doesn’t say Merrow. The picture is small, so show it no wider than about 330 pixels.': 'The stone doesn’t say Merrow.', 'It says "same as above". The scan is small: show it no wider than about 1,200 pixels.': 'It says "same as above".', 'It’s one line, so show it small.': '', 'The picture is small, so show it no wider than about 300 pixels, whole and unchanged.': '' }
+  for (const [note, left] of Object.entries(cut)) assert.equal(noSizes(note), left)
+  for (const note of ['The picture is small. Nobody in it is named.', 'We show only the first lines.', '']) assert.equal(noSizes(note), note)
 })
