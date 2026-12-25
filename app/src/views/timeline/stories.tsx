@@ -3,7 +3,7 @@ import { lifespan } from '../../data/family.ts'
 import { kinWord, nameFor } from '../../data/words.ts'
 import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
 import type { Label, Person, Picture as Pic } from '../../data/types.ts'
-import { Columns, Print } from '../../ui/columns.tsx'
+import { Columns, PartOf, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
 import { PictureRow, whole } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
@@ -83,7 +83,7 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   const shown = m ?? leaving
   return (
     <>
-      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={standsIn(x) ? null : x.pic} cut={x.small || null} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
+      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={standsIn(x) ? null : x.pic} cut={x.small || null} made={x.cuts.small} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
       {shown && <MomentSheet key={shown.id} label={tidy(shown.title)} leaving={!m} covered={!!person} onClose={close}><One m={shown} f={f} moments={moments} small person={person} openPerson={openPerson} openPicture={openPicture} heading={title} /></MomentSheet>}
     </>
   )
@@ -111,7 +111,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(p) && <span class="dw-small">{apart(p)}</span>}</span><Round p={p} /></button></li>)}</ul>
   const seen = <>
     {t.chain && <Chain f={f} lives={t.chain} openPerson={openPerson} />}
-    {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}
+    {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} cut={m.cuts.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}
   </>
   const more = <>
     <p class="dw-story">{rest}<span class="tl-last">{last} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
@@ -129,7 +129,7 @@ function Shot({ m, pic, onOpen }: { m: Moment; pic: Pic; onOpen(): void }) {
   return (
     <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(pic.max ? { maxWidth: `${pic.max}px` } : {}) }}>
       <button class="dw-print" data-pic={pic.id} onClick={onOpen}>{m.phone
-        ? m.phone.map((p, i) => <span key={i} class="dw-columns-shown" style={{ ...partOf(p), '--dw-ratio': (pic.width * p[2]) / (pic.height * p[3]) }}><Picture pic={pic} alt={i ? '' : alt} width={across(p[2])} class="dw-columns-part" /></span>)
+        ? m.phone.map((p, i) => <span key={i} class="dw-columns-shown" style={{ ...(m.cuts.phone ? {} : partOf(p)), '--dw-ratio': (pic.width * p[2]) / (pic.height * p[3]) }}><PartOf pic={pic} part={p} cut={m.cuts.phone?.[i]} alt={i ? '' : alt} width={across} /></span>)
         : <Picture pic={w.cut ? { ...pic, sizes: w.cut } : pic} alt={alt} width={across()} class="tl-pic" />}</button>
       <figcaption>{tidy(m.brief) || picName(pic)}</figcaption>
     </figure>

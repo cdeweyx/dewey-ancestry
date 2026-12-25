@@ -42,6 +42,8 @@ Everything is in `app/src/views/<your view>/`. You edit nothing outside it.
 
 If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them. They're packed once the view is on, and a build stops if a view that's on takes `base` and its folder isn't there. For a private look before that, add `--every-view`.
 
+**To show part of a scan, let the site cut it.** Anything in those files with a `picture` and a `look` (a computer's part), `phone` (a phone's parts) or `small` (a row's) gets `cuts` beside them: small files with only that ink, so nobody downloads a whole page to see a strip. `tools/site/cuts.mjs` makes them from pictures already in that copy, and checks each one's ink against its picture before a build replaces the old one. `ui/columns.tsx` and `ui/picture-row.tsx` show them.
+
 ## Rules
 
 `tests/views.test.ts` checks the first four.
