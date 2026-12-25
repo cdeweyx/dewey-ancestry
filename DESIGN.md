@@ -162,7 +162,7 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
 4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. The cut has to show what the title names, and a page of writing gets the usual label with no name in it. The year belongs to the title, after a comma, and the label stands apart ("The log cabin, in a county book, 1892  Probably"), so nobody reads the year as the doubtful part. The gold band covers every line the title is about. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
 5. The years of their life.
-6. The red line of names from them to Conor, whole where a step is On record and broken where it's Probably or Family story, the same as in the Summary. The first broken step of each kind has its word beside it, and the rest just break. When the unsure step is the one from them to their own child, a short broken piece comes down from the heading. A screen reader hears it with the child's name ("probably Bartholomew's child"). The line moves up under the family when there's no story, so a page with little on it still says how they belong.
+6. The red line of names from them to Conor, whole where a step is On record and broken where it's Probably or Family story. The first broken step of each kind has its word beside it, and the rest just break. When the unsure step is the one from them to their own child, a short broken piece comes down from the heading. A screen reader hears it with the child's name ("probably Bartholomew's child"). The line moves up under the family when there's no story, so a page with little on it still says how they belong.
 
 ## Everyone
 
@@ -198,7 +198,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 
 - The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
 - When somebody's picked, only their line to Conor is red, at 3px.
-- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. On a person's page and in the Summary that's Probably and Family story both, and only On record is whole. In the tree it's still only Family story.
+- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. On a person's page that's Probably and Family story both, and only On record is whole. The Summary draws no lines. In the tree it's still only Family story.
 - **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. They're the shape of the family, not people to press one by one. The branches over somebody are one thing to press, at least 44px across, and they stay over that person, never over a neighbor. No faces among them: they'd be too small to know.
 - **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
 - **When a page opens** the tree and the fan keep their size and slide left. How far:
@@ -287,6 +287,7 @@ One step to a screen, and nothing on it that isn't the step. The largest thing i
 - **Going on:** scroll, swipe, the arrow keys, or the round glass button. It's at the right on a computer and at the bottom on a phone. A thin ring on it fills as the story goes, and that's all that says how far along it is. The names start to move with the first touch.
 - **With a person's page open** on a computer, the step fits itself to the room that's left.
 - **Full Screen** is the same page for a whole room, with Back, "3 of 12", Next and Leave in one glass bar at the bottom. A press anywhere goes on.
+- **A phone held sideways** has the names on the left and the words beside them, never smaller than 15px. Next is at the right edge, and whoever's waiting is in the corners beside the bars. A strip along the bottom belongs to the bar, or to Full Screen's buttons, and no words go under it. A screen too short for that scrolls like any page.
 
 ## Motion
 
