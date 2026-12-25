@@ -45,13 +45,12 @@
 .v-timeline .tl-stories .tl-who .dw-round { --d: 72px; order: -1; }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
-/* A long strip of ink runs the whole width with its words under it. */
-.v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
-.v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: var(--tl-gap); }
+/* A long strip of ink runs the whole width. Under it, and in a row with no picture, the year is on the left with the words wide and low beside it. */
+.v-timeline :is(.tl-strip, .tl-words) { grid-template-columns: minmax(0, 1fr); row-gap: 44px; }
+.v-timeline :is(.tl-strip, .tl-words) .tl-say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); column-gap: var(--tl-gap); }
 .v-timeline :is(.tl-strip, .tl-words) .tl-more { margin-top: -6px; }
-/* With no picture it's a short beat between two big ones: the words are wide and low, and the rows around it come closer. */
-.v-timeline .tl-stories .tl-words .tl-say { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); }
-.v-timeline .tl-stories .tl-words .dw-story { max-width: 44rem; }
+.v-timeline :is(.tl-strip, .tl-words) .dw-story { max-width: 44rem; }
+/* With no picture it's a short beat between two big ones, so the rows around it come closer. */
 .v-timeline .tl-stories .tl-words .tl-who { margin-top: 12px; }
 .v-timeline .tl-stories .tl-words .tl-who .dw-round { --d: 48px; }
 .v-timeline .tl-stories > li:has(.tl-words) { margin-block: calc(var(--tl-between) * -.25); }

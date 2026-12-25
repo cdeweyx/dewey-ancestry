@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -128,6 +129,10 @@ test('a picture that may not be cut is always shown whole', () => {
   for (const small of [true, false]) { const w = frameFor(x(2000, 3000, { whole: true }), small); assert.equal(w.ratio, 2 / 3); assert.equal(w.cut, null) }
   assert.equal(frameFor(x(3000, 400), false).how, 'strip'); assert.equal(frameFor(x(300, 435), false).how, 'small')
   assert.equal(frameFor(x(2000, 3000, { zoom: [0, 0.95, 1, 0.05] }), false).at, '50% 100%')
+  // A marked block of rows is about all that shows, so nobody else's rows stand beside the words.
+  for (const small of [true, false]) { const w = frameFor(x(1000, 2400, { zoom: [0.05, 0.8, 0.6, 0.14] }), small), tall = 1000 / 2400 / w.ratio, top = Number(/ (\d+)%/.exec(w.at)![1]) / 100 * (1 - tall); assert.ok(top <= 0.8 && top + tall >= 0.94 && tall < 0.2, `${top} ${tall}`) }
+  assert.equal(frameFor(x(1700, 1000, { zoom: [0.6, 0.7, 0.3, 0.2] }), false).ratio, 1.7, 'a page that fits is shown whole')
+  assert.equal(frameFor(x(3000, 200, { zoom: [0.5, 0, 0.2, 1] }), true).at, '63% 50%', 'a long strip on a phone opens at its own part'); assert.equal(frameFor(x(3000, 200), true).at, '0% 50%')
 })
 
 // ---- What never goes on screen, on a made-up family with made-up records
@@ -139,7 +144,7 @@ for (const d of [dist, finished, ...['family', 'finds/ready', 'site'].map((x) =>
 writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title>')
 const draw = (n: string, width: number, height: number, background: string) => sharp({ create: { width, height, channels: 3, background } }).jpeg().toFile(path.join(data, `finds/ready/${n}.jpg`))
 const drawn = Promise.all([draw('up', 900, 700, '#a33'), draw('home', 900, 700, '#3a3'), draw('strip', 1500, 200, '#33a'), draw('page', 900, 1200, '#aa3')])
-const find = (id: string, more = {}) => ({ id, file: `ready/${id}.jpg`, kind: 'Record', people: ['p2'], title: id, caption: '', label: 'On record', where: 'hosted too', url: 'https://example.org/whole-page', ...more })
+const find = (id: string, more = {}) => ({ id, file: `ready/${id}.jpg`, kind: 'Record', people: ['p2'], title: id, caption: '', label: 'On record', rights: 'Public domain', where: 'hosted too', url: 'https://example.org/whole-page', ...more })
 const finds = { items: [find('up'), find('home', { where: 'this Mac only' }), find('strip'), find('page')] }
 const said = (id: string, more = {}) => ({ id, year: 1900, title: 'A title', text: 'Some words.', people: ['p2'], label: 'On record', where: '/Users/somebody/private.jpg', url: 'https://example.org/record', source: 'A private record', ...more })
 const WEDDING = 'It has private details about living people, so never show it or link it.', CENSUS = 'Don’t show the whole page. Somebody on it may still be living.'
@@ -188,4 +193,12 @@ test('the moments aren’t marked for hosting while a picture that stays here is
   assert.deepEqual(copyMoments(data).held, ['home']); assert.ok(!existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
   assert.equal((await build(true)).moments, null, 'so they stay out of the next one')
   assert.throws(() => copyMoments(path.join(box, 'elsewhere')), /stories\/finished/)
+})
+
+test('where to look on a big page comes from the shared marks, and only for the scan it was marked on', async () => {
+  await drawn
+  const of = createHash('sha256').update(readFileSync(path.join(data, 'finds/ready/page.jpg'))).digest('hex').slice(0, 12), marks = path.join(finished, 'summary-looks.json'), look = [0.1, 0.8, 0.6, 0.14]
+  const go = (more: object) => { put([said('p', { picture: 'page' })]); writeFileSync(marks, JSON.stringify({ page: { look, of, ...more } })); return copyMoments(data).moments.find((m: any) => m.id === 'p').look }
+  assert.deepEqual(go({}), look); assert.equal(go({ of: 'somebodyelse' }), undefined); assert.equal(go({ look: [0, 0, 1, 1] }), undefined); assert.equal(go({ look: [0, 2, 1, 1] }), undefined)
+  rmSync(marks)
 })

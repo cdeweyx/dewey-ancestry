@@ -7,7 +7,7 @@ export interface Lived { p: Person; from: number; to: number; open: [boolean, bo
 interface RawLife { id: string; from: number; to: number | null; open?: [boolean, boolean]; years: string; shared?: number }
 interface RawChain { title: string; text: string; label?: string | null; chain?: string | RawLife[] }
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** the same thing told with a shorter chain */ other?: RawChain }
+interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** where to look on its picture, when the picture doesn't say */ look?: [number, number, number, number]; /** the same thing told with a shorter chain */ other?: RawChain }
 export interface Told { title: string; text: string; label: Label | null; /** the overlapping lives that stand where its picture would be, the latest first */ chain: Lived[] | null }
 export interface Moment extends Told { id: string; year: number; date: string; place: string; /** what its picture is a picture of */ from: string; people: Person[]; pic: Picture | null; other: Told | null }
 const number = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
@@ -21,6 +21,7 @@ export function allowed(x: Picture | undefined, show: string | undefined): Pictu
   if (!show) return x
   return x.width > x.height * 2.6 ? { ...x, url: null, line: null, zoom: null } : null
 }
+const looking = (x: Picture | undefined, look: Raw['look']): Picture | undefined => (x && !x.zoom && look ? { ...x, zoom: look } : x)
 /** The words, and the chain when there is one. A chain is either written out, person by person, or a label that says how sure every parent link has to be, and then
  *  who's in it, how many and how far back are worked out from the family file. A chain that can't be shown whole gives nothing. */
 function tell(f: Family, m: RawChain, lives: Map<string, Life>): Told | null {
@@ -49,7 +50,7 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>):
     seen.add(m.id)
     const told = tell(f, m, lives), other = m.other ? tell(f, m.other, lives) : null
     if (!told) return []
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), ...told, other, place: m.place ?? '', from: m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic: allowed(pics.get(m.picture ?? ''), m.show) }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), ...told, other, place: m.place ?? '', from: m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic: allowed(looking(pics.get(m.picture ?? ''), m.look), m.show) }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }
@@ -65,6 +66,9 @@ export async function loadMoments(f: Family, base: string, lives: Map<string, Li
   return got
 }
 
+/** How far along a window has to sit, in percent, to have `middle` in its middle and stay on the page. */
+const within = (middle: number, size: number) => (size >= 1 ? 50 : Math.round(Math.min(1, Math.max(0, (middle - size / 2) / (1 - size))) * 100))
+
 /** How a picture is shown: the shape of its window, and which part of it is in the window. The whole one is a press away. */
 export interface Frame { how: 'strip' | 'wide' | 'small'; ratio: number; at: string; cut: { w: number; src: string }[] | null }
 export function frameFor(x: Picture, small: boolean): Frame {
@@ -72,13 +76,15 @@ export function frameFor(x: Picture, small: boolean): Frame {
   if (x.whole) return { how: most < 500 ? 'small' : own > 2.6 ? 'strip' : 'wide', ...all }
   // On a phone a line of ink is too thin to read whole, so it's the cut of the person's own line.
   if (small && x.line && (own > 2 || own < 1)) return { how: 'wide', ratio: 2, at: '50% 50%', cut: x.line.wide }
-  if (small && own > 3) return { how: 'wide', ratio: 3, at: '0% 50%', cut: null }
+  if (small && own > 3) return { how: 'wide', ratio: 3, at: `${x.zoom ? within(x.zoom[0] + x.zoom[2] / 2, 3 / own) : 0}% 50%`, cut: null }
   if (own > 2.6) return { how: 'strip', ...all }
   // When the family's part is a narrow piece of a big page, it's that piece, unless the cut is too soft at this size. A page of print keeps its whole lines.
   if (!small && x.line && x.zoom && x.zoom[2] <= 0.6 && (x.line.wide.at(-1)?.w ?? 0) >= 700) return { how: 'wide', ratio: 2, at: '50% 50%', cut: x.line.wide }
   if (most < 500) return { how: 'small', ...all }
-  const ratio = x.kind === 'Photo' ? Math.max(own, small ? 0.8 : 1) : Math.max(own, small ? 1 : 1.35)
+  // On a tall page, a marked block of rows gets a window about its own height, so rows about other people stay out.
+  const block = own < 1 && x.zoom && x.zoom[3] >= 0.1 ? Math.min(2.4, own / (x.zoom[3] * 1.25)) : 0
+  const ratio = x.kind === 'Photo' ? Math.max(own, small ? 0.8 : 1) : Math.max(own, small ? 1 : 1.35, block)
   if (ratio === own) return { how: 'wide', ...all }
   const tall = own / ratio, middle = x.zoom ? x.zoom[1] + x.zoom[3] / 2 : x.kind === 'Photo' ? 0.36 : tall / 2
-  return { how: 'wide', ratio, at: `50% ${Math.round(Math.min(1, Math.max(0, (middle - tall / 2) / (1 - tall))) * 100)}%`, cut: null }
+  return { how: 'wide', ratio, at: `50% ${within(middle, tall)}%`, cut: null }
 }

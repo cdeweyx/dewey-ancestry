@@ -61,6 +61,16 @@ export function heldBackIn(site, finds, findsFolder) {
   })
 }
 
+/** Where to look on a big page, marked once for every view in stories/finished/summary-looks.json. A mark counts only for the very scan it was made on. */
+export function looksFor(moments, looks, pictures, findsFolder) {
+  return moments.map((m) => {
+    const x = looks?.[m.picture], f = m.picture && pictures.get(m.picture)?.file, ok = Array.isArray(x?.look) && x.look.length === 4 && x.look.every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
+    if (!ok || !f || !x.of || (x.look[2] === 1 && x.look[3] === 1)) return m
+    const scan = path.join(findsFolder, f)
+    return existsSync(scan) && createHash('sha256').update(readFileSync(scan)).digest('hex').startsWith(x.of) ? { ...m, look: x.look } : m
+  })
+}
+
 const yearIn = (v) => Number(/\b(1[0-9]|20)\d\d\b/.exec(String(v ?? ''))?.[0] ?? NaN)
 /** One written chain of lives, the latest first. An end nobody knows is left open: a birth that isn't a plain year, and a last year with no death behind it. */
 function chainOf(c, people) {
@@ -93,8 +103,8 @@ export function copyMoments(data) {
   if (!existsSync(from)) throw new Error('there is no stories/finished in the data folder')
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
-  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json')
-  const moments = [...cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), ...(existsSync(chains) ? [chainMoment(read(chains), people)] : [])]
+  const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), chains = path.join(from, 'seven-lives.json'), marks = path.join(from, 'summary-looks.json')
+  const moments = [...looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, pictures, path.join(data, 'finds')), ...(existsSync(chains) ? [chainMoment(read(chains), people)] : [])]
   if (!moments.length) throw new Error('there are no moments in it')
   const out = path.join(data, 'parts/views/timeline'), to = path.join(out, 'moments.json'), mark = path.join(out, 'hosted-ok')
   mkdirSync(out, { recursive: true, mode: 0o700 }); rmSync(mark, { force: true })
