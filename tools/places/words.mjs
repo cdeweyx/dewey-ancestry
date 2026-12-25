@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { DATA } from '../site/data-folder.mjs'
+import { checkShips } from './water.mjs'
 
 const from = path.join(DATA, 'stories/finished')
 const read = (n) => { const f = path.join(from, `${n}.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null }
@@ -13,5 +14,6 @@ if (crossings) out.crossings = { text: crossings.teaser, label: null, chapter: c
 if (next) out.moves = next.moves.map(({ from, to, words, label, people }) => ({ from, to, words, label, people }))
 const file = path.join(DATA, 'parts/views/places/words.json'), text = JSON.stringify(out)
 if (/\/Users\/|Politis|\u2014/i.test(text)) throw new Error('Something in there shouldn’t be on the site')
+await checkShips(JSON.parse(readFileSync(path.join(DATA, 'parts/views/places/atlas.json'), 'utf8')))
 writeFileSync(file, text)
 console.log(`${Object.keys(out.places).length} places, ${out.moves.length} moves, ${out.crossings ? 'the crossings' : 'no crossings yet'}`)

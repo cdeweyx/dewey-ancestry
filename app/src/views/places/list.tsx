@@ -6,13 +6,13 @@ import { AMERICA, type Area, inTurn, type Places, slug } from './count.ts'
 import type { Files } from './files.ts'
 import { landPic, Shown, Under } from './shown.tsx'
 import { PictureRow } from '../../ui/picture-row.tsx'
-import { dims, held, lookOf, shotBrief, underSay, yearsBrief } from './say.ts'
+import { dims, held, lookOf, shotParts, underSay, yearsBrief } from './say.ts'
 
 interface Props { f: Family; places: Places; files: Files; /** who matches what's typed in Find Someone */ lit: ReadonlySet<string> | null; onPlace(id: string): void }
 
 /** The phone's Places: the biggest one edge to edge, the others as picture rows from the oldest, then every other place by country. There's no map to drag. */
 export function List({ f, places, files, lit, onPlace }: Props) {
-  const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead, look = first && lookOf(f, files, first.id), says = look ? shotBrief(look) : []
+  const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead, look = first && lookOf(f, files, first.id), says = look ? shotParts(look) : []
   const rest = useMemo(() => {
     const by = new Map<string, Area[]>()
     for (const a of places.areas) if (!lead.includes(a)) by.set(a.country, [...(by.get(a.country) ?? []), a])
