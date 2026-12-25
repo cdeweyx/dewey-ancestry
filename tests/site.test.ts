@@ -12,6 +12,8 @@ import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
 import { credit, licenseOf, listPictures, pack, sizeNote } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
+import { packChapters, readChapters } from '../tools/site/chapters.mjs'
+// @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
@@ -223,4 +225,22 @@ test('nothing loads on a phone before the password, and a wrong one is slowed do
     assert.equal((await form(password)).status, 429)
     s.stopPhone(); await assert.rejects(get(url))
   } finally { s.close() }
+})
+
+test('a chapter is on the page of whoever it’s about, with its labels, and never says where a file is on this Mac', async () => {
+  const chapters = readChapters(path.join(samples, 'chapters')), { site, r } = await make({ chapters })
+  const [c] = site.chapters
+  assert.equal(r.chapters, 1); assert.deepEqual(c.about, ['p1', 'p194'], 'one mention isn’t being in the story')
+  assert.deepEqual(c.pictures.map((x: any) => [x.id, x.after]), [['page-p1-0', 1]], 'a picture that isn’t in this copy is left out')
+  assert.equal(c.paragraphs[0].how[1].url, 'https://example.org/census/1950'); assert.equal(c.paragraphs[0].how[0].url, undefined)
+  assert.doesNotMatch(JSON.stringify(site), /\/Users\/|status|"where"/)
+  assert.deepEqual((await make()).site.chapters, [], 'and with none finished, nobody’s page says a thing')
+})
+test('a chapter with something wrong in it stops the build', () => {
+  const [c] = readChapters(path.join(samples, 'chapters')), go = (x: any) => packChapters([x], { ids: new Set(['p1', 'p194']), pictures: new Set(), label: (l: string) => { if (l === 'Maybe') throw new Error('not a label'); return l }, warn: () => {} })
+  assert.throws(() => go({ ...c, title: 'One thing \u2014 another' }), /em dash/)
+  assert.throws(() => go({ ...c, teaser: 'It’s in /Users/somebody/file.jpg' }), /folder on this Mac/)
+  assert.throws(() => go({ ...c, slug: 'Not Plain' }), /short name/)
+  assert.throws(() => go({ ...c, paragraphs: [{ text: 'x', claims: [{ says: 'x', label: 'Maybe', source: '', people: [] }] }] }), /not a label/)
+  assert.deepEqual(go({ ...c, about: ['p194'] })[0].about, ['p194'], 'the file can say whose page it’s on')
 })

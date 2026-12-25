@@ -7,8 +7,10 @@
   {
    "id": "you",
    "name": {
-    "full": "You",
-    "short": "You"
+    "full": "Wren Merrow",
+    "short": "Wren Merrow",
+    "first": "Wren",
+    "last": "Merrow"
    },
    "living": true,
    "back": 0,

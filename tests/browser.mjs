@@ -32,7 +32,7 @@ const looks = (p) => p.evaluate(() => {
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
     const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
     if (!name) out.push('a button with no name')
-    if (!e.closest('.sheet-scroll, .rows, .find, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
+    if (!e.closest('.sheet-scroll, .rows, .find-results, .menu, .page, .every') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
     if (e.tagName === 'BUTTON' && r.height < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
   }
@@ -52,13 +52,13 @@ try {
   const p = await fresh()
   await p.goto(url); await ready(p); await tidy(p, 'the opening'); await start(p); await p.waitForTimeout(2500); await tidy(p, 'the first view')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
+  await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
   ok(await p.locator('.find [role=option]').count(), 'finding someone by first name')
   await p.keyboard.press('Enter'); await p.waitForTimeout(3500); ok(/person/.test(await hash(p)), 'Enter opens them'); await tidy(p, 'a person')
   await p.goBack(); await p.waitForTimeout(1500); ok(!/person/.test(await hash(p)), 'Back closes the person')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.find').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-  ok(!(await p.locator('.find').count()), 'Escape closes the finder')
+  await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/nobody called/i.test(await p.locator('.find-results').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(!(await p.locator('.find.is-open').count()), 'Escape clears it, then closes it')
 
   const by = (f) => P.find(f), odd = {
     'the longest name': [...P].sort((a, c) => c.name.full.length - a.name.full.length)[0],
@@ -73,17 +73,17 @@ try {
 
   const pic = by((x) => x.pictures.length > 1)
   if (pic) {
-    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000); if (touch && h > w) await p.locator('.sheet .grip').click(); await p.waitForTimeout(500)
-    await p.locator('.sheet .pics button').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000)
+    await p.locator('.sheet .print-of').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
     for (let i = 1; i < pic.pictures.length && await p.locator('.viewer-acts .icon-btn').last().isEnabled(); i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
     await p.goBack(); await p.waitForTimeout(500); ok(!(await p.locator('.viewer').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
   }
   const place = Object.keys(site.landings)[0]
   if (place && site.parts.landing) {
-    await p.evaluate((x) => { location.hash = `#/person/${x}` }, place); await p.waitForTimeout(3000); await p.locator('button:visible', { hasText: 'Go down to' }).first().click()
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, place); await p.waitForTimeout(3000); await p.locator('button:visible', { hasText: /go down to/i }).first().click()
     await p.waitForSelector('.ground.on', { timeout: 20000 }); await p.waitForTimeout(3000); await tidy(p, 'on the ground')
     await p.goBack(); await p.waitForTimeout(9000); ok(!(await p.locator('.ground').count()) && /person/.test(await hash(p)), 'Back climbs up to the same person')
-    await p.locator('button:visible', { hasText: 'Go down to' }).first().click(); await p.waitForTimeout(1200); await p.goBack(); await p.waitForTimeout(6000); ok(!(await p.locator('.ground').count()), 'leaving halfway down')
+    await p.locator('button:visible', { hasText: /go down to/i }).first().click(); await p.waitForTimeout(1200); await p.goBack(); await p.waitForTimeout(6000); ok(!(await p.locator('.ground').count()), 'leaving halfway down')
     await p.evaluate((x) => { location.hash = `#/home/${x}` }, place); await p.waitForTimeout(1500); await p.reload(); await p.waitForSelector('.ground.on', { timeout: 45000 }); ok(true, 'reloading on the ground comes back to the ground')
   }
   for (const [vw, vh] of [[844, 390], [390, 844], [820, 1180], [1920, 1080], [w, h]]) { await p.setViewportSize({ width: vw, height: vh }); await p.evaluate((x) => { location.hash = `#/person/${x}` }, P[3].id); await p.waitForTimeout(1600); await tidy(p, `turned or resized to ${vw}×${vh}`) }
@@ -92,7 +92,7 @@ try {
   await p.context().close()
 
   // Nothing but the keyboard, with less motion.
-  const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/list/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers the plain list') // Safari skips links unless its own setting is on
+  const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/everyone/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers everyone’s names') // Safari skips links unless its own setting is on
   await start(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
   ok(await k.evaluate(() => document.activeElement?.tagName === 'H2'), 'the page that opens has the focus'); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
   ok(!k.said.length, `no errors with less motion${k.said.length ? `: ${k.said[0]}` : ''}`); await k.context().close()
