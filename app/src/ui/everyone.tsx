@@ -39,7 +39,7 @@ function useRoom(box: RefObject<HTMLElement | null>, wanted: boolean) {
 const inSight = (e: FocusEvent & { currentTarget: HTMLElement }) => {
   const box = e.currentTarget, on = e.target as HTMLElement
   requestAnimationFrame(() => {
-    if (document.activeElement !== on || !on.matches(':focus-visible')) return
+    if (document.activeElement !== on || !on.matches('li button:focus-visible, a:focus-visible')) return // the title gets it when a page closes, and that leaves the list where it was
     const r = on.getBoundingClientRect(), s = getComputedStyle(box), high = r.top - parseFloat(s.scrollPaddingTop), low = r.bottom - (innerHeight - parseFloat(s.scrollPaddingBottom))
     if (high < 0) box.scrollTop += high; else if (low > 0) box.scrollTop += Math.min(low, high)
   })
