@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, siblingWord, spouseWord, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { doubtIn, picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, closestSay, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, madeUpSay, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import { recordWeds } from '../app/src/data/wed.ts'
 import type { Label, Person, Site } from '../app/src/data/types.ts'
@@ -441,4 +441,17 @@ test('a month and a year are never read as a day, and "before June" stays before
   assert.deepEqual(said(at('before June 1690', 1690), at('after July 1745', 1745)), ['before 1690: Born before June.', 'after 1745: Died after July.'])
   assert.deepEqual(said(at('about August 1771', 1771)), ['about 1771: Born about August.'])
   assert.deepEqual(said(at('baptized May 1641', 1641)), ['1641: Born, baptized in May.'])
+})
+
+test('whoever hears the map is told who stands closest: first the middle person, then theirs, by name', () => {
+  const said = closestSay(f), names = [...said.matchAll(/\b[A-Z][a-z]+\b/g)].map((x) => x[0]).filter((x) => !['Closest', 'Lines'].includes(x))
+  const me = f.get('you')!, up = (p: Person) => p.parents.flatMap((q) => f.get(q.id) ?? [])
+  assert.equal(names[0], middleName(f)); for (const p of [...up(me), ...up(me).flatMap(up)]) if (firstName(p)) assert.ok(names.includes(firstName(p)), p.id)
+  assert.match(said, /, and [A-Z][a-z]+\. Lines lead from them back/); assert.equal(closestSay({ get: () => undefined, children: () => [] } as never), '')
+})
+test('only the made-up family is called made up, never the real one', () => {
+  assert.equal(madeUpSay(site), 'The Merrows are a made-up family.')
+  for (const madeUp of [false, undefined, null, 'no', 0]) assert.equal(madeUpSay({ title: 'The Deweys', madeUp } as never), '')
+  const src = new URL('../app/', import.meta.url), says = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.(tsx?|js|html)$/.test(x) && x !== 'design.html' && /made-up family\./.test(readFileSync(new URL(x, src), 'utf8')))
+  assert.deepEqual(says, ['src/data/words.ts'], 'and the words are in one place'); assert.ok(readFileSync(new URL('src/app.tsx', src), 'utf8').includes('f.site.madeUp && <p class="made-up'))
 })

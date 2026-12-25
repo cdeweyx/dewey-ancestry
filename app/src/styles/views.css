@@ -31,6 +31,10 @@
 .dw-bar > a::before { content: ''; position: absolute; inset: -5px 0; }
 .dw-bar[data-unlit] > .dw-lens { opacity: 0; } .dw-bar:not([data-set]) > .dw-lens { transition: none; }
 
+/* On the made-up family only: it says so under the name. */
+.made-up { position: fixed; left: 32px; top: 84px; margin: 0; }
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) { .made-up { left: max(16px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); } }
+
 /* A computer. They hold still whatever opens, and an open page stops 16px above the bar. */
 .views { left: 50%; bottom: 26px; translate: -50% 0; }
 .pair { left: 50%; top: 26px; translate: -50% 0; }
@@ -56,11 +60,10 @@
 
 /* What's on the map keeps clear of them. An open page does it itself, in panel.css. */
 .framed .hud > .dock { top: 26px; right: calc(var(--find-rest) + 50px); }
-.framed .years-bar.upright { left: auto; right: 32px; top: 50%; bottom: auto; translate: 0 -50%; width: 62px; height: calc(42px * (var(--steps) - 1) + 68px); padding: 34px 0; border-radius: 31px; color: var(--dw-ink); }
-.framed .years-bar .years-track { width: 100%; }
-.framed .years-bar .tick { left: 50%; margin-top: 2px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); }
-.framed .years-bar .bead { left: 50%; min-width: 0; width: 54px; height: 38px; border-radius: 19px; background: var(--dw-lens-soft); color: var(--dw-ink); font: 400 var(--dw-t-fact)/1 var(--dw-serif); font-variant-numeric: lining-nums; box-shadow: none; padding-top: 4px; box-sizing: border-box; }
-.framed .years-bar .is-word { font-size: 16px; }
+/* The map's years are the same strip as every view's. The lens slides with the map, so it says the year it's at, which is often between two of the others. */
+.over-years { animation: fade .2s .08s backwards; } .over-years:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -4px; }
+.over-years .years-track { display: grid; height: auto; } .over-years .years-track > .dw-years-one { transition: opacity .2s; } .over-years .years-track > .under { opacity: 0; }
+.over-years .dw-years-lens { inset-inline: 0; } .over-years .dw-years-one { pointer-events: none; }
 
 /* A picture that's slow to come, or didn't. */
 .picture-wait { position: fixed; z-index: 13; inset: 0; }
@@ -73,7 +76,7 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; op
    They're two real elements with the color as their background, because that's what Safari reads. The mask is only the fade. */
 .mist { display: none; }
 @media (max-width: 760px), (pointer: coarse) {
-  .framed .mist { display: block; position: fixed; z-index: 5; left: 0; right: 0; pointer-events: none; background-color: var(--dw-mist); }
+  :is(.framed, html:has(.first-say)) .mist { display: block; position: fixed; z-index: 5; left: 0; right: 0; pointer-events: none; background-color: var(--dw-mist); }
   .mist.is-top { --clock: env(safe-area-inset-top); top: 0; height: calc(var(--clock) + min(96px, 18vh)); mask-image: linear-gradient(#000 4px, rgb(0 0 0 / .88) calc(12px + var(--clock)), rgb(0 0 0 / .56) calc(var(--clock) + 24px), rgb(0 0 0 / .2) calc(var(--clock) + 48px), transparent); }
   .mist.is-foot { bottom: 0; height: calc(var(--edge-of-bar) + 20px); mask-image: linear-gradient(to top, #000 4px, rgb(0 0 0 / .8) 14%, rgb(0 0 0 / .4) 40%, rgb(0 0 0 / .12) 72%, transparent); }
   /* Behind a sheet the page is dim, so the mist is only as deep as the seam needs. */

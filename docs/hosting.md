@@ -17,7 +17,7 @@ A small program on Cloudflare (`host/src/worker.js`) runs before every file. Wit
 Only the folder `npm run build:hosted` makes, which is `site/hosted` in the data folder. It holds everything Conor has said yes to, living people included.
 
 - **Pictures, records and sections** go up only when they're marked `"where": "hosted too"`. Anything with a `hosting` field stays home, whatever its mark says.
-- **The maps, landings, record prints and the opening's land** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
+- **The maps, landings, record prints and the stills of the Overview** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
 - **The held-back list** is `site-content/held-back.json` in the data folder.
 
 `tools/site/verify.mjs` stops the build if something held back got in, `tools/site/shown.mjs` stops it if a note to ourselves would show on a page, and `host/check-folder.mjs` looks again by file, by look and by name.
@@ -27,11 +27,12 @@ The names, dates and places of everyone in the family file are in the hosted cop
 ## Putting a new version up
 
 1. `python3 -I site-content/mark-hosted.py`, in the data folder. New pictures start as "this Mac only", and this marks the ones that may go up.
-2. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
-3. It stops if a view that's on, or the opening, is missing its files or their `hosted-ok` mark.
-4. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.
-5. Open the build in a browser, at computer and phone sizes.
-6. `cd host && node host.mjs release <built site>`
+2. When the family file, the map or a face has changed: `npm run stills`, with no other browser open. It takes the stills of the Overview again and puts them in `site/stills/opening/overview` in the data folder. Look at them, then add an empty `hosted-ok` file there. The build stops if any of the three has changed since they were taken.
+3. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
+4. It stops if a view that's on is missing its files, or the stills of the Overview are missing, or their `hosted-ok` mark.
+5. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.
+6. Open the build in a browser, at computer and phone sizes.
+7. `cd host && node host.mjs release <built site>`
 
 To try the door on this Mac first: `zsh host/local.sh <built site>`, then `node host/test.mjs http://localhost:8799 <password file>` and `node host/sweep.mjs <built site> http://localhost:8799 <password file>`. The test password is `~/.config/dewey-ancestry/test-password`.
 

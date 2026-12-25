@@ -54,7 +54,7 @@ try {
     const hid = await until(async () => !(await site(other)), 1000); ok(hid !== null && await covered(other), `the other tab is covered at once, before the door has answered (${hid} ms)`)
     let seen = 0; const gone = await until(async () => { if (await site(other)) seen++; return closed(other) }, 8000); ok(gone !== null && !seen, `then it's the password page, and nothing of the family showed on the way (${gone} ms)`)
     ok(await closed(one), 'the tab that signed out is on the password page'); await W(2500); ok(other.loads === 1, `it loaded once (${other.loads})`); slowOut = 0
-    await other.fill('#p', WORD); await other.click('button'); await other.waitForSelector('.op-start, .every-out', { timeout: 15000 }); await W(1500); ok(!(await covered(other)) && !(await closed(other)), 'signing in again opens it, and it stays open'); await c.close()
+    await other.fill('#p', WORD); await other.click('button'); await other.waitForSelector('.hud, .every-out', { timeout: 15000 }); await W(1500); ok(!(await covered(other)) && !(await closed(other)), 'signing in again opens it, and it stays open'); await c.close()
   }
   {
     const { c, one, other, press } = await two(true); await back(other); await W(700); ok(await site(other) && !(await covered(other)) && !other.loads, 'coming back to a tab while still signed in changes nothing')

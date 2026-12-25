@@ -1,19 +1,19 @@
-/* ---- the opening: the real first view, sharp, with only the words shaded */
-.first-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
-@keyframes drift { from { transform: scale(1.001) } to { transform: scale(1.045) } }
+/* ---- the first moment: a still of the Overview, under the map until the map has drawn itself. first.js lays it where the map will be,
+   so its corner is the corner of the screen. A sliver it doesn't reach shows the same picture behind it. */
+.first { position: fixed; inset: 0; overflow: hidden; background: var(--water) center / cover no-repeat; touch-action: none; -webkit-user-select: none; user-select: none; }
+.first img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transform-origin: 0 0; pointer-events: none; }
+/* A press goes through to the still until the map is here. */
+.sky:not(.drawn) { pointer-events: none; }
 .sky .flight { opacity: 0; transition: opacity .26s ease; } .sky.drawn .flight { opacity: 1; }
 .load { transition: opacity .2s; } .load.done { opacity: 0; }
 
 .hint.again { animation: none; }
 
 /* Until the land is on screen the still is all there is: nothing to drag, and no names sliding over it. */
-.sky:not(.drawn) .flight { pointer-events: none; } .sky:not(.drawn) .flight-labels { opacity: 0; } .sky.drawn .flight-labels { transition: opacity .3s .1s; }
+.sky:not(.drawn) .flight { pointer-events: none; } .sky:not(.drawn) .flight-labels { opacity: 0; } .sky.drawn .flight-labels { transition: opacity .26s ease; }
 /* Long words scroll under a soft edge, never cut through the middle of a line. */
 /* The family's name in the corner is the way back to everyone. The whole box is the target. */
 .plate h1 button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: .6rem 0; margin-block: -.6rem; text-align: left; cursor: pointer; pointer-events: auto; outline: none; }
 .plate h1 button::after { content: ''; position: absolute; inset: 0; border-radius: 24px; transition: background .15s; } .plate h1 button:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -4px; }
 @media (hover: hover) and (pointer: fine) { .plate h1 button:hover::after { background: rgb(251 245 233 / .08); } } .plate h1 button:active::after { background: rgb(251 245 233 / .14); }
 .phone-page { position: fixed; inset: 0; margin: auto; width: min(32rem, calc(100vw - 1.5rem)); height: fit-content; max-height: calc(100dvh - 1.5rem); overflow: auto; padding: var(--s-6); }
-/* The map's own names wait until the opening has gone. */
-.sky .flight-labels { transition: opacity .3s; } .sky.under .flight-labels { opacity: 0; transition: none; }

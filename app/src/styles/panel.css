@@ -167,7 +167,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .find.is-phone .find-near { margin-top: auto; flex-wrap: wrap; justify-content: center; row-gap: var(--dw-3); } .find.is-phone .find-near + .find-all { margin-top: 0; } .find.is-phone .find-near li { flex: 0 0 33.33%; } .find.is-phone .find-near .dw-name { padding-inline: 5px; /* apart at double-size type */ }
 
 /* What stands behind the open search would show through its glass. */
-.dock { transition: opacity var(--dw-close); } .hud:has(~ .find.is-open:not(.is-phone)) :is(.dock, .years-bar) { opacity: 0; pointer-events: none; }
+.dock { transition: opacity var(--dw-close); } .hud:has(~ .find.is-open:not(.is-phone)) :is(.dock, .years-bar, .over-years) { opacity: 0; pointer-events: none; }
 
 /* ---- everyone's name on one page */
 .every { z-index: 5; /* under the bar and Find Someone */ color-scheme: light; }

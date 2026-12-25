@@ -1,7 +1,7 @@
 @font-face { font-family: Hanken; font-weight: 400 700; font-display: block; src: url('/fonts/hanken.woff2') format('woff2'); }
 
 :root {
-  --water: #a9c3c0; /* the sea in the opening's picture */
+  --water: #a9c3c0; /* the sea on the Overview, there until its still is */
   --cream: #fbf5e9;
   --cream-2: #e2dccd;
   --ink: #1b1f1e;

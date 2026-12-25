@@ -123,8 +123,6 @@ export interface Site {
   chapters?: Chapter[]
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
-  /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
-  tree?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string
   /** The folder of files made for one view alone, by the view's id */
