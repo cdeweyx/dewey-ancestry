@@ -1,10 +1,10 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, doubtOf, heardDoubt, toConor } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, doubtOf, breaks, heardDoubt, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife, whereNot } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
-import { apart, firstName, fromTo, keptAt, kindWord, kinLine, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
+import { apart, firstName, fromTo, keptAt, kindWord, kinLine, longest, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
 import { familyKnows, picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
@@ -14,11 +14,8 @@ interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list
 
 
 
-/** Their years at the top of a page, the same as every view has them: "Probably 1797 to 1862". The lines under it say what they're sure of by themselves. */
-export function Years({ p }: { p: Person }) {
-  const { years, label } = yearsOf(p)
-  return p.born || p.died ? <p class="dw-fact years"><span>{years}</span>{label && <><Gap /><span class="dw-small">{label}</span></>}</p> : null
-}
+/** Their years at the top of a page: "Probably 1797 to 1862". "Family story" is never beside them, where it read as a link to a story. The line it's about has it, and How We Know says where the years come from. */
+export const Years = ({ p }: { p: Person }) => (p.born || p.died ? <p class="dw-fact years"><span>{yearsOf(p).years}</span></p> : null)
 
 /** Whose page this is: the name, then who they are to Conor, then their years, with their picture at the right. */
 export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' | 'heading' | 'onPicture'>) {
@@ -26,7 +23,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
   return (
     <header class={`who${face ? ' has-face' : ''}`}>
       <div>
-        <h2 ref={heading} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2>
+        <h2 ref={heading} tabIndex={-1} class="dw-person" style={{ '--longest': longest(nameFor(f, p)) }}>{tidy(nameFor(f, p))}</h2>
         {kin && <p class="dw-fact">{kin}</p>}
         <Years p={p} />
       </div>
@@ -41,7 +38,8 @@ export const truth = (l: Label | string | null | undefined) => (l === 'In the fa
 const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
 /** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. Neither does any date of somebody the family knows (`near`). */
 const firstHand = (source?: string, near = false, text = '') => near && /^(Born|Baptized|Died|Buried)\b/.test(text) || familyKnows(source)
-const meaning = (l: Label | null) => (l && l in MEANS ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
+/** On record needs no words of its own: the record comes right after it. */
+const meaning = (l: Label | null) => (l && MEANS[l] ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
 
 /** The label on the thing to press, where even "On record" is said. */
 const said = (l: Label | null) => (l ? truth(l) || tidy(l) : '')
@@ -62,6 +60,11 @@ export function Told({ text, label, source = '', near, class: cls = 'dw-story' }
     </div>
   )
 }
+
+/** Which dates, how sure we are of them, and where they come from. Dates with the same answer share a line. */
+const Reasons = ({ of, known = () => false }: { of: Moment[]; known?(m: Moment): boolean }) => <ul>{[...new Map(of.map((m) => [`${m.label}|${m.source}`, of.filter((x) => x.label === m.label && x.source === m.source)])).values()].map((ms) => <li key={ms[0].label + ms[0].source}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{[known(ms[0]) ? '' : meaning(ms[0].label) || (ms[0].source ? '' : 'On record.'), tidy(ms[0].source)].filter(Boolean).join(' ')}</span></li>)}</ul>
+/** How we know a year that's only at the top of the page, when there's no list of dates to say it under. */
+const Known = ({ of }: { of: Moment[] }) => { const { on, press } = useHow('', true); return <div class="told">{press}{on && <div class="how-says dw-small"><Reasons of={of} /></div>}</div> }
 
 /** Somebody's own line on a page, where a photo would be: their ink, as wide as the panel. */
 function Ink({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props['onPicture'] }) {
@@ -90,6 +93,8 @@ export function Print({ pic: x, p, onPress, says, whole, strip }: { pic: Pic; p?
 }
 /** Whether there are pictures besides the one at the top. */
 const hasMore = (f: Family, p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(f, p) ? 1 : 0)
+/** How tall the row on a phone is, one height for every picture in it: 148, or what the smallest one reaches at half its own pixels and half again, and never under 112. */
+export const rowHigh = (show: Pic[]) => Math.round(Math.max(112, Math.min(148, ...show.map((x) => { const cut = !x.whole && x.line?.wide; return Math.min((cut ? cut[cut.length - 1].w : x.width / 2) * 1.5, x.max ?? 9999) / wideOf(x) }))))
 /** The ones that stand side by side across a panel: up to three photos, or two records, so a record's line can be read. */
 function abreast(show: Pic[]): Set<Pic> {
   const on = new Set<Pic>(); let wide = 0
@@ -105,7 +110,7 @@ function Pictures({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props[
   return (
     <section class="pictures">
       <h3 class="sr">Pictures</h3>
-      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': wideOf(x), '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2 }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
+      <ul class={`prints${wide ? ' is-all' : ''}`} style={{ '--row': `${rowHigh(show)}px` }} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': wideOf(x), '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w * 2, ...(x.max && (x.whole || !x.line) ? { '--most': `${x.max}px` } : {}) }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
       {!wide && (show.length > 2 || on.size < show.length) && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
     </section>
   )
@@ -115,6 +120,8 @@ function Pictures({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props[
 export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }: Omit<Props, 'heading'>) {
   const life = lifeInOrder(p), short = shortLife(p), landing = f.site.landings[p.id], some = life.dated.length + life.undated.length + (p.sections?.length ?? 0) > 0
   const alike = !!short && short.every((m) => m.label === short[0].label && m.source === short[0].source)
+  // A year with the same answer as a sentence under it is said there already.
+  const top = short || !some ? life.quiet.filter((q) => !short?.some((m) => truth(m.label) === truth(q.label) && (m.source ?? '') === q.source)) : []
   // The red line stands right under the family unless a story, pictures or years come between them.
   const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
   // With no story the dates are the story, so they come before the family.
@@ -124,6 +131,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
       <Ink f={f} p={p} onPicture={onPicture} />
       {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} />}
       {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} near={p.near} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} near={p.near} />)}</div>)}
+      {top.length > 0 && <Known of={top} />}
       {short && whereNot(f, p) && <p class="dw-story">{whereNot(f, p)}</p>}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
@@ -163,7 +171,7 @@ const Row = ({ person, name, role, onOpen }: Near & { onOpen(id: string): void }
 
 /** Close family is close enough to need no line. */
 const lineShows = (f: Family, p: Person) => toConor(f, p).length > 3
-/** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle, and it's broken at every step that isn't on record, with the word beside the first. Close family is already in the rows above. */
+/** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle, and it's broken at every step that's only Family story. The first step of each kind that isn't on record has its word beside it. Close family is already in the rows above. */
 function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
   const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   const { on, press } = useHow('', true)
@@ -172,7 +180,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
   /** What isn't certain on the way into each row. The first row's step is from the person whose page it is, and the fold stands for everybody in it. */
   const doubt = (i: number) => doubtOf({ person: i ? down[i - 1] : p }, { person: down[i] }), doubts = show.map((x) => (x === null ? at.slice(3, -3) : [x]).flatMap((i) => doubt(i) || []))
   const said = new Set<Label>(), words = doubts.map((d) => { const l = d.find((x) => !said.has(x)); if (l) said.add(l); return l })
-  const ends = show.map((_, n) => [doubts[n].length && 'up-told', doubts[n + 1]?.length && 'down-told', words[n] && 'has-word'].filter(Boolean).join(' '))
+  const ends = show.map((_, n) => [doubts[n].some(breaks) && 'up-told', doubts[n + 1]?.some(breaks) && 'down-told', words[n] && 'has-word'].filter(Boolean).join(' '))
   const word = (n: number) => words[n] && <span class="step-says dw-small" aria-hidden="true">{tidy(words[n]!)}</span>
   const heard = (i: number) => { const l = doubt(i), from = i ? down[i - 1] : p; return l && <span class="sr">, {heardDoubt(l, firstName(from) || nameFor(f, from))}</span> }
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
@@ -203,7 +211,7 @@ function Dates({ f, p, called, onPicture }: { f: Family; p: Person; /** The name
   const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow('', rows.some((m) => m.source || m.label) || quiet.length > 0)
   const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{sure(m) && (!same || m === rows.at(-1)) && <><Gap /><span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
   // A year that's only at the top of the page still says how we know it.
-  const whole = [...rows, ...quiet], reasons = [...new Map(whole.map((m) => [`${m.label}|${m.source}`, whole.filter((x) => x.label === m.label && x.source === m.source)])).values()]
+  const whole = [...rows, ...quiet]
   return (
     <section class="life"><h3 class="sr">Life</h3>
       <ol class="dates">
@@ -213,7 +221,7 @@ function Dates({ f, p, called, onPicture }: { f: Family; p: Person; /** The name
       </ol>
       <div class="told">
         <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">The Whole Life</span></button>}</div>
-        {on && <div class="how-says dw-small"><ul>{reasons.map((ms) => <li key={ms[0].label + ms[0].source}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{[known(ms[0]) ? '' : meaning(ms[0].label), tidy(ms[0].source)].filter(Boolean).join(' ')}</span></li>)}</ul></div>}
+        {on && <div class="how-says dw-small"><Reasons of={whole} known={known} /></div>}
       </div>
       {p.name.known && p.id !== 'you' && p.name.full !== called && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
     </section>

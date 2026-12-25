@@ -10,13 +10,15 @@ const and = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(
 export function generations(f: Family): Group[] {
   const me = f.get('you'), last = Math.max(...f.people.map((p) => p.back ?? 0)), out: Group[] = []
   const near = new Map(f.beside.filter((p) => f.shown.includes(p)).map((p) => [p, closeness(f, p)])), wed = new Map<Person, Person[]>()
-  // "Married to" somebody who's on the page: they go together, whichever part that person is in.
+  // "Married to" somebody who's on the page, or "A partner of" them: they go together, whichever part that person is in.
   for (const p of [...near.keys()]) {
-    const to = /^Married to /.test(p.relation) ? namedIn(f, p) ?? p.spouses.map((id) => f.get(id)).find((x) => x && f.shown.includes(x)) : undefined
-    if (to && to !== p && f.shown.includes(to) && !/^Married to /.test(to.relation)) { wed.set(to, [...(wed.get(to) ?? []), p]); near.delete(p) }
+    const to = /^(Married to|A partner of) /.test(p.relation) ? namedIn(f, p) ?? p.spouses.map((id) => f.get(id)).find((x) => x && f.shown.includes(x)) : undefined
+    if (to && to !== p && f.shown.includes(to) && !/^(Married to|A partner of) /.test(to.relation)) { wed.set(to, [...(wed.get(to) ?? []), p]); near.delete(p) }
   }
   const theirs = (p: Person) => wed.get(p) ?? [], put = (say: string, people: Person[], apart = false) => { if (people.length) out.push({ say, people: apart ? [...people, ...people.flatMap(theirs)] : people.flatMap((p) => [p, ...theirs(p)]) }) }
-  const beside = (n: number, on: (at: number) => boolean) => [...near].filter(([, at]) => Math.floor(at) === n && on(at)).sort(([a, x], [b, y]) => x - y || (a.born?.year ?? 9999) - (b.born?.year ?? 9999)).map(([p]) => p)
+  // A cousin's child stands right after that cousin, and not after everybody else's.
+  const under = (ps: Person[]) => { const out: Person[] = []; for (const p of ps) { const at = near.get(p)! % 1 > 0.7 ? out.findIndex((x) => p.parents.some((q) => q.id === x.id)) : -1; out.splice(at < 0 ? out.length : at + 1, 0, p) } return out }
+  const beside = (n: number, on: (at: number) => boolean) => under([...near].filter(([, at]) => Math.floor(at) === n && on(at)).sort(([a, x], [b, y]) => x - y || (a.born?.year ?? 9999) - (b.born?.year ?? 9999)).map(([p]) => p))
   const own = beside(1, (at) => at < 1.5)
   if (me) put(own.length > 3 ? `${middleName(f)}, Brothers and Sisters` : and([middleName(f), ...own.map((p) => firstName(p) || p.name.short)]), [me, ...own])
   // In each generation his father's side comes first, and couples stay together.

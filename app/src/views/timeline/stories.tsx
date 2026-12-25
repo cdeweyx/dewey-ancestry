@@ -126,5 +126,6 @@ function Shot({ m, pic, onOpen }: { m: Moment; pic: Pic; onOpen(): void }) {
 }
 /** How sure we are, at the end of the words. A press says what that means. */
 function Sure({ label, on, onPress }: { label: Label; on: boolean; onPress(): void }) {
+  if (!MEANS[label]) return <span class="tl-sure"><span class="dw-small">{tidy(label)}</span></span>
   return <span class="tl-sure"><button aria-expanded={on} onClick={onPress}><span>{tidy(label)}</span></button><span class="tl-means" role="status">{on && MEANS[label]}</span></span>
 }

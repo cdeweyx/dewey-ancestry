@@ -154,6 +154,10 @@ export function pagesSaid(c: { year: number; pages: { title: string }[] }): stri
 }
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
  *  what we do know: "Wife of Amos Merrow". */
+/** How wide each letter of our serif is, in hundredths of its size. Read from public/fonts/goudy.woff2, so read them again if that changes. */
+const WIDE = new Map([...'a46b55c46d57e47f35g49h59i29j29k55l28m83n60o55p56q56r38s40t35u58v53w75x55y50z38æ73ø55A82B63C81D80E61F56G82H80I33J29K73L61M92N80O86P57Q84R72S60T71U82V81WWX76Y72Z57Ø86’27.26(33)33'.matchAll(/(\D)(\d\d|W)/g)].map((m) => [m[1], +m[2] || 111]))
+/** How wide the longest word is, in ems, so a heading can be set small enough that no word breaks (`.who h2`). A letter it doesn't know counts as a wide one. */
+export const longest = (s: string) => Math.ceil(Math.max(100, ...s.replace(/'/g, '’').normalize('NFD').replace(/\p{M}/gu, '').split(/[\s-]+/).map((w) => [...w].reduce((n, c) => n + (WIDE.get(c) ?? 86), 0) * 1.02))) / 100
 export function nameFor(f: Family, p: Person): string {
   if (p.id === 'you') return conor(p)
   if (p.name.known) return f.shared.has(p.name.short) ? p.name.full : p.name.short
