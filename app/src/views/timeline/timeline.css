@@ -27,6 +27,10 @@
 .v-timeline .tl-stories .dw-story { max-width: 620px; line-height: 1.364; }
 .v-timeline .tl-stories .dw-print + .tl-more { margin-top: 16px; }
 .v-timeline .tl-stories .tl-more { max-width: 620px; }
+/* The view holds the place itself when these get narrower. Chrome would move the page a second time. */
+.v-timeline .tl-stories, .v-timeline .tl-rows { overflow-anchor: none; }
+/* Their widths change at once. With motion off, base.css gives everything a very short transition, and the view would measure the old widths. */
+.v-timeline .tl-rows, .v-timeline .dw-columns { transition-property: none; }
 /* Somebody's page, or a search, takes the right side: the moment slides left until it's clear. Where there isn't room for all of it, the story goes over the year and the names, and
    they fade out. A key that goes to those names brings them back in its place. */
 .v-timeline .tl-stories[data-aside='whole'] .dw-columns, .v-timeline .tl-stories[data-aside='story'] .dw-columns > :last-child { transform: translateX(var(--tl-slide)); }

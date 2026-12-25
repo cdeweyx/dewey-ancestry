@@ -45,10 +45,11 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
     el.scrollIntoView({ behavior, block: 'start' })
   }
   // Somebody's page, or a search, takes the right side, and the stories make room for it.
-  const hold = useHold()
+  const hold = useHold(), pressed = useRef<Element | null>(null)
   useLayoutEffect(() => {
     const e = list.current!, box = boxOf(e)
-    const spot = () => { const li = atMiddle(e.children, box); return li && li.getBoundingClientRect().top < box.getBoundingClientRect().top ? li.querySelector('.tl-more') : li } // a tall one is held by its words, since its picture may get smaller
+    const seen = (li: Element | null) => { const r = li?.isConnected ? li.getBoundingClientRect() : null; return !!r && r.bottom > 0 && r.top < innerHeight }
+    const spot = () => { const li = seen(pressed.current) ? pressed.current : atMiddle(e.children, box); return li && li.getBoundingClientRect().top < box.getBoundingClientRect().top ? li.querySelector('.tl-more') : li } // a tall one is held by its words, since its picture may get smaller
     const make = () => hold(box, spot, () => {
       e.style.removeProperty('--dw-columns-wide')
       const both = e.querySelector<HTMLElement>('.dw-columns')!, [names, story] = both.children as unknown as HTMLElement[], from = both.offsetLeft + names.offsetWidth, rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -62,7 +63,7 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
   useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
   return (
     <>
-      <ol class="tl-stories dw-columns-room" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
+      <ol class="tl-stories dw-columns-room" ref={list} onClickCapture={(e) => { pressed.current = (e.target as Element).closest('li[data-i]') }}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
       <Years years={hundreds} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
     </>
   )
@@ -79,7 +80,7 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   const hold = useHold(), beside = !!m || inset.right > 0
   useLayoutEffect(() => {
     const e = list.current!, box = boxOf(e)
-    hold(box, () => (m && rowOf(m.id)) || atMiddle(e.querySelectorAll('li'), box), () => e.toggleAttribute('data-beside', beside))
+    hold(box, () => (m && rowOf(m.id)?.closest('li')) || atMiddle(e.querySelectorAll('li'), box), () => e.toggleAttribute('data-beside', beside))
   }, [beside])
   // The frame puts the scroll back first, for Back and Forward. This runs right after it, before anything is drawn.
   useLayoutEffect(() => {
