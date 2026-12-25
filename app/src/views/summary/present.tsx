@@ -69,8 +69,8 @@ const sizeOf = (pic: StoryPicture | null) => (pic ? { '--most': `${pic.wide.max}
 const Big = ({ pic, ink, caption }: { pic: StoryPicture; ink?: string[]; caption?: string }) => {
   const { wide: c } = pic
   return <div class="su-big">
-    <div class="su-big-shot dw-print"><img alt={tidy(pic.alt)} sizes="75vw" srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} draggable={false} />
-      {c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%`, width: `${m[2] * 100}%`, height: `${m[3] * 100}%` }} />)}</div>
+    <div class="su-big-shot dw-print"><span class="su-place" style={{ '--ratio': c.w / c.h, '--own': pic.own.join(' ') }}><img alt={tidy(pic.alt)} sizes="75vw" srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} draggable={false} />
+      {c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%`, width: `${m[2] * 100}%`, height: `${m[3] * 100}%` }} />)}</span></div>
     <Note ink={ink} caption={caption} kind={pic.kind} />
   </div>
 }
