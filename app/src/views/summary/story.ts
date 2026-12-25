@@ -42,9 +42,12 @@ export function meetOf([a, b]: Kin[][]): { sides: [Kin[], Kin[]]; on: Kin[] } | 
 }
 const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
 export const least = (said: (Label | '')[]) => said.reduce<Label | ''>((a, b) => (b && (!a || RANK.indexOf(b) > RANK.indexOf(a)) ? b : a), '')
-/** The least sure step on a line, in words. A line is never surer than the chapter it closes, since a screen can doubt what the tree takes as given. */
-export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[] = []): Label | '' {
-  return least([...line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? []), ...screens.flatMap((s) => s.label ?? [])])
+/** What's said about one step, from a parent to their child, when it isn't on record. */
+export const doubtOf = (from: Kin, to: Kin): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return l && l !== 'On record' ? l : '' }
+/** What a chapter doubts about its own line when every step on it is on record. A step that isn't is drawn broken and says so itself, so nothing is said twice. */
+export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[]): Label | '' {
+  const said = line.slice(1).some((x, i) => doubtOf(line[i], x)) ? '' : least(screens.flatMap((s) => s.label ?? []))
+  return said === 'On record' ? '' : said
 }
 
 /** Whether anybody Find Someone has found is in a chapter: named in its words, or on its line down to today. */
