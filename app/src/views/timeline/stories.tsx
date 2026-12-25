@@ -1,0 +1,133 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { apart, nameFor } from '../../data/words.ts'
+import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
+import type { Label, Picture as Pic } from '../../data/types.ts'
+import { Columns, Print } from '../../ui/columns.tsx'
+import { partOf } from '../../ui/fit.ts'
+import { PictureRow } from '../../ui/picture-row.tsx'
+import type { ViewProps } from '../view.ts'
+import { Chain, HowWeKnow } from './chain.tsx'
+import { frameFor, lastWord, type Moment } from './moments.ts'
+import { Years } from './choice.tsx'
+import { MomentSheet } from './sheet.tsx'
+
+type Props = Pick<ViewProps, 'f' | 'openPerson' | 'openPicture' | 'still' | 'person' | 'setPath' | 'lit' | 'inset'> & { moments: Moment[]; /** a moment's id or a year, from the address */ at: string | null }
+const boxOf = (el: Element) => el.closest<HTMLElement>('.view-in')!
+/** The moment an address means: its own id, or the first one from that year on. */
+export const findMoment = (moments: Moment[], at: string | null) => {
+  const own = moments.findIndex((m) => m.id === at)
+  if (own >= 0 || !at || !/^\d{3,4}$/.test(at)) return own
+  const from = moments.findIndex((m) => m.year >= Number(at))
+  return from < 0 ? moments.length - 1 : from
+}
+
+/** The last moment on screen in this visit. */
+let seen: string | null = null
+/** On a computer: what happened, oldest first, one picture at a time. */
+export function Stories({ f, moments, at, setPath, openPerson, openPicture, still, person, lit, inset }: Props) {
+  const list = useRef<HTMLOListElement>(null), [now, setNow] = useState(0)
+  const hundreds = [...new Set(moments.map((m) => Math.floor(m.year / 100) * 100))]
+  // The moment crossing the middle of the screen is the one you're at. The browser says when that changes, so scrolling costs nothing.
+  useEffect(() => {
+    const el = list.current!
+    const o = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = Number((e.target as HTMLElement).dataset.i); setNow(i); seen = moments[i].id } }, { root: boxOf(el), rootMargin: '-45% 0px -54% 0px' })
+    for (const li of el.children) o.observe(li)
+    return () => o.disconnect()
+  }, [moments])
+  // A far one starts a screen away, so the pictures in between are never fetched just to fly past.
+  const to = (i: number, behavior: ScrollBehavior) => {
+    const el = list.current?.children[i]; if (!el) return
+    const box = boxOf(el), far = el.getBoundingClientRect().top - box.getBoundingClientRect().top, near = box.clientHeight
+    if (behavior === 'smooth' && Math.abs(far) > near * 2) box.scrollTo({ top: box.scrollTop + far - Math.sign(far) * near, behavior: 'instant' })
+    el.scrollIntoView({ behavior, block: 'start' })
+  }
+  // An address with a moment in it opens there, and coming back from Lives returns to the last one, unless this page was already scrolled somewhere.
+  useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
+  return (
+    <>
+      <ol class="tl-stories dw-columns-room" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
+      <Years jumps={hundreds.map((y) => ({ year: y, say: String(y) }))} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
+    </>
+  )
+}
+
+/** Whether the rows have been opened in this visit. The first time they open at the latest end, since up is back in time. After that the frame finds the spot. */
+let opened = false
+/** On a phone: a row for each moment, and a press opens it in a sheet over them. */
+export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit, setSheet }: Props & Pick<ViewProps, 'start' | 'setSheet'>) {
+  const list = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), m = moments[findMoment(moments, at)] ?? null
+  const stepped = useRef(false), was = useRef<Moment | null>(null), fresh = useRef(true), [leaving, setLeaving] = useState<Moment | null>(null)
+  const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)
+  // The frame puts the scroll back first, for Back and Forward. This runs right after it, before anything is drawn.
+  useLayoutEffect(() => {
+    const old = was.current, first = fresh.current; was.current = m; fresh.current = false
+    setLeaving(m ? null : old)
+    queueMicrotask(() => {
+      if (!list.current) return
+      if (first && m) rowOf(m.id)?.scrollIntoView({ block: 'center' })
+      else if (first && !opened) { const box = boxOf(list.current); box.scrollTop = box.scrollHeight }
+      opened = true
+      if (m) title.current?.focus({ preventScroll: true }); else if (old) rowOf(old.id)?.focus({ preventScroll: true })
+    })
+    if (m || !old) return
+    const t = setTimeout(() => setLeaving(null), 320); return () => clearTimeout(t)
+  }, [m?.id])
+  // The frame dims the name and the two choices along with the rows.
+  useEffect(() => { setSheet(!!m); return () => setSheet(false) }, [!!m])
+  // Pressing the lit word goes back to how this opens, which is the latest end. The frame has just scrolled to the top.
+  const began = useRef(start)
+  useEffect(() => { if (began.current === start) return; began.current = start; const box = boxOf(list.current!); box.scrollTop = box.scrollHeight }, [start])
+  const close = () => { if (stepped.current) { stepped.current = false; history.back() } else setPath([], 'replace') }
+  const shown = m ?? leaving
+  return (
+    <>
+      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={x.pic} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
+      {shown && <MomentSheet key={shown.id} label={tidy(shown.title)} leaving={!m} covered={!!person} onClose={close}><One m={shown} f={f} moments={moments} small person={person} openPerson={openPerson} openPicture={openPicture} heading={title} /></MomentSheet>}
+    </>
+  )
+}
+/** While somebody is being looked for, the moments they aren't in step back. */
+const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
+/** The year is said once: here, or where the picture would be. */
+const under = (m: Moment) => [m.pic ? m.year : '', m.place || (m.label !== 'On record' && m.label)].filter(Boolean).join(', ')
+const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
+
+interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
+/** One moment. On a computer the year, the title and the people hold still beside the picture and the words. On a phone it all goes down one edge. */
+function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
+  const [short, setShort] = useState(false), t = short && m.other ? m.other : m, turn = m.other && (short ? m : m.other)
+  const [why, setWhy] = useState(false), [rest, last] = lastWord(tidy(t.text))
+  const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
+  const lead = <>
+    <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
+    <h2 class="dw-part" ref={heading} tabIndex={-1}>{tidy(t.title)}</h2>
+  </>
+  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(f, p) && <span class="dw-small">{apart(f, p)}</span>}</span><Round p={p} /></button></li>)}</ul>
+  const seen = <>
+    {t.chain && <Chain f={f} lives={t.chain} openPerson={openPerson} />}
+    {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}
+  </>
+  const more = <>
+    <p class="dw-story">{rest}<span class="tl-last">{last} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
+    {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
+    {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
+  </>
+  return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
+    : <article><Columns left={<>{lead}{who}</>}>{seen}<div class="tl-more">{more}</div></Columns></article>
+}
+/** A moment's picture on a phone, across the sheet, with what it is under it. A line too long for a phone comes in a few parts, one under the other. */
+function Shot({ m, pic, onOpen }: { m: Moment; pic: Pic; onOpen(): void }) {
+  const w = frameFor(pic), alt = altFor(pic)
+  return (
+    <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(pic.max ? { maxWidth: `${pic.max}px` } : {}) }}>
+      <button class="dw-print" data-pic={pic.id} onClick={onOpen}>{m.phone
+        ? m.phone.map((p, i) => <span key={i} class="dw-columns-shown" style={{ ...partOf(p), '--dw-ratio': (pic.width * p[2]) / (pic.height * p[3]) }}><Picture pic={pic} alt={i ? '' : alt} width={`${Math.round(92 / p[2])}vw`} class="dw-columns-part" /></span>)
+        : <Picture pic={w.cut ? { ...pic, sizes: w.cut } : pic} alt={alt} width="92vw" class="tl-pic" />}</button>
+      <figcaption>{tidy(m.from) || picName(pic)}</figcaption>
+    </figure>
+  )
+}
+/** How sure we are, at the end of the words. A press says what that means. */
+function Sure({ label, on, onPress }: { label: Label; on: boolean; onPress(): void }) {
+  return <span class="tl-sure"><button aria-expanded={on} onClick={onPress}><span>{tidy(label)}</span></button><span class="tl-means" role="status">{on && MEANS[label]}</span></span>
+}

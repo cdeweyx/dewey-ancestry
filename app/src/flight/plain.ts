@@ -16,7 +16,7 @@ const LANDS = [
 
 interface Dot { p: Person; x: number; z: number; r: number; year: number; land: number; sx: number; sy: number; sr: number; child: Dot | null }
 
-export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, photo, reduced, onProgress }) => {
+export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, photo, words, reduced, onProgress }) => {
   const g = canvas.getContext('2d')
   if (!g) throw new Error('No drawing surface')
   const dots = new Map<string, Dot>()
@@ -111,7 +111,7 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
     }
     for (const d of [...list].sort((a, b) => Number(lit.has(b.p.id)) - Number(lit.has(a.p.id)) || b.sr - a.sr)) {
       if (d.sr < 15 && !(lit.has(d.p.id) && d.sr > 4)) continue
-      const text = d.p.name.short, w = text.length * 8.4 + 22, x = d.sx - w / 2, y = d.sy + d.sr + 5
+      const text = words?.(d.p.id)?.name ?? d.p.name.short, w = text.length * 8.4 + 22, x = d.sx - w / 2, y = d.sy + d.sr + 5
       if (x < 4 || x + w > W - 4 || y > H - 20 || boxes.some((b) => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + 27 > b[1])) continue
       boxes.push([x, y, w, 27]); used.add(d.p.id)
       let e = names.get(d.p.id)
