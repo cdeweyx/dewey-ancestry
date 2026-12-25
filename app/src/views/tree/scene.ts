@@ -39,13 +39,13 @@ export interface Node {
   wedge?: Wedge
 }
 export type Link =
-  /** A couple or one parent, the drop between them, and the children along a bar. `bus` is how far that bar is above the first child, `foot` how far below one parent alone it starts */
-  | { key: string; is: 'family'; parents: string[]; kids: string[]; /** the child on the line back from Conor */ line: string | null; bus: number; foot: number; back: number }
+  /** A couple or one parent, the drop between them, and the children along a bar */
+  | { key: string; is: 'family'; parents: string[]; kids: string[]; /** the child on the line back from Conor */ line: string | null; /** the parents we only have a family story for, for that child: their part of the line is broken */ story: string[]; back: number }
   | { key: string; is: 'pair'; parents: [string, string] }
   /** a bare branch, from somebody up to one parent */
   | { key: string; is: 'twig'; kid: string; parent: string; /** how many people are on it */ many: number; back: number; /** whose branches these are */ root: string }
   /** the way down to Conor */
-  | { key: string; is: 'spine'; from: string; to: string }
+  | { key: string; is: 'spine'; from: string; to: string; /** right under the name at the bottom */ first: boolean; story: boolean }
 /** The branches over somebody, as one thing to press. */
 export interface Over { root: string; id: string; many: number; x0: number; x1: number; y0: number; y1: number }
 

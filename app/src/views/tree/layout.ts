@@ -5,7 +5,7 @@ import { byBirth } from '../../data/family.ts'
 import { countUp, deep, grow, heights, ups, type Branch } from './forest.ts'
 import type { Kin, Slot } from './kin.ts'
 import { kinLine } from './kin.ts'
-import { reach } from './lines.ts'
+import { shape } from './lines.ts'
 import { look, twoLines, wide } from './look.ts'
 import type { Link, Node, Scene } from './scene.ts'
 import { settleRows, type Rule, type Wish } from './settle.ts'
@@ -24,6 +24,8 @@ interface Home { parents: Cell[]; kids: Cell[]; row: number }
 interface Try { rows: number; q: number; /** say who they are under the name */ said: boolean; /** names beside a picture's middle go on one line */ single: boolean; last?: boolean }
 
 const faceFile = (p: Person) => p.pictures.find((x) => x.face)
+/** Whether all we have for this step up is a family story. */
+export const isStory = (s: Slot) => s.child?.person.parents.find((q) => q.id === s.person.id)?.label === 'Family story'
 export const hasFace = (p: Person) => !!faceFile(p)
 /** How big somebody's picture may be: never past half its own pixels, so a small one gets a smaller circle. Too small to see is no picture. */
 export const faceSize = (p: Person, r: number) => { const f = faceFile(p); if (!f) return 0; const most = Math.min(Math.max(...f.face!.map((x) => x.w)) / 4, (f.max ?? 9999) / 2); return most < 12 ? 0 : Math.min(r, most) }
@@ -229,7 +231,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
     })
     const drop = (h: Home): [number, number][] => h.parents.map((p) => [at.get(p)!, 1 / h.parents.length])
     /** the middle of the space between two names isn't quite the middle between two people */
-    const off = (h: Home) => { if (h.parents.length < 2) return 0; const [a, b] = [...h.parents].sort((p, q) => at.get(p)! - at.get(q)!); return (reach(a.node, a.node.r) - reach(b.node, b.node.r)) / 2 }
+    const off = (h: Home) => { if (h.parents.length < 2) return 0; const [a, b] = [...h.parents].sort((p, q) => at.get(p)! - at.get(q)!); return (shape(a.node).reach - shape(b.node).reach) / 2 }
     const ks = (h: Home) => [...h.kids].sort((a, b) => at.get(a)! - at.get(b)!)
     const less = (a: [number, number][], b: [number, number][], least: number) => rules.push({ a: [...b, ...a.map(([i, k]): [number, number] => [i, -k])], least })
     for (const row of new Set(homes.map((h) => h.row))) {
@@ -267,18 +269,17 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
   if (!home && top && !stack(true)) return null
   const y0 = rows[0][0].node.y
 
-  const foot = (c: Cell) => under(c) + 3
   for (const h of homes) { const k = [...h.kids].sort((a, b) => at.get(a)! - at.get(b)!), slot = h.parents.find((p) => p.node.slot)?.node.slot
-    links.push({ key: `${h.parents.map((p) => p.node.key).join('+')}>${k[0].node.key}`, is: 'family', parents: h.parents.map((p) => p.node.key), kids: k.map((x) => x.node.key), line: k.find((x) => x.node.slot)?.node.key ?? null, bus: most(k, over) + look.under, foot: foot(h.parents[0]), back: slot?.back ?? 0 }) }
+    links.push({ key: `${h.parents.map((p) => p.node.key).join('+')}>${k[0].node.key}`, is: 'family', parents: h.parents.map((p) => p.node.key), kids: k.map((x) => x.node.key), line: k.find((x) => x.node.slot)?.node.key ?? null, story: h.parents.flatMap((p) => (p.node.slot && isStory(p.node.slot) ? [p.node.key] : [])), back: slot?.back ?? 0 }) }
   for (const c of cells) c.node.out ??= c.node.slot?.child && cellOf.has(c.node.slot.child) ? c.node.slot.child.key : (homes.find((h) => h.kids.includes(c))?.parents[0].node.key ?? homes.find((h) => h.parents.includes(c))?.parents.find((p) => p !== c)?.node.key ?? focus.key)
 
   // ---- the way down to Conor
-  const fx = cellOf.get(focus)!.node.x; let sy = y0 + base + 14 + step * 0.5, was = focus.key
+  const fx = cellOf.get(focus)!.node.x; let sy = y0 + base + 14 + step * 0.5, was = focus.key, above: Slot | null = focus
   for (const s of steps) {
     const more = typeof s === 'number', p = more ? null : s.person, r = p ? faceSize(p, Math.min(look.stepFace[long ? 1 : 0], step * 0.42)) : 0, me = s === kin.you
     const name = more ? `${s} More` : me ? `Back to ${kin.name(p!)}` : nameOf(p!), plain = more || (!p!.name.known && !me), size = plain ? look.relation + 2 : Math.min(look.stepName, step * 0.72), then = more || me || plain ? undefined : kinLine(kin.family, p!), key = more ? 'more:down' : s.key
     nodes.push({ key, id: p?.id ?? null, kind: more ? 'more' : r ? 'face' : 'name', x: fx, y: sy, r: r || (more ? 0 : 5), slot: more ? null : s, branch: more ? null : s.branch, from: 1, out: focus.key, label: { lines: [name], face: plain ? 'plain' : 'name', size, at: 'right', w: wide(name, size, plain ? 'plain' : 'name') + (then ? 10 + wide(then, look.relation, 'plain') : 0), h: Math.max(size * look.lead, step), then, link: me || undefined } })
-    links.push({ key: `|${key}`, is: 'spine', from: was, to: key }); was = key; sy += step
+    links.push({ key: `|${key}`, is: 'spine', from: was, to: key, first: was === focus.key, story: !!above && isStory(above) }); was = key; above = more ? null : s; sy += step
   }
 
   const overs: Scene['over'] = []

@@ -17,7 +17,7 @@ export const look = {
   /** how far a picture may shrink before something else has to give */
   least: 0.64,
   /** from a round picture down to the name under it, and between a line's end and what it leads to */
-  underFace: 9, off: 7, kinFace: 0.84,
+  underFace: 9, off: 7, besideDot: 10, kinFace: 0.84,
   /** least room between two people side by side, and the least a line between a couple can be */
   apart: 24, bar: 20,
   /** from the bottom of a name down to where the children's line turns, and from there to the child */
@@ -30,7 +30,7 @@ export const look = {
   hole: 92, rings: [94, 88, 74, 62, 52, 40, 30, 25, 22, 20, 18, 17, 16, 15, 14, 14, 14, 14], gap: 1.5,
 
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
-  move: { go: [0.52, 1], slide: [0.5, 1], fade: [0.2, 1], run: [0.42, 1], arrive: [0.57, 0.73], each: 0.034, turn: [0.62, 1] } as const,
+  move: { go: [0.55, 1], slide: [0.5, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,
 }
 
 const table = (t: Record<number, string>) => { const m = new Map<string, number>(); for (const [w, s] of Object.entries(t)) for (const c of s) m.set(c, Number(w) / 1000); return m }

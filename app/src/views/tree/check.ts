@@ -1,19 +1,11 @@
 // Looks at a finished layout the way a careful person would, but at everybody in it: crossed lines, names on top of things, people too close together.
-import { strokes, type Pt, type Spot } from './lines.ts'
-import { look, wide } from './look.ts'
+import { spotOf, strokes, type Pt, type Spot } from './lines.ts'
+import { nameBox, type Box } from './box.ts'
 import type { Node, Scene } from './scene.ts'
 
-export interface Box { x0: number; y0: number; x1: number; y1: number }
-/** Where a name sits, with everything that goes with it. */
-export function nameBox(n: Node): Box {
-  const l = n.label!, first = l.lines[0] ? l.size : 0
-  if (l.at === 'right') return { x0: n.x + n.r + 8, x1: n.x + n.r + 10 + l.w, y0: n.y - l.size / 2, y1: n.y + l.size / 2 }
-  const y0 = l.at === 'under' ? n.y + n.r + look.underFace : n.y - first / 2
-  return { x0: n.x - l.w / 2, x1: n.x + l.w / 2 + (l.then ? 12 + wide(l.then, look.relation, 'plain') : 0), y0, y1: y0 + l.h - 2 }
-}
 export function faults(s: Scene): string[] {
   const out: string[] = [], by = new Map<string, Spot>()
-  for (const n of s.nodes) { if (by.has(n.key)) out.push(`${n.key} is in it twice`); by.set(n.key, { x: n.x, y: n.y, r: n.r, node: n }); if (![n.x, n.y, n.r].every(Number.isFinite)) out.push(`${n.key} has no place`) }
+  for (const n of s.nodes) { if (by.has(n.key)) out.push(`${n.key} is in it twice`); by.set(n.key, spotOf(n)); if (![n.x, n.y, n.r].every(Number.isFinite)) out.push(`${n.key} has no place`) }
   const segs: { k: string; ends: string[]; a: Pt; b: Pt }[] = []
   for (const l of s.links) {
     const ends = l.is === 'family' ? [...l.parents, ...l.kids] : l.is === 'pair' ? [...l.parents] : l.is === 'spine' ? [l.from, l.to] : [l.kid, l.parent]
@@ -27,7 +19,7 @@ export function faults(s: Scene): string[] {
     const g = segs[l[i]], h = segs[l[j]]; if (g.k === h.k || crossed.has(g.k + '×' + h.k)) continue
     const p = meet(g.a, g.b, h.a, h.b); if (!p) continue
     const shared = g.ends.filter((e) => h.ends.includes(e)).map((e) => by.get(e)!)
-    if (shared.some((c) => Math.hypot(p[0] - c.x, p[1] - c.y) < c.r + 14 || Math.abs(p[0] - c.x) < 0.6)) continue
+    if (shared.some((c) => Math.hypot(p[0] - c.x, p[1] - c.y) < c.up + 8 || Math.abs(p[0] - c.x) < 0.6)) continue
     crossed.add(g.k + '×' + h.k); out.push(`lines cross: ${g.k} × ${h.k}`)
   }
   const faces = s.nodes.filter((n) => n.r > 0), names = s.nodes.filter((n) => n.label).map((n) => ({ n, b: nameBox(n) }))
