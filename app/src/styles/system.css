@@ -75,18 +75,21 @@
 .dw-round.is-small { --d: 34px; }
 .dw-round.is-small::before, .dw-round.is-small::after { display: none; }
 
-/* A photo or a record: its real shape, a white edge, one shadow. */
-.dw-print { display: block; box-sizing: border-box; padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
+/* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. */
+.dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * .5px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
 .dw-print > img { display: block; width: 100%; height: auto; }
 
 /* Phone parts: the card above the row, a person's sheet, and the picture row Places and the Timeline share. */
-.dw-card { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
+/* Most people have no picture, so the picture's column is only there when it is. */
+.dw-card { display: grid; gap: 2px 16px; align-content: center; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
+.dw-card:has(> .dw-round) { grid-template-columns: 64px 1fr; }
 .dw-card .dw-round { --d: 64px; }
 .dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: rgb(252 253 251 / .95); }
 .dw-dim { position: fixed; inset: 0; background: rgb(21 34 56 / .34); }
 .dw-tap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer; }
-.dw-pic-row { display: grid; grid-template-columns: 106px 1fr; gap: 18px; align-items: center; min-height: 84px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
-.dw-pic-row .dw-print, .dw-pic-row .dw-print > img { width: 106px; height: 84px; }
+.dw-pic-row { display: grid; gap: 18px; align-items: center; min-height: 44px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
+.dw-pic-row:has(> .dw-print) { grid-template-columns: 106px 1fr; min-height: 84px; }
+.dw-pic-row .dw-print { width: 106px; height: 84px; }
 .dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
 @media (max-width: 700px) {
   .dw { --dw-t-person: 1.824rem; --dw-t-part: 1.47rem; --dw-t-story: 1.235rem; }

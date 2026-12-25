@@ -100,7 +100,7 @@ A flat photo in a thin gilt edge, with light painted over it. Never bend, stretc
 | Where | Across |
 | --- | --- |
 | On the map | 110 to 174 |
-| A person's panel | 108 |
+| A person's page | 112, or 92 on a phone |
 | In the tree | 60 to 90 |
 | In a list, at the right end of the row | 34 to 40 |
 
@@ -109,20 +109,25 @@ A flat photo in a thin gilt edge, with light painted over it. Never bend, stretc
 - **Shadow:** below and to the right, in the picture's own dark color.
 - **Under 50px** it keeps only the edge and the shadow.
 - Never show a photo wider than half its own pixels. A small one gets a smaller circle.
-- **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials.
+- **Somebody with no picture** is their name, at the same size as everybody's, with a 12px dot where a line has to end. No empty circle, gray head or initials, and no room kept for one: the name starts at the left edge.
+- **When we aren't sure it's them,** the label goes with the face: "Probably" or "Family story" after the years on their page, and beside the year under a print. A face too small for words never carries that doubt on its own, so its page does.
 
 ## Prints
 
 Photos and records everywhere, panels included: the real shape, square corners, a 5px white edge and one shadow (`dw-print`). They hang straight, never tilted. Rows share a left and a right edge. The title is under the print in Goudy and its year is in Hanken below. Photos stand about 300px tall and strips of handwriting about 120.
 
-## A side panel
+Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-500px wide, 32px from the right, starting 88px down so search is never covered. It ends 24px from the bottom and scrolls inside.
+## A person's page
 
-1. The picture, 108 across, with the name beside it, then the relation, then the years.
-2. The story. Its truth label follows the last word, so it's clear what it's about.
-3. Pictures, in one row that runs off the edge, with See All.
-4. Family: the name, then the relation in quiet Hanken, and their picture at the right end if there is one.
+On a computer it's a panel 500px wide, 32px from the right, starting 88px down so search is never covered. It's only as tall as what it holds, and past 24px from the bottom it scrolls inside. No headings: space does that job.
+
+1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×.
+2. The story. Its truth label follows the last word, underlined, and pressing it says how we know.
+3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
+4. Three prints that fill the width, then All 8 Pictures.
+5. The years of their life.
+6. The red line of names from them to Conor. It moves up under the family when there's no story, so a page with little on it still says how they belong.
 
 ## On a phone
 
@@ -142,8 +147,24 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 
 - The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
 - When somebody's picked, only their line to Conor is red, at 3px.
-- Further back than the great-grandparents, people are dots until you come closer. Each great-grandparent's branch is one thing to press, and it opens that branch with every name on it.
-- A parent nobody knows is the relation ("Grandfather"), in `--dw-ink-2`, on a line drawn like any other.
+- **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. Each great-grandparent's branch is one thing to press, at least 44px across, and the faces on it are part of it.
+- **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
+- **When a page opens** the tree keeps its size and slides, so whoever's picked and their close family stay clear of the panel.
+- Names that sit side by side keep 24px between them. Where they can't, both go to two lines.
+
+### A branch, opened
+
+Everybody on it has a name you can read. It fits the width of the screen and scrolls up, back in time, from Conor at the bottom.
+
+- **A couple is side by side on one row,** joined by a line between them. Their child is right under one of them. Whoever joins from the side brings their own family up above them.
+- **Rows** are 34px apart. Names are Goudy 19, with the year somebody was born after it in Hanken 15.
+- **Lines** are `--dw-line`. Couples are joined at 1.5px, and a line up is thicker the more people are above it, from 1.5 to 4.5px.
+- **Nobody's line crosses another's.**
+- **At the bottom** the way down to Conor is one red line with 44px faces, 52px apart. Whoever's branch it is stands at the top of it, at 24px with their relation.
+- **Pressing a name** opens their page, puts a red ring on their dot and turns their way down to Conor red. Everybody else goes to 62%, years and all.
+- **Somebody whose name is lost** is what we do know ("Wife of Walter Merrow"), in Hanken.
+- **Two people with the same short name** in one branch get their full names.
+- Names fade out over the 40px under the controls and over the last 130px at the bottom.
 
 ## Motion
 
