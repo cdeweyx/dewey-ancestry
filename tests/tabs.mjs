@@ -77,8 +77,10 @@ try {
     ok(hid !== null, 'signed out elsewhere, then no connection: coming back still shows nothing'); await c.close()
   }
   // A window that's still loading: the page is here, and its first script, which draws the still and listens, comes after the sign-out.
+  /** Takes the open cookie away, as if the door had never sent it. The other tabs close first, or they'd load again and be sent a new one. */
+  const alone = async (c, ...tabs) => { for (const t of tabs) await t.close(); await c.clearCookies({ name: '__Host-here' }) }
   const loading = async (c) => {
-    let go = () => {}; held = new Promise((r) => { go = r }); asked = 0; const p = await c.newPage(); p.loads = 0; p.on('domcontentloaded', () => p.loads++)
+    let go = () => {}; held = new Promise((r) => { go = r }); asked = 0; const p = await c.newPage(); p.loads = 0; p.on('request', (q) => { if (q.isNavigationRequest()) p.loads++ }) // the first one never finishes, so it's the asking that counts
     await p.addInitScript(() => { const look = () => { const d = document.documentElement; if (d && !d.classList.contains('covered') && document.querySelector('.first img, .hud, .every-in')) sessionStorage.setItem('seen', '1'); requestAnimationFrame(look) }; look() })
     p.goto(url, { waitUntil: 'commit' }).catch(() => {}); await until(() => asked > 0, 8000); return { p, go: () => { held = null; go() } }
   }
@@ -88,11 +90,11 @@ try {
     ok(p.loads === 2, `and it reloaded once (${p.loads - 1})`); await c.close()
   }
   {
-    const { c } = await two(), { p, go } = await loading(c); await c.clearCookies({ name: '__Host-here' }); go()
+    const { c, one, other } = await two(), { p, go } = await loading(c); await alone(c, one, other); go()
     const open = await until(async () => (await p.locator('.hud').isVisible().catch(() => false)) && !(await covered(p)), 15000); await W(3000); ok(open !== null && !(await covered(p)) && p.loads === 1, `a visit from an older door, with no open cookie, opens and never reloads (${open} ms, ${p.loads - 1} reloads)`); await c.close()
   }
   {
-    const { c } = await two(), { p, go } = await loading(c); await c.clearCookies({ name: '__Host-here' }); noAnswer = true; go(); const again = p.getByRole('button', { name: 'Try Again' })
+    const { c, one, other } = await two(), { p, go } = await loading(c); await alone(c, one, other); noAnswer = true; go(); const again = p.getByRole('button', { name: 'Try Again' })
     const said = await until(() => again.isVisible().catch(() => false), 14000); ok(said !== null && (await covered(p)) && (await p.evaluate(() => sessionStorage.getItem('seen'))) === null, `with no open cookie and no clear answer, nothing shows but Try Again (${said} ms)`)
     ok(await again.evaluate((b) => b === document.activeElement && b.getBoundingClientRect().height >= 44).catch(() => false), 'which the keyboard is on, and a finger can press'); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
     noAnswer = false; await again.click(); ok(await until(async () => (await p.locator('.hud').isVisible().catch(() => false)) && !(await covered(p)), 15000) !== null && p.loads === 1 && !(await again.isVisible()), 'and pressing it opens the site once the door says yes'); await c.close()
