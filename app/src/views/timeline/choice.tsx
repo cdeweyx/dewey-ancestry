@@ -32,9 +32,9 @@ export function Years({ jumps, now, away, onJump }: { jumps: Jump[]; now: number
   const bar = useLens(`${now} ${jumps.length}`, true)
   if (jumps.length < 2) return null
   return (
-    <nav class={`tl-years dw-glass${away ? ' tl-away' : ''}`} aria-label="Years" inert={away || undefined} ref={bar}>
-      <span class="tl-lens" aria-hidden="true" />
-      {jumps.map((j) => <button key={j.year} class={/\d/.test(j.say) ? undefined : 'tl-now'} aria-current={j.year === now ? 'true' : undefined} aria-label={j.say === 'Today' ? 'Today' : `The ${j.say}s`} onClick={() => onJump(j.year)}>{j.say}</button>)}
+    <nav class={`tl-years dw-years dw-glass${away ? ' tl-away' : ''}`} aria-label="Years" inert={away || undefined} ref={bar}>
+      <span class="tl-lens dw-years-lens" aria-hidden="true" />
+      {jumps.map((j) => <button key={j.year} class="dw-years-one" aria-current={j.year === now ? 'true' : undefined} aria-label={j.say === 'Today' ? 'Today' : `The ${j.say}s`} onClick={() => onJump(j.year)}>{j.say}</button>)}
     </nav>
   )
 }

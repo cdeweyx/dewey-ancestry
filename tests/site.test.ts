@@ -257,7 +257,7 @@ test('the Summary’s column is 800 wide and 148 from the edge, a small picture 
   assert.deepEqual([1440, 1280].map((w) => { const r = at(w); return [Math.round(r.left), Math.round(r.end - r.left), Math.round(w - r.end), r.tall] }), [[492, 800, 148, 440], [438, 694, 148, 400]])
   assert.deepEqual([cut(284, 403), cut(2000, 1200), cut(500, 400)].map((c) => isBeside(c, at(1440))), [true, false, false]); assert.equal(isBeside(cut(284, 403), at(800)), false, 'no room for the words there')
   assert.deepEqual([1440, 1280].map((w) => Math.round(at(w).end - slideFor(at(w), 532).by)), [884, 724]); assert.deepEqual(slideFor(at(1440), 0), { by: 0, wide: null })
-  assert.deepEqual([[1280, 62], [1280, 97], [1024, 97]].map(([w, years]) => Math.round(w - 32 - years - roomIn(w, 720, 34, years).end)), [54, 19, 14], 'larger text makes the years wider, and the story ends clear of them')
+  assert.deepEqual([[1280, 84], [1280, 119], [1024, 119]].map(([w, years]) => Math.round(w - 32 - years - roomIn(w, 720, 34, years).end)), [32, 14, 14], 'larger text makes the years wider, and the story ends clear of them')
   const thin = slideFor(at(1000), 532); assert.equal(Math.round(at(1000).left - thin.by + thin.wide!), 1000 - 532 - 24)
   assert.deepEqual([cut(2000, 1100), cut(700, 340), cut(800, 1100)].map((c) => onTop(c, at(1440))), [true, false, false])
 })

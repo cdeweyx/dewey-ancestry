@@ -3,7 +3,7 @@ import type { Cut } from './story.ts'
 
 /** The room for a picture on a computer: how wide its column is and how tall it may be, in pixels, without its white edge. The styles have the same numbers. */
 export interface Room { wide: number; tall: number; /** the window */ w: number; h: number; /** one rem, since larger text needs more room */ rem: number; /** where the column starts and ends across it */ left: number; end: number }
-const YEARS = 62, EDGE = 10, BESIDE = 420, LEAST = 250, BETWEEN = 40
+const YEARS = 84, EDGE = 10, BESIDE = 420, LEAST = 250, BETWEEN = 40
 export function roomIn(w: number, h: number, rem = 17, /** how wide the years are, which grows with the text */ years = YEARS): Room {
   const left = Math.max(w * .0778, w / 2 - 608) + Math.min(380, w * .264), side = Math.max(Math.min(148, Math.max(108, w * .1157)), years + 46)
   const all = Math.min(800, w - left - side)
