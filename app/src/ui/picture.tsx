@@ -1,0 +1,29 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import type { Family } from '../data/family.ts'
+import type { Picture } from '../data/types.ts'
+import { isOld } from '../views/load.ts'
+
+// One way to open a picture, everywhere: the one Artifacts has. Its code is a file of its own that no page waits for.
+const fetchIt = async (base: string | null) => { const m = await import('../views/artifacts/over.tsx'); return { Over: m.default, made: base ? await m.fetchMade(base) : m.NONE } }
+type Got = Awaited<ReturnType<typeof fetchIt>>
+let asked: Promise<Got> | null = null, here: Got | null = null
+const baseOf = (f: Family) => (f.site.views?.artifacts ? new URL(f.site.views.artifacts, document.baseURI).href : null)
+/** Fetches what opens a picture, once. */
+export const askForPictures = (f: Family) => (asked ??= fetchIt(baseOf(f)).then((x) => (here = x), (e) => { asked = null; throw e }))
+
+/** A picture over the page it was pressed on. It's there at once when its code is, and says so when that takes long. */
+export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Family; list: Picture[]; start: number; small: boolean; still: boolean; leaving: boolean; onClose(): void; /** It's back in its place */ onGone(): void; openPerson(id: string): void }) {
+  const [got, setGot] = useState(here), [slow, setSlow] = useState(false), [bad, setBad] = useState(false), close = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (got) return
+    let gone = false; const t = setTimeout(() => setSlow(true), 400)
+    askForPictures(f).then((x) => { if (!gone) setGot(x) }, async (e) => { console.warn('The picture did not open:', e); if (await isOld()) return location.reload(); if (!gone) setBad(true) })
+    return () => { gone = true; clearTimeout(t) }
+  }, [])
+  useEffect(() => { if (leaving && !got) onGone() }, [leaving])
+  useEffect(() => { if (bad) close.current?.focus() }, [bad])
+  useEffect(() => { if (got || leaving) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [got, leaving])
+  if (got) return <got.Over f={f} base={baseOf(f)} made={got.made} leaving={leaving} onClose={onClose} onGone={onGone} {...rest} />
+  if (leaving || !slow && !bad) return null
+  return <div class="picture-wait dw" data-cover role="dialog" aria-label="Picture"><div class="dw-over" onClick={onClose} /><div class="view-say" role={bad ? 'alert' : 'status'}><p>{bad ? 'The picture didn’t open.' : 'Opening…'}</p>{bad && <button ref={close} class="btn main" onClick={onClose}>Close</button>}</div></div>
+}

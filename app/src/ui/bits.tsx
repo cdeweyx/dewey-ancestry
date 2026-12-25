@@ -50,6 +50,9 @@ export const FaceSlot = ({ p }: { p?: Person }) => p && faceOf(p)?.face ? <Face 
 let pressed: { on: HTMLElement | null; at: number } = { on: null, at: 0 }
 addEventListener('click', (e) => { pressed = { on: (e.target as Element | null)?.closest?.<HTMLElement>('button, a[href]') ?? null, at: performance.now() } }, true)
 
+/** The button or link that was pressed last. */
+export const lastPressed = () => pressed.on
+
 /** Moves the reading position to what just opened, and hands it back when it closes. */
 export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
   const ref = useRef<T>(null)

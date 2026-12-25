@@ -50,8 +50,6 @@ interface Props {
   dim: boolean
   /** Somebody is typing in Find Someone, so on a phone the row makes room for the keyboard */
   finding: boolean
-  /** A picture is open. On a phone held sideways it gets the whole screen */
-  picture: boolean
   /** The lit word was pressed: back to how the view opens */
   onStart(): void
 }
@@ -61,7 +59,7 @@ interface Props {
  * one row at the bottom, the same everywhere, and the two choices of the lit word at the top right. They're real links, so they can
  * be copied or opened beside this one. They stay put while the page changes under them. Find Someone draws its own button beside them, since it grows out of it: ui/find.tsx.
  */
-export function Nav({ route, small, inert, early, dim, finding, picture, onStart }: Props) {
+export function Nav({ route, small, inert, early, dim, finding, onStart }: Props) {
   const now = spotOf(route)
   if (!switching || !now && route.at !== 'everyone') return null
   const link = (label: string, lit: boolean, to: string) => (
@@ -90,7 +88,7 @@ export function Nav({ route, small, inert, early, dim, finding, picture, onStart
   return (
     <>
       {pair}
-      <div class={`row${picture ? ' has-picture' : ''}`} hidden={finding}>
+      <div class="row" hidden={finding}>
         <Bar kind="words" solid={solid} label="Views" lit={word?.label ?? ''} inert={inert}>{words.map((w) => link(w.label, w === word, w === word ? startOf(now!) : lastOf(w.two)))}</Bar>
       </div>
     </>

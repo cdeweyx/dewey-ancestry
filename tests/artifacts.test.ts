@@ -6,7 +6,7 @@ import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layColumns } from '../app/src/views/artifacts/columns.ts'
 import { layPhone, sizesFor, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
-import { called, dated, gather, halves, named, only, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
+import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { goldOf, leadOf, partOf, startOf, pageOf, rowOf, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { COLUMNS, EDGE, LIFT, LINES_TALL, PART_TALL, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
@@ -203,6 +203,24 @@ test('a picture only one story uses is never on the wall, by its address or behi
   assert.deepEqual(all.map((x) => x.id).sort(), ['plain', 'shared-too']); assert.deepEqual(all[named(all, 'shared-too')].people, ['p2'])
   for (const id of ['list', 'garden', 'shared']) assert.equal(named(all, id), -1, id)
   for (const sort of ['photos', 'records'] as const) assert.ok(only(all, sort).every((x) => x.pic.wall === undefined))
+})
+test('any view’s pictures open in its own order, each once, and a story keeps its own words', () => {
+  const mine = [pic('b', 900, 600), pic('a', 900, 600), pic('b2', 900, 600, { sizes: [{ w: 900, src: 'img/b.webp' }] })], f = family([person('p1', mine)]), out = piecesFor(f, [mine[1], mine[0], mine[1]])
+  assert.deepEqual(out.map((x) => x.id), ['a', 'b']); assert.equal(out[0], gather(f).find((x) => x.id === 'a'), 'with everything the wall says about it')
+  assert.deepEqual(piecesFor(f, [{ ...mine[1], caption: 'What the story says.' }])[0].says.map((y) => y.caption), ['What the story says.'])
+})
+test('a picture only one story uses opens from its story, and still never hangs on the wall', () => {
+  const x = pic('only', 900, 600, { kind: 'Photo', wall: false }), f = family([person('p1', [x, pic('plain', 900, 700)])])
+  assert.deepEqual(piecesFor(f, [x]).map((y) => y.id), ['only']); assert.deepEqual(gather(f).map((y) => y.id), ['plain']); assert.equal(named(gather(f), 'only'), -1)
+})
+test('opened from any view, a whole page comes only from the list, and never from 1950 on, for a page with no year, or when its license says no changes', () => {
+  const all = [pic('listed', 900, 100), pic('not-listed', 900, 100), pic('census-1950', 900, 100, { year: 1950 }), pic('undated', 900, 100, { year: null }), pic('kept-whole', 900, 100, { whole: true }), pic('one-story', 900, 100, { wall: false }), pic('one-story-listed', 900, 100, { wall: false })], f = family([person('p1', all)])
+  const page: Page = { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'x.webp' }], at: null, lines: [] }, pages = Object.fromEntries(['listed', 'census-1950', 'undated', 'kept-whole', 'one-story-listed'].map((id) => [id, page])), made: Made = { pages, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {} }
+  assert.deepEqual(piecesFor(f, all).filter((x) => pageOf(made, x)).map((x) => x.id), ['listed', 'one-story-listed'])
+})
+test('a record about somebody living doesn’t open from any view', () => {
+  const x = pic('theirs', 900, 100), photo = pic('photo', 900, 600, { kind: 'Photo' }), f = family([{ ...person('p1', [x, photo]), living: true }])
+  assert.deepEqual(piecesFor(f, [x, photo]).map((y) => y.id), ['photo'])
 })
 test('a very big wall is laid out while nobody notices', () => {
   const all = Array.from({ length: 1200 }, (_, n): Shape => ({ shape: n % 5 === 0 ? 6 : 1.4, strip: n % 5 === 0, cap: 900, year: 2000 - Math.floor(n / 60) * 10 }))

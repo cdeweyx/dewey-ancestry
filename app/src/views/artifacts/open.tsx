@@ -20,10 +20,21 @@ interface Props {
   /** Closed, and on its way back to the wall */
   leaving: boolean
   onGo(id: string): void; onClose(): void; onGone(): void; openPerson(id: string): void
+  /** Where its pictures hang, when that isn't the wall */
+  home?: Home
+}
+/** Where a picture came from, to grow out of and go back to. `bring` may scroll it into view first. */
+export interface Home {
+  /** All of the picture, on the screen, or null when it can't be seen there and fades instead */
+  place(x: Piece, bring: boolean): Box | null
+  /** The window it shows through, on a phone */
+  glass(x: Piece): DOMRect | null
+  /** What has the focus once it's closed */
+  button(x: Piece): HTMLElement | null
 }
 /** Where a picture hangs on the wall now: the whole picture's place on the screen, even when only a part of it shows. */
-function onWall(root: Element, x: Piece, bring = false): Box | null {
-  const at = root.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(x.id)}"] .dw-print`); if (!at) return null
+function onWall(on: HTMLElement | null, x: Piece, bring: boolean): Box | null {
+  const at = on?.querySelector<HTMLElement>('.dw-print'); if (!at) return null
   let r = at.getBoundingClientRect()
   if (bring && (r.bottom < 80 || r.top > innerHeight - 80)) { at.scrollIntoView({ block: 'center' }); r = at.getBoundingClientRect() }
   // One that shows only a part of a tall page fades instead.
@@ -33,7 +44,7 @@ function onWall(root: Element, x: Piece, bring = false): Box | null {
 }
 
 /** One picture, grown out of its place on the wall, with what it is and who's in it. */
-export function Open({ f, list, x, made, base, small, still, under, leaving, onGo, onClose, onGone, openPerson }: Props) {
+export function Open({ f, list, x, made, base, small, still, under, leaving, onGo, onClose, onGone, openPerson, home }: Props) {
   const root = useRef<HTMLDivElement>(null), stage = useRef<StageHandle>(null), ink = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), dim = useRef<HTMLDivElement>(null)
   const [whole, setWhole] = useState(false), page = base ? pageOf(made, x) : null, row = rowOf(made, x), gold = page ? goldOf(made, x, page) : []
   // On a phone a strip is a window that slides along the ink. Everything else, and every whole page, is on the stage.
@@ -65,7 +76,12 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.ar-held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.ar-leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
   const showIt = (on: boolean) => { root.current!.querySelector<HTMLElement>('.ar-shown')!.style.visibility = on ? '' : 'hidden' }
   const scroller = () => root.current!.querySelector<HTMLElement>('.ar-scroll') ?? root.current!
-  const windowOnWall = (bring = false) => { const b = onWall(root.current!, x, bring), at = b && root.current!.closest('.v-artifacts')!.querySelector(`.ar-wall [data-id="${CSS.escape(x.id)}"] .ar-glass-in`); return at?.getBoundingClientRect() ?? null }
+  const wall = (y: Piece) => root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(y.id)}"]`) ?? null
+  const origin: Home = home ?? {
+    place: (y, bring) => onWall(wall(y), y, bring),
+    glass: (y) => (onWall(wall(y), y, false) && wall(y)!.querySelector('.ar-glass-in')?.getBoundingClientRect()) || null,
+    button: (y) => wall(y) ?? root.current!.closest('.v-artifacts')?.querySelector('h1') ?? null,
+  }
 
   const first = useRef(true)
   useLayoutEffect(() => {
@@ -74,7 +90,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       first.current = false
       dim.current?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })
       if (still) { root.current!.querySelector('.ar-shown')?.animate({ opacity: [0, 1] }, STILL); return }
-      if (small) { const a = windowOnWall(); if (a) { showIt(false); fly(a, spot(true), false, () => showIt(true)) } } else stage.current?.comeFrom(onWall(root.current!, x))
+      if (small) { const a = origin.glass(x); if (a) { showIt(false); fly(a, spot(true), false, () => showIt(true)) } } else stage.current?.comeFrom(origin.place(x, false))
       return
     }
     const w = way.current; way.current = null
@@ -93,9 +109,9 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     let gone = false; const done = () => { if (!gone) { gone = true; onGone() } }
     const inside = root.current!.contains(document.activeElement) || document.activeElement === document.body
     const t = setTimeout(done, 900), frame = requestAnimationFrame(() => { // after the frame has scrolled the wall back
-      const there = onWall(root.current!, x, true), to = still || whole ? null : small ? windowOnWall() : there
-      const button = root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(x.id)}"]`)
-      if (inside) (button ?? root.current!.closest('.v-artifacts')?.querySelector('h1'))?.focus({ preventScroll: true })
+      const there = origin.place(x, true), to = still || whole ? null : small ? origin.glass(x) : there
+      // Somebody's page may have opened in the meantime, and then the focus is there.
+      if (inside && (root.current!.contains(document.activeElement) || document.activeElement === document.body)) origin.button(x)?.focus({ preventScroll: true })
       const ms = still ? STILL : 200
       root.current!.querySelectorAll('.ar-fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
       if (!to && small) { setTimeout(done, still ? STILL : 300); return } // the sheet takes it down
@@ -144,7 +160,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const look = (z: NonNullable<Picture['zoom']>) => { if (small) scroller().scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }); stage.current?.look(z) }
   const away = (under && covered) || undefined // on a computer the arrows still go on from here, and close that page
   const show = <div class="ar-shown" inert={small ? undefined : away}>{slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={page} gold={gold} ledger={isLedger(x)} whole={whole} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}</div>
-  const turns = (
+  const turns = list.length > 1 && (
     <nav class="ar-turns ar-fades" aria-label="Pictures">
       <button class="dw-glass dw-tap" aria-label="Previous" aria-disabled={!prev || undefined} onClick={() => go(-1)}><Icon name="back" /></button>
       <button class="dw-glass dw-tap" aria-label="Next" aria-disabled={!next || undefined} onClick={() => go(1)}><Icon name="next" /></button>
@@ -230,6 +246,7 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
         </div>
       ))}</div>}
       {(small || why) && typed}
+      {p.kind === 'Drawing' && <p class="dw-small dw-quiet">Drawing</p>}
       {p.cut && <p class="dw-small dw-quiet">{tidy(p.cut)}</p>}
     </>
   )

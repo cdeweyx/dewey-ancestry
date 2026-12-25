@@ -4,7 +4,6 @@ import type { Inset } from '../flight/types.ts'
 import { ARRIVE, GLASS, LEAVE, OPEN, Pace, SHUT, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
 import { came } from '../route.ts'
 import { Icon } from './icons.tsx'
-import { fetchEarly } from './viewer.tsx'
 
 /** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in panel.css. */
 const LOW = '(max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px)))'
@@ -212,8 +211,6 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     if (!came.byPress) scroll()!.scrollTop = depths.get(id) ?? 0
     look()
   }, [id])
-  // The face opens into its picture, so a small copy of that is fetched as soon as the sheet has settled.
-  useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>('.who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
   useEffect(() => {
     if (leaving) return // the view has the whole screen again from the moment it's closed
     const e = box.current!

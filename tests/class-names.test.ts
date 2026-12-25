@@ -24,7 +24,7 @@ export function reached(css: string) {
   const got = new Set<string>()
   for (const [, before] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]*)\{/g)) for (const one of before.trim().startsWith('@') ? [] : before.split(/,(?![^(]*\))/)) {
     const all = [...inStyles(`${one}{}`)]
-    // `.viewer-cap.all` is about a caption, so it says nothing about anybody else's `all`.
+    // `.su-cap.all` is about a caption, so it says nothing about anybody else's `all`.
     const parts = one.replace(/:not\([^()]*\)/g, '').replace(/:(?:is|where|has)\(([^()]*)\)/g, (_, x) => ` ${x.replaceAll(',', ' ')} `).split(/[\s>+~]+/).map((x) => [...inStyles(`${x}{}`)])
     for (const c of all) if (c.startsWith('is-') ? all.every((x) => x.startsWith('is-') || x === 'framed') : parts.some((x) => x.includes(c) && x.every((y) => y === c || y.startsWith('is-')))) got.add(c)
   }

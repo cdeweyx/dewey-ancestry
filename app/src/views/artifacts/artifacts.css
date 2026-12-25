@@ -32,6 +32,9 @@
 .v-artifacts .ar-years button[aria-current] { background: var(--dw-lens-pale); }
 
 /* ---- one picture open */
+/* Over another view, or somebody's page: under a phone's row, and over everything else. */
+.v-artifacts.ar-room { position: fixed; z-index: 6; inset: 0; pointer-events: none; }
+.v-artifacts.ar-room > .ar-open { pointer-events: auto; }
 /* Over the frame's fades. Under somebody's page on a phone it goes back below them, so it dims with the rest. */
 .v-artifacts .ar-open { position: fixed; z-index: 2; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
 .v-artifacts .ar-shown, .v-artifacts .ar-words { position: relative; }
