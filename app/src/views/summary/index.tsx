@@ -53,9 +53,11 @@ export default function Summary(props: ViewProps) {
       if (e.key === 'Enter' && !full) return
       const by = FORWARD.includes(e.key) && !(e.key === ' ' && e.shiftKey) ? 1 : BACK.includes(e.key) || e.key === ' ' ? -1 : 0
       if (by && !(e.key === 'Backspace' && !full)) {
-        if (page.current!.dataset.fits !== 'true' && !full) return // it scrolls like any page
-        e.preventDefault(); if (!e.repeat) d.by(by)
-      } else if ((e.key === 'Home' || e.key === 'End') && page.current!.dataset.fits === 'true') { e.preventDefault(); d.go(e.key === 'Home' ? 0 : n - 1) }
+        e.preventDefault()
+        // Steps taller than the screen are read down like any page, and the side arrows still go a step at a time.
+        if (page.current!.dataset.fits !== 'true' && !full && !/Left|Right/.test(e.key)) box().scrollBy({ top: by * (e.key.startsWith('Arrow') ? 60 : box().clientHeight * .7) })
+        else if (!e.repeat) d.by(by)
+      } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); d.go(e.key === 'Home' ? 0 : n - 1) }
       else if (e.key === 'Escape' && full) { e.preventDefault(); leave() }
     }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
@@ -99,8 +101,8 @@ export default function Summary(props: ViewProps) {
       </div>
       <div class="su-steps">{story.steps.map((s, i) => (
         <div key={i} class={`su-room${lit && !s.people.some((id) => lit.has(id)) ? ' is-faded' : ''}`}>
-          <One f={f} story={story} i={i} at={`#/summary${i ? `/${i + 1}` : ''}`} near={rest || Math.abs(i - at) < 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
-            head={i ? undefined : title} foot={i || small || full ? undefined : <button class="su-present dw-glass dw-name" onClick={enter}>Full Screen</button>} />
+          <div class="su-hold"><One f={f} story={story} i={i} at={`#/summary${i ? `/${i + 1}` : ''}`} near={rest || Math.abs(i - at) < 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
+            head={i ? undefined : title} foot={i || small || full ? undefined : <button class="su-present dw-glass dw-name" onClick={enter}>Full Screen</button>} /></div>
         </div>
       ))}</div>
     </div>

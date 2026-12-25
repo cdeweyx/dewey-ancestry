@@ -242,7 +242,7 @@ test('a link opens its step, and a year from the old Summary, or anything else, 
 test('a name goes straight from one place to the next, and one that leaves the page waits where it was', () => {
   const a = { x: 0, y: 100, k: 1, here: true }, b = { x: 200, y: 0, k: .5, here: true }, gone = { ...a, here: false }
   assert.deepEqual([between(a, b, 0), between(a, b, 1)].map((p) => [p.x, p.y, p.k, p.clear]), [[0, 100, 1, 1], [200, 0, .5, 1]]); let last = -1; for (let t = 0; t <= 1; t += .05) { const { x } = between(a, b, t); assert.ok(x > last); last = x }
-  assert.deepEqual([0, .4, 1].map((t) => between(a, gone, t)).map((p) => [p.x, p.clear]), [[0, 1], [0, 0], [0, 0]]); assert.deepEqual([between(gone, b, 0).clear, between(gone, b, 1).clear], [0, 1])
+  assert.deepEqual([0, .4, 1].map((t) => between(a, gone, t)).map((p) => [p.x, p.clear]), [[0, 1], [0, 0], [0, 0]]); assert.deepEqual([0, .25, 1].map((t) => between(gone, b, t).clear), [0, 0, 1], 'and it comes back only when the page is clear')
 })
 test('two names that cross on the way go around each other, and ones that don’t aren’t touched', () => {
   const at = (x: number, y: number, end: number) => ({ x, y, end, wide: 100, tall: 40 })

@@ -8,7 +8,7 @@
 /* A phone's own scrolling stops at each step. A computer's is in drift.ts. */
 @media (pointer: coarse) {
   .v-summary:has(.su-page[data-moves='true']:not([data-moving])) { scroll-snap-type: y mandatory; }
-  .v-summary .su-step { scroll-snap-align: start; scroll-snap-stop: always; }
+  .v-summary .su-room { scroll-snap-align: start; scroll-snap-stop: always; }
 }
 
 /* ---- the names that slide, over everything, and what goes to the next step */
@@ -22,6 +22,13 @@
 .v-summary .su-next { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; color: var(--dw-ink); cursor: pointer; left: calc(50cqw - 24px); top: calc(100cqh - var(--row, 98px) - 56px); }
 .v-summary .su-next[hidden] { display: none; }
 .v-summary [data-flying] .su-next, .v-summary [data-fits='false'] .su-next { visibility: hidden; }
+
+/* The two steps with nothing but words stay where they are and fade, so they never go under the name, the bar, or anybody else's name. */
+.v-summary .su-room { position: relative; }
+.v-summary [data-fits='true'][data-still='false'] .su-room:has(.is-plain) { height: 100cqh; }
+.v-summary [data-fits='true'][data-still='false'] .su-hold:has(.is-plain) { position: absolute; inset: -100cqh 0; pointer-events: none; }
+.v-summary [data-fits='true'][data-still='false'] .is-plain { position: sticky; top: 0; pointer-events: auto; }
+.v-summary .su-step[data-away] { opacity: 0; pointer-events: none; }
 
 /* ---- a step */
 .v-summary .su-step { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100cqh; padding: calc(76px + env(safe-area-inset-top)) var(--edge) calc(var(--row, 98px) + 12px); }
@@ -74,7 +81,7 @@
 .v-summary .su-over .su-name, .v-summary .su-side .is-other { --z: min(11cqw, 5.4cqh); }
 .v-summary .su-side .is-other { --z: min(10cqw, 4.9cqh); margin-top: 1cqh; }
 /* An old school print shows its dots when it's large, so one face beside a name is small. */
-.v-summary .is-faced .su-one { grid-template-columns: auto 1fr; align-items: center; gap: 4cqw; justify-items: start; margin-top: 2cqh; }
+.v-summary .is-faced .su-one { grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 4cqw; margin-top: 2cqh; }
 .v-summary .is-faced .su-round { --r: min(26cqw, 12.4cqh); }
 .v-summary .is-faced .is-other { --z: min(13.6cqw, 6.6cqh); }
 
@@ -87,14 +94,14 @@
 /* 6 and 9: only words, and time to read them */
 .v-summary .su-list { display: grid; margin-top: 3cqh; font: 400 calc(min(17cqw, 40cqh / var(--rows)) * var(--n, 1))/1.02 var(--dw-serif); font-synthesis: none; font-variant-numeric: lining-nums; color: var(--dw-ink); }
 
-/* 12: the whole photo, and the three names beside it */
-.v-summary .is-photo .su-main { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; }
+/* 12: the three names, stepped as they are on a computer, and the whole photo under them. The words under a photo go beside it when there's room. */
+.v-summary .is-photo .su-main { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .v-summary .su-photo { display: contents; }
-.v-summary .su-whole { display: block; box-sizing: content-box; padding: 5px; aspect-ratio: var(--ratio); align-self: start; justify-self: start; width: min(100% - 10px, 43cqh * var(--ratio) * var(--n, 1)); max-width: none; border: 0; cursor: zoom-in; }
+.v-summary .su-three { order: -1; display: grid; width: 100%; }
+.v-summary .su-three .su-name { --z: min(15.4cqw, 7.4cqh); } .v-summary .su-three .su-name:nth-child(2) { margin-left: 1.25em; } .v-summary .su-three .su-name:nth-child(3) { margin-left: 2.5em; }
+.v-summary .su-whole { display: block; box-sizing: content-box; padding: 5px; aspect-ratio: var(--ratio); width: calc(min(60cqw, (42cqh - 87px) * var(--ratio)) * var(--n, 1)); max-width: none; border: 0; cursor: zoom-in; }
 .v-summary .su-whole > img { background: rgb(var(--own) / .3); }
-.v-summary .su-photo figcaption { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
-.v-summary .su-three { display: grid; align-content: end; gap: .16em; }
-.v-summary .su-three .su-name { --z: min(8cqw, 4.2cqh); }
+.v-summary .su-photo figcaption { flex: 1 1 7rem; }
 
 /* A short screen: the words are a little smaller on every step, and `measure` in drift.ts makes one step's names and pictures smaller (`--n`) only when that step needs it. */
 .v-summary[class] [data-tight] .su-step { padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: calc(var(--row, 98px) + 2px); }
@@ -160,8 +167,8 @@
   .v-summary .is-photo .su-main { display: contents; } .v-summary .is-photo .su-foot { display: none; }
   .v-summary .su-photo { display: block; grid-area: 1 / 2 / 3 / 3; padding-top: 1cqh; width: calc(min(40cqw, 70cqh * var(--ratio)) * var(--n, 1)); }
   .v-summary .su-whole { width: calc(100% - 10px); }
-  .v-summary .su-photo figcaption { font-size: max(1.06rem, min(1.4cqw, 2.2cqh)); }
-  .v-summary .su-three { grid-area: 1 / 1; padding-top: 3cqh; gap: 0; }
+  .v-summary .su-photo figcaption { margin-top: 10px; font-size: max(1.06rem, min(1.4cqw, 2.2cqh)); }
+  .v-summary .su-three { grid-area: 1 / 1; width: auto; padding-top: 3cqh; }
   .v-summary .su-three .su-name { --z: min(9cqw, 14cqh); } .v-summary .su-three .su-name:nth-child(2) { margin-left: .6em; } .v-summary .su-three .su-name:nth-child(3) { margin-left: 1.3em; }
   .v-summary .is-photo .su-said { grid-area: 2 / 1; width: auto; margin: 0; padding-top: 4cqh; text-align: left; }
 }
