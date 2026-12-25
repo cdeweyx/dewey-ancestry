@@ -256,8 +256,8 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
     const both = [...seen, ...rest].map((k) => k.person).find((k) => k.parents.some((q) => q.id === w.id) && firstName(k)), as = both?.parents.find((q) => q.id === w.id)!.role
     const is = as === 'parent' ? { man: 'father', woman: 'mother', '': 'parent' }[manOrWoman(f, w) ?? ''] : as
     if (!both) { other.push(row(w, `With ${first}`)); continue }
-    // "William's mother" is a riddle on William's own page.
-    const riddle = [p, ...p.parents.flatMap((q) => f.get(q.id) ?? [])].some((x) => firstName(x) === firstName(both))
+    // "William's mother" is a riddle on William's own page, and so is a child who's only named further down, by the red line.
+    const riddle = (line && both === next) || [p, ...p.parents.flatMap((q) => f.get(q.id) ?? [])].some((x) => firstName(x) === firstName(both))
     const they = row(w, riddle ? `Had a ${{ man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, both) ?? '']} with ${first}` : `${own(firstName(both))} ${is}`)
     const last = here.findLast((k) => k.person.parents.some((q) => q.id === w.id))?.person
     if (last) beside.set(last, [...(beside.get(last) ?? []), they]); else other.push(they)

@@ -152,6 +152,7 @@ test('the family around somebody is named once each, and never guessed', () => {
 test('the child who leads to Conor is named once, by the red line when it’s right under the family', () => {
   for (const p of f.people.filter((x) => f.line(x.id).length > 3)) {
     const steps = f.line(p.id), next = steps[steps.length - 2].person, all = (line: boolean) => around(f, p, line).flat().flatMap((r) => ('more' in r ? r.rows : [r])).map((r) => r.person)
+    assert.ok(!around(f, p, true).flat().some((r) => 'role' in r && new RegExp(`^${next.name.short.split(' ')[0]}[’']s? (mother|father|parent)$`).test(r.role)) || next.name.short.split(' ')[0] === '', p.id)
     assert.ok(all(false).includes(next)); assert.ok(!all(true).includes(next)); assert.equal(all(false).length, all(true).length + 1)
   }
 })
