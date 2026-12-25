@@ -43,8 +43,8 @@ const uneven = (c: Cell[], h: number) => c.reduce((n, x, i) => n + (1 - Math.min
 /** A notice from 1922 has no business beside a gravestone from 2011, even when it fills the row. */
 const apart = (all: Shape[], from: number, to: number) => { let a = Infinity, b = -Infinity; for (let i = from; i < to; i++) { const y = all[i].year; if (typeof y === 'number') { a = Math.min(a, y); b = Math.max(b, y) } } return (Math.max(0, b - a - 20) / 30) ** 2 }
 
-/** How far this row reaches past rows of the other kind, in years. Whatever it reaches past comes under it, so a reader would see the years go back up. */
-const across = (all: Shape[], from: number, to: number, other: number[]) => { const a = all[from].year, b = all[to - 1].year; return typeof a === 'number' && typeof b === 'number' ? other.reduce((n, y) => n + (y < a && y > b ? y - b : 0), 0) : 0 }
+/** How far this row reaches past rows of the other kind, in years, after the first three. Whatever it reaches past comes under it, so a reader would see the years go back up. */
+const across = (all: Shape[], from: number, to: number, other: number[]) => { const a = all[from].year, b = all[to - 1].year; return typeof a === 'number' && typeof b === 'number' ? other.reduce((n, y) => n + (y < a && y > b ? Math.max(0, y - b - 3) : 0), 0) : 0 }
 
 /** Breaks a list into rows the way a good typesetter breaks a paragraph: by looking at all of them, not one row at a time. */
 function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink', other: number[]): { cost: number; rows: Line[] } {
