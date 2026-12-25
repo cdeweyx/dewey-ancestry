@@ -153,8 +153,8 @@ export async function lineCuts(file, zoom, out) {
     return (await writeSizes(await sharp(data).extract({ left, top, width: cw, height: ch }).png().toBuffer(), out, wide > 1 ? [560, 1000] : [280, 560])).sizes
   }
   const its = () => (row[0] >= 0 && row[1] <= 0.5 && row[0] + row[1] <= 1.01 ? row.map((n) => Math.round(n * 1000) / 1000) : undefined)
-  const square = await cut(1, W * 0.16, 0.34), wide = await cut(2, near, 0.62), r = its(), strip = await cut(3.9, W * 0.188, 0.3), s = its()
-  return { square, wide, ...(r ? { row: r } : {}), strip, ...(s ? { stripRow: s } : {}) }
+  const square = await cut(1, W * 0.16, 0.34), wide = await cut(2, near, 0.62), r = its(), low = Math.max(W * 0.188, h * 4.5), strip = low <= W * 0.5 ? await cut(3.9, low, Math.max(0.3, low / W)) : null, s = strip && its()
+  return { square, wide, ...(r ? { row: r } : {}), ...(strip ? { strip } : {}), ...(s ? { stripRow: s } : {}) }
 }
 /** Pictures only one story uses, by id, that lost their mark on the way. Without it they'd hang in Artifacts. */
 export const lostMark = (site, finds) => { const only = new Set((finds?.items ?? []).filter((x) => x.wall === false).map((x) => x.id)); return [...new Set([...site.people, ...site.relatives].flatMap((p) => p.pictures).filter((x) => only.has(x.id) && x.wall !== false).map((x) => x.id))] }
