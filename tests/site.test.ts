@@ -27,7 +27,7 @@ import { fingerprint, traces } from '../tools/site/verify.mjs'
 import { startServer } from '../server/server.mjs'
 import { buildFamily } from '../app/src/data/family.ts'
 import { isBeside, onTop, roomIn, slideFor } from '../app/src/views/summary/room.ts'
-import { hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
+import { doubtOf, hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -208,13 +208,15 @@ test('the story links only the people a screen lists, keeps the cover’s captio
   assert.equal(s.cover.caption, 'Nobody knows whose this is.')
   for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ words: '[Nobody](p777)' }, /p777/]] as const) await assert.rejects(told(tale(screen(bad))), why)
 })
-test('a chapter ends with the line down to today only when the story asks, and it says the least sure step', async () => {
+test('a chapter ends with the line down to today only when the story asks, and doubt stays on the step it’s about', async () => {
   const one = tale(screen()), asked = { ...one, chapters: [{ ...one.chapters[0], line: 'p4' }] }, made = await told(asked), f = buildFamily(made.site), c = JSON.parse(made.text).chapters[0]
   const [line] = linesOf(f, c); assert.equal(line[0].person.id, 'p4'); assert.equal(line.at(-1)!.person.id, 'you')
   for (const [i, x] of line.slice(1).entries()) assert.ok(x.person.parents.some((q) => q.id === line[i].person.id), 'every step is parent to child')
   assert.deepEqual(linesOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
   const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
-  assert.equal(surenessOf([step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record')]), 'Probably')
+  const unsure = [step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record'), step('d', 'c')]; assert.deepEqual(unsure.slice(1).map((x, i) => doubtOf(unsure[i], x)), ['Probably', '', ''], 'only the step that’s probable is broken')
+  assert.equal(surenessOf(unsure, [{ label: 'Probably' }]), '', 'and nothing under the line says it again')
+  assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }]), '')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')
   // A chapter stays bright while Find Someone has anybody from it: in its words or on its line.
   const some: any = { screens: [{ words: 'So [Ann](a) sailed.' }, { words: 'Nobody.' }] }; assert.deepEqual([['a'], ['b'], ['z'], []].map((x) => hasAny(some, [step('b')] as any, new Set(x))), [true, true, false, false])
