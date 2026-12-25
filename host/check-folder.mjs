@@ -9,21 +9,23 @@ const [, , SITE, DATA] = process.argv
 const wrong = [], warn = []
 const finds = JSON.parse(readFileSync(path.join(DATA, 'finds/finds.json'), 'utf8'))
 const read = (f, d) => (existsSync(path.join(DATA, f)) ? JSON.parse(readFileSync(path.join(DATA, f), 'utf8')) : d)
+// The packer's own rule: a file needs its own plain yes, so no mark is a no, and so is any `hosting` note beside a yes.
+const no = (x) => x?.where !== 'hosted too' || 'hosting' in x
 // A section's pages each have a mark of their own. Whole pages are what a cut-down or covered picture came from: they never go up, unless the picture we show is the whole page.
-const scans = (finds.sections ?? []).flatMap((x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => ({ ...y, stay: [x, y].some((z) => z.where !== 'hosted too' || z.hosting) })))
+const scans = (finds.sections ?? []).flatMap((x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => ({ ...y, stay: [x, y].some(no) })))
 const whole = [...read('finds/whole-pages.json', { items: [] }).items.filter((x) => x.status !== 'ready' && !x.alreadyWhole).flatMap((x) => x.pages.map((p) => ({ id: x.id, file: p.file }))), ...(read('site-content/keep-off.json', {}).never ?? []).map((file) => ({ id: path.basename(file), file }))]
 // The family's own pictures, under the ids the site gives them. Each can have a face, the whole photo behind it and one of a couple, all under the one mark.
-const family = read('family/family.json', { people: [] }), crops = read('site-content/faces.json', {}), mine = [], together = new Map(), no = (x) => x.where !== 'hosted too' || !!x.hosting
+const family = read('family/family.json', { people: [] }), crops = read('site-content/faces.json', {}), mine = [], together = new Map()
 for (const p of [...family.people, ...(family.relatives ?? [])]) {
   const f = p.photo, put = (id, x, files, face) => mine.push({ id, stay: no(x), files: files.filter(Boolean).map((n) => `../family/${n}`), face, crop: crops[p.id] ?? null })
   if (f?.file) put(`face-${p.id}`, f, [f.file, f.full], `../family/${f.file}`)
-  for (const [i, m] of (f?.more ?? []).entries()) put(`more-${p.id}-${i}`, { where: m.where ?? f.where, hosting: m.hosting ?? f.hosting }, [m.file, m.full])
+  for (const [i, m] of (f?.more ?? []).entries()) put(`more-${p.id}-${i}`, m, [m.file, m.full]) // never the first picture's mark
   if (f?.together) together.set(f.together, [...(together.get(f.together) ?? []), p])
   for (const [i, g] of (p.pages ?? []).entries()) put(`page-${p.id}-${i}`, g, [g.file])
 }
 for (const [file, ps] of together) mine.push({ id: `with-${ps.map((p) => p.id).join('-')}`, stay: ps.some((p) => no(p.photo)), files: [`../family/${file}`] })
 // The list lives with the family's data, since its ids say something about them. Anything marked for this Mac only counts too.
-const HELD = [...new Set([...JSON.parse(readFileSync(path.join(DATA, 'site-content/held-back.json'), 'utf8')).held, ...[...finds.items.filter((x) => x.hosting || x.where !== 'hosted too'), ...scans.filter((x) => x.stay), ...mine.filter((x) => x.stay)].map((x) => x.id)])]
+const HELD = [...new Set([...JSON.parse(readFileSync(path.join(DATA, 'site-content/held-back.json'), 'utf8')).held, ...[...finds.items.filter(no), ...scans.filter((x) => x.stay), ...mine.filter((x) => x.stay)].map((x) => x.id)])]
 const walk = (d) => readdirSync(d).flatMap((n) => { const f = path.join(d, n); return statSync(f).isDirectory() ? walk(f) : [f] })
 const files = walk(SITE), rel = (f) => path.relative(SITE, f)
 
@@ -97,10 +99,11 @@ for (const f of files) {
   for (const re of OURS) { const all = [...t.matchAll(new RegExp(re, re.flags + 'g'))]; if (all.length) (/^assets\//.test(rel(f)) && /this Mac|localhost|127/.test(all[0][0]) ? warn : wrong).push(`${all.length} × "${all[0][0]}" in ${rel(f)}: …${t.slice(Math.max(0, all[0].index - 60), all[0].index + 60).replace(/\s+/g, ' ')}…`) }
 }
 const site = JSON.parse(readFileSync(path.join(SITE, 'data/site.json'), 'utf8')); if (site.hosted !== true) warn.push('This build isn’t marked as hosted')
+if (!/<html\b[^>]*\sdata-hosted\b/.test(readFileSync(path.join(SITE, 'index.html'), 'utf8'))) wrong.push('The page has no data-hosted mark, so it wouldn’t watch for a sign-out')
 const people = [...site.people, ...site.relatives]
 // Every picture the site names, against every mark. A picture with no mark at all counts as one that stays.
 const listed = [...new Map(people.flatMap((p) => [...p.pictures.map((x) => [x.id, 'find']), ...(p.sections ?? []).flatMap((x) => [...x.named.flatMap((n) => n.scan ?? []), ...(x.census?.pages ?? [])]).map((x) => [x.id, 'scan'])]))]
-const may = new Set([...finds.items.filter((x) => x.where === 'hosted too' && !x.hosting), ...scans.filter((x) => !x.stay), ...mine.filter((x) => !x.stay)].map((x) => x.id).filter((id) => !HELD.includes(id)))
+const may = new Set([...finds.items.filter((x) => !no(x)), ...scans.filter((x) => !x.stay), ...mine.filter((x) => !x.stay)].map((x) => x.id).filter((id) => !HELD.includes(id)))
 const own = listed.filter(([id]) => /^(face|with|more|page)-/.test(id)), marked = listed.filter(([id]) => !own.some(([o]) => o === id))
 // One record cut into a line for each person carries their id after its own.
 const root = (id) => (may.has(id) ? id : id.replace(/-(p\d+|you|living-\d+)$/, ''))

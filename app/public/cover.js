@@ -7,7 +7,7 @@
   // Asked for here and not in the styles, so it's only ever for this one way in. Whatever comes after, the page has nothing to play.
   const ask = document.head.appendChild(document.createElement('style')); ask.textContent = '@view-transition { navigation: auto }'
   /** first.js is in the page's body, so it can come a moment after the first frame. */
-  const still = async () => { while (!window.still) await new Promise(requestAnimationFrame); await window.still.shown; if (!window.still.has() || document.querySelector('.first')?.hidden) throw new Error('no still') }
+  const still = async () => { while (!window.still) await new Promise(requestAnimationFrame); await window.still.shown; if (!window.still.has() || document.querySelector('.first')?.hidden || root.classList.contains('covered')) throw new Error('no still') }
   let way = null
   addEventListener('pagereveal', (e) => {
     way = e.viewTransition

@@ -34,6 +34,9 @@ export function listFirst(html, { family, stills = [], flight, sets }) {
   return html.slice(0, at) + out.join('\n') + '\n' + html.slice(at)
 }
 
+/** Marks the page of a hosted copy, which is how public/first.js knows, before anything else is here, that there's a sign-in to watch. */
+export function behindDoor(html) { const out = html.replace(/<html\b/, '<html data-hosted'); if (out === html) throw new Error('The page has no place to say it’s hosted'); return out }
+
 /** The name on its cloth, in the page itself, so it's there with the first frame. It's drawn, not set in type, so no font can change it. Any other name waits for the app. */
 export function nameFirst(html, title) {
   if (title !== 'The Deweys') return html

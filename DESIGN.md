@@ -26,7 +26,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `--dw-red` | `#a82e1c` | The family line |
 | `--dw-told` | The same red, 5px on and 5px off | A step on the family line that's only Family story |
 | `--dw-mist` | `#e9eef2` | The page's own top and bottom edge, and the bars a phone's browser draws past them |
-| `--dw-lens` | Ink-blue glass, `rgb(46 60 88 / .82)` down to `rgb(24 38 64 / .76)`, white words | The view that's open |
+| `--dw-lens` | Ink-blue glass, `rgb(22 34 60 / .86)` at the upper left to `rgb(44 60 94 / .8)`, with a thin bright edge from the left, white words | The view that's open |
 | `--dw-lens-soft` | `rgb(40 72 112 / .15)`, ink words | The choice you've made inside a view, on glass |
 | `--dw-lens-pale` | `#d6dfe7`, ink words | The same tint where there's no glass under it |
 | `--dw-deep` | `#1b322d` | The dark edge round words on the sea in Places |
@@ -138,8 +138,10 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 - **A row** is one to six columns, 20px apart. A column holds one picture, or two or three at one width. Tall pictures stand alone, unless they're small. Every column in a row comes to the same height, so the row fills the wall.
 - **Only what has a year hangs here.** A guessed one hangs in its place and says "About 1900". One without a year is on the page of whoever is in it.
 - **The years run down the wall.** A row can hold them in any order, and nothing in it is more than 8 years newer than what's above. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
-- **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 200px tall may go 1.3 times past that. A small one gets more white on every side, so its print comes up to its row, and that's best under 20px. Or it shares a column.
-- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall. Only the last row may stop short, or one long clipping alone.
+- **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 240px tall may go 1.5 times past that, and a strip may go 1.2 times past its full pixels. What the finds list says about a width always wins.
+- **Every print has the same 5px edge,** on a phone too. A row is never taller than its smallest scan can stand, so a small one hangs beside others that fit. White inside a frame is a hole, just like a gap between two prints.
+- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip is best at 54px tall or more. A row that almost reaches the edge opens each gap by up to 8px. Only the last row may stop short, or a small one with nothing near its year that fits beside it.
+- **Whole Page** is only there when there's more to see. A picture that shows 85% of its page has no button.
 - **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
 
@@ -235,7 +237,7 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 
 It's one long page on two columns, `dw-columns`: `Columns` and `Print` in `ui/columns.tsx`.
 
-- **The left column** starts 112px in. It holds the big year at 72px and the title at 27px. It stays put while that moment's pictures go by, so nobody loses the year.
+- **The left column** starts 112px in. It holds the big year at 72px and the title at 27px. It stays put while that moment's pictures go by, so nobody loses the year. Where names there have to wrap, people stand further apart than the lines of one name.
 - **The right column** starts 492px in and is 700px wide. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. Nothing goes under a picture, since the title and the sentence already say what it is.
 - **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px. They can reach their own full pixels here, and no further.
 - **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. Leave at least 10px of paper beside the words, and stop before the next column's rule. If the page has the very lines the story tells, show those, not the ones that only name the person. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed. The band goes on only when some of the lines aren't theirs: a list that's all family has none. What the page says is typed out under it only when it's in handwriting.

@@ -332,15 +332,15 @@ export function App({ f: family }: { f: Family }) {
   }, [tryNo, small])
 
   // Everywhere but the old list and the ground.
-  const finds = !list && route.at !== 'home'
+  const finds = !list && route.at !== 'home', put = () => !!document.querySelector('[data-cover]') // an open picture on a computer, or Full Screen, puts the button away, and its keys with it
   useLayoutEffect(() => { // ready before the next key
     const k = (e: KeyboardEvent) => {
       if (over || e.defaultPrevented) return
       const typing = (e.target as HTMLElement).closest?.('input,textarea,select')
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey && finds) { e.preventDefault(); return setOver({ is: 'find' }) }
+      if (e.key === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey && finds) { e.preventDefault(); return put() ? undefined : setOver({ is: 'find' }) }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
       if (switching && !away && e.target !== canvas.current && /^[-+=]$/.test(e.key)) { e.preventDefault(); flight.current?.zoom(e.key === '-' ? 1 / 1.4 : 1.4) }
-      else if (e.key === '/' && finds) { e.preventDefault(); setOver({ is: 'find' }) }
+      else if (e.key === '/' && finds && !put()) { e.preventDefault(); setOver({ is: 'find' }) }
       else if (e.key === 'Escape' && (route.at === 'person' || route.at === 'everyone') && route.chapter) read(null)
       else if (e.key === 'Escape' && route.at === 'person') go({ at: 'above' })
       else if (e.key === 'Escape' && (route.at === 'list' || route.at === 'everyone') && route.id) go({ at: route.at, id: null })

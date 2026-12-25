@@ -1,7 +1,7 @@
 import type { Family } from '../../data/family.ts'
 import { cap, kindWord, middleName, nameFor } from '../../data/words.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
-import { READS, SOFT, STANDS, STRIP, THIN } from './look.ts'
+import { INK, READS, SOFT, STANDS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
 
 export type Sort = 'all' | 'photos' | 'records'
@@ -48,7 +48,7 @@ const fileOf = (x: Picture) => x.sizes[x.sizes.length - 1]?.src ?? x.id
 /** The widest a print may be. What the finds list says always wins. After that nothing goes past its own pixels, two to a dot on a sharp
  *  screen. Writing is easier to read a little soft than tiny, so a strip may use one to a dot until it's as tall as a row of writing
  *  likes to be, and a very thin one may go a little past that. Any other small one may go a little soft too, so it isn't tiny beside the rest. */
-const widest = (x: Picture, dense: number) => { const shape = x.width / x.height; return Math.min(x.max ?? Infinity, shape >= STRIP ? Math.max(x.width / dense, Math.min(x.width, READS * shape), THIN * shape) : Math.max(x.width / dense, Math.min(x.width, STANDS * shape, (x.width / dense) * SOFT))) }
+const widest = (x: Picture, dense: number) => { const shape = x.width / x.height; return Math.min(x.max ?? Infinity, shape >= STRIP ? Math.max(x.width / dense, Math.min(x.width * INK, READS * shape), THIN * INK * shape) : Math.max(x.width / dense, Math.min(x.width, STANDS * shape, (x.width / dense) * SOFT))) }
 /** A gravestone reads like a record, so it hangs with them. */
 export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`)
 export const isRecord = (x: Picture) => x.kind === 'Record' || isStone(x)

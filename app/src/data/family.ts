@@ -139,10 +139,12 @@ function parentsIn(site: Site) {
 }
 /** What a record that joins somebody to a parent calls them, on their own line of it: `"Ada", Daughter, 12`. */
 const calledIn = (p: Person) => { const first = p.name.known ? p.name.first.toLowerCase() : ''; return first ? p.parents.flatMap((q) => (q.says ?? '').split(' / ')).filter((l) => /"([^"]*)"/.exec(l)?.[1].toLowerCase().includes(first)).map((l) => /",\s*(son|daughter)\b/i.exec(l)?.[1] ?? '').join(' ') : '' }
-/** From how the family file speaks of them: as somebody's father or mother, as an uncle, a sister, or as a son in a census. Null when it never says. */
+/** What a line of their own opens by calling them: "Son of Ada and Tom Merrow", "Youngest daughter of Ada Merrow". */
+const ownWord = (p: Person) => p.lines.map((l) => /^(?:(?:first|second|third|oldest|eldest|youngest|only|middle) )?(son|daughter) of\b/i.exec(l.text)?.[1] ?? '').join(' ')
+/** From how the family file speaks of them: as somebody's father or mother, as an uncle, a sister, or as a son in a census or on their own page. Null when it never says, and never from a first name. */
 export function manOrWoman(f: Pick<Family, 'site'>, p: Person): 'man' | 'woman' | null {
   if (p.id === 'you') return 'man' // everybody else is somebody's relation in the file, and Conor is who they're related to
-  const { mothers, fathers } = parentsIn(f.site), r = `${p.relation.split(/, | of /)[0]} ${calledIn(p)}`
+  const { mothers, fathers } = parentsIn(f.site), r = `${p.relation.split(/, | of /)[0]} ${calledIn(p)} ${ownWord(p)}`
   if (fathers.has(p.id) || /father|uncle|brother|nephew|\bson\b/i.test(r)) return 'man'
   return mothers.has(p.id) || /mother|aunt|sister|niece|daughter/i.test(r) ? 'woman' : null
 }

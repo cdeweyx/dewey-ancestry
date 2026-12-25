@@ -3,6 +3,7 @@
 import * as pw from 'playwright'
 import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
+import { lend } from './lend.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
@@ -130,8 +131,10 @@ try {
   // Under an open page's last line there's nothing to read: not its own words, and not the view's. The view is scrolled until some of its words are right there.
   // A phone's page goes on below its row, from its top, and it's looked at once more with the fade taken away, when that has to show.
   const wordy = []
-  // On a computer the wall in Artifacts goes on under the page and the bar, pictures and captions both, so it isn't looked at there.
-  for (const v of [...views, 'everyone'].filter((x) => small || x !== 'artifacts')) {
+  // The made-up wall is too short to bring a caption down there on a computer, so it's lent more pictures, in a window of its own.
+  const own = p, lent = small || urlIn ? p : await fresh(); if (lent !== p) { await lend(lent); await lent.goto(`${on}#/artifacts`); await lent.waitForSelector('.ar-hung button') }
+  for (const v of [...views, 'everyone']) {
+    const p = v === 'artifacts' ? lent : own
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
     await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200); if (small) await p.evaluate(() => { document.querySelector('.view .sheet-scroll').scrollTop = 0 })
     // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
@@ -141,14 +144,17 @@ try {
       const box = document.querySelector('.view-in'), near = () => [...(box?.querySelectorAll('*') ?? [])].filter((e) => !e.closest('.sheet') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 2)).flatMap((e) => { const w = document.createRange(); w.selectNodeContents(e); return [...w.getClientRects()] }).filter((r) => r.height && r.right > foot.x + 20 && r.left < foot.x + foot.width - 20), y = foot.y + 22
       for (const r of near().sort((a, b) => Math.abs(a.top - y) - Math.abs(b.top - y)).slice(0, 12)) { const was = box.scrollTop; box.scrollTop += r.top - y; if (Math.abs(box.scrollTop - was - (r.top - y)) < 2) return true; box.scrollTop = was } return false
     }, foot); if (there) { wordy.push(v); await W(p, 400) }
+    // The wall's pictures go on under the page and the bar on a computer. Their captions don't, so there it's only the words that are looked for.
+    if (v === 'artifacts' && !small) await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-prints">.ar-wall .dw-print { visibility: hidden !important }</style>'))
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
     await p.evaluate((map) => document.head.insertAdjacentHTML('beforeend', `<style id="no-words">${map ? '' : '.view-in, '}.sheet-scroll { visibility: hidden !important }</style>`), v === 'places'); // its map goes on beside the page, as it should
     await W(p, 200); const none = await shot(); let bare = none
-    if (small) { await p.evaluate(() => { document.querySelector('#no-words').disabled = true; document.head.insertAdjacentHTML('beforeend', '<style id="no-fade">.view.view.view::after { display: none !important }</style>') }); await W(p, 200); bare = await shot() }
-    const off = await differs(all, none), would = await differs(bare, none); await p.evaluate(() => { for (const x of ['#no-bar', '#no-words', '#no-fade']) document.querySelector(x)?.remove() })
-    ok(foot.height > 50 && off < 9 && (!small || would > 500), `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels${small ? `, and ${would} without its fade` : ''}${there ? ', with words of its own there' : ''})`)
+    if (small || there) { await p.evaluate(() => { document.querySelector('#no-words').disabled = true; document.head.insertAdjacentHTML('beforeend', '<style id="no-fade">.view.view.view::after, .ar-wall.ar-wall::before { display: none !important }</style>') }); await W(p, 200); bare = await shot() }
+    const off = await differs(all, none), would = await differs(bare, none); await p.evaluate(() => { for (const x of ['#no-bar', '#no-words', '#no-fade', '#no-prints']) document.querySelector(x)?.remove() })
+    ok(foot.height > 50 && off < 9 && (!(small || there) || would > 500), `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels${small || there ? `, and ${would} without its fade` : ''}${there ? ', with words of its own there' : ''})`)
   }
-  if (small) ok(wordy.length > 0, `and some views had words to put there (${wordy.join(', ')})`)
+  if (lent !== own) await lent.context().close()
+  ok(wordy.length > 0, `and some views had words to put there (${wordy.join(', ')})`)
 
   // A person's page over that view.
   if (list) {

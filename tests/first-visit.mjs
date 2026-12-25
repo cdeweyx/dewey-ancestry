@@ -39,6 +39,10 @@ try {
     }
     go(); await p.context().close()
   }
+  { // Somebody presses a face just as the app starts: after it has read the address, and before it listens for a change.
+    const p = await fresh(); await p.addInitScript((id) => { const on = window.addEventListener; let late = false; window.addEventListener = function (k, ...a) { if (k === 'hashchange' && !late) { late = true; history.replaceState(null, '', `#/person/${id}`) } return on.call(this, k, ...a) } }, who.id)
+    await p.goto(url); await p.waitForSelector('.hud'); await p.waitForSelector('.sheet h2', { timeout: 5000 }).catch(() => {}); ok(await p.locator('.sheet h2').count() > 0, 'a face pressed at the very moment the app starts opens that person too'); await p.context().close()
+  }
   { // The second part is late. Somebody quick sees who it is at once, and the rest arrives in the same page.
     const p = await fresh(); let go; const held = new Promise((r) => { go = r }); await p.route(isRest, async (r) => { await held; await r.continue() })
     await p.goto(url); await live(p); await W(p, 700); await p.evaluate((id) => { location.hash = `#/person/${id}` }, who.id); await p.waitForSelector('.sheet h2'); await W(p, 800)
