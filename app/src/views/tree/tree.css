@@ -44,9 +44,7 @@
 .v-tree .tree-sure { white-space: nowrap; }
 .v-tree .tree-over { position: absolute; padding: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
-/* Pointing at somebody, or at the branches over them, darkens their name. Pressing the name presses the face too. */
-.v-tree .tree-p.is-hot .tree-line { color: black; }
-@media (hover: hover) { .v-tree .tree-p:hover .tree-line { color: black; } }
+/* Pressing the name presses the face too. */
 @media (prefers-reduced-motion: no-preference) { .v-tree .tree-p:active > .tree-face { scale: .96; } }
 
 /* The first time, faces arrive from Conor outward. After that only words change, in place. */
