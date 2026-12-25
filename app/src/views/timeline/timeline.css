@@ -32,14 +32,17 @@
 .v-timeline .tl-one h2 { font: 400 var(--dw-t-person)/1.08 var(--dw-serif); letter-spacing: 0; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
 .v-timeline .tl-more { margin-top: 18px; text-wrap: pretty; }
 /* How sure it is, at the end of the words. A press says what that means. */
-.v-timeline .told { display: inline; }
-.v-timeline .told button { position: relative; margin: 0 0 0 8px; padding: 0; white-space: nowrap; }
-.v-timeline .told button::before { inset: -13px -10px; }
-.v-timeline .tl .truth { font: 450 var(--dw-t-small)/1.2 var(--dw-sans); color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.v-timeline .tl .truth i { display: none; }
-.v-timeline .told-says { font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
-.v-timeline .tl-who { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 18px; }
+.v-timeline .tl-sure button { position: relative; margin-left: 8px; white-space: nowrap; font: 450 var(--dw-t-small)/1.2 var(--dw-sans); color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.v-timeline .tl-sure button::before { content: ''; position: absolute; inset: -13px -10px; }
+.v-timeline .tl-means { display: block; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
+.v-timeline .tl-means:not(:empty) { margin-top: 8px; }
+.v-timeline .tl li { transition: opacity var(--dw-press); }
+.v-timeline .tl li.tl-faded { opacity: .4; }
 .v-timeline .tl-whom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
+/* On a computer a face is big enough to know somebody by, in front of the name. */
+.v-timeline .tl-stories .tl-who { gap: 12px 30px; }
+.v-timeline .tl-stories .tl-whom { display: grid; }
+.v-timeline .tl-stories .tl-who .dw-round { --d: 72px; order: -1; }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 /* A long strip of ink runs the whole width with its words under it. With no picture it's the words alone, set the same way, led by the year. */
@@ -73,7 +76,11 @@
 /* The drawing reads its three colors from here. */
 .v-timeline .tl-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--tl-picked); outline-color: var(--tl-alive); border: 0 solid var(--tl-pale); touch-action: manipulation; }
 .v-timeline .tl-stage .tl-hit { cursor: pointer; }
-.v-timeline .tl-scale span { position: absolute; top: 0; translate: -50% 0; font: 400 1.118rem/1.2 var(--dw-serif); color: var(--dw-ink-2); }
+.v-timeline .tl-scale { position: absolute; inset: 0; }
+.v-timeline .tl-scale span { position: absolute; top: 0; height: 100%; translate: -50% 0; font: 400 1.118rem/1.2 var(--dw-serif); color: var(--dw-ink-2); }
+/* A faint line down from each century, so a year can be read low in the crowd. */
+.v-timeline .tl-scale span::after { content: ''; position: absolute; left: 50%; top: 28px; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--dw-line) 26%, transparent); }
+.v-timeline .tl-scale.tl-plain span::after { display: none; }
 .v-timeline .tl-band { position: absolute; bottom: 0; background: var(--dw-lens-pale); opacity: .6; animation: timeline-band var(--dw-close) var(--dw-ease); }
 .v-timeline .tl-keys { position: absolute; inset: 0; pointer-events: none; }
 .v-timeline .tl-tag { position: absolute; z-index: 1; translate: 0 calc(-100% - 5px); display: flex; align-items: baseline; gap: 8px; padding: 2px 9px 3px; margin-inline: -9px; border-radius: 99px; background: var(--dw-wall-light); white-space: nowrap; pointer-events: none; }
@@ -107,8 +114,10 @@
 .v-timeline .tl-sheet .tl-who button { width: 100%; justify-content: space-between; }
 .v-timeline .tl-sheet .tl-chain { --mid: calc(100% - 5px); }
 .v-timeline .tl-sheet .tl-chain li { height: 66px; }
-.v-timeline .tl-sheet .tl-chain button { left: var(--start); top: auto; bottom: 10px; display: grid; align-content: end; gap: 0; }
-.v-timeline .tl-sheet .tl-chain .tl-late button { left: auto; right: calc(100% - var(--stop)); }
+/* The words keep off the time both were alive: after it, or before the line starts. */
+.v-timeline .tl-sheet .tl-chain button { left: calc(var(--clear) + 7px); top: auto; bottom: 10px; display: grid; align-content: end; gap: 0; }
+.v-timeline .tl-sheet .tl-chain .tl-late button { left: auto; right: calc(100% - var(--start) + 7px); }
+.v-timeline .tl-sheet .tl-chain li:first-child button { left: 0; }
 
 .v-timeline .tl-bad { display: grid; justify-items: center; gap: 12px; padding: 34vh 20px 0; text-align: center; font: 400 var(--dw-t-story)/1.32 var(--dw-serif); }
 

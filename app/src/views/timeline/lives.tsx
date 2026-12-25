@@ -1,21 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { lifespan, nameFor, type Family } from '../../data/family.ts'
+import { firstName, lifespan, type Family } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
+import { nameFor } from '../../data/words.ts'
 import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
 import { apart, besideOf, centuries, closeFamily, opensOn, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
 import { LINE, REACH, ROW, ROW_MOST, SCALE_TOP, STRIP, THICK } from './look.ts'
 import { Years } from './choice.tsx'
 
-interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person' | 'still'> { lives: Life[]; at: Map<string, Life>; id: string; /** their close family has risen out of the crowd */ risen: boolean }
+interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person' | 'still' | 'lit' | 'inset'> { lives: Life[]; at: Map<string, Life>; id: string; /** their close family has risen out of the crowd */ risen: boolean }
 type Row = { life: Life; word: string; near: number }
 
-const firstName = (f: Family, p: Person) => (p.name.known || p.id === 'you' ? nameFor(f, p).split(' ')[0] : nameFor(f, p))
 /** The path to somebody in this half of the view. */
 export const livesPath = (id: string, risen = false) => ['lives', id, ...(risen ? ['family'] : [])]
 
 /** Everybody as one thin line on a fixed scale of years, with one person picked and everybody alive at the same time dark. A computer only. */
-export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, still }: Props) {
+export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, still, lit, inset }: Props) {
   const stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), crowd = useRef<Crowd | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0, rem: 17 })
   const [on, setOn] = useState<number>(-1) // the line under the mouse, or the one the arrow keys are at
@@ -38,11 +38,11 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
     const pitch = Math.min(ROW.most * (rem / 17), room / Math.max(1, close.length)), rowOf = new Map(close.map((r, i) => [r.life.p.id, top + pitch * (i + 0.5)]))
     const from = risen ? h - stripH : top, step = Math.min(ROW_MOST, (h - from - 4) / Math.max(1, rows)), thick = Math.min(THICK.crowd, Math.max(0.75, step * 0.56))
     const spots = bars.map((b): Spot => {
-      const own = rowOf.get(b.life.p.id), shade = b.life === me ? 2 : together(me, b.life) ? 1 : 0
+      const own = rowOf.get(b.life.p.id), shade = b.life === me ? 2 : (lit ? lit.has(b.life.p.id) : together(me, b.life)) ? 1 : 0 // while somebody is being looked for, it's whoever matches
       return own !== undefined ? { y: own, h: shade === 2 ? THICK.picked : THICK.row, shade: shade || 1 } : { y: from + step * (b.row + 0.5), h: shade === 2 ? Math.max(THICK.row, thick * 1.4) : thick, shade }
     })
     return { close, pitch, top, spots, stripTop: h - stripH, more: Math.max(0, kin.length - fits) }
-  }, [drawn, h, rem, id, risen, f, at])
+  }, [drawn, h, rem, id, risen, f, at, lit])
 
   // The first drawing is simply there. After that, lines go from wherever they are.
   const was = useRef<{ bars: Bar[]; w: number; h: number } | null>(null)
@@ -86,7 +86,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
           : <h2 aria-live="polite">Alive at the same time as <button onClick={() => pick(id)}><span>{name}</span></button></h2>}
       </header>
       <div class="tl-stage" ref={stage}>
-        <div class="tl-scale" aria-hidden="true">{centuries(scale).map((y) => <span key={y} style={{ left: `${scale.x(y)}px` }}>{y}</span>)}</div>
+        <div class={`tl-scale${risen ? ' tl-plain' : ''}`} aria-hidden="true">{centuries(scale).map((y) => <span key={y} style={{ left: `${scale.x(y)}px` }}>{y}</span>)}</div>
         {risen && <i class="tl-band" aria-hidden="true" style={{ left: `${bars[mine].x0}px`, width: `${bars[mine].x1 - bars[mine].x0}px`, top: `${scene.top}px` }} />}
         <canvas ref={canvas} class={over >= 0 ? 'tl-hit' : ''} aria-hidden="true" onPointerMove={(e) => { if (e.pointerType === 'mouse') setOn(under(e)) }} onPointerLeave={() => setOn(-1)} onClick={(e) => { const i = under(e); if (i >= 0) pick(bars[i].life.p.id) }} />
         <div class="tl-keys" role="listbox" tabIndex={0} aria-label="Everybody, by when they were born" aria-activedescendant="tl-now" onKeyDown={key} onBlur={() => setOn(-1)} style={risen ? { top: `${scene.stripTop}px` } : undefined}>
@@ -99,7 +99,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
         </ol>}
         {risen && scene.more > 0 && <button class="tl-link tl-rest" style={{ top: `${scene.top + scene.pitch * scene.close.length}px` }} onClick={() => openPerson(id)}><span>{scene.more} more in the family</span></button>}
       </div>
-      <Years jumps={[...hundreds.map((y) => ({ year: y, say: String(y) })), ...(at.has('you') ? [{ year: thisYear, say: 'Today' }] : [])]} now={id === 'you' || middle >= recent ? thisYear : Math.floor(middle / 100) * 100} away={!!person} onJump={jump} />
+      <Years jumps={[...hundreds.map((y) => ({ year: y, say: String(y) })), ...(at.has('you') ? [{ year: thisYear, say: 'Today' }] : [])]} now={id === 'you' || middle >= recent ? thisYear : Math.floor(middle / 100) * 100} away={!!person || inset.right > 0} onJump={jump} />
     </div>
   )
 }
@@ -115,12 +115,12 @@ function Tag({ bar, spot, w, name, years, picked }: { bar: Bar; spot: Spot; w: n
   )
 }
 function RowOf({ f, r, me, bar, w, want, rem, top, h, open, onPress }: { f: Family; r: Row; me: Person; bar: Bar; w: number; want: 'before' | 'after'; rem: number; top: number; h: number; open: boolean; onPress(): void }) {
-  const p = r.life.p, far = r.word ? apart(f, r as Kin, me, firstName(f, me)) : ''
+  const p = r.life.p, far = r.word ? apart(f, r as Kin, me, firstName(me) || nameFor(f, me)) : ''
   const small = [r.word, far || (p.living && !p.born ? '' : lifespan(p))].filter(Boolean).join(', ').replace(/, ([A-Z])/, (_, c: string) => `, ${c.toLowerCase()}`)
   const long = (nameFor(f, p).length * (r.word ? 10.5 : 13.5) + small.length * 7.8 + 9) * (rem / 17) + ROW.gap, before = besideOf(bar, w, long, want) === 'before'
   return (
     <li style={{ top: `${top}px`, height: `${h}px` }}>
-      <button class={r.word ? '' : 'tl-me'} aria-current={open ? 'true' : undefined} style={before ? { right: `${w - bar.x0 + ROW.gap}px` } : { left: `${bar.x1 + ROW.gap}px` }} onClick={onPress}>
+      <button class={r.word ? '' : 'tl-me'} aria-current={open ? 'true' : undefined} style={before ? { right: `${w - bar.a + ROW.gap}px` } : { left: `${bar.z + ROW.gap}px` }} onClick={onPress}>
         <span><b class="dw-name">{nameFor(f, p)}</b><small>{small}</small></span>
       </button>
     </li>

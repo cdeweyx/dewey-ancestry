@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { lifespan, nameFor } from '../../data/family.ts'
-import { Picture, Told, altFor, faceOf, picName, tidy } from '../../ui/bits.tsx'
-import type { Person } from '../../data/types.ts'
+import { lifespan } from '../../data/family.ts'
+import { nameFor } from '../../data/words.ts'
+import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
+import type { Label, Person } from '../../data/types.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
 import { Chain } from './chain.tsx'
@@ -9,7 +10,7 @@ import { frameFor, type Moment } from './moments.ts'
 import { Years } from './choice.tsx'
 import { MomentSheet } from './sheet.tsx'
 
-type Props = Pick<ViewProps, 'f' | 'openPerson' | 'openPicture' | 'still' | 'person' | 'setPath'> & { moments: Moment[]; /** a moment's id or a year, from the address */ at: string | null }
+type Props = Pick<ViewProps, 'f' | 'openPerson' | 'openPicture' | 'still' | 'person' | 'setPath' | 'lit' | 'inset'> & { moments: Moment[]; /** a moment's id or a year, from the address */ at: string | null }
 const boxOf = (el: Element) => el.closest<HTMLElement>('.view-in')!
 /** The moment an address means: its own id, or the first one from that year on. */
 export const findMoment = (moments: Moment[], at: string | null) => {
@@ -22,7 +23,7 @@ export const findMoment = (moments: Moment[], at: string | null) => {
 /** The last moment on screen in this visit. */
 let seen: string | null = null
 /** On a computer: what happened, oldest first, one picture at a time. */
-export function Stories({ f, moments, at, setPath, openPerson, openPicture, still, person }: Props) {
+export function Stories({ f, moments, at, setPath, openPerson, openPicture, still, person, lit, inset }: Props) {
   const list = useRef<HTMLOListElement>(null), [now, setNow] = useState(0)
   const hundreds = [...new Set(moments.map((m) => Math.floor(m.year / 100) * 100))]
   // The moment crossing the middle of the screen is the one you're at. The browser says when that changes, so scrolling costs nothing.
@@ -37,8 +38,8 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
   useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
   return (
     <>
-      <ol class="tl-stories" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
-      <Years jumps={hundreds.map((y) => ({ year: y, say: String(y) }))} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person} />
+      <ol class="tl-stories" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
+      <Years jumps={hundreds.map((y) => ({ year: y, say: String(y) }))} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
     </>
   )
 }
@@ -46,7 +47,7 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
 /** Whether the rows have been opened in this visit. The first time they open at the latest end, since up is back in time. After that the frame finds the spot. */
 let opened = false
 /** On a phone: a row for each moment, and a press opens it in a sheet over them. */
-export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person }: Props & Pick<ViewProps, 'start'>) {
+export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit }: Props & Pick<ViewProps, 'start'>) {
   const list = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), m = moments[findMoment(moments, at)] ?? null
   const stepped = useRef(false), was = useRef<Moment | null>(null), fresh = useRef(true), [leaving, setLeaving] = useState<Moment | null>(null)
   const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)
@@ -71,11 +72,13 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   const shown = m ?? leaving
   return (
     <>
-      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id}><PictureRow title={x.title} under={under(x)} pic={x.pic} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
+      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={x.pic} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
       {shown && <MomentSheet key={shown.id} label={tidy(shown.title)} leaving={!m} covered={!!person} onClose={close}><One m={shown} f={f} moments={moments} small person={person} openPerson={openPerson} openPicture={openPicture} heading={title} /></MomentSheet>}
     </>
   )
 }
+/** While somebody is being looked for, the moments they aren't in step back. */
+const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
 /** The year is said once: here, or where the picture would be. */
 const under = (m: Moment) => [m.pic ? m.year : '', m.place || (m.label !== 'On record' && m.label)].filter(Boolean).join(', ')
 /** Two people in these moments can have the same name, so then each has their years. */
@@ -105,7 +108,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
         </div>
         {small && seen}
         <div class="tl-more">
-          <p class="dw-story">{tidy(t.text)} {t.label && <Told key={t.label} label={t.label} />}</p>
+          <p class="dw-story">{tidy(t.text)} {t.label && <Sure key={t.label} label={t.label} />}</p>
           {turn && <button class="tl-link" onClick={() => setShort(!short)}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
           {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{twins(moments, f, p) && <span class="dw-small">{lifespan(p)}</span>}</span><Round p={p} /></button></li>)}</ul>}
         </div>
@@ -113,5 +116,8 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
     </article>
   )
 }
-/** Somebody's small round picture, at the end of their row, only when there is one. */
-const Round = ({ p }: { p: Person }) => { const face = faceOf(p)?.face; return face ? <span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span> : null }
+/** How sure we are, at the end of the words. A press says what that means. */
+function Sure({ label }: { label: Label }) {
+  const [on, set] = useState(false)
+  return <span class="tl-sure"><button aria-expanded={on} onClick={() => set(!on)}><span>{tidy(label)}</span></button><span class="tl-means" role="status">{on && MEANS[label]}</span></span>
+}

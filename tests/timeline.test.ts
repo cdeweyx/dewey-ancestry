@@ -82,10 +82,10 @@ test('a big page shows the family’s own piece on a computer, and a page of pri
 })
 
 test('a name goes beside its line, on the side with the room', () => {
-  assert.equal(besideOf({ x0: 600, x1: 700 }, 1000, 300, 'before'), 'before')
-  assert.equal(besideOf({ x0: 200, x1: 300 }, 1000, 300, 'before'), 'after')
-  assert.equal(besideOf({ x0: 700, x1: 900 }, 1000, 300, 'after'), 'before')
-  assert.equal(besideOf({ x0: 200, x1: 700 }, 1000, 400, 'before'), 'after', 'neither fits, so the roomier side')
+  assert.equal(besideOf({ a: 600, z: 700 }, 1000, 300, 'before'), 'before')
+  assert.equal(besideOf({ a: 200, z: 300 }, 1000, 300, 'before'), 'after')
+  assert.equal(besideOf({ a: 700, z: 900 }, 1000, 300, 'after'), 'before')
+  assert.equal(besideOf({ a: 200, z: 700 }, 1000, 400, 'before'), 'after', 'neither fits, so the roomier side')
 })
 
 const lived = (id: string, name: string, born: number | string, last_alive: string, shared: number | null, died = false) => ({ id, name, born, last_alive, shared_years_with_previous: shared, text: `${name} was there in 1850. More words.`, claims: died ? [{ says: `${name} died ${last_alive}`, label: 'On record' }] : [], where: '/Users/somebody/x.jpg' })

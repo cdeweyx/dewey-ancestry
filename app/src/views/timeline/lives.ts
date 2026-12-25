@@ -1,7 +1,8 @@
 // Whose lives overlapped, worked out from the family file. Nothing here draws anything, so the computer, the phone and the tests share it.
 import type { Family } from '../../data/family.ts'
-import { byBirth, siblings, siblingWord, saysMarried } from '../../data/family.ts'
+import { byBirth, manOrWoman, saysMarried, siblings } from '../../data/family.ts'
 import type { Label, Person, When } from '../../data/types.ts'
+import { cap, relationWord } from '../../data/words.ts'
 
 /** How a line ends: at a year we know, in three dots because we aren't sure, or at today. */
 export type End = 'known' | 'dots' | 'today'
@@ -105,12 +106,8 @@ export function pack(lives: Life[], s: Scale, k: Look): { bars: Bar[]; rows: num
 // ---- One person's close family
 
 export interface Kin { life: Life; /** "Mother", "Brother", what they are to the picked person */ word: string; near: number }
-/** "mother" or "father" when the family file says so, from their own children or their own relation. */
-function roleOf(f: Family, p: Person): 'mother' | 'father' | null {
-  for (const k of f.children(p.id)) { const r = k.parents.find((q) => q.id === p.id)?.role; if (r === 'mother' || r === 'father') return r }
-  return /mother|aunt|sister|daughter|wife|niece/i.test(p.relation) ? 'mother' : /father|uncle|brother|\bson\b|husband|nephew/i.test(p.relation) ? 'father' : null
-}
-const either = (f: Family, p: Person, she: string, he: string, other: string) => ({ mother: she, father: he, none: other })[roleOf(f, p) ?? 'none']
+const either = (f: Family, p: Person, man: string, woman: string, other: string) => ({ man, woman, none: other })[manOrWoman(f, p) ?? 'none']
+/** "Grandmother", "Great-grandson": the shared word for a parent so many steps back, or the same for a child. */
 const great = (n: number, base: string) => (n < 2 ? base : `${n === 2 ? 'Grand' : 'Great-grand'}${base.toLowerCase()}`)
 
 /** Parents, brothers, sisters, whoever they married and children, always. Then up to three generations each way, only if their lives overlapped. Closest first. */
@@ -119,16 +116,16 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
   if (!me || !mine) return []
   const out = new Map<string, Kin>()
   const add = (p: Person | undefined, word: string, near: number) => { const life = p && at.get(p.id); if (life && p.id !== id && !out.has(p.id)) out.set(p.id, { life, word, near }) }
-  const role = (r: string) => (r === 'father' ? 'Father' : r === 'mother' ? 'Mother' : 'Parent')
-  for (const q of me.parents) add(f.get(q.id), role(q.role), 1)
-  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(me, p) || saysMarried(p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? either(f, p, 'Wife', 'Husband', 'Married') : either(f, p, 'Children’s mother', 'Children’s father', 'Children’s other parent'), 1.1) }
-  for (const k of byBirth(f.children(id))) add(k, either(f, k, 'Daughter', 'Son', 'Child'), 1.2)
-  for (const s of siblings(f, me)) add(s, siblingWord(f, s), 1.3)
+  const role = (p: Person | undefined, r: string) => (r === 'father' || r === 'mother' ? r : p ? (either(f, p, 'father', 'mother', 'parent') as 'father' | 'mother' | 'parent') : 'parent')
+  for (const q of me.parents) add(f.get(q.id), cap(relationWord(1, role(f.get(q.id), q.role))), 1)
+  for (const s of me.spouses) { const p = f.get(s); if (p) add(p, saysMarried(me, p) || saysMarried(p, me) || /^Married/.test(p.relation) || /^Married/.test(me.relation) ? either(f, p, 'Husband', 'Wife', 'Married') : either(f, p, 'Children’s father', 'Children’s mother', 'Children’s other parent'), 1.1) }
+  for (const k of byBirth(f.children(id))) add(k, either(f, k, 'Son', 'Daughter', 'Child'), 1.2)
+  for (const s of siblings(f, me)) add(s, either(f, s, 'Brother', 'Sister', 'Brother or sister'), 1.3)
   let up = me.parents.flatMap((q) => f.get(q.id) ?? []), down = f.children(id)
   for (let n = 2; n <= 3; n++) {
-    const over = up.flatMap((p) => p.parents.map((q) => ({ p: f.get(q.id), r: role(q.role) }))), under = down.flatMap((p) => f.children(p.id))
-    for (const { p, r } of over) if (p && at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, r), n)
-    for (const p of byBirth(under)) if (at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, either(f, p, 'Daughter', 'Son', 'Child')), n + 0.1)
+    const over = up.flatMap((p) => p.parents.map((q) => ({ p: f.get(q.id), r: role(f.get(q.id), q.role) }))), under = down.flatMap((p) => f.children(p.id))
+    for (const { p, r } of over) if (p && at.has(p.id) && together(mine, at.get(p.id)!)) add(p, cap(relationWord(n, r)), n)
+    for (const p of byBirth(under)) if (at.has(p.id) && together(mine, at.get(p.id)!)) add(p, great(n, either(f, p, 'Son', 'Daughter', 'Child')), n + 0.1)
     up = over.flatMap(({ p }) => p ?? []); down = under
   }
   return [...out.values()].sort((a, b) => a.near - b.near)
@@ -191,8 +188,8 @@ export function opensOn(lives: Life[]): Life | null {
 }
 
 /** Which side of their line somebody's name goes on: the wanted side if it has the room, then the other, then whichever has more. */
-export function besideOf(b: Pick<Bar, 'x0' | 'x1'>, w: number, long: number, want: 'before' | 'after'): 'before' | 'after' {
-  const before = b.x0 - long, after = w - b.x1 - long, other = want === 'before' ? 'after' : 'before'
+export function besideOf(b: Pick<Bar, 'a' | 'z'>, w: number, long: number, want: 'before' | 'after'): 'before' | 'after' {
+  const before = b.a - long, after = w - b.z - long, other = want === 'before' ? 'after' : 'before'
   if ((want === 'before' ? before : after) >= 0) return want
   if ((want === 'before' ? after : before) >= 0) return other
   return before >= after ? 'before' : 'after'
