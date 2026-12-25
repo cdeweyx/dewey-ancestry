@@ -54,6 +54,8 @@ test('a view uses only its own folder and what’s shared', () => {
     }
   }
 })
+/** Selectors one at a time. A comma inside brackets, however deep, belongs to its own selector. */
+const apart = (all: string) => { let deep = 0, one = ''; const out: string[] = []; for (const c of all) { if (c === '(') deep++; if (c === ')') deep--; if (c === ',' && !deep) { out.push(one); one = '' } else one += c } return [...out, one] }
 test('a view’s styles stay inside it and use the shared colors', () => {
   for (const n of folders) for (const f of files(path.join(root, n)).filter((x) => x.endsWith('.css'))) {
     const css = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), where = path.relative(root, f)
@@ -62,7 +64,7 @@ test('a view’s styles stay inside it and use the shared colors', () => {
     const plain = css.replace(/@keyframes\s+([\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, (_, name) => { assert.ok(name.startsWith(`${n}-`), `${where}: call the animation ${n}-${name}`); return '' })
     for (const [, before] of plain.matchAll(/([^{};]+)\{/g)) {
       if (before.trim().startsWith('@')) { assert.match(before.trim(), /^@(media|supports|container)\b/, where); continue }
-      for (const s of before.split(/,(?![^(]*\))/)) assert.ok(new RegExp(`^(html\\.[\\w-]+ |&)?\\s*\\.v-${n}\\b`).test(s.trim()) || s.trim().startsWith('&'), `${where}: "${s.trim()}" has to start with .v-${n}`)
+      for (const s of apart(before)) assert.ok(new RegExp(`^(html\\.[\\w-]+ |&)?\\s*\\.v-${n}\\b`).test(s.trim()) || s.trim().startsWith('&'), `${where}: "${s.trim()}" has to start with .v-${n}`)
     }
   }
 })
