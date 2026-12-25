@@ -16,6 +16,8 @@ export function Show({ steps, at, onStep, onLeave, onBand }: { onBand(): void; s
     addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true)
   }, [at, steps])
   useEffect(() => { let lock: any; const get = () => { if (!document.hidden) (navigator as any).wakeLock?.request('screen').then((l: any) => (lock = l), () => {}) }; get(); document.addEventListener('visibilitychange', get); return () => { document.removeEventListener('visibilitychange', get); lock?.release?.() } }, [])
+  // In full screen the browser keeps Escape for itself, so leaving full screen leaves the showing too.
+  useEffect(() => { const out = () => { if (!document.fullscreenElement) onLeave() }; document.addEventListener('fullscreenchange', out); return () => document.removeEventListener('fullscreenchange', out) }, [])
   // The band's height, so the flight, the ground and the pictures can all stay clear of it.
   const band = useRef<HTMLDivElement>(null)
   useEffect(() => {

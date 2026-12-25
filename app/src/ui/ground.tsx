@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import type { ComponentChildren } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { callThem, lifespan } from '../data/family.ts'
 import type { Label, Person } from '../data/types.ts'
@@ -6,9 +7,17 @@ import type { Inset } from '../flight/types.ts'
 import { loadLanding, type LandStep, type OnTheGround, type Words } from '../landing.ts'
 import { Truth, tidy, useFocusHere } from './bits.tsx'
 import { Icon } from './icons.tsx'
+import { Grip, edge, usePull } from './sheet.tsx'
 
 const DEEP: Record<LandStep, number> = { land: 0, page: 1, ink: 2 }
 const deep = (): number => history.state?.deep ?? 0
+
+/** The words on the ground, in the same sheet a person has. It moves the same way, and it leaves only for the ink, which it would cover. */
+function GroundSheet({ small, label, ready, back, ink, children }: { small: boolean; label: string; /** Its words are here. Until then it has the name. */ ready: boolean; /** Coming back from the ink */ back: boolean; ink(): boolean; children: ComponentChildren }) {
+  const { box, full, go, on } = usePull({ small, enter: back, quit: ink })
+  useLayoutEffect(() => { const e = box.current!; if (!ready || !e.style.minHeight) return; const was = e.offsetHeight; e.style.minHeight = ''; edge(e, was) }, [ready])
+  return <section ref={box} class={`sheet pane ground-sheet${full ? ' full' : ''}`} aria-label={label} {...on}>{small && <Grip full={full} go={go} />}{children}</section>
+}
 
 /**
  * On the ground at somebody's place: the land, their page, and the ink of their name. One way back the whole time.
@@ -23,12 +32,11 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
   const [state, setState] = useState<'loading' | 'ok' | 'bad'>('loading')
   const [slow, setSlow] = useState(false)
   const [tryNo, setTry] = useState(0)
-  const [more, setMore] = useState(false)
   const head = useFocusHere<HTMLHeadingElement>(p.id, !showing)
   const place = f.site.landings[p.id]?.place ?? ''
   const inset = (s: LandStep): Inset => {
     if (showing) return { top: 40, right: 40, bottom: (parseFloat(document.documentElement.style.getPropertyValue('--band')) || innerHeight * 0.28) + 24, left: 40 }
-    if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : innerHeight * 0.46, left: 0 }
+    if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : Math.max(innerHeight * 0.46, 24.6 * parseFloat(getComputedStyle(document.documentElement).fontSize)), left: 0 }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
     return { top: 60, right: s === 'ink' ? 40 : Math.min(29 * rem, innerWidth * 0.44) + 1.25 * rem + 32, bottom: s === 'ink' ? 170 : 40, left: 40 }
   }
@@ -73,6 +81,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
   // The phone's Back goes one step at a time: the name, the page, the land, and then up. Each step down adds one to the history,
   // and coming up any other way takes them off again.
   const now = useRef<LandStep>('land'); now.current = step
+  const inked = useRef(false); useEffect(() => { inked.current = step === 'ink' }, [step])
   useEffect(() => {
     if (showing || gone || state !== 'ok') return
     const want = DEEP[step], have = deep()
@@ -94,16 +103,15 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
       {!gone && state === 'bad' && <div class="center-say pane" role="alert"><p>The ground at {place} didn’t load.</p><div class="acts"><button class="btn main" onClick={() => setTry(tryNo + 1)}>Try again</button><button class="btn" onClick={onLeave}>Go back</button></div></div>}
       {!gone && state !== 'bad' && !showing && <>
         <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />{step === 'land' ? 'Back up' : step === 'page' ? 'Back to the land' : 'The whole page'}</button>
-        {step !== 'ink' && words && <section class={`sheet pane ground-sheet${more ? ' full' : ''}`} aria-label={callThem(p)}>
-          {small && <button class="grip" onClick={() => setMore(!more)} aria-expanded={more} aria-label={more ? 'Show less' : 'Show more'}><i /></button>}
-          <div class="sheet-head"><header class="who"><div><h2 ref={head} tabIndex={-1}>{p.name.full}</h2><p class="who-is">{f.relation(p)}</p><p class="years">{lifespan(p)}</p></div></header></div>
-          <div class="acts">{step === 'land' ? words?.card?.length ? <button class="btn main" disabled={state !== 'ok'} onClick={() => land.current?.toPage()}><Icon name="page" />See the page with the name</button> : null : <button class="btn main" onClick={() => land.current?.toInk()}>Go to the name</button>}</div>
-          <div class="sheet-scroll">
+        {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={callThem(p)} back={inked.current} ink={() => now.current === 'ink'}>
+          <div class="sheet-head"><header class="who"><div><h2 ref={head} tabIndex={-1}>{tidy(p.name.full)}</h2><p class="who-is">{tidy(f.relation(p))}</p><p class="years">{lifespan(p)}</p></div></header></div>
+          {words && <div class="acts">{step === 'land' ? words?.card?.length ? <button class="btn main" disabled={state !== 'ok'} onClick={() => land.current?.toPage()}><Icon name="page" />See the page with the name</button> : null : <button class="btn main" onClick={() => land.current?.toInk()}>Go to the name</button>}</div>}
+          {words && <div class="sheet-scroll">
             {step === 'land' && words && words.maps.length > 1 && <fieldset class="seg wide"><legend>The map under you</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
             <ul class="life ground-lines">{lines.map((l, i) => <li key={i}><div><p>{tidy(l.text)}</p>{['Record', 'Drawing', 'Photo', 'From the time'].includes(l.label) ? <span class="truth t-tree"><i aria-hidden="true" />{l.label}</span> : <Truth label={l.label.replace('’', "'") as Label} />}{l.source && <span class="src">{tidy(l.source)}</span>}</div></li>)}</ul>
             {step === 'page' && words?.credit && <p class="note">{words.credit}</p>}
-          </div>
-        </section>}
+          </div>}
+        </GroundSheet>}
         {step === 'ink' && words?.ink && <div class="reads pane" role="status"><b>{tidy(words.ink.title)}</b><p>{tidy(words.ink.note)}</p></div>}
         {state === 'ok' && <div class="zoom pane"><button class="icon-btn" onClick={() => land.current?.zoom(1.6)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => land.current?.zoom(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button></div>}
       </>}

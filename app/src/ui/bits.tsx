@@ -2,10 +2,18 @@ import type { Label, Person, Picture as Pic } from '../data/types.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
-export const tidy = (s: string) => s.replace(/'/g, '’')
+/** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. */
+export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{“])'(?=\p{L})(?!(?:tis|twas|em|til|round)\b)/giu, '$1‘').replace(/'/g, '’')
 
 /** The four truth labels, always in words. The mark in front is only a second way to see the same thing. */
 export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MARK[label]}`}><i aria-hidden="true" />{tidy(label)}</span>
+
+const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, and none says it outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It was typed into the tree, and we haven’t checked it against a record.' }
+/** The same label on somebody's page, where a press says what it means. */
+export function Told({ label }: { label: Label }) {
+  const [on, set] = useState(false)
+  return <span class="told"><button aria-expanded={on} onClick={() => set(!on)}><Truth label={label} /></button><span class="told-says" role="status">{on && MEANS[label]}</span></span>
+}
 
 export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: string; alt: string; class?: string }) {
   const [bad, setBad] = useState(false)
@@ -16,13 +24,22 @@ export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: stri
 export const faceOf = (p: Person) => p.pictures.find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
 export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
-export const altFor = (x: Pic, p?: Person) => [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. ')
+export const altFor = (x: Pic, p?: Person) => tidy([x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */
 export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
   const f = faceOf(p)
   return f?.face ? <span class={`face${big ? ' big' : ''}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '160px' : '56px'} loading="lazy" decoding="async" draggable={false} /></span> : null
 }
+
+/** Two letters at most, and none at all when we don't have the name. */
+export const initials = (p: Person) => {
+  if (!p.name.known) return ''
+  const w = (p.id === 'you' ? p.ownName ?? '' : p.name.short).split(/\s+/).filter((x) => /^\p{L}/u.test(x) && !/^(jr|sr|i{1,3}|iv|rev|dr|mrs?|miss|capt|sir)\.?,?$/i.test(x))
+  return [...new Set([w[0], w.at(-1)])].map((x) => x?.charAt(0).toUpperCase() ?? '').join('')
+}
+/** In a list of people, the space where a face goes is always there, so names line up. With no photo it holds initials and never a drawn face. */
+export const FaceSlot = ({ p }: { p?: Person }) => p && faceOf(p)?.face ? <Face p={p} /> : <span class={`face initials${p?.name.known ? '' : ' unknown'}`} aria-hidden="true">{p && initials(p)}</span>
 
 /** Moves the reading position to what just opened, and hands it back when it closes. */
 export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
