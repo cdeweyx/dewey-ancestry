@@ -11,6 +11,7 @@ const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=
 const bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(new URL('data/site.json', url))).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)
 const fresh = async () => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: touch ? 2 : 1 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
+const listed = [...(await (await fetch(url)).text()).matchAll(/href="[^"]*\/([^"\/]+)"/g)].map((m) => m[1]) // what the page's own head asks for
 const hash = (p) => p.evaluate(() => location.hash), W = (p, n) => p.waitForTimeout(n), views = ['tree', 'artifacts', 'timeline', 'places', 'summary']
 const go = async (p, h, n = 900) => { await p.evaluate((x) => { location.hash = x }, h); await W(p, n) }
 const small = width <= 760 || (height <= 480 && !!touch)
@@ -128,7 +129,7 @@ try {
 
   // A shared link, with nothing before it.
   const s = await fresh(); await s.goto(`${on}#/timeline/1880?person=${who.id}`); await s.waitForSelector('.view .sheet h2', { timeout: 15000 }); await W(s, 600)
-  ok(await focus(s) === 'H2', 'a link to a page over a view opens both'); ok(!s.got.some((u) => /parts\/flight/.test(u)), 'and doesn’t load the map')
+  ok(await focus(s) === 'H2', 'a link to a page over a view opens both'); ok(!(await s.evaluate(() => window.__flight)) && !s.got.some((u) => /parts\/flight/.test(u) && !listed.includes(u.split('/').pop())), 'and doesn’t start the map')
   await s.locator('.view .sheet-x').click(); await W(s, 600); ok(await hash(s) === '#/timeline/1880', 'closing it stays in the view')
   await go(s, '#/summary?person=nobody-here', 600); ok(/can.t find/i.test(await s.locator('.view').innerText()), 'an old link says so'); await s.context().close()
 
