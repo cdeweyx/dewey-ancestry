@@ -17,13 +17,13 @@ export function between(a: Place, b: Place, t: number) {
 }
 
 interface Box { x: number; y: number; wide: number; tall: number; /** where it's going */ end: number }
-/** Names that cross on the way go around each other: as two of them start to share a column, the one that ends lower goes down and the other up, until they clear. */
+/** Names that would touch on the way go around each other: as two of them start to share a column, one goes down a little and the other up, until they clear. Side by side, the one that ends lower goes under. */
 export function apart(all: Box[]) {
   const by = all.map(() => 0)
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
-    const p = all[a], q = all[b], share = Math.min(p.x + p.wide, q.x + q.wide) - Math.max(p.x, q.x) + 10; if (share <= 0) continue
-    const [up, low] = p.end - q.end > 2 ? [b, a] : q.end - p.end > 2 ? [a, b] : p.y > q.y ? [b, a] : [a, b], short = all[up].tall * .86 - (all[low].y - all[up].y)
-    if (short > 0) { const push = short * smooth(Math.min(1, share / 60)) / 2; by[up] -= push; by[low] += push }
+    const p = all[a], q = all[b], share = Math.min(p.x + p.wide, q.x + q.wide) - Math.max(p.x, q.x) + 24; if (share <= 0) continue
+    const down = q.y - p.y, level = Math.abs(down) < Math.min(p.tall, q.tall) * .3 && Math.abs(q.end - p.end) > 2, [up, low] = (level ? q.end > p.end : down >= 0) ? [a, b] : [b, a], short = all[up].tall * .86 - (all[low].y - all[up].y)
+    if (short > 0) { const push = short * smooth(Math.min(1, share / 30)) / 2; by[up] -= push; by[low] += push }
   }
   return by
 }

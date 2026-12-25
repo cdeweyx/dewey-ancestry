@@ -247,7 +247,7 @@ test('a name goes straight from one place to the next, and one that leaves the p
 test('two names that cross on the way go around each other, and ones that don’t aren’t touched', () => {
   const at = (x: number, y: number, end: number) => ({ x, y, end, wide: 100, tall: 40 })
   assert.deepEqual(apart([at(0, 0, 0), at(200, 0, 0), at(0, 300, 300)]), [0, 0, 0]); assert.deepEqual(apart([at(0, 0, 500), at(0, 40, 540)]), [0, 0], 'waiting one over the other')
-  const [a, b] = apart([at(0, 100, 540), at(10, 100, 500)]); assert.ok(a > 0 && b < 0 && a - b >= 34, 'the one that ends lower goes under'); const few = apart([at(0, 100, 540), at(109, 100, 500)]); assert.ok(Math.abs(few[0]) < 1, 'and it starts gently')
+  const [a, b] = apart([at(0, 100, 540), at(10, 100, 500)]); assert.ok(a > 0 && b < 0 && a - b >= 34, 'the one that ends lower goes under'); const few = apart([at(0, 100, 540), at(121, 100, 500)]); assert.ok(Math.abs(few[0]) < 1, 'and it starts gently'); assert.deepEqual(apart([at(0, 100, 540), at(10, 400, 0)]), [0, 0], 'and far apart they’re left alone')
 })
 test('one push of a trackpad is one step, however long it goes on by itself, and a second push is a second', () => {
   const push = pushes(), glide = (from: number, top = 90) => { let n = 0; for (let i = 0, d = top; d > 1; i++, d *= .93) n += push(d, from + i * 16, 760); return n }

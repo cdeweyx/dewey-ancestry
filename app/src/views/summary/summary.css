@@ -17,11 +17,11 @@
 .v-summary [data-flying] .su-flyer { visibility: visible; will-change: transform, opacity; }
 .v-summary [data-flying] .su-name[data-name] { color: transparent; }
 /* What's coming is late, so it isn't under a name on its way. Faces and the photo come first. */
-.v-summary [data-flying] :is(.su-said, .su-two, .su-quote, .su-who, .su-list) { opacity: var(--late, 1); }
+.v-summary [data-flying] .su-step:not(.is-plain) :is(.su-said, .su-two, .su-quote, .su-who) { opacity: var(--late, 1); }
 .v-summary .su-ways > * { pointer-events: auto; }
 .v-summary .su-next { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; color: var(--dw-ink); cursor: pointer; left: calc(50cqw - 24px); top: calc(100cqh - var(--row, 98px) - 56px); }
 .v-summary .su-next[hidden] { display: none; }
-.v-summary [data-flying] .su-next, .v-summary [data-moves='false'] .su-next { visibility: hidden; }
+.v-summary [data-flying] .su-next, .v-summary [data-fits='false'] .su-next { visibility: hidden; }
 
 /* ---- a step */
 .v-summary .su-step { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100cqh; padding: calc(76px + env(safe-area-inset-top)) var(--edge) calc(var(--row, 98px) + 12px); }
@@ -43,10 +43,12 @@
 .v-summary .su-top { display: flex; justify-content: space-between; }
 .v-summary .su-top .is-right { margin-left: auto; }
 .v-summary .su-top .su-name { --z: min(8.2cqw, 4cqh); }
-.v-summary .su-foot { flex: 1; display: flex; align-items: flex-end; justify-content: space-between; min-height: 48px; }
-.v-summary .su-foot:empty { min-height: 0; }
+.v-summary .su-foot { flex: 1; display: flex; align-items: flex-end; justify-content: space-between; min-height: 46px; }
+.v-summary .is-photo .su-foot { min-height: 0; }
 .v-summary .su-wait.is-right { margin-left: auto; } .v-summary .su-wait.is-right .su-name { margin-left: auto; }
 .v-summary .su-wait .su-name { --z: min(6.2cqw, 3.2cqh); }
+
+.v-summary :is(.su-wait, .su-top) .su-name { font-size: max(1rem, var(--z) * var(--n, 1)); }
 
 /* 1: three names, far apart */
 .v-summary .is-open .su-main { display: grid; gap: min(4.4cqh, 40px); margin-top: 14px; }
@@ -96,7 +98,7 @@
 
 /* A short screen: the words are a little smaller on every step, and `measure` in drift.ts makes one step's names and pictures smaller (`--n`) only when that step needs it. */
 .v-summary[class] [data-tight] .su-step { padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: calc(var(--row, 98px) + 2px); }
-.v-summary [data-tight] .su-said { padding-top: 16px; } .v-summary [data-tight] .su-foot:not(:empty) { min-height: 32px; }
+.v-summary [data-tight] .su-said { padding-top: 16px; } .v-summary [data-tight] .su-step:not(.is-photo) .su-foot { min-height: 56px; }
 .v-summary [data-tight] .su-bold { font-size: 1.47rem; line-height: 1.16; } .v-summary [data-tight] .su-small { font-size: 1.1rem; line-height: 1.27; margin-top: .35rem; } .v-summary [data-tight] .su-note { margin-top: .4rem; line-height: 1.2; }
 .v-summary [data-tight='2'] .su-said { padding-top: 10px; } .v-summary [data-tight='2'] .su-bold { font-size: 1.3rem; line-height: 1.12; } .v-summary [data-tight='2'] .su-small { font-size: 1rem; line-height: 1.24; }
 .v-summary [data-tight='2'] .is-open .su-main { gap: 12px; margin-top: 6px; }
@@ -113,7 +115,7 @@
   .v-summary .su-next { left: auto; right: 32px; top: calc(50cqh - 27px); width: 54px; height: 54px; }
 
   .v-summary .su-top { height: 0; } .v-summary .su-top .su-name { --z: min(4cqw, 6.6cqh); translate: 0 3cqh; }
-  .v-summary .su-foot { min-height: 0; } .v-summary .su-wait .su-name { --z: min(3cqw, 5cqh); }
+  .v-summary[class] .su-page .su-step .su-foot { min-height: 0; } .v-summary .su-wait .su-name { --z: min(3cqw, 5cqh); }
   .v-summary .su-foot > * { margin-top: -20cqh; }
 
   .v-summary .is-open { display: grid; grid-template: auto 1fr / max-content 1fr; column-gap: 4cqw; }
@@ -162,6 +164,11 @@
   .v-summary .su-three { grid-area: 1 / 1; padding-top: 3cqh; gap: 0; }
   .v-summary .su-three .su-name { --z: min(9cqw, 14cqh); } .v-summary .su-three .su-name:nth-child(2) { margin-left: .6em; } .v-summary .su-three .su-name:nth-child(3) { margin-left: 1.3em; }
   .v-summary .is-photo .su-said { grid-area: 2 / 1; width: auto; margin: 0; padding-top: 4cqh; text-align: left; }
+}
+
+/* A tablet held upright: the step sits lower, near the middle of what's there. */
+@container su (min-width: 700px) and (orientation: portrait) {
+  .v-summary .su-page:not([data-cover]) .su-step:not(.is-open, .is-plain) { padding-top: 15cqh; }
 }
 
 /* ---- Full Screen: the same page with nothing else on it, and room for its own buttons under it */
