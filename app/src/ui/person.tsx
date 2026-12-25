@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, lifespan, toConor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
+import { inkOf, leadsLine } from '../data/ink.ts'
 import { apart, firstName, fromTo, kinLine, middleName, nameFor, own, sureOfYears, yearsOf } from '../data/words.ts'
 import { picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
@@ -64,13 +65,11 @@ export function Told({ text, label, source = '', near, class: cls = 'dw-story' }
   )
 }
 
-/** The page that stands in for a photo: a census before anything else, since it has the household around them. */
-const inkOf = (p: Person) => { const all = faceOf(p) ? [] : picturesOf(p).filter((y) => y.line && !y.whole); return all.find((y) => /\bcensus\b/i.test(y.title)) ?? all[0] }
 /** Somebody's own line on a page, where a photo would be: their ink, as wide as the panel. */
-function Ink({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
-  const pics = picturesOf(p), x = inkOf(p), small = useSmall()
+function Ink({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props['onPicture'] }) {
+  const pics = picturesOf(p), x = faceOf(p) ? undefined : inkOf(f, p), small = useSmall()
   if (!x) return null
-  return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says strip={small} /></div>
+  return <div class="ink"><Print pic={x} p={p} onPress={() => onPicture(pics, pics.indexOf(x))} says strip={small && leadsLine(p, x)} /></div>
 }
 
 /** How wide a picture is for its height, as a panel shows it. */
@@ -81,7 +80,7 @@ export function Print({ pic: x, p, onPress, says, whole, strip }: { pic: Pic; p?
   const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : (strip && x.line?.strip) || x.line?.wide, long = !!cut && cut === x.line?.strip, shape = long ? 3.9 : cut ? wideOf(x) : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : x.kind === 'Photo' ? probably(x.label, p) : truth(x.label)
   const ink = <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : x} width={says || whole ? '430px' : '320px'} alt={altFor(x, p)} />
   // The gold band is on their own row, so a page cut for somebody else has none here.
-  const row = cut && p && x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.rows ? x.line.rows[p.id] : x.line?.row) : undefined
+  const row = cut && p ? x.line?.rows ? x.line.rows[p.id] : x.id.split('-').includes(p.id) ? (long ? x.line?.stripRow : x.line?.row) : undefined : undefined
   const title = picName(x), year = x.year && !title.includes(String(x.year)) ? `${x.about ? 'About ' : ''}${x.year}` : ''
   const when = says ? (title === x.kind ? [x.kind, year].filter(Boolean).join(', ') : year) : ''
   return (
@@ -92,7 +91,7 @@ export function Print({ pic: x, p, onPress, says, whole, strip }: { pic: Pic; p?
   )
 }
 /** Whether there are pictures besides the one at the top. */
-const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
+const hasMore = (f: Family, p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(f, p) ? 1 : 0)
 /** The ones that stand side by side across a panel: up to three photos, or two records, so a record's line can be read. */
 function abreast(show: Pic[]): Set<Pic> {
   const on = new Set<Pic>(); let wide = 0
@@ -100,8 +99,8 @@ function abreast(show: Pic[]): Set<Pic> {
   return on
 }
 /** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
-function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
-  const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(p)
+function Pictures({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props['onPicture'] }) {
+  const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(f, p)
   const last = (x: Pic) => (x.kind === 'Photo' ? 0 : (x.whole || !x.line) && x.width > x.height * 4 ? 2 : 1), show = pics.filter((x) => x !== lead).sort((a, b) => last(a) - last(b)) // a long thin strip of a page goes last
   if (!show.length) return null
   const wide = all || show.length === 1, on = abreast(show)
@@ -119,19 +118,19 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   const life = lifeInOrder(p), short = shortLife(p), landing = f.site.landings[p.id], some = life.dated.length + life.undated.length + (p.sections?.length ?? 0) > 0
   const alike = !!short && short.every((m) => m.label === short[0].label && m.source === short[0].source)
   // The red line stands right under the family unless a story, pictures or years come between them.
-  const next = lineShows(f, p) && (!p.story || !some && !hasMore(p))
+  const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
   // With no story the dates are the story, so they come before the family.
   const dates = !short && some && <Dates p={p} called={nameFor(f, p)} onPicture={onPicture} />
   return (
     <>
-      <Ink p={p} onPicture={onPicture} />
+      <Ink f={f} p={p} onPicture={onPicture} />
       {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} />}
       {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} near={p.near} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} near={p.near} />)}</div>)}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
       <FamilyOf f={f} p={p} onOpen={onOpen} line={next} />
       {next && <Line f={f} p={p} onOpen={onOpen} />}
-      <Pictures p={p} onPicture={onPicture} />
+      <Pictures f={f} p={p} onPicture={onPicture} />
       {p.story && dates}
       {!next && <Line f={f} p={p} onOpen={onOpen} />}
       {!some && !p.story && !p.living && <p class="dw-fact">We haven’t found anything else yet.</p>}

@@ -215,7 +215,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   // The face opens into its picture, so a small copy of that is fetched as soon as the sheet has settled.
   useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>('.who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
   // On a phone, a page that would stop just short of the highest it can go is taken all the way, or a thin strip of the sheet under it shows above it.
-  const reach = () => { const e = box.current!; e.removeAttribute('data-tall'); const left = parseFloat(getComputedStyle(e).maxHeight) - e.offsetHeight; if (small && matchMedia(LOW).matches && left > 0 && left < 24) e.setAttribute('data-tall', '') }
+  const reach = () => { const e = box.current; if (!e) return; e.removeAttribute('data-tall'); const left = parseFloat(getComputedStyle(e).maxHeight) - e.offsetHeight; if (small && matchMedia(LOW).matches && left > 0 && left < 24) e.setAttribute('data-tall', '') }
   useEffect(() => {
     if (leaving) return // the view has the whole screen again from the moment it's closed
     const e = box.current!

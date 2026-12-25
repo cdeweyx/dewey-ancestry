@@ -10,8 +10,10 @@ export const readChapters = (dir) => (existsSync(dir) ? readdirSync(dir).filter(
 
 const linkOf = (where) => { const m = [where].flat().map((w) => /https?:\/\/[^\s"<>]+/.exec(str(w))?.[0]).find(Boolean); return m ? { url: m } : {} }
 const LITTLE = new Set('a an and as at but by for from in of on or the to with'.split(' '))
-/** A title in title case, as every name on the site is, however its file has it: "The Farms Around Oakdale". */
-export const titled = (s) => s.split(' ').map((w, i, all) => (i && i < all.length - 1 && LITTLE.has(w) ? w : w.replace(/\p{L}/u, (x) => x.toUpperCase()))).join(' ')
+/** Somebody's own words, which stay as they said them. */
+const QUOTED = ['I was born and raised here']
+/** Whether a title is in title case, as every title on the site is. The story's file has to have it that way: nothing here changes its words. */
+export const isTitled = (s) => QUOTED.includes(s.replace(/["“”.]/g, '')) || s.split(/\s+/).every((w, i, all) => { const x = /\p{L}/u.exec(w)?.[0]; return !x || x !== x.toLowerCase() || (i > 0 && i < all.length - 1 && LITTLE.has(w.toLowerCase())) })
 /** Whose page it's on: whoever the file names, or everybody at least two of its claims are about. One mention isn't being in the story. */
 function aboutWhom(c) {
   if (Array.isArray(c.about)) return c.about
@@ -35,11 +37,12 @@ export function packChapters(list, { ids, pictures, label, warn = console.warn }
       if (/(^|[\s(])(\/Users\/|~\/)/.test(s)) throw new Error(`The chapter ${slug} has the name of a folder on this Mac in its words`)
       return s
     }
+    if (!isTitled(words(c.title))) throw new Error(`The chapter ${slug} has a title that isn't in title case (${str(c.title)}). If it's somebody's own words, add it to QUOTED in tools/site/chapters.mjs`)
     const about = aboutWhom(c), here = about.filter((id) => ids.has(id))
     if (here.length < about.length) warn(`The chapter ${slug} is about somebody who isn't in the family file (${about.filter((id) => !ids.has(id)).join(', ')})`)
     const shown = (c.pictures ?? []).filter((x) => pictures.has(x.find) || void warn(`Left a picture out of the chapter ${slug}: ${x.find ?? 'one with no id'} isn't in this copy`))
     return {
-      slug, title: titled(words(c.title)), years: words(c.years), teaser: words(c.teaser), about: here,
+      slug, title: words(c.title), years: words(c.years), teaser: words(c.teaser), about: here,
       paragraphs: c.paragraphs.filter((q) => str(q.text)).map((q) => ({ text: words(q.text), how: (q.claims ?? []).map((x) => ({ says: words(x.says), label: label(x.label), source: words(x.source), ...linkOf(x.where) })) })),
       pictures: shown.map((x) => ({ id: x.find, caption: words(x.caption), after: Math.max(0, Math.min(c.paragraphs.length, x.after_paragraph ?? c.paragraphs.length)) })),
       open: (c.we_dont_know ?? []).map(words).filter(Boolean),
