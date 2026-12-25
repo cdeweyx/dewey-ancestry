@@ -58,7 +58,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 - **Numbers** are always the even kind (`lining-nums`). Goudy's other 1 looks like a capital I, so 1870 reads as I870.
 - Nothing goes under 15px. On the map a name is 24 to 38px, by how close the person is.
 - Names in the tree are 21px, or 24px for Conor. In a tight row they go to 19 and take two lines.
-- Names, buttons and choices use Title Case. Sentences and picture titles don't.
+- Names, buttons and choices use Title Case. So do chapter titles, since a chapter is called by its name on every page ("The Farms Around the Lake"). Sentences and picture titles don't.
 - Names wrap onto a second line. Never cut one off, and never let a line, a control or another name touch one.
 - No all caps, no wide letter spacing, no small label above a heading.
 
@@ -89,7 +89,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 ## Finding your way
 
 - **The name** is top left in every view, at 32 across and 26 down.
-- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away.
+- **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away. It's solid over the Fan, since the lines run under it when somebody comes closer.
 - **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They're solid, since the Fan's lines run under them when somebody comes closer. They stay put too, since a panel starts below them.
 - **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
 - **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
@@ -257,11 +257,13 @@ The same painted land and sea as the Overview, seen from straight above, still a
 - **Twelve places** are round pictures, picked for how much they matter to the family and not only by count. Each has a real picture, and it's wider the more people lived there: 6.1 times the square root of the count, and never under 26 or over 78, from the middle to the edge. The same rule in every century, so a size always means the same number. The name is under it, or beside it where a ship's line is in the way, with the count in Hanken 15.
 - **Every other place** is a small gold dot with its name at 17px. When a name would touch something, it moves to another side of its dot. If no side is free, the dot goes too, until you're closer. A place with fewer than five people waits until you're closer or pick its century, so the first look stays calm.
 - **The crossings** are red with a pale casing, and they stay on water. One ends in a dot only if a record says where it landed. The rest fade away before the haze, never a cut end. One that's only Probably is broken and says so.
+- **Pressing a ship** opens that ship: its name, its way and year, a picture of its list or the ship when the family has one, its people, then All the Crossings. Its line stays full and the other ships drop to 35%.
+- **With a person's page open,** the places they lived and their ships stay full, and everything else drops to 35%, the same as a search. A faded place or name the page would cut goes whole. If the page would cut one of their own places, the map slides left just enough to leave 16px beside it.
 - **The years** down the right pick a century: the circles go to that century's counts, a place with nobody leaves, and so do the other ships.
 - **A place open** is the same map, closer. A town is a gold dot. A place known only by its district says "Around", over a soft patch of gold with no edge. The biggest town gets its dot and name first, and a smaller one that would touch either waits until you're closer. A bigger dot means more people, and no count goes on it: people who lived in two towns count in both, so the numbers wouldn't add up to the place's.
 - **Its page,** in the same order on a computer and a phone: the name, the country and years, one picture edge to edge with its caption, the closest people, All 40 People, the chapter, Where They Went, then Next.
-- **A place's picture** is often of the place, not of the family. Its caption says where and when, and "From the time" goes beside it.
-- **People we can't put on the map** are one underlined line at the bottom left ("Four people we can't place"). It opens their names.
+- **A place's picture** is often of the place, not of the family. Its caption says where and when, and "Not from the family" goes beside it.
+- **People we can't put on the map** are one underlined line at the bottom left ("4 People Not on the Map"). It opens their names.
 
 ## Motion
 

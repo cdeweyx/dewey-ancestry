@@ -5,7 +5,7 @@ import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot,
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, callThem, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, fromTo, generation, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -287,4 +287,6 @@ test('Conor has a first and last name like everybody else, and a middle one stil
   assert.deepEqual([nameFor(g, me), callThem(me), firstName(me), middleName(g)], ['Robin Merrow', 'Robin Merrow', 'Robin', 'Robin'])
   assert.equal(nameFor(g, { ...me, ownName: 'Robin Merrow' }), 'Robin Merrow')
   assert.equal(search(buildIndex(g), 'robin amos')[0].person.id, 'you')
+test('a picture that isn’t the family’s says so, and every other kind keeps its own word', () => {
+  assert.deepEqual(['From the time', 'Photo', 'Record', 'Drawing', 'Probably'].map(kindWord), ['Not from the family', 'Photo', 'Record', 'Drawing', 'Probably'])
 })

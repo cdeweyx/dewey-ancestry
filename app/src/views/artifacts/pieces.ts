@@ -1,5 +1,5 @@
 import type { Family } from '../../data/family.ts'
-import { nameFor } from '../../data/words.ts'
+import { kindWord, nameFor } from '../../data/words.ts'
 import type { Label, Picture } from '../../data/types.ts'
 import { READS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
@@ -57,7 +57,7 @@ function saidAt(title: string, names: string[]): { at: number; own: boolean } | 
 /** Who the line under a title has to name. "Probably" says who it's about, since alone it leaves people asking "probably what?". And a
  *  title that names nobody, like "In the garden", gets the name of whoever is in it. */
 function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
-  if (label && label !== 'Probably') return label
+  if (label && label !== 'Probably') return kindWord(label)
   if (label && /\bprobably\b/i.test(title)) return ''
   const all = people.map((id) => { const p = f.get(id)!, name = nameFor(f, p), first = p.id === 'you' ? name.split(' ')[0] : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
   const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
@@ -89,7 +89,7 @@ export function gather(f: Family, dense = 1): Piece[] {
     const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
     const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
     const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-    const called = pic.title && pic.title !== 'The whole picture' ? pic.title : pic.kind === 'Photo' && people.length ? people.map((id) => nameFor(f, f.get(id)!)).join(' and ') : short || (one ? nameFor(f, one) : pic.kind)
+    const called = pic.title && pic.title !== 'The whole picture' ? pic.title : pic.kind === 'Photo' && people.length ? people.map((id) => nameFor(f, f.get(id)!)).join(' and ') : short || (one ? nameFor(f, one) : kindWord(pic.kind))
     const year = says.find((x) => x.year !== null)?.year ?? null
     // The year has its own line, always in the same spot, so the title gives up the one at its end.
     const title = year === null ? called : called.replace(new RegExp(`(,| in) ${year}$`), '') || called

@@ -102,6 +102,12 @@ export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)}
 /** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
 export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kinWord(f, p) : '')
 
+/** A kind of picture, or what's said under one, in the words people see. The family's files call a picture of a town, a ship or a crop "From the time",
+ *  and nobody could tell what time, so it says what the picture isn't. Every view gets the words here. */
+export const kindWord = (kind: string) => (kind === 'From the time' ? 'Not from the family' : kind)
+/** And what they mean, for when somebody presses them. */
+export const NOT_OURS = 'A picture of the place or the period, not one the family kept.'
+
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
 export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
