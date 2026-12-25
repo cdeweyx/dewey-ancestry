@@ -39,7 +39,7 @@ Everything is in `app/src/views/<your view>/`. You edit nothing outside it.
 | `ready.ts` | `false` until it's finished. `true` puts it in the switcher for everybody. Fan and Records have a switch of their own beside it: `export const parts = ['fan']` in the Tree's, `['records']` in the Artifacts' |
 | Anything else | Your own parts and styles. Bring styles in from `index.tsx` |
 
-If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them.
+If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them. They're packed once the view is on, and a build stops if a view that's on takes `base` and its folder isn't there. For a private look before that, add `--every-view`.
 
 ## Rules
 
@@ -60,7 +60,9 @@ If you need something changed outside your folder, ask the chat that owns the fr
 
 ## Seeing it
 
-On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else.
+On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else. `&plain=timeline` puts a plain page of names in that view's place, which is what the frame's own tests use.
+
+Start your class names with a few letters of your own (`su-` in the Summary). The site's own styles use plain names like `page`, and they reach into every view. `tests/class-names.test.ts` fails when one is used twice.
 
 - `npm test` runs the rules above.
 - `node tests/views.mjs` opens every view in a real browser, on the made-up family. Give it an address, `webkit` and `390x844xt` for another build, engine or size.
