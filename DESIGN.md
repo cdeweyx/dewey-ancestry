@@ -174,7 +174,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **When a page opens** the tree and the fan keep their size and slide left. How far:
   - **At least** until these are 24px clear of the panel: whoever's picked, everybody on the red line and the whole red edge, Conor's parents and sister in the tree, and his grandparents in the fan.
   - **Then further,** so more names are clear. The tree stops when its first name is 20px from the left of the screen, and bare branches may run off there. The fan stops when its first slice is.
-  - **Nobody is cut in half.** A name or picture the panel's edge would still cross fades out in 150ms. Lines and slices run on under the panel.
+  - **Nobody is cut in half.** A name or picture the panel's edge would still cross fades out in 150ms. Lines and slices run on under the panel. A line to somebody who faded goes with them if it would stop short of the panel, so no line points at nothing.
   - **Lives in the Timeline slides too,** names, lines, band and years together. It goes until whoever's picked, their whole line and every name are 24px clear, then on until the last line is. It stops when the first name is 20px from the left of the screen. A year either edge would cross fades out.
 - Names that sit side by side keep 24px between them. Where they can't, both go to two lines.
 
@@ -187,7 +187,7 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 - **A couple** is joined by one line, and the line to their child drops from its middle. Each end stops 7px from the word it points at, the first name, even when the last name under it is wider. Two couples side by side keep 40px between them.
 - **Over the last row** are bare branches again, thicker the more people are on them. Pressing them moves up again, so the oldest people are a few presses away. Pointing at them darkens them and the name under them together.
 - **Going back:** the last name on the line says Back to Conor, underlined. Pressing anybody else on it moves the tree down to them. Tree in the bar goes back to the start too.
-- **Pressing a name** opens their page and the tree stays where it is. If there are branches over that name, it moves up to them as well, so nobody has to find out that branches can be pressed. Their way down to Conor turns red at 3px, and everything else goes to `--dw-line`, with names at 62%.
+- **Pressing a name** opens their page and the tree stays where it is. If there are branches over that name, it moves up to them as well, so nobody has to find out that branches can be pressed. Their way down to Conor turns red at 3px, and everything else goes to `--dw-line`, with names and years at 80%, so the years can still be read.
 - **The line to Conor** has 38px faces, 46px apart. With more than four people on it, 28px faces, 33px apart. More than seven fold in the middle ("5 More").
 - **Somebody whose name is lost** is what we do know ("Wife of Walter Merrow"), in Hanken.
 - **Two people with the same short name** on one screen get their full names.
@@ -198,8 +198,8 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 - **Three colors, one for each side we know,** at about the same width each. A side nobody knows gets no slice, no word and no gap. Each ring back is a little paler.
 - **Names are always level,** never turned to follow the ring. On a computer the first four rings are all named, each ring at one size and never bigger than the ring inside it: 19px, then 16 in the fourth. A name keeps 8px clear of its slice's edges. Further back nobody is, so a bare slice never looks like a mistake. Parents and grandparents have their pictures. If a name in the first four rings doesn't fit, make the ring thicker. Never drop it.
 - **Pointing at somebody,** or pressing them, puts a gold dot on their slice and a card beside it: the name at 25px, the relation and years, and a truth label if there's doubt. The slices from them to Conor keep their full color, with one red edge around all of them together. Everybody else pales, names and faces both. Past the seventh ring the slices are slivers, so the edge gives way to one 3px red line out to the dot.
-- **The card** stays 18 to 60px from the dot. It may cover pale slices with no names on them. It never covers a picture, a name or the red edge.
-- **Coming closer** (a pinch or the wheel) keeps the same proportions: the gold rim stays 1.3% of the picture, and a name stays 9 to 14px under it. The card stands 20px to the right of the picture. Names and pictures fade out near the controls the way a page does. At the top they're gone by 80px down and clear by 116. At the bottom they're gone by the bar's top edge and clear 72px above it.
+- **The card** stays 18 to 60px from the dot. It may cover pale slices with no names on them. It never covers a picture, a name or the red edge, and it goes further than 60px only when that's the way to miss a name.
+- **Coming closer** (a pinch or the wheel) keeps the same proportions: the gold rim stays 1.3% of the picture, and a name stays 9 to 14px under it. The card stands 20px to the right of the picture. Nobody is shown in part. As soon as somebody's picture or name would go above 80px down, or come within 16px of the bar, the picture and the name fade out together in 150ms.
 - **Red is only that edge.** Never fill a slice with it. The edge is broken (`--dw-told`) around a step that's only Family story.
 
 - **On a phone** only the three grandparents are named, inside their slices. Everybody else's name comes up on the card when they're pressed. The red edge gives way to the 3px line after the fifth ring, not the seventh.
