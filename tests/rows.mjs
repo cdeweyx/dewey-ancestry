@@ -1,8 +1,8 @@
-// The rows a phone lists moments and places in, the words in every bar, the years down the right, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]
+// The rows a phone lists moments and places in, the words in every bar, the years down the right, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]. AT=http://localhost:4400 looks at a site that's already up
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
-const [engine = 'chromium', shots] = process.argv.slice(2), port = Number(process.env.PORT ?? 4333), server = await startServer({ root: 'build/sample', port, stay: true }), url = `http://localhost:${port}/?views`
+const [engine = 'chromium', shots] = process.argv.slice(2), port = Number(process.env.PORT ?? 4333), server = process.env.AT ? {} : await startServer({ root: 'build/sample', port, stay: true }), url = `${process.env.AT ?? `http://localhost:${port}`}/?views`
 const b = await (process.env.BROWSER_AT ? pw[engine].connect(process.env.BROWSER_AT) : pw[engine].launch()), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, W = (p, n) => p.waitForTimeout(n)
 const fresh = async (width, height, touch, text = 100) => {
   const p = await (await b.newContext({ viewport: { width, height }, hasTouch: touch, deviceScaleFactor: 2, ...(touch && engine === 'chromium' ? { isMobile: true } : {}) })).newPage(); p.setDefaultTimeout(9000)
