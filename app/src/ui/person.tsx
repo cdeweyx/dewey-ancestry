@@ -21,13 +21,15 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
         {kin && <p class="dw-fact">{kin}</p>}
         {when && <p class="dw-fact">{when}</p>}
       </div>
-      {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${face.label && face.label !== 'On record' ? `. ${tidy(face.label)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{truth(face.label)}</span>}</button>}
+      {face && <button class="who-face" data-pic={face.id} data-whole={face.sizes[Math.min(1, face.sizes.length - 1)].src} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{probably(face.label, p)}</span>}</button>}
     </header>
   )
 }
 
 /** What the tree says and nobody has checked is a family story. There are four labels, and "On record" goes without saying until somebody asks. */
 export const truth = (l: Label | string | null | undefined) => (l === 'In the family tree' ? 'Family story' : l && l !== 'On record' ? tidy(l) : '')
+/** Under a face or a picture on somebody's own page, "Probably" says who: "Probably Walter". */
+const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
 /** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. */
 const firstHand = (source?: string) => /family knows this first-?hand/i.test(source ?? '')
 const meaning = (l: Label | null) => (l && l in MEANS ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
@@ -63,7 +65,7 @@ function Ink({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
 
 /** A photo or a page in its real shape. A record with a line worth reading shows that line, and the whole page is one press away. */
 export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Person; onPress(): void; says?: boolean; /** The page itself, when it's wide enough to read at this size */ whole?: boolean }) {
-  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : x.line?.wide, shape = cut ? 2 : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : truth(x.label)
+  const cut = x.whole || (whole && x.width > x.height * 1.2) ? undefined : x.line?.wide, shape = cut ? 2 : x.width / x.height, label = x.kind === 'From the time' || x.kind === 'Drawing' ? x.kind : probably(x.label, p)
   const title = picName(x), year = x.year && !title.includes(String(x.year)) ? `${x.about ? 'About ' : ''}${x.year}` : ''
   return (
     <button class="print-of" data-pic={x.id} onClick={onPress} style={{ '--shape': shape, '--px': cut ? cut[cut.length - 1].w : x.width, ...(x.max && !cut ? { '--most': `${x.max}px` } : {}) }}>
