@@ -357,11 +357,11 @@ export async function pack({ family, finds = null, title, dirs, parts, dist, out
   // The stills of the Overview, which the page shows until the map is here (npm run stills takes them). They have the closest family's
   // faces and names in them, so they only go up when they were taken with the same ones this build has, and when the family file, the
   // map and the faces are still what they were then. A trial only leaves old ones out.
-  const stills = [], copies = [], stale = new Set(), from = parts?.still, stamped = from && path.join(from, 'stamp.json')
+  const shownHere = [...people, ...relatives], stills = [], copies = [], stale = new Set(), from = parts?.still, stamped = from && path.join(from, 'stamp.json')
   const since = taken && from && existsSync(path.join(from, 'stills.json')) ? changed(existsSync(stamped) ? read(stamped) : null, taken) : []
   if ((!hosted || marked(from)) && from && existsSync(path.join(from, 'stills.json'))) for (const { file, faces = {}, names = {}, ...x } of read(path.join(from, 'stills.json'))) {
-    for (const [id, was] of Object.entries(faces)) { const now = people.find((p) => p.id === id)?.pictures.find((y) => y.face)?.face.map((y) => path.basename(y.src)); if (!now?.includes(was)) stale.add(id) }
-    for (const [id, was] of Object.entries(names)) if (people.find((p) => p.id === id)?.name.short !== was) stale.add(id)
+    for (const [id, was] of Object.entries(faces)) { const now = shownHere.find((p) => p.id === id)?.pictures.find((y) => y.face)?.face.map((y) => path.basename(y.src)); if (!now?.includes(was)) stale.add(id) }
+    for (const [id, was] of Object.entries(names)) if (shownHere.find((p) => p.id === id)?.name.short !== was) stale.add(id)
     const at = path.join(from, path.basename(file)), src = `img/${createHash('sha256').update(readFileSync(at)).digest('hex').slice(0, 16)}-0.webp`
     stills.push({ src, ...x }); copies.push([at, src])
   }

@@ -14,12 +14,12 @@ const camera = (W: number, H: number, { x: cx, z: cz, d, pitch = 24 }: { x: numb
   return [((x - cx) / (f * (W / H) * c)) * 0.5 * W + W / 2, H / 2 - (u / (f * c)) * 0.5 * H, c]
 }
 type Sums = { seen(p: unknown): number[]; by(a: number[], b: number[]): number[]; back(a: number[]): number[]; even(a: number[]): number[] }
-const open = (stills: unknown[], { W = 390, H = 844, hash = '' } = {}) => {
-  const on: Record<string, ((e: any) => void)[]> = {}, img = { style: {} as Record<string, string>, isConnected: false, src: '' }, gone: string[] = []
+const open = (stills: unknown[], { W = 390, H = 844, hash = '', loaded = Promise.resolve() as Promise<unknown> } = {}) => {
+  const on: Record<string, ((e: any) => void)[]> = {}, img = { style: {} as Record<string, string>, isConnected: false, src: '', decode: () => loaded }, gone: string[] = []
   const box = { hidden: false, style: {} as Record<string, string>, prepend: () => { img.isConnected = true }, addEventListener: (k: string, f: any) => (on[k] ??= []).push(f) }
   const map = { content: 'the map’s files' }, head: unknown[] = [], location = { hash }, window: any = {}
   const document = { documentElement: { dataset: {} }, querySelector: (q: string) => q === '.first' ? box : q === 'script[data-stills]' ? { textContent: JSON.stringify(stills) } : q === 'template[data-map]' ? map : q.startsWith('script[type=module]') ? null : { remove: () => gone.push(q) }, createElement: () => img, head: { append: (x: unknown) => head.push(x) } }
-  const page: any = { window, document, location, innerWidth: W, innerHeight: H, matchMedia: (m: string) => ({ matches: m === 'yes' }), addEventListener: (k: string, f: any) => (on[k] ??= []).push(f), performance, requestAnimationFrame: (f: any) => setImmediate(() => f(performance.now() + 1000)), Promise }
+  const page: any = { window, document, location, innerWidth: W, innerHeight: H, matchMedia: (m: string) => ({ matches: m === 'yes' }), addEventListener: (k: string, f: any) => (on[k] ??= []).push(f), performance, setTimeout: () => 0, requestAnimationFrame: (f: any) => setImmediate(() => f(performance.now() + 1000)), Promise }
   vm.runInNewContext(code, page)
   const fire = (k: string, e = {}) => on[k]?.forEach((f) => f({ clientX: 0, clientY: 0, pointerType: 'touch', ...e }))
   /** Where a spot on the still, in px of this screen, ends up. */
@@ -55,11 +55,17 @@ test('a press on somebody in the still opens them, and a drag or the open sea op
   assert.equal(press(20, 60), ''); assert.equal(press(195, 844 * .55, [195, 500]), '')
   const p = open([made()], { W: 360, H: 640 }), [x, y] = p.lands(.5 * 360, .55 * 640); assert.equal(press(x, y, [x, y], { W: 360, H: 640 }), '#/person/p1', 'on another size of screen too')
 })
-test('only an address with the map asks for it and shows the still, and the still comes when somebody goes there', () => {
-  for (const hash of ['', '#/', '#/person/p1']) { const p = open([made()], { hash }); assert.ok(!p.box.hidden && p.img.src && p.head.length === 1, hash) }
+test('only an address with the map asks for it and shows the still, and the still comes when somebody goes there', async () => {
+  for (const hash of ['', '#/', '#/person/p1']) { const p = open([made()], { hash }); await p.still.shown; await null; assert.ok(!p.box.hidden && p.img.src && p.head.length === 1, hash) }
   const tree = open([made()], { hash: '#/tree' }); assert.ok(tree.box.hidden && !tree.img.src && !tree.head.length)
-  tree.still.show(); assert.ok(!tree.box.hidden && tree.img.src)
+  await tree.still.shown; assert.ok(!tree.head.length); tree.still.show(); assert.ok(!tree.box.hidden && tree.img.src)
   assert.ok(!open([]).still.has() && !open([{ ...made(), media: 'no' }]).still.has() && !open([{ ...made(), media: 'no' }]).img.src)
+})
+test('the map’s files wait for the still, whether it comes or not', async () => {
+  const soon = () => new Promise((ok) => setTimeout(ok, 5)); let come = () => {}, fail = () => {}
+  const p = open([made()], { loaded: new Promise<void>((ok) => { come = ok }) }); await soon(); assert.equal(p.head.length, 0); come(); await soon(); assert.equal(p.head.length, 1)
+  const q = open([made()], { loaded: new Promise<void>((_, no) => { fail = no }) }); await soon(); assert.equal(q.head.length, 0); fail(); await soon(); assert.equal(q.head.length, 1)
+  const none = open([]); await soon(); assert.equal(none.head.length, 1, 'with none there’s nothing to wait for')
 })
 test('with no still, or a map that can’t say where it is, the handover is over at once', async () => {
   assert.equal(await open([]).still.meet(camera(390, 844, HOME), false), 0)

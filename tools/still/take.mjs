@@ -15,7 +15,7 @@ const HIDE = '.hud, .name, .views, .row, .pair, .find, .skip, .mist, .made-up, .
 /** `only`: some kinds by name, for a quick look. */
 export async function take(url, out, only = [], launch = () => chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })) {
   mkdirSync(out, { recursive: true })
-  const site = await (await fetch(new URL('data/site.json', url))).json(), known = new Map(site.people.map((p) => [p.id, p]))
+  const site = await (await fetch(new URL('data/site.json', url))).json(), known = new Map([...site.people, ...site.relatives].map((p) => [p.id, p]))
   const b = await launch(), all = []
   try {
     for (const k of KINDS.filter((x) => !only.length || only.includes(x.name))) {
@@ -26,7 +26,7 @@ export async function take(url, out, only = [], launch = () => chromium.launch({
       /** Nothing moving any more, and for the picture every sharper piece of the map in too. */
       const settle = async (sharp) => {
         if (!sharp) await p.evaluate(() => document.querySelector('.name').click())
-        await p.waitForFunction((sharp) => { const x = window.__flight, now = [x.cam.x, x.cam.z, x.cam.d, ...x.people.filter((q) => q.core).flatMap((q) => [q.sx, q.sy, q.sr, q.la ?? 0])], l = x.lag(), same = window.__was?.length === now.length && now.every((n, i) => Math.abs(n - window.__was[i]) < .1) && (!sharp || (!l.jobs && !l.toCome)); window.__was = now; window.__same = same ? (window.__same ?? 0) + 1 : 0; return window.__same > (sharp ? 8 : 5) }, sharp, { polling: 120, timeout: 40000 })
+        await p.waitForFunction((sharp) => { const x = window.__flight, now = [x.cam.x, x.cam.z, x.cam.d, ...x.people.filter((q) => q.core).flatMap((q) => [q.sx, q.sy, q.sr, q.la ?? 0])], l = x.lag(), same = window.__was?.length === now.length && now.every((n, i) => Math.abs(n - window.__was[i]) < .1) && (!sharp || (!l.jobs && !l.toCome && !l.busy && l.hd === 3)); window.__was = now; window.__same = same ? (window.__same ?? 0) + 1 : 0; return window.__same > (sharp ? 8 : 5) }, sharp, { polling: 120, timeout: 40000 })
         return p.evaluate(() => window.still.sums.seen(window.__flight.proj))
       }
       const ground = await settle(true)

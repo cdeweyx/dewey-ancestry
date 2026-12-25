@@ -5,7 +5,7 @@ import { getRest, isFull } from './data/rest.ts'
 import type { Person, Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
-import { hasLand, sizeNow, still } from './still.ts'
+import { hasLand, isSharp, lookingFrom, sizeNow, still } from './still.ts'
 import { loadLanding } from './landing.ts'
 import { came, go, href, parse, shutChapter, useRoute, type Route } from './route.ts'
 import { useSettings, useSmall, useTall } from './settings.ts'
@@ -48,7 +48,7 @@ export function App({ f: family }: { f: Family }) {
   const [tryNo, setTry] = useState(0)
   const views = useMemo(viewStore, []) // ten times a second while it flies, so only the few words that show it redraw
   const [landed, setLanded] = useState(false)
-  const [drawn, setDrawn] = useState(false)
+  const [drawn, setDrawn] = useState(false), [ready, setReady] = useState(false), [quick, setQuick] = useState(false)
   const [bare, setBare] = useState(false) // the still is gone, once the land has faded in over it
   const [learn, setLearn] = useState(s.learned ? 3 : 0)
   // Whose ground is on screen. It stays up a moment after you leave, as the cover while the flight wakes up behind it.
@@ -167,6 +167,7 @@ export function App({ f: family }: { f: Family }) {
     const url = f.site.parts.flight
     const start = async () => {
       let create: CreateFlight = createPlainFlight
+      if (live.current.route.at === 'above') await still.shown()
       if (url && !new URLSearchParams(location.search).has('plain')) create = (await import(/* @vite-ignore */ new URL(url + (tryNo ? `?try=${tryNo}` : ''), document.baseURI).href)).createFlight // a browser remembers a script that failed
       const fl = await create({
         canvas: canvas.current!, labels: labels.current!, family: f.site, base: url ? new URL(url.replace(/[^/]*$/, ''), document.baseURI).href : '',
@@ -194,10 +195,11 @@ export function App({ f: family }: { f: Family }) {
     return () => { gone = true; clearTimeout(t) }
   }, [tryNo, away])
   // The still of the Overview stays up until the land and the closest faces are really on screen, so there's never a blank sea between them
-  // and nobody blinks. Then it's lined up with the map to the pixel, and the map comes in over it.
+  // and nobody blinks. Then it's lined up with the map to the pixel, and the map comes in over it. The land arrives soft and sharpens, so the
+  // still also waits for that, with the map already taking presses and drags under it. The moment somebody moves the map, the still is gone.
   const [land0, setLand0] = useState(false)
   useEffect(() => {
-    setLand0(false); setDrawn(false); setBare(false); if (state !== 'ok') return
+    setLand0(false); setDrawn(false); setReady(false); setQuick(false); setBare(false); if (state !== 'ok') return
     let t0 = performance.now(), raf = 0, wait = 0, n = 0, shown = false
     // The canvas is blank until the map draws in that frame. Asking again from inside this one would keep this look ahead of the map
     // in every frame after it, and it would never see land. After the frame, the map has already asked, so this comes second.
@@ -215,8 +217,13 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => {
     if (!land0 || drawn) return
     if (!still.has() || live.current.route.at !== 'above') return setDrawn(true)
-    let here = true, raf = 0, was = 0; const since = performance.now()
-    const look = () => { if (!here) return; if (live.current.route.at !== 'above') return setDrawn(true); const now = sizeNow(), there = now > 0 && Math.abs(now - was) < .1; was = now; if (!there && performance.now() - since < 2500) { raf = requestAnimationFrame(look); return } still.meet(s.still).then(() => { if (here) setDrawn(true) }) }
+    let here = true, raf = 0, was = 0, fine = 0, from: number[] | null = null, since = performance.now()
+    const look = () => { if (!here) return; if (live.current.route.at !== 'above') return setDrawn(true); const now = sizeNow(), there = now > 0 && Math.abs(now - was) < .1, waited = performance.now() - since; was = now
+      if (!from) { if (there || waited > 2500) { from = lookingFrom(); since = performance.now(); setReady(true) } raf = requestAnimationFrame(look); return }
+      if (lookingFrom().some((n, i) => Math.abs(n - from![i]) > .02)) { setQuick(true); return setDrawn(true) }
+      if (!isSharp()) fine = 0; else fine ||= performance.now()
+      if ((!fine || performance.now() - fine < 800) && waited < 15000) { raf = requestAnimationFrame(look); return } // a sharp piece fades in for .7 s
+      still.meet(s.still).then(() => { if (here) setDrawn(true) }) }
     look(); return () => { here = false; cancelAnimationFrame(raf) }
   }, [land0])
   useEffect(() => { if (!drawn) return; const t = setTimeout(() => setBare(true), 400); return () => clearTimeout(t) }, [drawn])
@@ -366,7 +373,7 @@ export function App({ f: family }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
-      <div data-state={state} class={`sky${drawn || !still.has() ? ' drawn' : ''}${covered ? ' covered' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
+      <div data-state={state} class={`sky${drawn || !still.has() ? ' drawn' : ''}${ready ? ' ready' : ''}${quick ? ' is-quick' : ''}${covered ? ' covered' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-describedby="map-says" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
