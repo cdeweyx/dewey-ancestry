@@ -77,17 +77,22 @@ try {
     ok(head.name === 10 + clock && head.first === 88 + clock && head.mask.includes(`${62 + clock}px`) && head.mask.includes(`${102 + clock}px`) && head.mask.split('rgb').length >= 9, `a page starts under the name and fades by it (${head.name}, ${head.first})`)
     if (cdp && await pad()) { await go(p, '#/person/' + who.id, 1500); const [t] = (await pad()).split(','); ok(+t === 64 + clock, `with a page open, the map keeps a face clear of the name and the clock (${t})`) }
     // Larger type, as somebody sets it in the browser: two rows of two, and only then.
+    const room = ([at, plain]) => {
+      const $ = (x) => document.querySelector(x).getBoundingClientRect(), text = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect() }, out = [], bar = $('.row .dw-bar'), words = [...document.querySelectorAll('.row .dw-bar > a')].map(text), find = $('.find')
+      if (words.some((a) => a.right > bar.right - 4 || a.left < bar.left + 4) || words.some((a, n) => words.some((c, m) => m > n && Math.min(a.right, c.right) > Math.max(a.left, c.left) - 4 && Math.min(a.bottom, c.bottom) > Math.max(a.top, c.top)))) out.push(`words at ${at}`)
+      if (Math.abs(find.top + find.bottom - bar.top - bar.bottom) > 2 || find.left < bar.right + 6) out.push(`search at ${at}`)
+      if (plain && bar.height !== 52) out.push(`two rows at ${at}`)
+      if ($('.pair').left < $('.name .dw-case').right + 4) out.push(`the choices at ${at}`); return out
+    }
     const large = []; for (const wide of [360, 390, 430]) for (const v of ['tree', 'timeline', 'artifacts']) for (const px of ['', '22px', '27px', '34px']) {
       await p.evaluate((x) => { document.documentElement.style.fontSize = x }, px); await p.setViewportSize({ width: wide, height: height - 1 }); await p.setViewportSize({ width: wide, height }); await go(p, `#/${v}`, 160)
-      large.push(...await p.evaluate(([at, plain]) => {
-        const $ = (x) => document.querySelector(x).getBoundingClientRect(), text = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect() }, out = [], bar = $('.row .dw-bar'), words = [...document.querySelectorAll('.row .dw-bar > a')].map(text), find = $('.find')
-        if (words.some((a) => a.right > bar.right - 4 || a.left < bar.left + 4) || words.some((a, n) => words.some((c, m) => m > n && Math.min(a.right, c.right) > Math.max(a.left, c.left) - 4 && Math.min(a.bottom, c.bottom) > Math.max(a.top, c.top)))) out.push(`words at ${at}`)
-        if (Math.abs(find.top + find.bottom - bar.top - bar.bottom) > 2 || find.left < bar.right + 6) out.push(`search at ${at}`)
-        if (plain && bar.height !== 52) out.push(`two rows at ${at}`)
-        if ($('.pair').left < $('.name .dw-case').right + 4) out.push(`the choices at ${at}`); return out
-      }, [`${wide} ${v} ${px}`, !px]))
+      large.push(...await p.evaluate(room, [`${wide} ${v} ${px}`, !px]))
     }
     await p.evaluate(() => { document.documentElement.style.fontSize = '' }); await p.setViewportSize({ width, height: height - 1 }); await p.setViewportSize({ width, height }); await W(p, 300); ok(!large.length, `in large type every word at the top and bottom has its room ${large.join(', ')}`)
+    // A phone can also enlarge the words after our own sizes are worked out, which no size of ours can cap.
+    const m = await (await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage(), twice = []; await m.goto(`${on}#/timeline`); await m.waitForSelector('.view h1')
+    for (const wide of [360, 390, 430]) for (const [px, more] of [['', '150%'], ['150%', '150%'], ['150%', '200%']]) for (const v of ['timeline', 'artifacts']) { await m.evaluate(([x, y]) => { const s = document.documentElement.style; s.fontSize = x; s.webkitTextSizeAdjust = s.textSizeAdjust = y }, [px, more]); await m.setViewportSize({ width: wide, height }); await go(m, `#/${v}`, 250); twice.push(...await m.evaluate(room, [`${wide} ${v} ${px} ${more}`, false])); twice.push(...await m.evaluate((at) => { const r = document.createRange(), c = document.querySelector('.name .dw-case'); r.selectNodeContents(c); const n = r.getBoundingClientRect(), f = c.getBoundingClientRect(); return [...(n.right > f.right || n.left < f.left ? [`the sign at ${at}`] : []), ...(document.querySelector('.skip').getBoundingClientRect().bottom > 0 ? [`the hidden link at ${at}`] : [])] }, `${wide} ${v} ${px} ${more}`)) }
+    ok(!twice.length, `and when the phone enlarges it again ${twice.join(', ')}`); await m.context().close()
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await W(p, 300) }
     await go(p, `#/timeline?person=${who.id}`, 900); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('.name')).zIndex > 6), 'the name is dimmed once, by itself'); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
     const veiled = () => p.evaluate(() => getComputedStyle(document.querySelector('.view'), '::before').backgroundImage.includes('rgb(166, 173, 182)')), still = await veiled(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 200 }); await W(p, 300); ok(!still && await veiled(), 'what has moved up behind the name stays covered with a page open'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 300)

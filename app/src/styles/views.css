@@ -64,7 +64,9 @@ html:has([data-cover]) :is(.name, .pair, .views, .find) { visibility: hidden; }
   .row > .dw-bar { flex: 1; display: flex; min-width: 0; height: 52px; }
   /* In large text the four words don't fit in one line, so they go in two rows of two. switcher.tsx says when. */
   .row > .dw-bar.is-two { display: grid; grid-template: 47px 47px / 1fr 1fr; height: var(--row-high); padding: 5px; box-sizing: border-box; border-radius: 26px; }
-  .dw-bar.is-two > a { font-size: min(1.176rem, 7.4vw, 30px); } .dw-bar.is-two > a::before { inset: 0; }
+  /* They're as large as fits, so a phone that enlarges words after that leaves these alone. */
+  .dw-bar.is-two > a, nav.pair.is-choice > a { -webkit-text-size-adjust: none; text-size-adjust: none; }
+  .dw-bar.is-two > a { font-size: min(max(1.176rem, 26px), 7.4vw, 30px); } .dw-bar.is-two > a::before { inset: 0; }
   .dw-bar.is-two > .dw-lens { inset-block: 0 auto; height: 47px; translate: var(--x) var(--y); }
   .name { left: max(16px, env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); height: 44px; display: grid; align-items: center; --fold: 22px; z-index: 7; }
   .name .dw-case { --w: inherit; } .name.is-out { z-index: 8; } .name-map { top: 20%; height: 60%; }
