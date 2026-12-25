@@ -140,27 +140,47 @@ export function sizeNote(text) {
   const cut = parts.filter((s) => !about.includes(s) && /^(We (also )?(left|cropped) out|We show two parts|This is two pieces|One column of the card isn['’]t shown|It['’]s covered with)\b/i.test(s))
   return { max: n ? Number(n.replace(/,/g, '')) : null, missing: parts.filter((s) => !about.includes(s) && !cut.includes(s)).join(' '), ...(cut.length ? { cut: cut.join(' ') } : {}) }
 }
-/** A record's small picture shows the person's own line, not the printed top of the form: one square cut and one twice as wide. */
-async function lineCuts(file, zoom, out) {
+/** A record's small picture shows the person's own line, not the printed top of the form: one square cut, one twice as wide, and a strip for a phone. */
+export async function lineCuts(file, zoom, out) {
   const { data, info: { width: W, height: H } } = await sharp(Buffer.isBuffer(file) ? file : readFileSync(file)).rotate().toBuffer({ resolveWithObject: true })
   const [x, y, w, h] = [zoom[0] * W, zoom[1] * H, zoom[2] * W, zoom[3] * H], between = (v, a, b) => Math.min(b, Math.max(a, v))
-  const size = (wide, low, high) => Math.round(Math.min(W, H * wide, between(w * 1.04, W * low, W * high)))
-  if (size(1, 0.16, 0.34) < 200 || size(2, 0.3, 0.62) < 200) return null // too little ink to show at this size
+  const size = (wide, low, high) => Math.round(Math.min(W, H * wide, between(w * 1.04, low, W * high)))
+  // The wide one is as close as the scan allows: the row whole, with one or two on either side.
+  const near = Math.min(W * 0.62, Math.max(440, h * 2.6))
+  if (size(1, W * 0.16, 0.34) < 200 || size(2, near, 0.62) < 200) return null // too little ink to show at this size
+  let row = null
   const cut = async (wide, low, high) => {
     const cw = size(wide, low, high), ch = Math.round(cw / wide)
     const left = Math.round(between(x - w * 0.02, 0, W - cw)), top = Math.round(between(y + h / 2 - ch / 2, 0, H - ch))
+    row = [(y - top) / ch, h / ch]
     return (await writeSizes(await sharp(data).extract({ left, top, width: cw, height: ch }).png().toBuffer(), out, wide > 1 ? [560, 1000] : [280, 560])).sizes
   }
-  return { square: await cut(1, 0.16, 0.34), wide: await cut(2, 0.3, 0.62) }
+  const its = () => (row[0] >= 0 && row[1] <= 0.5 && row[0] + row[1] <= 1.01 ? row.map((n) => Math.round(n * 1000) / 1000) : undefined)
+  const square = await cut(1, W * 0.16, 0.34), wide = await cut(2, near, 0.62), r = its(), low = Math.max(W * 0.188, h * 4.5), strip = low <= W * 0.5 ? await cut(3.9, low, Math.max(0.3, low / W)) : null, s = strip && its()
+  return { square, wide, ...(r ? { row: r } : {}), ...(strip ? { strip } : {}), ...(s ? { stripRow: s } : {}) }
+}
+/** Some records are lines from a page already joined, with gaps, so a cut would run across the gaps. Those list their own lines instead: a box each, in the pixels
+ *  of a scan `across` wide, and whose line it is. Lines whose
+ *  letters reach into each other stay in one box, with where each person's is in it, 0 to 1. They're drawn as one print, each the full width, with white between. */
+export async function joinLines(file, { across, lines }, out) {
+  const { data, info: { width: W } } = await sharp(Buffer.isBuffer(file) ? file : readFileSync(file)).rotate().toBuffer({ resolveWithObject: true }), k = W / across, wide = 1000, gap = 12
+  let top = 0; const parts = [], rows = {}
+  for (const { box, who } of lines) {
+    const [left, y, width, height] = box.map((n) => Math.round(n * k)), high = Math.round((wide * height) / width)
+    parts.push({ input: await sharp(data).extract({ left, top: y, width, height }).resize(wide, high, { fit: 'fill' }).toColourspace('srgb').png().toBuffer(), left: 0, top }); for (const [id, [from, tall]] of Object.entries(typeof who === 'string' ? { [who]: [0, 1] } : who ?? {})) rows[id] = [top + from * high, tall * high]; top += high + gap
+  }
+  const H = top - gap, part = (n) => Math.round((n / H) * 1000) / 1000
+  const joined = await sharp({ create: { width: wide, height: H, channels: 3, background: '#fff' } }).composite(parts).png().toBuffer()
+  return { wide: (await writeSizes(joined, out, [560, 1000])).sizes, shape: Math.round((wide / H) * 1000) / 1000, rows: Object.fromEntries(Object.entries(rows).map(([id, r]) => [id, r.map(part)])) }
 }
 /** Pictures only one story uses, by id, that lost their mark on the way. Without it they'd hang in Artifacts. */
 export const lostMark = (site, finds) => { const only = new Set((finds?.items ?? []).filter((x) => x.wall === false).map((x) => x.id)); return [...new Set([...site.people, ...site.relatives].flatMap((p) => p.pictures).filter((x) => only.has(x.id) && x.wall !== false).map((x) => x.id))] }
 
-async function writePicture(x, out, crops) {
+async function writePicture(x, out, crops, joined) {
   const { from, face, where, trim, ...rest } = x
   // A picture cut from a page can come with a blank strip of the paper beside it.
   const file = trim ? await sharp(readFileSync(from)).rotate().trim({ threshold: 24 }).png().toBuffer() : from
-  return { ...rest, ...sizeNote(rest.missing), ...(await writeSizes(file, out, WIDTHS)), ...(x.kind === 'Record' && x.zoom && !x.calm ? { line: await lineCuts(file, x.zoom, out) } : {}), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 400, 800])).sizes : null }
+  return { ...rest, ...sizeNote(rest.missing), ...(await writeSizes(file, out, WIDTHS)), ...(x.kind !== 'Record' || x.calm ? {} : joined[x.id] ? { line: await joinLines(file, joined[x.id], out) } : x.zoom ? { line: await lineCuts(file, x.zoom, out) } : {}), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 400, 800])).sizes : null }
 }
 
 /** The landing's own list is a script, so it opens from a file too. Run it on its own and read what it registers. */
@@ -195,7 +215,7 @@ const spotOf = (name, id, everyone) => {
   return near ? { lat: near.lat, lon: near.lon, name, close: 'town' } : null
 }
 
-export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false }) {
+export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, joined = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false }) {
   if (family.format !== 1) throw new Error("The family file isn't format 1")
   const everyone = [...family.people, ...(family.relatives ?? [])]
   const ids = new Set(everyone.map((p) => p.id))
@@ -221,7 +241,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const ready = []
   for (const x of pictures) {
     if (!existsSync(x.from) || (x.face && !existsSync(x.face))) { console.warn(`Skipped a picture that isn't there: ${x.id}`); continue }
-    ready.push(await writePicture(x, tmp, crops))
+    ready.push(await writePicture(x, tmp, crops, joined))
   }
   for (const p of [...people, ...relatives]) p.pictures = ready.filter((x) => x.people.includes(p.id))
 
@@ -363,7 +383,7 @@ if (import.meta.main) {
     const never = [...(keepOff.never ?? []), ...whole].map((f) => path.join(DATA, f))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
     if (!process.argv.includes('--fresh')) before = ['next', 'mac', 'hosted'].map((n) => path.join(DATA, 'site', n))
-    console.log(await pack({ family, trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), opening: path.join(DATA, 'parts/opening') }, dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
+    console.log(await pack({ family, trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), opening: path.join(DATA, 'parts/opening') }, dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!hosted && !next) { const { makeApp } = await import('./mac-app.mjs'); console.log(await makeApp(path.join(DATA, 'Dewey Ancestry.app'), out)) }
