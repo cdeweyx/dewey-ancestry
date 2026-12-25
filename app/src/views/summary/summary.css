@@ -48,17 +48,17 @@
 .v-summary .su-how { max-width: 34em; line-height: 1.45; }
 .v-summary .su-how[hidden] { display: none; }
 
-/* ---- the cover */
-.v-summary .su-cover .su-shot { --tall: min(590px, 66vh); }
-/* The room under it keeps the button's shadow from showing below the name when the first year lands. */
-.v-summary .su-cover-words { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dw-4); justify-items: start; padding-bottom: 28px; }
-/* A long word makes the title smaller, so it stays in its column (half an em a letter, and Goudy's are narrower). */
-.v-summary h1 { margin-left: -.04em; font-size: min(4.235rem, 6vw, (var(--dw-columns-left) - 44px) * 2 / var(--longest)); line-height: .95; overflow-wrap: break-word; max-width: 100%; }
+/* ---- how it opens: the title across the page, the first words under it, and the first year already in sight */
+.v-summary .su-cover { display: grid; gap: var(--dw-4); justify-items: start; max-width: calc(var(--dw-columns-left) + var(--dw-columns-wide)); padding-top: 14px; }
+/* A long word makes the title smaller, so it stays on the page (half an em a letter, and Goudy's are narrower). */
+.v-summary h1 { margin-left: -.04em; font-size: min(5.647rem, 7.4vw, 172vw / var(--longest)); line-height: 1; overflow-wrap: break-word; max-width: 100%; }
+.v-summary .su-page:not([data-small='true']) .su-opening { font-size: var(--dw-t-part); }
+.v-summary .su-page:not([data-small='true']) .su-present { margin-top: var(--dw-3); }
 .v-summary .su-present { min-height: 46px; padding: 0 var(--dw-5); transition: scale var(--dw-press) ease-out; }
 
 /* ---- a chapter */
 .v-summary .su-chapter { margin-top: var(--chapters); scroll-margin-top: var(--dw-columns-top); }
-.v-summary .su-chapter:first-of-type { margin-top: 130px; }
+.v-summary .su-chapter:first-of-type { margin-top: 118px; }
 /* While somebody is being looked for, the chapters they aren't in step back. */
 .v-summary .su-chapter.is-faded { opacity: .4; }
 .v-summary h2 { font-weight: 400; }
@@ -164,7 +164,7 @@
 /* They step aside for somebody's page and for a search. */
 .v-summary .su-years.is-away { opacity: 0; }
 
-/* ---- a phone: the big year, its title, then the picture and the words, all on one left edge. The cover runs edge to edge. */
+/* ---- a phone: the big year, its title, then the picture and the words, all on one left edge. */
 .v-summary .su-page[data-small='true'] { --side: 20px; --tall: 62vh; --between: var(--dw-7); --chapters: var(--dw-8); padding: 0 0 var(--dw-7); }
 .v-summary [data-small='true'] .su-chapter { margin: 0; padding: var(--chapters) var(--side) 0; scroll-margin-top: var(--dw-page-top); }
 .v-summary [data-small='true'] h2 { padding-bottom: var(--dw-4); }
@@ -176,26 +176,16 @@
 .v-summary [data-small='true'] .su-down a { min-height: 32px; }
 .v-summary [data-small='true'] .su-down a::after { inset: -6px -8px; }
 .v-summary [data-small='true'] .su-down li:not(:last-child)::after { width: 17px; margin-inline: var(--dw-2); }
-.v-summary [data-small='true'] .su-cover { position: relative; }
-.v-summary [data-small='true'] .su-cover .su-shot { width: 100%; }
-.v-summary [data-small='true'] .su-cover[data-faces='true'] { padding-top: var(--dw-page-top); }
-/* With nobody in it, the first picture runs up behind the name and the two choices, and fades into the wall there. */
-.v-summary [data-small='true'] .su-cover[data-faces='false']:has(.su-shot)::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(120px + env(safe-area-inset-top)); pointer-events: none; background: linear-gradient(var(--dw-wall-mid), transparent); }
-.v-summary [data-small='true'] :is(.su-of-cover, .su-cover-words) { padding: var(--dw-3) var(--side) 0; }
-.v-summary [data-small='true'] .su-cover-words { padding-top: var(--dw-5); gap: var(--dw-3); }
-.v-summary [data-small='true'] .su-cover:not(:has(.su-shot)) .su-cover-words { padding-top: var(--dw-page-top); }
-.v-summary [data-small='true'] h1 { margin-left: 0; font-size: 2rem; line-height: 1.05; }
+.v-summary [data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; gap: var(--dw-3); }
+.v-summary [data-small='true'] h1 { margin-left: -.03em; font-size: min(2.6rem, 11.4vw, 172vw / var(--longest)); line-height: 1.05; }
 /* On its side there's no height to stack them, so the words go beside the picture. */
 @media (max-height: 480px) and (orientation: landscape) {
   .v-summary .su-page[data-small='true'] { --tall: 72vh; --side: max(20px, env(safe-area-inset-left)); }
-  .v-summary [data-small='true'] :is(.su-screen, .su-cover):is(.is-wide, .is-side) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); column-gap: var(--dw-5); align-items: center; }
-  /* The cover is small enough to show every face over the bar, and a year shares its line with its title. */
-  .v-summary .su-page[data-small='true'] .su-cover { padding: var(--dw-page-top) var(--side) 0; grid-template-columns: min(52%, 324px) minmax(0, 1fr); }
+  .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); column-gap: var(--dw-5); align-items: center; }
+  /* A year shares its line with its title. */
   .v-summary [data-small='true'] h2 { display: flex; align-items: baseline; gap: var(--dw-4); }
   .v-summary [data-small='true'] h2 .su-year { font-size: 72px; }
-  .v-summary [data-small='true'] .su-cover:has(.su-shot)::before { display: none; }
-  .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) .su-under, .v-summary [data-small='true'] .su-cover-words { padding: 0; }
-  .v-summary [data-small='true'] .su-of-cover { padding-inline: 0; }
+  .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) .su-under { padding: 0; }
   /* A couple is as wide as their two pictures, which are about square and as tall as there's room for. */
   .v-summary [data-small='true'] .su-screen.is-couple { grid-template-columns: repeat(2, minmax(0, calc(var(--tall) * 1.034 + 10px))); }
 }
