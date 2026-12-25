@@ -1,12 +1,13 @@
-import type { Person, Site } from './types.ts'
+import type { Chapter, Person, Site } from './types.ts'
 
 /** What a page says and shows, for everybody, and the showing. The names, dates, places and links came first. */
-export interface Rest { show: Site['show']; people: Record<string, Partial<Person>> }
+export interface Rest { show: Site['show']; chapters?: Chapter[]; people: Record<string, Partial<Person>> }
 
 /** Puts it into the people who are already there, so everything that holds one of them has it too. */
 export function addRest(site: Site, rest: Rest) {
   for (const p of [...site.people, ...(site.relatives ?? [])]) if (Object.hasOwn(rest.people, p.id)) Object.assign(p, rest.people[p.id])
   site.show = rest.show
+  if (rest.chapters) site.chapters = rest.chapters
 }
 
 let asked: Promise<void> | null = null, there = false

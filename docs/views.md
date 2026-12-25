@@ -8,7 +8,7 @@ The map is the first view, called Overview, and it's where everybody lands. Five
 - **Loading:** a view's code and styles are fetched the first time somebody opens it. If they can't be fetched, or the view stops with a mistake, that view says so and the rest keeps working.
 - **The map:** it's put away while a view covers it. It comes back exactly where it was.
 - **Getting around:** a view never draws its own way to the others. Switching back returns to where you were in that view, scrolled to the same spot. Addresses are the same on every size.
-  - **A computer** has the name at the top left, Find Someone at the top right and the six names along the bottom. They take the first 88px and the last 98px. The Tree's two choices are in the top middle. None of them moves when a page opens. The page stops 16px above the bar.
+  - **A computer** has the name at the top left, Find Someone at the top right and the six names along the bottom. They take the first 88px and the last 98px. Start your page at `var(--dw-page-top)`, which adds the clock's space on a phone. The Tree's two choices are in the top middle. None of them moves when a page opens. The page stops 16px above the bar.
   - **A phone** has the name at the top left and one row at the bottom, the same everywhere: Map, Tree, Artifacts, Story and a round search. The row steps aside only while somebody types in Find Someone. The lit word's two choices sit at the top right:
 
     | Word | Choices | Addresses |
@@ -24,7 +24,10 @@ The map is the first view, called Overview, and it's where everybody lands. Five
   - **Something that covers the whole page** (a picture opened up, the showing) gets `data-cover` on its element while it's there. The names, the choices and Find Someone hide, and a phone keeps its row.
   - **A sheet of your own** on a phone: call `setSheet(true)` when it opens and `setSheet(false)` when it closes. The name and the two choices dim with the page behind it and can't be pressed, and the row stays bright on top of the sheet. The page behind is yours to dim, with `dw-dim`. A person's page does all of this itself. Inside a sheet, the words are gone by the row's top edge: lay the sheet's own color over its end with `mask-image: var(--under-bar)`.
   - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the first 64px free under the clock, for the name and the choice: `calc(64px + env(safe-area-inset-top))`.
-- **A person's page, a picture, Find someone:** they open over any view and close back to it. `inset` says how many pixels an open page takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when no page is open. The page itself is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
+- **A person's page, a picture, Find Someone:** they open over any view and close back to it. `inset` says how many pixels an open page or an open search takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when neither is open, and on a phone when the page covers most of the screen.
+- **Who's being looked for:** `lit` is everybody who matches what's typed in Find Someone. Keep them bright and fade the rest back a little. It's `null` when nobody is being looked for.
+- **What to call somebody:** `../../data/words.ts` has the words, so every view says the same thing. `nameFor(f, p)` is their name, or what we do know ("Wife of Amos Merrow"). `kin(f, p)` is who they are to Conor at the top of their own page and in a sentence ("Conor’s 8th great-grandfather"), `kinWord(f, p)` is the same thing everywhere else ("8th great-grandfather"), and `kinLine` adds the side. Never write those yourself.
+- **The page itself** is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
 
 ## Your view
 

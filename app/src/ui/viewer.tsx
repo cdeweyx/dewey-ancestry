@@ -28,7 +28,7 @@ export function fetchEarly(b: HTMLElement | null) {
 addEventListener('pointerdown', (e) => fetchEarly((e.target as Element).closest?.<HTMLElement>('.who-face') ?? null), true)
 const onPage = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-pic="${CSS.escape(id)}"]`)].filter((x) => !x.closest('.viewer, .sheet-was, .leaving'))
 /** A copy of the whole picture the page has already loaded. */
-const loaded = (id: string) => onPage(id).map((x) => x.querySelector('img')).find((x) => x && x.naturalWidth && !x.closest('.face')) ?? (early.get(id)?.naturalWidth ? early.get(id)! : null)
+const loaded = (id: string) => onPage(id).map((x) => x.querySelector('img')).find((x) => x && x.naturalWidth && !x.closest('.face, .dw-round')) ?? (early.get(id)?.naturalWidth ? early.get(id)! : null)
 
 /** Which square of the whole picture a round face was cut from: x, y and width, 0 to 1. Nothing records that, so it looks. Null when it isn't sure. */
 const found = new Map<string, [number, number, number] | null>()
@@ -58,6 +58,8 @@ function whereIn(face: HTMLImageElement, whole: HTMLImageElement): [number, numb
 }
 
 /** On its way, a picture is eight numbers on the screen: its left, top and width, then the four edges it's cut to, and the corners. */
+/** Prints have square corners and faces on the map are round, so the frame is asked. */
+const round = (e: Element, w: number) => { const c = getComputedStyle(e).borderTopLeftRadius, n = parseFloat(c) || 0; return c.endsWith('%') ? (w * n) / 100 : n }
 interface Spot { img: HTMLElement; at: number[] }
 function spotOf(p: Pic): Spot | null {
   const all = onPage(p.id); if (pressed && all.includes(pressed)) all.unshift(pressed)
@@ -66,8 +68,8 @@ function spotOf(p: Pic): Spot | null {
     const r = img.getBoundingClientRect(), port = b.closest('.sheet-scroll, .paper')?.getBoundingClientRect()
     const l = Math.max(r.left, port?.left ?? 0, 0), t = Math.max(r.top, port?.top ?? 0, 0), rt = Math.min(r.right, port?.right ?? innerWidth, innerWidth), bt = Math.min(r.bottom, port?.bottom ?? innerHeight, innerHeight)
     if (rt <= l || bt <= t || (rt - l) * (bt - t) < r.width * r.height * 0.4) continue
-    const face = img.closest<HTMLElement>('.face')
-    if (face) { const whole = loaded(p.id), f = whole && whereIn(img, whole); if (!f) continue; const w = r.width / f[2]; return { img: face, at: [r.left - f[0] * w, r.top - f[1] * w * (p.height / p.width), w, l, t, rt, bt, r.width / 2] } }
+    const face = img.closest<HTMLElement>('.face, .dw-round')
+    if (face) { const whole = loaded(p.id), f = whole && whereIn(img, whole); if (!f) continue; const w = r.width / f[2]; return { img: face, at: [r.left - f[0] * w, r.top - f[1] * w * (p.height / p.width), w, l, t, rt, bt, round(face, r.width)] } }
     const s = getComputedStyle(img), [px, py] = s.objectPosition.split(' ').map((x) => parseFloat(x) / 100), kw = r.width / p.width, kh = r.height / p.height
     const k = s.objectFit === 'cover' ? Math.max(kw, kh) : Math.min(kw, kh)
     return { img, at: [r.left + (r.width - p.width * k) * (px || 0), r.top + (r.height - p.height * k) * (py || 0), p.width * k, l, t, rt, bt, parseFloat(s.borderTopLeftRadius) || 0] }
@@ -347,9 +349,8 @@ export function Viewer({ list, start, still: stillAll, showing = false, leaving 
           <img key={pic.id} data-n={i} ref={img} style={piece} class={`${state}${pic.calm ? ' calm' : ''}`} alt={altFor(pic)} src={(sharp === pic.id ? pic.sizes[pic.sizes.length - 1] : bigEnough(pic)).src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
           {pic.zoom && !pic.calm && <div key={`light ${pic.id}`} data-n={i} class={`viewer-light ${lit}`} style={{ ...light(pic.zoom), ...piece }} aria-hidden="true"><i /><b /></div>}
         </div>
-        {long && close && !showing && state !== 'bad' && <p class="viewer-drag pane">Drag sideways to read it</p>}
         {state === 'loading' && seen !== pic.id && <p class="viewer-say soon">Opening…</p>}
-        {state === 'bad' && <p class="viewer-say">This picture didn’t load. Close it and try again.</p>}
+        {state === 'bad' && <p class="viewer-say">This picture didn’t load.</p>}
       </div>
       <div class="viewer-foot">
         <div class="viewer-words">
@@ -357,14 +358,14 @@ export function Viewer({ list, start, still: stillAll, showing = false, leaving 
           <div class={`viewer-cap${more ? ' all' : ''}`}><p ref={cap}>{!pic.calm && <b class="kind">{pic.kind}</b>}{pic.year && !picName(pic).includes(String(pic.year)) ? ` ${pic.about ? 'About ' : ''}${pic.year}.` : ''} {pic.title || pic.caption.length >= 60 ? tidy(pic.caption) : ''}</p>{cut && <button class="viewer-more" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Less' : 'More'}</button>}</div>
           {pic.cut && <p class="viewer-cut">{tidy(pic.cut)}</p>}
           <p class="viewer-from">{pic.label && pic.label !== pic.kind && (['On record', 'Probably', 'Family story'].includes(pic.label) ? <Truth label={pic.label as Label} /> : <span class="truth t-unknown"><i aria-hidden="true" />{tidy(pic.label)}</span>)}{pic.source && (pic.url ? <a href={pic.url} target="_blank" rel="noreferrer">{tidy(pic.source)}</a> : <span>{tidy(pic.source)}</span>)}{pic.license && <a href={pic.license.url} target="_blank" rel="noreferrer">{pic.license.name}</a>}</p>
-          {(pic.why || pic.missing) && <details><summary>How we know</summary>{pic.why && <p>{tidy(pic.why)}</p>}{pic.missing && <p><b>Still open.</b> {tidy(pic.missing)}</p>}</details>}
+          {(pic.why || pic.missing) && <details><summary>How we know</summary>{pic.why && <p>{tidy(pic.why)}</p>}{pic.missing && <p><b>We don’t know yet.</b> {tidy(pic.missing)}</p>}</details>}
         </div>
         <div class="viewer-acts">
           {/* One button that changes its words, so the keyboard doesn't lose its place when it's pressed. */}
-          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? 'See all of it' : 'Go to the line'}</button>}
+          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? 'Whole Page' : 'Read the Line'}</button>}
           <button class="icon-btn" onClick={() => zoomAt(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button>
           <button class="icon-btn" onClick={() => zoomAt(1.6)} aria-label="Closer"><Icon name="plus" /></button>
-          {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1, 'button')} disabled={i === 0} aria-label="The one before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1, 'button')} disabled={i === list.length - 1} aria-label="The next one"><Icon name="next" /></button></>}
+          {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1, 'button')} disabled={i === 0} aria-label="Picture Before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1, 'button')} disabled={i === list.length - 1} aria-label="Next Picture"><Icon name="next" /></button></>}
         </div>
       </div>
       <button class="btn viewer-x" onClick={onClose}><Icon name="close" />Close</button>

@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from './data/family.ts'
-import { callThem, nearestOnMap, stopAt } from './data/family.ts'
+import { nameFor, nearestOnMap, stopAt } from './data/family.ts'
 import { getRest, isFull } from './data/rest.ts'
 import type { Person, Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
 import type { LandStep } from './landing.ts'
 import { loadLanding } from './landing.ts'
-import { came, go, useRoute, type Route } from './route.ts'
+import { came, go, shutChapter, useRoute, type Route } from './route.ts'
 import { useSettings, useSmall, useTall } from './settings.ts'
-import { faceOf, useFocusHere } from './ui/bits.tsx'
-import { Finder } from './ui/finder.tsx'
+import { faceOf } from './ui/bits.tsx'
+import { kinInside } from './data/words.ts'
+import { Everyone } from './ui/everyone.tsx'
+import { Find } from './ui/find.tsx'
 import { Ground } from './ui/ground.tsx'
 import { Icon } from './ui/icons.tsx'
 import { ListView } from './ui/list.tsx'
-import { PersonBody, PersonHead } from './ui/person.tsx'
-import { Sheet } from './ui/sheet.tsx'
+import { Page } from './ui/page.tsx'
 import { Show } from './ui/show.tsx'
 import { Viewer } from './ui/viewer.tsx'
 import type { Hand } from './opening/opening.tsx'
@@ -34,14 +35,14 @@ type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number 
 type FlightState = 'loading' | 'ok' | 'bad'
 
 /** Whose page is open there. */
-const pageOn = (r: Route) => (r.at === 'person' ? r.id : r.at === 'view' ? r.person : null)
+const pageOn = (r: Route) => (r.at === 'person' || r.at === 'everyone' ? r.id : r.at === 'view' ? r.person : null)
 
 export function App({ f: family }: { f: Family }) {
   const [full, setFull] = useState(isFull(family.site)), [noRest, setNoRest] = useState(false)
   // What the pages say comes after the names. The people stay the same ones, and anything worked out from them is worked out again.
   const f = useMemo(() => ({ ...family }), [full])
   const route = useRoute()
-  const small = useSmall()
+  const small = useSmall(), phone = useRef(small); phone.current = small
   const tall = useTall()
   const [s, set] = useSettings()
   const [over, setOverNow] = useState<Over>(null)
@@ -76,23 +77,24 @@ export function App({ f: family }: { f: Family }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const labels = useRef<HTMLDivElement>(null)
   const flight = useRef<Flight | null>(null)
-  const insets = useRef<Partial<Inset>>({})
+  const insets = useRef<Partial<Inset>>({}), roomNow = useRef({ right: 0, bottom: 0 }), [room, setRoom] = useState(roomNow.current), [lit, setLit] = useState<ReadonlySet<string> | null>(null)
   const live = useRef({ route, showAt, started, away: false })
   // The page you came down from, when it's the step just before this one. Going back up is then a step back, and not one more step.
   const before = useRef<string | null>(null)
   const last = useRef(route), under = useRef<Route | null>(null), someone = useRef<string | null>(null)
   if (last.current !== route) { under.current = last.current; before.current = route.at === 'home' && pageOn(last.current) === route.id && came.byPress ? route.id : null; last.current = route }
   leftAt(route); someone.current = pageOn(route) ?? someone.current
-  const list = route.at === 'list', view = route.at === 'view' ? route : null
+  const list = route.at === 'list', every = route.at === 'everyone' ? route : null, view = route.at === 'view' ? route : null
   // The list and the views beside the map cover it. The map is put away meanwhile, and never loads just to wait behind them.
-  const away = list || !!view
+  const away = list || !!every || !!view
   const showing = showAt !== null
   live.current = { route, showAt, started, away }
   const person = route.at === 'person' || route.at === 'home' ? f.get(route.id) : undefined
 
   // Anything that opens over the page closes with the browser's Back, which is what a thumb reaches for on a phone.
   const setOver = useCallback((o: Over) => {
-    if (o && !history.state?.over) history.pushState({ over: true }, '')
+    // On a computer Find Someone lies over the page like a menu, so it isn't a step of its own.
+    if (o && !history.state?.over && (o.is === 'picture' || phone.current)) history.pushState({ over: true }, '')
     else if (!o && history.state?.over) { history.back(); return }
     setOverNow(o)
   }, [])
@@ -106,15 +108,20 @@ export function App({ f: family }: { f: Family }) {
     const base = phone ? { top: onPerson ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
     // With the frame, nothing stands at the sides of a phone: only the row, below. An open page takes most of the height, and there a
     // face would slide under the name. Held sideways it's as little as the name and the row take.
-    if (switching && document.querySelector('.row')) Object.assign(base, upright ? { top: onPerson ? 64 : 0, right: 0, bottom: 98 } : { top: 54, right: 0, bottom: 68 })
+    if (switching && document.querySelector('.row')) {
+      // Measured, so the clock's space and the home bar's are in it: 54 and 68 from the edges without them.
+      const name = document.querySelector('.name')?.getBoundingClientRect().bottom ?? 54, row = innerHeight - document.querySelector('.row')!.getBoundingClientRect().top
+      Object.assign(base, upright ? { top: onPerson ? name + 10 : 0, right: 0, bottom: row + 30 } : { top: name, right: 0, bottom: row })
+    }
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the flight keeps the opening's own framing, so the two views line up when one takes over.
     if (live.current.route.at !== 'above') above.current = false
     if (!live.current.started || above.current) return flight.current?.setInset({ top: 0, right: 0, left: 0, bottom: innerHeight * 2 * POSE[innerWidth < innerHeight ? 'tall' : 'wide'].up })
-    const i = insets.current
+    const i = { right: Math.max(insets.current.right ?? 0, roomNow.current.right), bottom: Math.max(insets.current.bottom ?? 0, roomNow.current.bottom) }
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
+  const takeRoom = useCallback((i: Partial<Inset>) => { const r = { right: i.right ?? 0, bottom: i.bottom ?? 0 }; if (r.right === roomNow.current.right && r.bottom === roomNow.current.bottom) return; roomNow.current = r; setRoom(r); tellInset() }, [])
   useEffect(tellInset, [learn, started, person?.id, state, away]) // a page can close while another view covers the map
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
   // Maps that fail to load, lose the graphics chip or draw nothing get two more tries by themselves, each on a new canvas, since a lost
@@ -226,8 +233,7 @@ export function App({ f: family }: { f: Family }) {
   const toPerson = (x: Flight, p: Person, instant = false) => {
     const at = nearestOnMap(f, p)
     if (!at) return x.home({ instant })
-    const rel = f.relation(p)
-    return x.goTo(at.id, { instant, place: stopAt(at), ...(at.id === p.id ? {} : { also: `with ${callThem(p)}, ${rel.charAt(0).toLowerCase()}${rel.slice(1)}` }) })
+    return x.goTo(at.id, { instant, place: stopAt(at), ...(at.id === p.id ? {} : { also: `with ${nameFor(f, p)}, ${kinInside(f, p)}` }) })
   }
 
   const first = useRef(true), flown = useRef('')
@@ -246,9 +252,11 @@ export function App({ f: family }: { f: Family }) {
     } else if (instant) fly((x) => x.home({ instant: true }))
     else fly((x) => x.select(null))
   }, [route.at, person?.id, state])
-  useEffect(() => { document.title = person ? `${callThem(person)}, ${f.site.title}` : list ? `Everyone, ${f.site.title}` : view ? `${view.person && f.get(view.person) ? callThem(f.get(view.person)!) : labelOf(view.view)}, ${f.site.title}` : f.site.title }, [person?.id, list, view])
+  useEffect(() => { document.title = person ? `${nameFor(f, person)}, ${f.site.title}` : list || every ? `Everyone, ${f.site.title}` : view ? `${view.person && f.get(view.person) ? nameFor(f, f.get(view.person)!) : labelOf(view.view)}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view])
 
-  const open = (id: string) => go(view ? { ...view, person: id } : { at: 'person', id })
+  const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id, chapter: undefined } : { at: 'person', id })
+  /** Reads a chapter in the page that's open, or closes the one being read. */
+  const read = (slug: string | null) => { if (route.at !== 'person' && route.at !== 'everyone') return; if (slug) go({ ...route, chapter: slug }); else shutChapter(route, under.current) }
   /** Home always flies. The map wakes with its motion off, so somebody who presses early turns it back on. */
   const flyHome = (x: Flight) => { x.setReduced(s.still); return x.home(s.still ? { instant: true } : {}) }
   const home = () => { if (above.current) { above.current = false; tellInset() } if (route.at !== 'above') { go({ at: 'above' }); setTimeout(() => fly(flyHome), 60) } else fly(flyHome) } // after the page has closed, or closing it would stop the flight home
@@ -351,24 +359,24 @@ export function App({ f: family }: { f: Family }) {
   }, [tryNo, small])
   useEffect(() => { document.documentElement.dataset.show = String(showing); flight.current?.setNames?.(showing); tellInset() }, [showing, state])
 
-  useEffect(() => {
+  // Everywhere but the title, the old list, the ground and the showing.
+  const finds = (started || away) && !list && !showing && route.at !== 'home'
+  useLayoutEffect(() => { // ready before the next key
     const k = (e: KeyboardEvent) => {
       if (over || showing || e.defaultPrevented) return
       const typing = (e.target as HTMLElement).closest?.('input,textarea,select')
+      if (e.key === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey && finds) { e.preventDefault(); return setOver({ is: 'find' }) }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
       if (switching && !away && started && e.target !== canvas.current && /^[-+=]$/.test(e.key)) { e.preventDefault(); flight.current?.zoom(e.key === '-' ? 1 / 1.4 : 1.4) }
-      else if (e.key === '/' && !list) { e.preventDefault(); setOver({ is: 'find' }) }
+      else if (e.key === '/' && finds) { e.preventDefault(); setOver({ is: 'find' }) }
+      else if (e.key === 'Escape' && (route.at === 'person' || route.at === 'everyone') && route.chapter) read(null)
       else if (e.key === 'Escape' && route.at === 'person') go({ at: 'above' })
-      else if (e.key === 'Escape' && route.at === 'list' && route.id) go({ at: 'list', id: null })
+      else if (e.key === 'Escape' && (route.at === 'list' || route.at === 'everyone') && route.id) go({ at: route.at, id: null })
     }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
-  }, [over, showing, route])
+  }, [over, showing, route, finds])
 
-  const head = useFocusHere<HTMLHeadingElement>(person?.id, !!person && route.at === 'person' && !showing)
   const upright = tall
-  // Going to a parent is a step back in time, and going to a child is a step toward today.
-  const shownNow = useRef<Person | undefined>(undefined), way = useRef(0)
-  if (person && shownNow.current !== person) { const was = shownNow.current; way.current = was && was.back !== null && person.back !== null ? Math.sign(person.back - was.back) : 0; shownNow.current = person }
   // What just closed stays a moment, so it can go back to where it came from instead of blinking out.
   // Worked out while drawing, so the same window carries on and never starts over.
   const wasOver = useRef<Over>(null), left = useRef<Over>(null), [, redraw] = useState(0)
@@ -381,15 +389,16 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => { if (onPage || !off.current) return; const t = setTimeout(() => { off.current = null; redraw((n) => n + 1) }, 300); return () => clearTimeout(t) }, [onPage])
   const page = onPage ?? off.current
   const top = over ?? left.current, leaving = !over && !!left.current
-  const covered = over?.is === 'picture' || away
-  const say = useMemo(() => (person && !list ? `${callThem(person)}. ${f.relation(person)}` : ''), [person, list])
+  const covered = over?.is === 'picture' || away, shut = over?.is === 'picture' || (!!over && small)
+  const waiting = full ? null : <Wait bad={noRest} onRetry={askRest} />
+  const say = useMemo(() => (person && !list ? `${nameFor(f, person)}. ${f.relation(person)}` : ''), [person, list])
 
   return (
     <>
-      <a class="skip" href="#/list">Read the family as a list</a>
+      <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
       <div data-state={state} class={`sky${drawn || !ground0 || cover !== 'gone' ? ' drawn' : ''}${covered ? ' covered' : ''}${cover !== 'gone' ? ' under' : ''}`} inert={covered || undefined}>
         {cover === 'gone' && !bare && !away && ground0 && <picture><source media="(max-aspect-ratio: 1/1)" srcset={ground0.tall} /><img class="first-view" alt="" src={ground0.wide} fetchpriority="high" /></picture>}
-        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. There’s also a list of everyone.`} />
+        <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
       <p class="sr" role="status">{say}</p>
@@ -397,39 +406,34 @@ export function App({ f: family }: { f: Family }) {
       {!away && cover !== 'gone' && <Opening framed={switching} f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} hand={hand} view={() => { const v = flight.current?.getView() as Eye | undefined; return v && v.d > 0 ? v : null }} ready={land0} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} onRetry={retry} />}
 
       {/* On the opening the name is the big one, and it lands right where this one takes over. */}
-      {switching && !showing && !list && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={!!over || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
-      {!showing && <Nav route={route} small={small} early={cover !== 'gone' && !away} dim={dim} inert={!!over} finding={over?.is === 'find'} picture={over?.is === 'picture'} onFind={() => setOver({ is: 'find' })} onStart={() => { if (cover === 'gone' || away) toStart(); else begin() }} />}
+      {switching && !showing && !list && !every && route.at !== 'home' && cover === 'gone' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
+      {!showing && <Nav route={route} small={small} early={cover !== 'gone' && !away} dim={dim} inert={shut} finding={over?.is === 'find'} picture={over?.is === 'picture'} onStart={() => { if (cover === 'gone' || away) toStart(); else begin() }} />}
 
-      {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
+      {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
-        {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
-        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
+        {state === 'loading' && <div class="center-say pane"><p role="status">Opening the map…</p>{slow && <button class="btn" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button>}</div>}
+        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           {!switching && <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>}
-          {!switching && <nav class="dock" aria-label="Main">
-            <button class="btn" onClick={() => setOver({ is: 'find' })} aria-keyshortcuts="/"><Icon name="find" />Find someone</button>
-            <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />Everyone</button>
-            {steps.length > 0 && !small && <button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button>}
-          </nav>}
+          {steps.length > 0 && !small && <nav class="dock" aria-label="Main"><button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button></nav>}
           {state === 'ok' && !(person && (small || switching)) && !(switching && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright || switching} even={switching} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
           {state === 'ok' && !(person && small) && !upright && !switching && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
           {state === 'ok' && !switching && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
-          ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={callThem(page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>
-              {full ? <PersonBody f={f} p={page} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} /> : <Wait bad={noRest} onRetry={askRest} />}
-            </Sheet>
-          : <div class="center-say pane" role="alert"><p>We can’t find that person. The link may be old.</p><button class="btn main" onClick={home}>See everyone</button></div>)}
-        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no place to land here.</p><button class="btn main" onClick={home}>See everyone</button></div>}
+          ? <Page f={f} p={page} wait={waiting} chapter={route.at === 'person' ? route.chapter : undefined} leaving={!onPage} small={small} swap={!!down} closeText="Close" onClose={() => go({ at: 'above' })} onChapter={(c) => read(c)} onInset={(i) => { insets.current = i; tellInset() }} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
+          : <div class="center-say pane" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button></div>)}
+        {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s nowhere to land here.</p><button class="btn main" onClick={home}>Back</button></div>}
       </main>}
 
-      {!full && away && <main class="view dw dw-wall" id="main"><div class="view-say"><Wait bad={noRest} onRetry={askRest} /></div></main>}
-      {full && list && <ListView f={f} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
+      {!full && away && <main class="view dw dw-wall" id="main"><div class="view-say">{waiting}</div></main>}
+      {full && list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { setStarted(true); go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
 
-      {full && view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={!!over} onSheet={setSheet} onPicture={picture} />}
+      {full && view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onSheet={setSheet} onPicture={picture} />}
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
-      {top?.is === 'find' && <Finder leaving={leaving} f={f} onOpen={(id) => leaveOver(() => open(id))} onClose={() => setOver(null)} onList={() => leaveOver(() => go({ at: 'list', id: null }))} />}
+      {full && every && <Everyone f={f} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
+      {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture'} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={() => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {top?.is === 'picture' && <Viewer leaving={leaving} key={`${top.list[top.i]?.id} ${showing ? top.list[top.i]?.only ?? '' : ''}`} list={top.list} start={top.i} still={s.still} showing={showing} onClose={() => (showing ? endShow() : setOver(null))} />}
     </>
   )
@@ -473,9 +477,9 @@ function Where({ views, at }: { views: Views; at: boolean }) {
 function Wait({ bad, onRetry }: { bad: boolean; onRetry(): void }) {
   const [slow, setSlow] = useState(false)
   useEffect(() => { const t = setTimeout(() => setSlow(true), 400); return () => clearTimeout(t) }, [])
-  return bad ? <div role="alert"><p>This page didn’t open.</p><button class="btn main" onClick={onRetry}>Try again</button></div> : slow ? <p role="status">Opening…</p> : null
+  return bad ? <div role="alert"><p>This page didn’t open.</p><button class="btn main" onClick={onRetry}>Try Again</button></div> : slow ? <p role="status">Opening…</p> : null
 }
-const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The maps stopped working. Everyone is still in the list.</p><div class="acts"><button class="btn main" onClick={onList}>Read the list</button><button class="btn" onClick={onRetry}>Try the maps again</button></div></div>
+const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The map stopped.</p><div class="acts"><button class="btn main" onClick={onRetry}>Try Again</button><button class="btn" onClick={onList}>Everyone</button></div></div>
 
 const tipsSeen = new Set<string>()
 function Hint({ n, small, person, onSkip }: { n: number; small: boolean; person: boolean; onSkip(): void }) {

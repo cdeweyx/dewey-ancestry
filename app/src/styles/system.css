@@ -26,8 +26,11 @@
 
   --dw-1: 4px; --dw-2: 8px; --dw-3: 12px; --dw-4: 18px; --dw-5: 26px; --dw-6: 36px; --dw-7: 48px; --dw-8: 80px;
 
+  /* Where a view's first words start, clear of the name and the choices. A phone adds the clock's space. */
+  --dw-page-top: 88px;
+
   --dw-glass: rgb(252 253 251 / .8);
-  --dw-glass-read: rgb(252 253 251 / .96);
+  --dw-glass-read: rgb(252 253 251); /* solid: at .985, dark words behind it still show */
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
   --dw-glass-fall: 1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165);
 
@@ -70,7 +73,7 @@
 
 .dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
 /* The drawn glass is 19px across, or 21 in the round one, and the space round it in its own box doesn't count. */
-.dw-find .icon { width: 25px; height: 25px; margin: 0 -2.6px 0 -3.4px; }
+.dw-find .icon { width: 25px; height: 25px; margin: 0 -2.6px 0 -3.4px; translate: 0 -.75px; }
 .dw-find.is-open { width: 500px; background: var(--dw-glass-read); }
 
 /* It stops 16px above the bar, which never moves. */
@@ -110,8 +113,11 @@
 .dw-pic-row:has(> .dw-print) { grid-template-columns: 106px 1fr; min-height: 84px; }
 .dw-pic-row .dw-print { width: 106px; height: 84px; }
 .dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
+/* Most people have no picture, and then the words have the whole width. */
+.dw-card:not(:has(.dw-round)), .dw-pic-row:not(:has(.dw-print)) { grid-template-columns: 1fr; }
 /* A phone, held either way. The same words as `small` in settings.ts. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  :root { --dw-page-top: calc(88px + env(safe-area-inset-top)); }
   .dw { --dw-t-person: 1.824rem; --dw-t-part: 1.47rem; --dw-t-story: 1.235rem; }
   .dw-bar { height: 52px; }
   .dw-bar > a, .dw-bar > button { flex: 1 0 auto; padding: 4px clamp(7px, 2.6vw, 11px) 0; font-size: clamp(1.118rem, 5.2vw, 1.176rem); }

@@ -93,6 +93,16 @@ export interface ShowStep {
   label?: Label
   go: { to: 'home' } | { to: 'year'; year: number } | { to: 'person'; id: string } | { to: 'land'; id: string; part?: 'land' | 'page' | 'ink' } | { to: 'picture'; id: string; picture: string; /** go to this part instead of the picture's own */ zoom?: [number, number, number, number]; /** only this piece of it, from the start. The whole page is on the person's own page */ only?: [number, number, number, number] }
 }
+/** A finished part of the family's story. It's on the page of everybody it's about. */
+export interface Chapter {
+  slug: string; title: string; years: string; teaser: string
+  about: string[]
+  paragraphs: { text: string; how: { says: string; label: Label; source: string; url?: string }[] }[]
+  /** By the picture's id, after this many paragraphs, with the chapter's own words under it */
+  pictures: { id: string; caption: string; after: number }[]
+  /** What nobody has found out yet */
+  open: string[]
+}
 export interface RecordPrint { src: string; w: number; h: number; title: string; label: Label; year: number | null }
 export interface Site {
   format: 1
@@ -106,6 +116,7 @@ export interface Site {
   landings: Record<string, Landing>
   /** A small print of the page that names somebody, for people with no photo */
   records?: Record<string, RecordPrint>
+  chapters?: Chapter[]
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
   /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
