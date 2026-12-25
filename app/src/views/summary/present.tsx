@@ -4,7 +4,7 @@ import { tidy } from '../../ui/bits.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import { biggest, Ink, Meet, Note, srcset, Words } from './parts.tsx'
 import { onTop, useRoom, type Room } from './room.ts'
-import { least, linesOf, meetOf, surenessOf, type Step, type Story, type StoryPicture } from './story.ts'
+import { linesOf, meetOf, type Step, type Story, type StoryPicture } from './story.ts'
 
 /** The same story on a TV, one screen at a time. A clicker, the arrow keys, Space or the buttons move it. Nothing moves by itself. */
 export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: { f: Family; story: Story; steps: Step[]; at: number; still: boolean; onStep(i: number): void; onLeave(chapter: string | null): void }) {
@@ -41,8 +41,6 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
   useEffect(() => { const n = steps.slice(at + 1).find((x) => x.is === 'screen' && x.pic && !(s.is === 'screen' && x.pic === s.pic)); if (n?.is === 'screen' && n.pic) { const i = new Image(); i.sizes = '75vw'; i.srcset = srcset(n.pic.wide) } }, [at])
 
   const room = useRoom(), count = `${at + 1} of ${steps.length}`, meets = s.is === 'screen' && !!s.also && s.chapter.screens.at(-1) === s.screen && meetOf(linesOf(f, s.chapter))
-  // Under a tall picture there's no height to spare, so the label follows the last word there.
-  const over = s.is === 'screen' && !s.also && !!s.pic && onTop(s.pic.wide, room)
   return (
     <dialog class="su-present-on dw dw-wall" data-cover tabIndex={-1} ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
       {s.is === 'screen' && <p class="su-when"><span>{s.chapter.year}</span> <span class="su-of">{tidy(s.chapter.title)}</span></p>}
@@ -51,8 +49,8 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
         {s.is === 'year' && <div class="su-said su-alone"><p class="su-year dw-year">{s.chapter.year}</p><p class="su-title dw-person">{tidy(s.chapter.title)}</p></div>}
         {s.is === 'screen' && <>
           {s.pic && (s.also ? <div class="su-both"><Big pic={s.pic} caption={s.caption} /><Big pic={s.also.pic} caption={s.also.caption} /></div> : <Big pic={s.pic} ink={s.ink} caption={s.caption} />)}
-          <div class={s.pic ? 'su-said' : 'su-said su-alone'}>{!s.pic && <Ink lines={s.ink} />}<Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} label={over ? s.screen.label : undefined} />{s.screen.label && !over && <p class="su-least dw-small">{tidy(s.screen.label)}</p>}
-            {meets && <Meet f={f} at="" onPerson={null} {...meets} sure={least(linesOf(f, s.chapter).map((l) => surenessOf(l, s.chapter.screens)))} />}</div></>}
+          <div class={s.pic ? 'su-said' : 'su-said su-alone'}>{!s.pic && <Ink lines={s.ink} />}<Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} label={s.screen.label} />
+            {meets && <Meet f={f} at="" onPerson={null} {...meets} />}</div></>}
       </div></div>
       <div class="su-keys dw-glass">
         <button onClick={() => move(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
