@@ -125,6 +125,12 @@
 .v-artifacts .is-small .ar-stage { width: calc(100% - 30px); height: min(var(--tall), 58dvh); margin: 0 15px; }
 .v-artifacts .is-small .ar-close { position: absolute; z-index: 2; top: 14px; right: 16px; }
 .v-artifacts .ar-leaf .ar-turns { position: static; justify-content: space-between; margin: 26px 0 0; }
+/* An opened picture that didn't come, with a way to ask again. Nothing of the picture's is drawn until there is one. */
+.v-artifacts .ar-lost { display: grid; place-content: center; justify-items: center; gap: 12px; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-fact); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink); text-align: center; background: var(--dw-wall-edge); }
+.v-artifacts .ar-lost button { min-height: 44px; padding: 0 20px; font-weight: 550; }
+.v-artifacts .ar-lost [aria-disabled] { opacity: .5; cursor: default; }
+.v-artifacts .ar-held:has(.ar-lost) { cursor: default; }
+.v-artifacts .ar-held:has(.ar-lost) .ar-band { display: none; }
 .v-artifacts .ar-ink { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .v-artifacts .ar-ink::-webkit-scrollbar { display: none; }
 .v-artifacts .ar-ink-in { position: relative; display: block; width: max-content; height: 100%; margin-inline: auto; overflow: hidden; }
