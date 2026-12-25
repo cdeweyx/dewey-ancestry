@@ -9,16 +9,15 @@
 .v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
 /* How much room the clock takes at the top, and the row at the foot, for the drawing to read. */
 .v-tree .tree-room { position: absolute; width: env(safe-area-inset-top, 0px); height: var(--row, 0px); visibility: hidden; }
+/* And where words are gone at the top, and at the foot. */
+.v-tree .tree-head { position: absolute; width: var(--edge-of-bar); height: var(--head-gone); visibility: hidden; }
+/* Off the top until the page moves, or too near the controls: still there for a keyboard and a screen reader, and nothing to press by mistake. */
+.v-tree .tree-layer .is-waiting { pointer-events: none; }
 /* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
 .v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), color-mix(in srgb, black 97%, transparent) calc(var(--row, 0px) + 58px), color-mix(in srgb, black 86%, transparent) calc(var(--row, 0px) + 66px), color-mix(in srgb, black 60%, transparent) calc(var(--row, 0px) + 74px), color-mix(in srgb, black 22%, transparent) calc(var(--row, 0px) + 82px), transparent calc(var(--row, 0px) + 92px)); }
 .v-tree .tree-foot.is-on { opacity: 1; }
 .v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
-/* Closer, names and faces are gone before they reach the controls, the way a page's words are. */
-.v-tree .tree-glass { position: absolute; inset: 0; pointer-events: none; }
-.v-tree .tree-glass button { pointer-events: auto; }
-.v-tree .tree-glass.is-near { mask-image: linear-gradient(to bottom, color-mix(in srgb, transparent var(--near), black) var(--head-gone), color-mix(in srgb, transparent calc(0.97 * var(--near)), black) calc(var(--head-gone) + 0.2 * (var(--head-clear) - var(--head-gone))), color-mix(in srgb, transparent calc(0.86 * var(--near)), black) calc(var(--head-gone) + 0.4 * (var(--head-clear) - var(--head-gone))), color-mix(in srgb, transparent calc(0.6 * var(--near)), black) calc(var(--head-gone) + 0.6 * (var(--head-clear) - var(--head-gone))), color-mix(in srgb, transparent calc(0.22 * var(--near)), black) calc(var(--head-gone) + 0.8 * (var(--head-clear) - var(--head-gone))), black var(--head-clear), black calc(100% - var(--edge-of-bar) - 72px), color-mix(in srgb, transparent calc(0.22 * var(--near)), black) calc(100% - var(--edge-of-bar) - 57.6px), color-mix(in srgb, transparent calc(0.6 * var(--near)), black) calc(100% - var(--edge-of-bar) - 43.2px), color-mix(in srgb, transparent calc(0.86 * var(--near)), black) calc(100% - var(--edge-of-bar) - 28.8px), color-mix(in srgb, transparent calc(0.97 * var(--near)), black) calc(100% - var(--edge-of-bar) - 14.4px), color-mix(in srgb, transparent var(--near), black) calc(100% - var(--edge-of-bar))); }
-
 /* Everybody in the fan with no room for a name: nothing to see until a keyboard gets there. */
 .v-tree .tree-quiet { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: none; }
 

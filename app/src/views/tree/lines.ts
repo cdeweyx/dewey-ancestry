@@ -49,6 +49,24 @@ export function strokes(l: Link, at: At): Stroke[] {
   return out
 }
 
+/** A family's lines where the red one is on its way through: nothing's drawn under the red, and the other parent's line and the other children's meet it where it's straight. */
+export function besides(l: Link, from: string, to: string, at: At): Stroke[] {
+  if (l.is !== 'family') return strokes(l, at)
+  const [p, k] = l.parents.includes(from) ? [from, to] : [to, from]; if (!l.parents.includes(p) || !l.kids.includes(k)) return strokes(l, at)
+  return strokes({ ...l, line: k, thin: l.parents.filter((q) => q !== p) }, at).filter((q) => q.kid !== k && q.parent !== p)
+}
+/** How much of a line is left when some of the people it joins have faded. A line that leads to nobody goes too. `on` is 1 for somebody who's there. */
+export function leads(l: Link, { kid, parent }: Stroke, on: (key: string) => number): number {
+  const most = (ks: string[]) => Math.max(0, ...ks.map(on))
+  if (l.is === 'pair') return Math.min(...l.parents.map(on)); if (l.is === 'spine') return Math.min(on(l.from), on(l.to)); if (l.is === 'twig') return on(l.root)
+  return Math.min(kid ? on(kid) : most([...l.kids, ...l.parents.filter((p) => p !== parent)]), parent ? on(parent) : most(l.parents))
+}
+/** A couple that waits off the top: what comes in with them, what stays of the line up from their child, and how that goes on up meanwhile. */
+export function parted({ pts, parent, kid }: Stroke, two: boolean): { comes: Pt[] | null; stays: Pt[] | null; on: Pt[] | null } {
+  if (!kid) return { comes: pts, stays: null, on: null }
+  const c = look.corner, one = !!parent && two, [x, y] = one ? pts[1] : pts[0], from: Pt = one ? [x, y + c] : [x, y]
+  return { comes: one ? [pts[0], pts[1], from] : null, stays: one ? [from, ...pts.slice(2)] : pts, on: [from, [x, y - 90]] }
+}
 /** The way from one person to the next through a line that's drawn, for the red line. */
 export function route(l: Link, from: string, to: string, at: At): Pt[] | null {
   const a = at(from), b = at(to); if (!a || !b) return null
