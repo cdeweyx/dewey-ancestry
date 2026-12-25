@@ -1,134 +1,106 @@
-// Where everybody stands in the tree. Around Conor it's rows of names, and above the last row it's the forest.
-// Around anybody else it's the same drawing with them at the bottom, and one straight line from them down to Conor.
+// Where everybody stands in the tree. It opens on Conor, with rows of names up to the great-grandparents and bare branches over them.
+// Moved up, it's the same tree with somebody else at the bottom: rows of their parents, bare branches over the last row, and the way down to Conor under them.
 import type { Person } from '../../data/types.ts'
 import { byBirth } from '../../data/family.ts'
-import { between, countUp, grow, heights, markOf, span, STEM, tangles, ups, type Branch } from './forest.ts'
+import { countUp, deep, grow, heights, ups, type Branch } from './forest.ts'
 import type { Kin, Slot } from './kin.ts'
 import { kinLine } from './kin.ts'
 import { reach } from './lines.ts'
 import { look, twoLines, wide } from './look.ts'
-import type { Label, Link, Node, Scene } from './scene.ts'
+import type { Link, Node, Scene } from './scene.ts'
 import { settleRows, type Rule, type Wish } from './settle.ts'
-import { nameForest } from './names.ts'
 
 export interface Room { width: number; height: number; /** kept clear at the edges */ top: number; bottom: number; side: number }
-export interface Ask { /** whose branch is open */ focus?: string | null; picked?: string | null; /** whose "5 more" has been pressed */ opened?: ReadonlySet<string> }
+export interface Ask {
+  /** whose place the tree has moved up to. Null is where it opens */
+  focus?: string | null
+  picked?: string | null
+  /** whose "5 more" has been pressed. `down` is the one on the way to Conor */
+  opened?: ReadonlySet<string>
+}
 
-interface Cell { node: Node; half: number }
+interface Cell { node: Node; half: number; /** how far their branches reach to each side */ lo: number; hi: number }
 interface Home { parents: Cell[]; kids: Cell[]; row: number }
+interface Try { rows: number; q: number; /** say who they are under the name */ said: boolean; /** names beside a picture's middle go on one line */ single: boolean; last?: boolean }
 
 const faceFile = (p: Person) => p.pictures.find((x) => x.face)
 export const hasFace = (p: Person) => !!faceFile(p)
 /** How big somebody's picture may be: never past half its own pixels, so a small one gets a smaller circle. Too small to see is no picture. */
 export const faceSize = (p: Person, r: number) => { const f = faceFile(p); if (!f) return 0; const most = Math.min(Math.max(...f.face!.map((x) => x.w)) / 4, (f.max ?? 9999) / 2); return most < 12 ? 0 : Math.min(r, most) }
-/** What a picture that isn't certain says about itself. */
-const unsure = (p: Person) => { const l = faceFile(p)?.label; return l === 'Probably' || l === 'Family story' ? l : undefined }
 
-const joined = new WeakSet<Kin>()
-/**
- * Somebody you come from twice is one dot with two lines into it, wherever the second line can get there without crossing another.
- * Turning a couple around on the way can make room for it. Where nothing does, they get a second dot. Worked out once, on one branch at a time.
- */
-export function joinLines(kin: Kin, tries = 60) {
-  if (joined.has(kin)) return
-  joined.add(kin)
-  const up = (s: Slot | null) => { const l: Slot[] = []; for (; s; s = s.child) l.push(s); return l }
-  const turn = (s: Slot) => { [s.left, s.right] = [s.right, s.left] }
-  const twice = new Map<Slot, Slot[]>()
-  for (const s of kin.slots) if (s.again && !s.child!.again && s.back > look.namedRows + 1) twice.set(s.child!, [...(twice.get(s.child!) ?? []), s])
-  const hs = new Map<Slot, ReturnType<typeof heights>>()
-  for (const [kid, slots] of [...twice].sort((a, b) => a[0].back - b[0].back)) {
-    const a = up(kin.slot(slots[0].person.id)!.child), b = up(kid), meet = a.find((s) => b.includes(s))!, root = b.find((s) => s.back === look.namedRows)!
-    if (meet.back < look.namedRows) continue
-    if (!hs.has(root)) hs.set(root, heights([root], 220))
-    const crossings = () => { const { y } = hs.get(root)!, br = grow(root, y, 220, 8); return tangles(br) }
-    for (const s of slots) s.own = false
-    let now = crossings()
-    const way = [...a.slice(0, a.indexOf(meet) + 1), ...b.slice(0, b.indexOf(meet))].filter((s) => s.left && s.right && s.back >= look.namedRows), turned: Slot[] = []
-    for (const s of way) { if (!now || tries-- <= 0) break; turn(s); const v = crossings(); if (v < now) { now = v; turned.push(s) } else turn(s) }
-    if (now) { for (const s of slots) s.own = true; for (const s of turned) turn(s); hs.delete(root) }
+/** Where to go to find somebody: where the tree already is if their name's on it, or else up to them, or to whoever they stand beside. */
+export function placeFor(kin: Kin, now: Scene | null, id: string): string | null {
+  if (now?.nodes.some((n) => n.id === id && n.label)) return now.focus === kin.you.key ? null : now.focus
+  const h = kin.hangs(id); if (!h || (h.chain.length ? h.slot.back <= 1 || (h.slot.back === 2 && h.chain.length === 1) : h.slot.back <= 3)) return null
+  return h.chain.length || ups(h.slot).length || !h.slot.child ? h.slot.key : h.slot.child.key
+}
+
+export function treeLayout(kin: Kin, room: Room, ask: Ask = {}): Scene {
+  const focus = kin.at(ask.focus) ?? kin.you, home = focus === kin.you
+  let best: Scene | null = null
+  for (const t of home ? homeTries : upTries(focus)) {
+    const s = attempt(kin, room, ask, focus, t)
+    if (s?.fits) return s
+    if (s) best = s
   }
+  return best!
+}
+const homeTries: Try[] = [[1, true], [0.9, true], [0.8, true], [0.72, true], [0.8, false], [0.72, false], [look.least, false]].map(([q, said], i) => ({ rows: 3, q: q as number, said: said as boolean, single: true, last: i === 6 }))
+function upTries(focus: Slot): Try[] {
+  let rows = 0; for (let g = ups(focus); g.length && g.length <= look.most && rows < look.upRows; g = g.flatMap(ups)) rows++
+  const out: Try[] = []
+  for (let r = rows; r >= Math.min(1, rows); r--) for (const [q, single] of [[1, true], [1, false], [0.86, false], [0.72, false]] as const) out.push({ rows: r, q, said: true, single })
+  out.at(-1)!.last = true
+  return out
 }
 
-/**
- * The drawing for whoever's picked. If they're already there by name, the drawing stays as it is and only makes room.
- * If they're a dot in the forest, their own branch opens around them.
- */
-export function treeFor(kin: Kin, room: Room, ask: Ask): Scene {
-  const base = treeLayout(kin, room, ask)
-  if (!ask.picked || (base.fits && base.nodes.some((n) => n.id === ask.picked && !n.forest))) return base
-  const slot = kin.hangs(ask.picked)?.slot
-  return !slot || slot === kin.you ? base : treeLayout(kin, room, { ...ask, focus: slot.person.id })
+/** The way down to Conor: everybody, or the first few and the last few when it's long. */
+function wayTo(focus: Slot, open: boolean): (Slot | number)[] {
+  const all: Slot[] = []; for (let s = focus.child; s; s = s.child) all.push(s)
+  if (open || all.length <= look.fold) return all
+  const each = (look.fold - 1) / 2
+  return [...all.slice(0, each), all.length - each * 2, ...all.slice(-each)]
 }
 
-export function treeLayout(kin: Kin, room: Room, ask: Ask = {}, named = Infinity): Scene {
-  joinLines(kin)
-  const hang = ask.picked ? kin.hangs(ask.picked) : null, chain = hang?.chain ?? []
-  const focus = kin.slot(ask.focus) ?? kin.you, home = focus === kin.you
-  const W = room.width, H = room.height - room.top - room.bottom, left = room.side, right = W - room.side
-  const opened = ask.opened ?? new Set<string>()
-
-  // ---- how many rows get names: up to four above whoever's in the middle, as long as they fit side by side
-  const wordy = (s: Slot) => Math.max(...twoLines(kin.name(s.person)).map((l) => wide(l, look.tight))) + look.apart
+function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | null {
+  const home = focus === kin.you, W = room.width, H = room.height - room.top - room.bottom, left = room.side, right = W - room.side
+  const hang = ask.picked ? kin.hangs(ask.picked) : null, chain = hang && (home ? hang.slot.back <= 1 || (hang.slot.back === 2 && hang.chain.length === 1) : hang.slot === focus) ? hang.chain : []
+  const opened = ask.opened ?? new Set<string>(), tight = home && right - left < 1040, brood = kin.siblings(kin.you.person)
   const rowsUp: Slot[][] = [[focus]]
-  while (rowsUp.length <= Math.min(named, home ? look.namedRows : Infinity)) {
-    const next = rowsUp.at(-1)!.flatMap((s) => [s.left, s.right].filter((x): x is Slot => !!x))
-    if (!next.length || next.length > look.most || next.reduce((n, s) => n + wordy(s), 0) > right - left) break
-    rowsUp.push(next)
-  }
-  // ---- how tall everything is. The faces give way first, so the names never have to
-  const steps: Slot[] = []; for (let s = focus.child; s; s = s.child) steps.push(s)
-  const deepest = (s: Slot): number => Math.max(0, ...ups(s).map((p) => 1 + deepest(p)))
-  const above = () => Math.max(0, ...rowsUp.at(-1)!.filter((s) => !s.again).map(deepest))
-  const tier = (row: number) => Math.max(0, Math.min(look.names.length - 1, home || row === 0 ? row : row + 1))
-  const besideFocus = home ? [] : [...kin.siblings(focus.person), ...kin.partners(focus.person)]
-  // The last row at home is there to name the forest, so it's names alone
-  const pictured = (row: number) => !home || row < look.namedRows
-  const faceIn = (row: number) => pictured(row) && !!rowsUp[row]?.some((s) => hasFace(s.person)) || (home && row <= 1) || (row === 0 && besideFocus.some(hasFace))
-  let q = 1, rowY: number[] = [], step = look.step[1] as number, forestH = 0
-  const big = (row: number) => look.faces[home ? tier(row) : row === 0 ? 1 : 3] * q
-  /** Names in a row take one line with the relation under it, or two lines when it's crowded. */
-  const said = (row: number) => home && row <= 2 && !tight && !brief
-  const tight = right - left < 1040, single = (row: number) => home && row <= 2 && !tight
-  let brief = tight
-  const over = (row: number) => (faceIn(row) ? big(row) + look.off : look.names[tier(row)] / 2 + look.off)
-  const below = (row: number) => { const s = look.names[tier(row)], text = (single(row) ? s * look.lead : row === 0 && home && tight ? 2 * s * look.lead : 2 * s * look.lead) + (said(row) || (pictured(row) && rowsUp[row].some((x) => unsure(x.person))) ? look.relationLead : 0); return faceIn(row) ? big(row) + look.underFace + text : text - s / 2 }
-  const measureRows = () => {
-    rowY = [room.height - room.bottom - below(0) - (steps.length ? steps.length * step + 12 : 0)]
-    for (let r = 1; r < rowsUp.length; r++) rowY.push(rowY[r - 1] - over(r - 1) - look.under - look.over - below(r))
-    forestH = rowY.at(-1)! - over(rowsUp.length - 1) - look.neck - room.top
-  }
-  const wants = () => { const n = above(); return n ? Math.max(Math.min(n, 4) * 14, Math.min(H * (home ? 0.24 : 0.16), n * 26)) : -look.neck }
-  // The faces shrink first, then the words under the names go, then the last row of names. The great-grandparents always keep theirs.
-  for (;;) {
-    q = 1; step = look.step[1]
-    for (measureRows(); forestH < wants() && (q > look.least || step > look.step[0]); measureRows()) { if (step > 32) step -= 1; else if (q > look.least) q -= 0.02; else step -= 1 }
-    if (forestH >= wants() * 0.6) break
-    if (!brief) { brief = true; continue }
-    if (rowsUp.length <= (home ? 4 : 2)) break
-    rowsUp.pop(); brief = tight
-  }
-  // What's left over is shared, so a small branch sits in the middle of the room
-  if (!above() && forestH > -look.neck) { const spare = (forestH + look.neck) / 2; rowY = rowY.map((y) => y - spare) }
+  while (rowsUp.length <= t.rows) { const n = rowsUp.at(-1)!.flatMap(ups); if (!n.length) break; rowsUp.push(n) }
+  const top = rowsUp.length - 1
+  const sizeOf = (row: number) => (home ? look.names : look.upNames)[Math.max(home ? 1 : 0, row === 0 && home ? 0 : row)] ?? look.tight
+
+  const steps = wayTo(focus, opened.has('down')), long = steps.length > look.long
+  // Two people who'd read the same on one screen get their whole names
+  const said = new Map<string, Set<Person>>(), hear = (p: Person) => { const n = kin.name(p), l = said.get(n); if (l) l.add(p); else said.set(n, new Set([p])) }
+  for (const s of [...rowsUp.flat(), ...steps]) if (typeof s !== 'number') hear(s.person)
+  for (const s of rowsUp.flatMap((r, i) => (kinRow(i, r[0]) ? r : []))) for (const p of [...kin.siblings(s.person), ...kin.partners(s.person)]) hear(p)
+  const nameOf = (p: Person) => kin.name(p, said.get(kin.name(p))!?.size > 1)
 
   // ---- the people in those rows
   const nodes: Node[] = [], links: Link[] = [], rows: Cell[][] = rowsUp.map(() => []), homes: Home[] = []
   const cell = (row: number, p: Person | null, slot: Slot | null, more?: { key: string; lines: string[]; out: string }): Cell => {
-    const r = p && pictured(row) ? faceSize(p, (slot || (row === 0 && home) ? 1 : look.kinFace) * (row < 0 ? look.faces[2] * q : big(row))) : 0
-    const face = r > 0, kind = more ? 'more' : face ? 'face' : 'name', known = !!p && (p.name.known || p.id === 'you')
-    const near = slot || (row === 0 && home && kin.siblings(kin.you.person).includes(p!)), size = more ? look.relation + 2 : known ? (near && !(tight && row <= 2 && row !== 0) ? look.names[tier(row)] : Math.min(look.names[tier(row)], near ? 21 : look.tight)) : look.relation + 2
-    const whole = single(row) && slot && row > 0, relation = whole && said(row) && known ? kinLine(kin.family, p!) : undefined
-    const lines = more ? more.lines : whole || !known ? [kin.name(p!)] : row === 0 && single(0) && kin.siblings(kin.you.person).includes(p!) ? [kin.name(p!)] : twoLines(kin.name(p!)), font = known ? 'name' : 'plain'
-    const sub = relation ?? (lines.length === 1 && row === 0 && home && p && p.id !== 'you' && known && said(0) && kin.siblings(kin.you.person).includes(p) ? kinLine(kin.family, p) : undefined) ?? (face ? unsure(p!) : undefined)
+    const sister = home && row === 0 && !!p && brood.includes(p), near = !!slot || sister, known = !!p && (p.name.known || p === kin.you.person)
+    const r = p ? faceSize(p, (near ? 1 : look.kinFace) * (home ? look.faces[row < 0 ? 2 : row] : look.upFaces[near ? row : 2]) * (row === 0 && !home ? Math.max(0.8, t.q) : t.q)) : 0
+    const face = r > 0, bottom = !home && row === 0 && !!slot
+    const size = more || !known ? look.relation + 2 : near && !(tight && row > 0) ? sizeOf(row) : Math.min(sizeOf(row), look.tight)
+    const whole = !known || bottom || (home ? near && row <= 2 && !tight : t.single && face), name = more ? '' : nameOf(p!)
+    const lines = more ? more.lines : whole ? [name] : twoLines(name), font = known ? 'name' : 'plain'
+    const relation = p && p !== kin.you.person && known ? kinLine(kin.family, p) : undefined, born = p?.born ? String(p.born.year) : undefined
+    const beside = bottom && !chain.length && !kinRow(row, slot)
+    const sub = home ? (whole && near && t.said && row <= 2 ? relation : undefined) : bottom ? (beside ? undefined : relation) : born, then = beside ? relation : undefined
     const w = Math.max(...lines.map((l) => wide(l, size, font)), sub ? wide(sub, look.relation, 'plain') : 0), h = lines.length * size * look.lead + (sub ? look.relationLead : 0)
-    const label: Label = { lines, face: font, size, at: face ? 'under' : 'row', w, h, sub }
-    const node: Node = { key: more?.key ?? slot?.key ?? p!.id, id: p?.id ?? null, kind, x: 0, y: rowY[Math.max(0, row)], r, forest: false, slot, branch: slot?.branch ?? null, label, from: 0, out: more?.out ?? null }
+    const node: Node = { key: more?.key ?? slot?.key ?? p!.id, id: p?.id ?? null, kind: more ? 'more' : face ? 'face' : 'name', x: 0, y: 0, r, slot, branch: slot?.branch ?? null, label: { lines, face: font, size, at: face ? 'under' : 'row', w, h, sub, then }, from: 1, out: more?.out ?? null }
     nodes.push(node)
-    return { node, half: Math.max(r, w / 2) }
+    const half = Math.max(r, w / 2); return { node, half, lo: half, hi: half }
   }
+  /** Whether this row shows brothers and sisters: the close family does, and so does whoever's been moved up to when one of theirs is picked. */
+  function kinRow(row: number, s: Slot | null) { return !!s && (home ? row <= 2 : row === 0 && chain.length > 0) }
   const low: Cell[][] = [] // rows under the first one: nieces, cousins, and theirs
   const rowOf = (r: number) => (r >= 0 ? rows[r] : (low[-r - 1] ??= []))
   const inChain = (p: Person) => chain.includes(p)
+  let pending: (() => void)[] = []
   /** Somebody off the line, whoever they were with, and their children, if there's a reason to show them. */
   const household = (p: Person, row: number, side: 'left' | 'right', open: boolean): { cells: Cell[]; me: Cell } => {
     const me = cell(row, p, null), cells = [me]
@@ -145,21 +117,18 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}, named = Infinity
     })
     return { cells, me }
   }
-  let pending: (() => void)[] = []
 
   // from the top row down, so each row is in the order its parents are
   const cellOf = new Map<Slot, Cell>()
-  for (let row = rowsUp.length - 1; row >= 0; row--) {
+  for (let row = top; row >= 0; row--) {
     const now = pending; pending = []
     const line = new Map<Slot, Cell[]>()
     for (const s of rowsUp[row]) {
       const me = cell(row, s.person, s); cellOf.set(s, me)
       const block = [me]; line.set(s, block)
-      if (s.again) continue
+      if (!kinRow(row, s)) continue
       const atLeft = (!home && row === 0) || !s.child || s === s.child.left
       const mate = s.child ? [s.child.left, s.child.right].find((x) => x && x !== s)?.person : null
-      const showKin = s === hang?.slot || (home ? row <= 2 : row === 0)
-      if (!showKin) continue
       // brothers and sisters: the ones both parents had, then the ones only one of them had, farther out
       const all = kin.siblings(s.person), dad = s.left?.person, mum = s.right?.person
       const full = all.filter((b) => !dad || !mum || (kin.parents(b).includes(dad) && kin.parents(b).includes(mum)))
@@ -170,14 +139,12 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}, named = Infinity
       const open = (b: Person) => (home ? row <= 1 : inChain(b)) // farther up, their children would stand on the line between the next two
       const groups = some.map((b) => ({ b, h: household(b, row, atLeft ? 'left' : 'right', open(b)) }))
       const beside = kin.partners(s.person).filter((x) => x !== mate && !kin.slot(x.id)).map((x) => cell(row, x, null))
-      const extra = shut ? [cell(row, null, null, { key: `more:${s.key}`, lines: [`${ordered.length - some.length} more`], out: s.key })] : []
+      const extra = shut && ordered.length > some.length ? [cell(row, null, null, { key: `more:${s.key}`, lines: [`${ordered.length - some.length} more`], out: s.key })] : []
       const cells = groups.flatMap((g) => g.h.cells)
       if (s === kin.you) {
         const order = byBirth([s.person, ...some]), by = new Map<Person, Cell[]>([[s.person, [me]], ...groups.map((g): [Person, Cell[]] => [g.b, g.h.cells])])
         block.splice(0, 1, ...extra, ...order.flatMap((p) => by.get(p)!))
       } else block.splice(0, 1, ...(atLeft ? [...extra, ...cells, ...beside, me] : [me, ...beside, ...cells, ...extra]))
-      const coMate = !home && row === 0 && mate ? cell(row, mate, null) : null // whoever they had the next one down with
-      if (coMate) { coMate.node.key = `with:${mate!.id}`; block.push(coMate); links.push({ key: `${s.key}=with`, is: 'pair', parents: [me.node.key, coMate.node.key] }) }
       for (const b of beside) links.push({ key: `${s.key}=${b.node.key}`, is: 'pair', parents: atLeft ? [b.node.key, me.node.key] : [me.node.key, b.node.key] })
       const pl = s.left && cellOf.get(s.left), pr = s.right && cellOf.get(s.right)
       const kidsOf = (l: Person[]) => groups.filter((g) => l.includes(g.b)).map((g) => g.h.me)
@@ -192,7 +159,7 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}, named = Infinity
     const nieces = rows[row].splice(mark)
     const aboveRow = rows[row + 1] ?? [], kidOf = (c: Cell) => homes.find((h) => h.kids.includes(c))
     const place = (h: Home | undefined) => (h ? h.parents.reduce((a, p) => a + aboveRow.indexOf(p), 0) / h.parents.length : -1)
-    const blocks = [...line].map(([s, cells]) => ({ cells, at: (() => { const p = [s.left, s.right].flatMap((x) => (x && cellOf.get(x)) ? [aboveRow.indexOf(cellOf.get(x)!)] : []); return p.length ? p.reduce((a, b) => a + b, 0) / p.length : null })() }))
+    const blocks = [...line].map(([s, cells]) => ({ cells, at: (() => { const p = [s.left, s.right].flatMap((x) => (x && cellOf.get(x) ? [aboveRow.indexOf(cellOf.get(x)!)] : [])); return p.length ? p.reduce((a, b) => a + b, 0) / p.length : null })() }))
     let lastAt = -1; for (const b of blocks) { b.at ??= lastAt + 0.01; lastAt = b.at }
     const groups = new Map<Home, Cell[]>(); let open: Home | undefined
     for (const c of nieces) { const h = kidOf(c) ?? kidOf(nieces[nieces.indexOf(c) + 1]) ?? open; if (h) { open = h; groups.set(h, [...(groups.get(h) ?? []), c]) } }
@@ -201,112 +168,127 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}, named = Infinity
     for (const s of rowsUp[row]) if (!homes.some((h) => h.kids.includes(cellOf.get(s)!))) { const ps = [s.left, s.right].flatMap((x) => (x && cellOf.get(x)) || []); if (ps.length) homes.push({ parents: ps, kids: [cellOf.get(s)!], row: row + 1 }) }
   }
   while (pending.length) { const now = pending; pending = []; for (const g of now) g() }
-  // the rows under the first
-  let y = rowY[0]
-  low.forEach((cells, i) => { y += (i ? look.names[1] * 1.5 : below(0)) + look.over + look.under + (cells.some((c) => c.node.r) ? look.faces[2] * q : look.names[1] / 2) + look.off; for (const c of cells) c.node.y = y })
+
+  // ---- how high everybody is, from the bottom up
+  const over = (c: Cell) => (c.node.r ? c.node.r : c.node.label!.size / 2) + look.off, under = (c: Cell) => (c.node.r ? c.node.r + look.underFace + c.node.label!.h : c.node.label!.h - c.node.label!.size / 2)
+  const most = (l: Cell[], f: (c: Cell) => number) => Math.max(0, ...l.map(f))
+  // With rows of children under them, the way down starts below those
+  const lowH = low.reduce((n, cells) => n + look.over + look.under + most(cells, over) + most(cells, under), 0), base = most(rows[0], under) + lowH
+  const roots = rowsUp[top].filter((s) => ups(s).length), older = Math.max(0, ...roots.map(deep))
+  const wants = older ? Math.max(Math.min(older, 4) * 16, Math.min(H * (home ? 0.24 : 0.15), older * 24)) : 0
+  let step: number = look.step[long ? 1 : 0], forestH = wants
+  /** How far a row has to be above the one under it. A child can stand in the space between two parents, so it depends on who's really over whom. */
+  const pitchOf = (i: number, placed: boolean) => {
+    const above = rows[i + 1], here = homes.filter((h) => h.row === i + 1)
+    if (here.some((h) => h.kids.length > 1)) return most(rows[i], over) + look.over + look.under + most(above, under)
+    let need = most(rows[i], over) + 34; if (!placed) return need
+    const boxes = (c: Cell) => { const l = c.node.label!, x = c.node.x, r = c.node.r; return r ? [[x - r, x + r, -r, r], [x - l.w / 2, x + l.w / 2 + (l.then ? 14 + wide(l.then, look.relation, 'plain') : 0), r + look.underFace, under(c)]] : [[x - l.w / 2, x + l.w / 2 + (l.then ? 14 + wide(l.then, look.relation, 'plain') : 0), -l.size / 2, under(c)]] }
+    const down = [...rows[i].flatMap(boxes), ...homes.filter((h) => h.row === i && h.parents.length === 2).map((h) => [h.parents[0].node.x, h.parents[1].node.x, -3, 3])]
+    for (const a of above) { const gap = here.some((h) => h.parents.length === 1 && h.parents[0] === a) ? 22 : 9; for (const u of boxes(a)) for (const d of down) if (u[0] < d[1] + 8 && u[1] > d[0] - 8) need = Math.max(need, u[3] - d[2] + gap) }
+    return need
+  }
+  /** Shares out the height. False when there isn't enough. */
+  const stack = (placed: boolean) => {
+    const pitch = rows.slice(0, -1).map((_, i) => pitchOf(i, placed)), need = base + pitch.reduce((a, b) => a + b, 0) + most(rows[top], over)
+    step = look.step[long ? 1 : 0]
+    const spareFor = () => H - need - (steps.length ? steps.length * step + 14 : 0) - wants
+    while (spareFor() < 0 && steps.length && step > 24) step--
+    let spare = spareFor(); if (spare < 0 && !t.last) return false
+    const ease = Math.max(0, Math.min(home ? 14 : 20, spare / (top + 2.5)))
+    forestH = Math.max(12, Math.min(wants + spare - ease * top, older * 34 + 20))
+    spare = Math.max(0, (older ? wants - forestH : 0) + spare - ease * top)
+    let y = room.height - room.bottom - (steps.length ? steps.length * step + 14 : 0) - base - spare * 0.4
+    rows.forEach((cells, i) => { if (i) y -= pitch[i - 1] + ease; for (const c of cells) c.node.y = y })
+    y = rows[0][0].node.y + most(rows[0], under); low.forEach((cells) => { y += look.over + look.under + most(cells, over); for (const c of cells) c.node.y = y; y += most(cells, under) })
+    return true
+  }
+  if (!stack(false)) return null
+  const ground = (s: Slot) => { const c = cellOf.get(s)!; return c.node.y - over(c) + (c.node.r ? 0 : 2) }
+
+  // ---- the bare branches. Each has the space over its own name to itself, so nobody's leans over a neighbor
+  const topRow = rows[top], room2 = right - left, wideFor = home ? Math.min(room2, Math.max(W * 0.8, 880)) : room2
+  let bs: Branch[] = [], gap: number = look.twigGap[1], hs = heights(roots, forestH)
+  const spread = (g: number) => { gap = g; bs = roots.map((s) => grow(s, hs, forestH + 40, g)); for (const c of topRow) c.lo = c.hi = c.half; for (const b of bs) { const c = cellOf.get(b.root)!; c.lo = Math.max(c.half, g - b.lo); c.hi = Math.max(c.half, b.hi + g) } return topRow.reduce((n, c, i) => n + c.lo + c.hi + (i ? look.apart * 0.5 : 0), 0) }
+  const widest = () => { let [lo, hi] = look.twigGap as readonly number[]; if (spread(hi) > wideFor) { for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (spread(m) > wideFor) hi = m; else lo = m } spread(lo) } }
+  if (roots.length) widest()
+  if (!t.last && topRow.reduce((n, c) => n + c.lo + c.hi, 0) > room2 + 1) return null
 
   // ---- side by side: rules nobody breaks, then the shape we'd like
   const grid = [...low.slice().reverse(), ...rows], cells = grid.flat(), at = new Map(cells.map((c, i) => [c, i]))
-  const rules: Rule[] = [], wishes: Wish[] = []
-  const paired = new Set(links.flatMap((l) => (l.is === 'pair' ? [l.parents.join(), [...l.parents].reverse().join()] : [])))
-  for (const h of homes) if (h.parents.length === 2) paired.add(h.parents.map((p) => p.node.key).join())
-  for (const row of grid) row.forEach((c, i) => { if (!i) return; const b = row[i - 1]; const tie = paired.has(`${b.node.key},${c.node.key}`)
-    const dots = tie ? Math.max(b.half + c.half + look.apart, b.node.r + c.node.r + look.bar + (b.node.kind === 'name' ? b.half + look.off : look.off) + (c.node.kind === 'name' ? c.half + look.off : look.off)) : b.half + c.half + look.apart
-    rules.push({ a: [[at.get(c)!, 1], [at.get(b)!, -1]], least: dots })
-    if (!row.some((x) => x.node.slot) || !b.node.slot || !c.node.slot) wishes.push({ a: [[at.get(c)!, 1], [at.get(b)!, -1]], is: dots + (tie ? 10 : 4), pull: 0.12 }) })
-  const drop = (h: Home): [number, number][] => h.parents.map((p) => [at.get(p)!, 1 / h.parents.length])
-  /** the middle of the space between two names isn't quite the middle between two people */
-  const off = (h: Home) => { if (h.parents.length < 2) return 0; const [a, b] = [...h.parents].sort((p, q) => at.get(p)! - at.get(q)!); return (reach(a.node, a.node.r) - reach(b.node, b.node.r)) / 2 }
-  const ks = (h: Home) => [...h.kids].sort((a, b) => cells.indexOf(a) - cells.indexOf(b))
-  const less = (a: [number, number][], b: [number, number][], least: number) => rules.push({ a: [...b, ...a.map(([i, k]): [number, number] => [i, -k])], least })
-  for (const row of new Set(homes.map((h) => h.row))) {
-    // Two families' lines in the same gap never touch
-    const here = homes.filter((h) => h.row === row).sort((a, b) => { const r = rowOf(row), m = (h: Home) => h.parents.reduce((s, p) => s + r.indexOf(p), 0) / h.parents.length; return m(a) - m(b) || at.get(a.kids[0])! - at.get(b.kids[0])! })
-    here.forEach((h, i) => { const g = here[i - 1]; if (!g) return; const a = ks(g).at(-1)!, b = ks(h)[0], room = look.corner + 8
-      if (at.get(a)! < at.get(b)!) { less(drop(g), [[at.get(b)!, 1]], room + off(g)); less([[at.get(a)!, 1]], drop(h), room - off(h)); less(drop(g), drop(h), room + off(g) - off(h)) } })
-  }
-  for (const h of homes) { const k = ks(h), line = h.kids.find((c) => c.node.slot), a = drop(h)
-    if (k.length === 1) { rules.push({ a: [...a, [at.get(k[0])!, -1]], least: -off(h) }, { a: [...a.map(([i, v]): [number, number] => [i, -v]), [at.get(k[0])!, 1]], least: off(h) }); continue } // an only child stands right under them
-    wishes.push({ a: [...a, [at.get(k[0])!, -0.5], [at.get(k.at(-1)!)!, -0.5]], is: -off(h), pull: 0.6 })
-    if (line && !home) wishes.push({ a: [...a, [at.get(line)!, -1]], is: -off(h), pull: 0.4 }) }
-  // The last names are evenly spaced: they're what the forest hangs on
-  const top = rowsUp.flatMap((r, i) => r.filter((s) => i === rowsUp.length - 1 || ![s.left, s.right].some((x) => x && cellOf.get(x)))).sort((a, b) => orderOf(a) - orderOf(b)), n = top.length
-  function orderOf(s: Slot) { let v = 0, w = 1; const up: Slot[] = []; for (let c: Slot | null = s; c && c !== focus; c = c.child) up.unshift(c); for (const c of up) { w /= 2; v += c.child!.right === c ? w : -w } return v }
-  const each = Math.min((right - left) / n, home ? 200 : 168), mid = (left + right) / 2
-  top.forEach((s, i) => wishes.push({ a: [[at.get(cellOf.get(s)!)!, 1]], is: mid + (i - (n - 1) / 2) * each, pull: 0.35 }))
-  if (!home) wishes.push({ a: [[at.get(cellOf.get(focus)!)!, 1]], is: mid, pull: 0.2 })
-  for (const c of cells) { rules.push({ a: [[at.get(c)!, 1]], least: left + c.half }); rules.push({ a: [[at.get(c)!, -1]], least: -(right - c.half) }) }
-  const x0 = cells.map(() => mid); for (const row of grid) row.forEach((c, i) => { x0[at.get(c)!] = mid + (i - (row.length - 1) / 2) * 90 })
-  // A brood too wide for the room runs past its edge, and everything else still holds.
-  const crowd = grid.some((row) => row.reduce((s, c) => s + c.half * 2 + look.apart, 0) > right - left)
-  const x = settleRows(x0, crowd ? rules.filter((r) => r.a.length > 1) : rules, wishes)
-  cells.forEach((c, i) => { c.node.x = x[i] })
-  const fits = !crowd && rules.every((r) => r.a.reduce((n, [i, k]) => n + x[i] * k, 0) > r.least - 1.5)
-
-  // Brothers, sisters and second marriages can fill a row nobody expected to. Then the last row goes back to the forest.
-  if (!fits && rowsUp.length > (home ? 4 : 2)) return treeLayout(kin, room, ask, rowsUp.length - 2)
-
-  const foot = (c: Cell) => (c.node.r ? c.node.r + look.underFace + c.node.label!.h : c.node.label!.h - c.node.label!.size / 2) + 3
-  for (const h of homes) links.push({ key: `${h.parents.map((p) => p.node.key).join('+')}>${ks(h)[0].node.key}`, is: 'family', parents: h.parents.map((p) => p.node.key), kids: ks(h).map((k) => k.node.key), line: h.kids.find((k) => k.node.slot)?.node.key ?? null, bus: Math.max(...h.kids.map((k) => (k.node.r ? k.node.r : k.node.label!.size / 2) + look.off)) + look.under, foot: foot(h.parents[0]) })
-  for (const c of cells) if (c.node.slot?.child && cellOf.has(c.node.slot.child)) c.node.out = c.node.slot.child.key
-  const kinOut = (c: Cell) => { c.node.out ??= homes.find((h) => h.kids.includes(c))?.parents[0].node.key ?? focus.key }
-  cells.forEach(kinOut)
-
-  // ---- the way down to you
-  const fx = cellOf.get(focus)!.node.x
-  let sy = rowY[0] + below(0) + 8 + step * 0.5
-  if (!home) for (const s of steps) {
-    const p = s.person, r = faceSize(p, Math.min(step * 0.37, 16)), face = r > 0, size = s.back === 0 ? 21 : step < 26 ? 17 : look.stepName, name = kin.name(p), then = p.id === 'you' || !p.name.known ? undefined : kinLine(kin.family, p)
-    nodes.push({ key: s.key, id: p.id, kind: face ? 'face' : 'dot', x: fx, y: sy, r: face ? r : 3.5, forest: false, slot: s, branch: s.branch, from: 0, out: focus.key,
-      label: { lines: [name], face: p.name.known || p.id === 'you' ? 'name' : 'plain', size, at: 'right', w: wide(name, size) + (then ? 10 + wide(then, look.relation, 'plain') : 0), h: size * look.lead, then, before: p.born ? String(p.born.year) : undefined } })
-    sy += step
-  }
-
-  // ---- the forest
-  const roots = rowsUp.flatMap((r, i) => (i === rowsUp.length - 1 ? r : [])).filter((s) => !s.again && ups(s).length)
-  const ground = rowY[rowsUp.length - 1] - over(rowsUp.length - 1) - look.neck
-  let years: Scene['years'] = [], zoom = 2
-  if (roots.length) {
-    const high = Math.max(30, ground - room.top), hs = heights(roots, high)
-    const names = roots.map((s) => cellOf.get(s)!.node.x)
-    const plant = (gap: number, held = true) => { const bs = roots.map((s) => grow(s, hs.y, high, gap)); const e = bs.map(span); return { bs, e, wide: settleBranches(bs, e, names, gap, left + 44, right, held) } }
-    let lo = 2.5, hi = 26, best = plant(lo)
-    const fits = (p: ReturnType<typeof plant>) => p.wide.over < 0.5
-    if (!fits(best)) best = plant(lo, false) // more than the room holds: it runs past the edges, where a drag finds it
-    else if (fits(plant(hi))) best = plant(hi); else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2, p = plant(m); if (fits(p)) { lo = m; best = p } else hi = m }
-    // A second line that only fits at another size is a second dot at this one, and from then on
-    if (best.bs.some((b) => b.again.length && tangles(b))) { for (const b of best.bs) for (const a of b.again) for (const s of [a.kid.left, a.kid.right]) if (s?.again) s.own = true; return treeLayout(kin, room, ask, named) }
-    best.bs.forEach((b, i) => {
-      const bx = best.wide.x[i], root = b.root, kk = `${root.key}^`
-      nodes.push({ key: kk, id: null, kind: 'knot', x: bx, y: ground, r: 0, forest: true, slot: null, branch: root.branch, label: null, from: 0, out: root.key })
-      links.push({ key: `${root.key}|`, is: 'neck', kid: root.key, parent: kk, stem: over(rowsUp.length - 1) + 2, many: countUp(root) })
-      for (const l of b.leaves) {
-        const p = l.slot.person, face = hasFace(p), name = kin.name(p), lines = twoLines(name), plain = !p.name.known, w = Math.max(...lines.map((l) => wide(l, look.forestName, plain ? 'plain' : 'name')))
-        nodes.push({ key: l.slot.key, id: p.id, kind: face ? 'face' : 'dot', x: bx + l.x, y: ground - l.y, r: markOf(l.slot), forest: true, slot: l.slot, branch: l.slot.branch, from: 99, out: l.slot.child === root ? kk : l.slot.child!.key,
-          label: { lines, face: plain ? 'plain' : 'name', size: look.forestName, at: l.slot === l.slot.child!.left && l.slot.child!.right ? 'left' : 'right', w, h: lines.length * look.forestName * look.lead } })
-        const kid = l.slot.child!
-        links.push({ key: `${kid.key}^${l.slot.key}`, is: 'curve', kid: kid === root ? kk : kid.key, parent: l.slot.key, stem: kid === root ? 0 : l.stem, many: l.many })
-      }
+  const wayWide = look.stepFace[0] + 12 + Math.max(0, ...steps.map((s) => (typeof s === 'number' ? 0 : wide(nameOf(s.person), look.stepName) + 10 + wide(kinLine(kin.family, s.person), look.relation, 'plain'))))
+  const solve = () => {
+    const rules: Rule[] = [], wishes: Wish[] = [], paired = new Set(links.flatMap((l) => (l.is === 'pair' ? [l.parents.join(), [...l.parents].reverse().join()] : [])))
+    for (const h of homes) if (h.parents.length === 2) paired.add(h.parents.map((p) => p.node.key).join())
+    for (const row of grid) row.forEach((c, i) => {
+      if (!i) return
+      const b = row[i - 1], tie = paired.has(`${b.node.key},${c.node.key}`), leg = (x: Cell) => (x.node.kind === 'name' ? x.half : x.node.r) + look.off
+      const beside = b.node.label!.then ? wide(b.node.label!.then, look.relation, 'plain') + 12 : 0
+      const names = Math.max(b.half + c.half + look.apart, tie ? leg(b) + leg(c) + look.bar : 0) + beside, least = row === topRow ? Math.max(names, b.hi + c.lo) : names
+      rules.push({ a: [[at.get(c)!, 1], [at.get(b)!, -1]], least })
+      if (!row.some((x) => x.node.slot) || !b.node.slot || !c.node.slot) wishes.push({ a: [[at.get(c)!, 1], [at.get(b)!, -1]], is: names + (tie ? 10 : 4), pull: 0.12 })
     })
-    const drawn = new Set(nodes.map((n) => n.key))
-    for (const b of best.bs) for (const a of b.again) {
-      const first = kin.slot(a.parent.person.id)! 
-      if (drawn.has(first.key) && nodes.find((n) => n.key === first.key)!.forest) links.push({ key: `${a.kid.key}~${first.key}`, is: 'again', kid: a.kid === b.root ? `${a.kid.key}^` : a.kid.key, parent: first.key, stem: a.kid === b.root ? 0 : STEM, many: 1 })
+    const drop = (h: Home): [number, number][] => h.parents.map((p) => [at.get(p)!, 1 / h.parents.length])
+    /** the middle of the space between two names isn't quite the middle between two people */
+    const off = (h: Home) => { if (h.parents.length < 2) return 0; const [a, b] = [...h.parents].sort((p, q) => at.get(p)! - at.get(q)!); return (reach(a.node, a.node.r) - reach(b.node, b.node.r)) / 2 }
+    const ks = (h: Home) => [...h.kids].sort((a, b) => at.get(a)! - at.get(b)!)
+    const less = (a: [number, number][], b: [number, number][], least: number) => rules.push({ a: [...b, ...a.map(([i, k]): [number, number] => [i, -k])], least })
+    for (const row of new Set(homes.map((h) => h.row))) {
+      // Two families' lines in the same gap never touch
+      const m = (h: Home) => h.parents.reduce((s, p) => s + rowOf(row).indexOf(p), 0) / h.parents.length
+      homes.filter((h) => h.row === row).sort((a, b) => m(a) - m(b) || at.get(a.kids[0])! - at.get(b.kids[0])!).forEach((h, i, here) => {
+        const g = here[i - 1]; if (!g) return; const a = ks(g).at(-1)!, b = ks(h)[0], keep = look.corner + 8
+        if (at.get(a)! < at.get(b)!) { less(drop(g), [[at.get(b)!, 1]], keep + off(g)); less([[at.get(a)!, 1]], drop(h), keep - off(h)); less(drop(g), drop(h), keep + off(g) - off(h)) }
+      })
     }
-    if (hs.century > 16) for (let v = Math.ceil(hs.first / 100) * 100; v <= hs.last - 20; v += 100) years.push({ year: v, y: ground - hs.at(v) })
+    for (const h of homes) {
+      const k = ks(h), line = h.kids.find((c) => c.node.slot), a = drop(h)
+      if (k.length === 1) { rules.push({ a: [...a, [at.get(k[0])!, -1]], least: -off(h) }, { a: [...a.map(([i, v]): [number, number] => [i, -v]), [at.get(k[0])!, 1]], least: off(h) }); continue } // an only child stands right under them
+      wishes.push({ a: [...a, [at.get(k[0])!, -0.5], [at.get(k.at(-1)!)!, -0.5]], is: -off(h), pull: 0.6 })
+      if (line && !home) wishes.push({ a: [...a, [at.get(line)!, -1]], is: -off(h), pull: 0.4 })
+    }
+    // What's left over in the last row goes between its people, a little to each
+    const mid = (left + right) / 2, widths = topRow.reduce((n, c, i) => n + (i ? topRow[i - 1].hi + c.lo : 0), 0), more = Math.min(home ? 70 : 60, Math.max(0, (room2 - widths - topRow[0].lo - topRow.at(-1)!.hi) / Math.max(1, topRow.length)))
+    const total = widths + more * (topRow.length - 1) + topRow[0].lo + topRow.at(-1)!.hi; let x1 = mid - total / 2 + topRow[0].lo
+    topRow.forEach((c, i) => { if (i) x1 += topRow[i - 1].hi + c.lo + more; if (top) wishes.push({ a: [[at.get(c)!, 1]], is: x1, pull: 0.35 }) })
+    if (!home) { const f = at.get(cellOf.get(focus)!)!; wishes.push({ a: [[f, 1]], is: mid, pull: 0.2 }); rules.push({ a: [[f, -1]], least: -(right - wayWide) }) }
+    for (const c of cells) { const [lo, hi] = topRow.includes(c) ? [c.lo, c.hi] : [c.half, c.half + (c.node.label!.then ? wide(c.node.label!.then, look.relation, 'plain') * 2 + 24 : 0) / 2]; rules.push({ a: [[at.get(c)!, 1]], least: left + lo }, { a: [[at.get(c)!, -1]], least: -(right - hi) }) }
+    const x = cells.map(() => mid); for (const row of grid) row.forEach((c, i) => { x[at.get(c)!] = mid + (i - (row.length - 1) / 2) * 90 })
+    // A brood too wide for the room runs past its edge, and everything else still holds
+    const crowd = grid.some((row) => row.reduce((s, c, i) => s + (row === topRow ? c.lo + c.hi : c.half * 2 + (i ? look.apart : 0)), 0) > room2 + 1)
+    settleRows(x, crowd ? rules.filter((r) => r.a.length > 1) : rules, wishes)
+    cells.forEach((c, i) => { c.node.x = x[i] })
+    return !crowd && rules.every((r) => r.a.reduce((n, [i, k]) => n + x[i] * k, 0) > r.least - 1.5)
   }
-  const scene: Scene = { mode: 'tree', focus: focus.key, picked: ask.picked ?? null, nodes, links, width: W, height: room.height, zoom, years, fits }
-  scene.zoom = nameForest(scene)
-  return scene
-}
+  const settle = () => { let ok = solve(); while (!ok && roots.length && gap > look.twigGap[0] + 0.1) { spread(Math.max(look.twigGap[0], gap * 0.8)); ok = solve() } return ok }
+  let fits = settle()
+  if (!fits && !t.last) return null
+  // Now that everybody has a side, the rows can move up or down to where they really fit, and the branches with them
+  if (!home && top) for (let i = 0; i < 2; i++) { const was = forestH; if (!stack(true)) return null; if (!roots.length || Math.abs(was - forestH) < 0.5) break; hs = heights(roots, forestH); widest(); fits = settle(); if (!fits && !t.last) return null }
+  if (!home && top && !stack(true)) return null
+  const y0 = rows[0][0].node.y
 
-/** Every branch as near its own name as the others allow. */
-function settleBranches(bs: Branch[], e: { lo: number; hi: number }[], names: number[], gap: number, left: number, right: number, held = true) {
-  const rules: Rule[] = []
-  bs.forEach((b, i) => { for (let j = i + 1; j < bs.length; j++) rules.push({ a: [[j, 1], [i, -1]], least: Math.max(gap, between(b, bs[j], gap * 1.6)) }) })
-  const x = settleRows([...names], [...rules, ...(held ? bs : []).flatMap((_, i): Rule[] => [{ a: [[i, 1]], least: left - e[i].lo }, { a: [[i, -1]], least: -(right - e[i].hi) }])], names.map((n, i) => ({ a: [[i, 1]] as [number, number][], is: n, pull: 0.2 })), 200)
-  let over = 0
-  for (const r of rules) over = Math.max(over, r.least - r.a.reduce((s, [i, k]) => s + x[i] * k, 0))
-  bs.forEach((_, i) => { over = Math.max(over, left - (x[i] + e[i].lo), x[i] + e[i].hi - right) })
-  return { x, over }
+  const foot = (c: Cell) => under(c) + 3
+  for (const h of homes) { const k = [...h.kids].sort((a, b) => at.get(a)! - at.get(b)!), slot = h.parents.find((p) => p.node.slot)?.node.slot
+    links.push({ key: `${h.parents.map((p) => p.node.key).join('+')}>${k[0].node.key}`, is: 'family', parents: h.parents.map((p) => p.node.key), kids: k.map((x) => x.node.key), line: k.find((x) => x.node.slot)?.node.key ?? null, bus: most(k, over) + look.under, foot: foot(h.parents[0]), back: slot?.back ?? 0 }) }
+  for (const c of cells) c.node.out ??= c.node.slot?.child && cellOf.has(c.node.slot.child) ? c.node.slot.child.key : (homes.find((h) => h.kids.includes(c))?.parents[0].node.key ?? homes.find((h) => h.parents.includes(c))?.parents.find((p) => p !== c)?.node.key ?? focus.key)
+
+  // ---- the way down to Conor
+  const fx = cellOf.get(focus)!.node.x; let sy = y0 + base + 14 + step * 0.5, was = focus.key
+  for (const s of steps) {
+    const more = typeof s === 'number', p = more ? null : s.person, r = p ? faceSize(p, Math.min(look.stepFace[long ? 1 : 0], step * 0.42)) : 0, me = s === kin.you
+    const name = more ? `${s} More` : me ? `Back to ${kin.name(p!)}` : nameOf(p!), plain = more || (!p!.name.known && !me), size = plain ? look.relation + 2 : Math.min(look.stepName, step * 0.72), then = more || me || plain ? undefined : kinLine(kin.family, p!), key = more ? 'more:down' : s.key
+    nodes.push({ key, id: p?.id ?? null, kind: more ? 'more' : r ? 'face' : 'name', x: fx, y: sy, r: r || (more ? 0 : 5), slot: more ? null : s, branch: more ? null : s.branch, from: 1, out: focus.key, label: { lines: [name], face: plain ? 'plain' : 'name', size, at: 'right', w: wide(name, size, plain ? 'plain' : 'name') + (then ? 10 + wide(then, look.relation, 'plain') : 0), h: Math.max(size * look.lead, step), then, link: me || undefined } })
+    links.push({ key: `|${key}`, is: 'spine', from: was, to: key }); was = key; sy += step
+  }
+
+  const overs: Scene['over'] = []
+  for (const b of bs) {
+    const { x } = cellOf.get(b.root)!.node, g = ground(b.root), w = Math.max(0, look.press - (b.hi - b.lo)) / 2
+    for (const l of b.leaves) {
+      nodes.push({ key: l.slot.key, id: l.slot.person.id, kind: 'twig', x: x + l.x, y: g - l.y, r: 0, slot: l.slot, branch: l.slot.branch, label: null, from: 1, out: l.slot.child!.key })
+      links.push({ key: `${l.slot.child!.key}^${l.slot.key}`, is: 'twig', kid: l.slot.child!.key, parent: l.slot.key, many: l.many, back: l.slot.back, root: b.root.key })
+    }
+    overs.push({ root: b.root.key, id: b.root.person.id, many: countUp(b.root), x0: x + b.lo - w, x1: x + b.hi + w, y0: g - Math.max(look.press, b.top) - 6, y1: g })
+  }
+  return { mode: 'tree', focus: focus.key, nodes, links, over: overs, width: W, height: room.height, fits, zoom: 2.5 }
 }

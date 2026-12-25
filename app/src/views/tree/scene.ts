@@ -3,34 +3,36 @@ import type { Slot } from './kin.ts'
 
 export interface Label {
   lines: string[]
+  /** a real name, or plain words like "Wife of Walter Merrow" */
   face: 'name' | 'plain'
   size: number
-  /** under the picture, to one side of a dot, or in its place, with the first line where the dot would be */
-  at: 'under' | 'left' | 'right' | 'row'
-  /** widest line and the whole height, at `size` */
+  /** under the picture, in its place with the first line where a picture's middle would be, to the right of the line down, or in the middle of a piece of the fan */
+  at: 'under' | 'row' | 'right' | 'piece'
+  /** the widest line, and the whole height */
   w: number
   h: number
-  /** who they are to Conor, in the quiet type: below the name, or after it on the way down */
+  /** the quiet line under the name: who they are to Conor, or the year they were born */
   sub?: string
+  /** the quiet words after it */
   then?: string
-  /** to the left of the line, on the way down to you */
-  before?: string
+  /** underlined, since it's the way back */
+  link?: boolean
 }
 export interface Wedge { a0: number; a1: number; r0: number; r1: number }
 export interface Node {
   key: string
-  /** null for the "5 more" and the places where lines meet */
+  /** null for "5 more" */
   id: string | null
-  kind: 'face' | 'dot' | 'name' | 'more' | 'knot'
+  /** a twig is somebody whose place is only a bend in a bare branch */
+  kind: 'face' | 'name' | 'more' | 'twig'
   x: number
   y: number
+  /** half as wide as the picture */
   r: number
-  /** part of the forest: a dot until you come close */
-  forest: boolean
   slot: Slot | null
   branch: number | null
   label: Label | null
-  /** how close you have to be before the name has room */
+  /** how close you have to be before the name has room. 1 is from the start */
   from: number
   /** who it grows out of when it's new */
   out: string | null
@@ -38,27 +40,26 @@ export interface Node {
 }
 export type Link =
   /** A couple or one parent, the drop between them, and the children along a bar. `bus` is how far that bar is above the first child, `foot` how far below one parent alone it starts */
-  | { key: string; is: 'family'; parents: string[]; kids: string[]; /** the child on the line back from Conor */ line: string | null; bus: number; foot: number }
+  | { key: string; is: 'family'; parents: string[]; kids: string[]; /** the child on the line back from Conor */ line: string | null; bus: number; foot: number; back: number }
   | { key: string; is: 'pair'; parents: [string, string] }
-  /** up from a name to where its branch starts */
-  | { key: string; is: 'neck'; kid: string; parent: string; /** straight up this far first, so every neck in a row starts to turn at the same height */ stem: number; many: number }
-  /** from somebody in the forest up to one parent. `stem` is how far above them the two lines part */
-  | { key: string; is: 'curve'; kid: string; parent: string; stem: number; many: number }
-  /** a second line to somebody who's already there: into them, or into the place where their brother's or sister's lines part */
-  | { key: string; is: 'again'; kid: string; parent: string; stem: number; many: number }
+  /** a bare branch, from somebody up to one parent */
+  | { key: string; is: 'twig'; kid: string; parent: string; /** how many people are on it */ many: number; back: number; /** whose branches these are */ root: string }
+  /** the way down to Conor */
+  | { key: string; is: 'spine'; from: string; to: string }
+/** The branches over somebody, as one thing to press. */
+export interface Over { root: string; id: string; many: number; x0: number; x1: number; y0: number; y1: number }
 
 export interface Scene {
   mode: 'tree' | 'fan'
-  /** the person on the line this is drawn around, and who's picked */
+  /** the person at the bottom */
   focus: string
-  picked: string | null
   nodes: Node[]
   links: Link[]
+  over: Over[]
   width: number
   height: number
   /** everybody has the room they need, and nobody runs past the edge */
   fits: boolean
-  /** the closest you can come: near enough for every name */
+  /** the closest you can come */
   zoom: number
-  years: { year: number; y: number }[]
 }

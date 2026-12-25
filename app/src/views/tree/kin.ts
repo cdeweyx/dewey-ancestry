@@ -17,8 +17,6 @@ export interface Slot {
   /** which grandparent they come through, 0 to 3. Null for you and your parents */
   branch: number | null
   again: boolean
-  /** an `again` with a dot of its own, since a line across to the first one would cross others */
-  own: boolean
 }
 /** A couple, or one parent alone, and the children they had together. */
 export interface Union { parents: Person[]; kids: Person[] }
@@ -33,6 +31,8 @@ export interface Kin {
   /** nearest first, and left to right within a generation */
   slots: Slot[]
   slot(id: string | null | undefined): Slot | undefined
+  /** a place by its own key, for somebody who has more than one */
+  at(key: string | null | undefined): Slot | undefined
   parents(p: Person): Person[]
   siblings(p: Person): Person[]
   partners(p: Person): Person[]
@@ -42,7 +42,8 @@ export interface Kin {
   path(id: string): Step[]
   /** the person on the line they hang from, and everybody between, closest to the line first */
   hangs(id: string): { slot: Slot; chain: Person[] } | null
-  name(p: Person): string
+  /** `full` is for two people who'd otherwise read the same on one screen */
+  name(p: Person, full?: boolean): string
   /** the oldest year up somebody's line that has a source behind every step, or null */
   backTo(s: Slot): number | null
   /** everybody once, close family first, then back a generation at a time */
@@ -71,7 +72,7 @@ export function buildKin(f: Family): Kin {
   const seen = new Map<string, Slot>(), slots: Slot[] = []
   const put = (person: Person, back: number, role: Slot['role'], child: Slot | null): Slot => {
     const again = seen.has(person.id)
-    const s: Slot = { key: person.id + (again ? `~${child!.key}` : ''), person, back, role, child, left: null, right: null, branch: null, again, own: again }
+    const s: Slot = { key: person.id + (again ? `~${child!.key}` : ''), person, back, role, child, left: null, right: null, branch: null, again }
     if (!again) seen.set(person.id, s)
     slots.push(s)
     return s
@@ -122,11 +123,10 @@ export function buildKin(f: Family): Kin {
     }
     return null
   }
-  // Sixty people share a short name with somebody, so those go by the whole one. Whoever has none goes by the person they were with.
-  const short = new Map<string, number>(); for (const p of all) if (p.name.known) short.set(p.name.short, (short.get(p.name.short) ?? 0) + 1)
-  const name = (p: Person): string => {
+  // Whoever has no name goes by the person they were with.
+  const name = (p: Person, full = false): string => {
     if (p === root) return own(p)
-    if (p.name.known) return short.get(p.name.short)! > 1 ? p.name.full : p.name.short
+    if (p.name.known) return full ? p.name.full : p.name.short
     const s = seen.get(p.id), word = kinWord(f, p); if (!s || s.back < 3) return word
     const mate = partners(p).find((x) => x.name.known), kid = f.children(p.id).find((x) => x.name.known)
     return mate ? `${s.role === 'mother' ? 'Wife' : 'Husband'} of ${mate.name.short}` : kid ? `${s.role === 'mother' ? 'Mother' : 'Father'} of ${kid.name.short}` : word
@@ -159,7 +159,8 @@ export function buildKin(f: Family): Kin {
   }
   say('Also in the family', all)
 
-  return { family: f, you, slots, slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name, backTo, reading }
+  const byKey = new Map(slots.map((s) => [s.key, s]))
+  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name, backTo, reading }
 }
 
 /** "Your grandmother, 1939 to 2026" and nothing we'd have to guess. */
