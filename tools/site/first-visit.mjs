@@ -21,8 +21,10 @@ export function listFirst(html, { family, still, flight, sets }) {
   const out = [link(family, 'fetch', '', ' data-family fetchpriority="high"')]
   if (still) out.push(link(still.tall, 'image', '(max-aspect-ratio: 1/1)', ' fetchpriority="high"'), link(still.wide, 'image', '(min-aspect-ratio: 1001/1000)', ' fetchpriority="high"'))
   if (flight && sets) {
-    const both = sets.phone.filter((f) => sets.computer.includes(f))
-    for (const [who, media] of [['both', ''], ['phone', PHONE], ['computer', COMPUTER]]) for (const f of who === 'both' ? both : sets[who].filter((x) => !both.includes(x))) out.push(link(`${flight}/${f}`, AS[path.extname(f)] ?? 'fetch', media, ' fetchpriority="low"')) // the picture and the names come before the map
+    const both = sets.phone.filter((f) => sets.computer.includes(f)), map = []
+    for (const [who, media] of [['both', ''], ['phone', PHONE], ['computer', COMPUTER]]) for (const f of who === 'both' ? both : sets[who].filter((x) => !both.includes(x))) map.push(link(`${flight}/${f}`, AS[path.extname(f)] ?? 'fetch', media, ' fetchpriority="low"')) // the picture and the names come before the map
+    // Nothing in a template loads. first.js takes the list out of it, unless the address goes straight to a page with no map.
+    out.push(`<template data-map>${map.join('\n')}</template>`)
   }
   const at = html.indexOf('<script type="module"')
   if (at < 0) throw new Error('The page has no script to put the list before')

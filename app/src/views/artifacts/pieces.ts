@@ -1,5 +1,5 @@
 import type { Family } from '../../data/family.ts'
-import { cap, middleName, nameFor } from '../../data/words.ts'
+import { cap, kindWord, middleName, nameFor } from '../../data/words.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
 import { READS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
@@ -63,7 +63,7 @@ function saidAt(title: string, names: string[]): { at: number; own: boolean } | 
 /** Who the line under a title has to name. "Probably" says who it's about, since alone it leaves people asking "probably what?". And a
  *  title that names nobody, like "In the garden", gets the name of whoever is in it. */
 function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
-  if (label && label !== 'Probably') return label
+  if (label && label !== 'Probably') return kindWord(label)
   if (label && /\bprobably\b/i.test(title)) return ''
   const all = people.map((id) => { const p = f.get(id)!, name = called(f, p), first = p.id === 'you' ? name : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
   const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
@@ -117,7 +117,7 @@ function every(f: Family, dense: number): Piece[] {
     const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
     const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
     const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-    const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : pic.kind)
+    const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : kindWord(pic.kind))
     const year = says.find((x) => x.year !== null)?.year ?? null
     const { title, when } = dated(worded, year, pic.about)
     const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null

@@ -1,5 +1,6 @@
 import { picturesOf } from '../data/chapters.ts'
 import type { Label, Person, Picture as Pic } from '../data/types.ts'
+import { kindWord } from '../data/words.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
@@ -23,7 +24,7 @@ export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: stri
 export const Gap = () => <span class="gap"> </span>
 export const faceOf = (p: Person) => picturesOf(p).find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
-export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
+export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : kindWord(x.kind)))
 export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */
