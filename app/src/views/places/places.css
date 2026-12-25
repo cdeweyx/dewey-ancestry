@@ -195,7 +195,7 @@
   .v-places .pl-sheet::after { content: none; }
   .v-places .pl .pl-sheet > .pl-sheet-in { padding: 24px 0 48px; scroll-padding-bottom: 60px; mask: linear-gradient(black calc(100% - 48px), transparent); }
   .v-places .pl-grip { display: none; }
-  .v-places .pl-top .pl-shot { aspect-ratio: 5 / 2; }
+  .v-places .pl-top .pl-shot { aspect-ratio: 4 / 1; }
 }
 @keyframes places-up { from { translate: 0 100%; } }
 @keyframes places-down { to { translate: 0 100%; } }

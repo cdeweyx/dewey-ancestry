@@ -6,6 +6,8 @@ import type { Files, Land, Move } from './files.ts'
 
 /** "1474 to 1891", or two runs of years with a gap between them. Never that somebody lived there all that time. */
 export const yearsSay = (runs: [number, number][]) => runs.map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`)).join(', ')
+/** Years that stay on one line together. */
+export const held = (s: string) => s.replace(/(\d{4}) to (\d{4})/g, '$1\u00a0to\u00a0$2')
 export const stayYears = (s: Stay) => (s.from === null ? '' : yearsSay([[s.from, s.to!]]))
 
 /** What somebody did in the next place, from the kind of record we have there. */
@@ -82,7 +84,9 @@ export function leaving(places: Places, atlas: Atlas, moves: Move[], area: strin
     const end = x.to[0] === area ? x.to : [x.to[0]]
     out.push({ who: [s], move: x.m, to: at && at === x.to[0] && x.to[0] !== area ? [...way, end] : [end] })
   }
-  return out
+  // The moves we can tell come first, then who sailed on a ship we know, then the ones known only by where they were next.
+  const rank = (l: Leaving) => (l.move ? 0 : atlas.voyages.some((v) => v.people.includes(l.who[0].person.id)) ? 1 : 2)
+  return out.sort((a, b) => rank(a) - rank(b))
 }
 /** The family file's own line about somebody on a ship. */
 export const shipLine = (p: Person | undefined, ship: string) => p && [...p.lines, ...(p.story ? [p.story] : [])].find((l) => l.text.includes(ship))

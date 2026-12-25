@@ -6,7 +6,7 @@ import { AMERICA, type Area, inTurn, type Places, slug } from './count.ts'
 import type { Files } from './files.ts'
 import { landPic, Shown, Under } from './shown.tsx'
 import { PictureRow } from '../../ui/picture-row.tsx'
-import { dims, lookOf, shotParts, underSay, yearsSay } from './say.ts'
+import { dims, held, lookOf, shotParts, underSay, yearsSay } from './say.ts'
 
 interface Props { f: Family; places: Places; files: Files; /** who matches what's typed in Find Someone */ lit: ReadonlySet<string> | null; onPlace(id: string): void }
 
@@ -26,7 +26,7 @@ export function List({ f, places, files, lit, onPlace }: Props) {
       {!places.areas.length && <p class="dw-story pl-empty">There are no places here yet.</p>}
       {first && <button class={`pl-first${dims(lit, first.stays) ? ' is-dim' : ''}`} data-place={first.id} onClick={() => onPlace(first.id)}>
         <Shown look={look!} name={first.name} width="(max-width: 960px) 130vw, 720px" plain list />
-        <span class="pl-first-say">{says.length > 0 && <span class="dw-small"><Under says={says} /></span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{underSay(first)}</span></span>
+        <span class="pl-first-say">{says.length > 0 && <span class="dw-small"><Under says={says} /></span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{held(underSay(first))}</span></span>
       </button>}
       <ul class="pl-rows" role="list">
         {others.map((a) => <li key={a.id}><PlaceRow f={f} files={files} a={a} lit={lit} onPlace={onPlace} /></li>)}
@@ -37,7 +37,7 @@ export function List({ f, places, files, lit, onPlace }: Props) {
           <h2 class="dw-part" id={`pl-in-${slug(country)}`}>{country || 'Elsewhere'}</h2>
           <ul class="pl-lines" role="list">{list.map((a) => {
             const one = a.stays.length === 1 ? a.stays[0].person : null, name = a.wide && country ? `Somewhere in ${a.name}` : a.name
-            return <li key={a.id}><button class={`pl-line${dims(lit, a.stays) ? ' is-dim' : ''}`} data-place={a.id} onClick={() => onPlace(a.id)}><span class="dw-name">{name}</span> <span class="dw-small">{one ? nameFor(f, one) : yearsSay(a.runs)}</span></button></li>
+            return <li key={a.id}><button class={`pl-line${dims(lit, a.stays) ? ' is-dim' : ''}`} data-place={a.id} onClick={() => onPlace(a.id)}><span class="dw-name">{name}</span> <span class="dw-small">{one ? nameFor(f, one) : held(yearsSay(a.runs))}</span></button></li>
           })}</ul>
         </section>
       ))}
@@ -48,5 +48,5 @@ export function List({ f, places, files, lit, onPlace }: Props) {
 /** One place as the picture row the Timeline uses too. */
 export function PlaceRow({ f, files, a, lit = null, onPlace }: { f: Family; files: Files; a: Area; lit?: ReadonlySet<string> | null; onPlace(id: string): void }) {
   const { pic, shot, land: big } = lookOf(f, files, a.id), trim = (pic && !pic.whole && shot?.trim) || 0, land = files.lands?.row?.[a.id] ?? big
-  return <div class={`${pic ? '' : 'is-land'}${trim ? ' is-trimmed' : ''}${dims(lit, a.stays) ? ' is-dim' : ''}`} style={{ '--trim': trim } as CSSProperties} data-place={a.id}><PictureRow title={a.name} under={underSay(a)} pic={pic ?? (land && landPic(land))} onPress={() => onPlace(a.id)} /></div>
+  return <div class={`${pic ? '' : 'is-land'}${trim ? ' is-trimmed' : ''}${dims(lit, a.stays) ? ' is-dim' : ''}`} style={{ '--trim': trim } as CSSProperties} data-place={a.id}><PictureRow title={a.name} under={held(underSay(a))} pic={pic ?? (land && landPic(land))} onPress={() => onPlace(a.id)} /></div>
 }

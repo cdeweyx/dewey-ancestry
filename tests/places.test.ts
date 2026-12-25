@@ -122,6 +122,10 @@ test('a move whose stop the family file doesn’t have still shows, and leads to
   const got = count(NO_ATLAS, person('a', spot('born', 1900, 'Ada, Ohio'), spot('died', 1950, 'Provo, Utah')))
   assert.deepEqual(leaving(got, NO_ATLAS, [move('Ada, Ohio', 'Beloit, Iowa', 'a')], 'ohio', null, got.byId.get('ohio')!.stays)[0].to, [['iowa']])
 })
+test('the moves we can tell come before the ones known only by where somebody was next', () => {
+  const life = [spot('born', 1800, 'Ada, Ohio'), spot('died', 1850, 'Beloit, Iowa')], later = [spot('born', 1900, 'Ada, Ohio'), spot('died', 1950, 'Provo, Utah')], got = count(NO_ATLAS, person('early', ...life), person('late', ...later))
+  assert.deepEqual(leaving(got, NO_ATLAS, [move('Ada, Ohio', 'Provo, Utah', 'late')], 'ohio', null, got.byId.get('ohio')!.stays).map((l) => l.who[0].person.id), ['late', 'early'])
+})
 test('a move inside one district belongs to the town, and nobody else gets it', () => {
   const got = count(NO_ATLAS, person('a', spot('born', 1900, 'Ada, Ohio', 'town', 40, -83), spot('died', 1950, 'Lima, Ohio', 'town', 41, -84)), person('b', spot('born', 1900, 'Ada, Ohio', 'town', 40, -83))), ohio = got.byId.get('ohio')!, moves = [move('Ada, Ohio', 'Lima, Ohio', 'a')]
   assert.deepEqual(leaving(got, NO_ATLAS, moves, 'ohio', null, ohio.stays), [])

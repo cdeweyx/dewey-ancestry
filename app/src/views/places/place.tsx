@@ -10,7 +10,7 @@ import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, u
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Shown, Under } from './shown.tsx'
-import { byPart, cantPlace, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
+import { byPart, cantPlace, held, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotParts, stayYears, underSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -32,7 +32,7 @@ export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Par
       <header class="pl-head">
         {part && <button class="dw-link pl-back" onClick={() => c.onPlace([area.id])}>{area.name}</button>}
         <h1 class="dw-person" ref={c.heading} tabIndex={-1}>{part?.around ? `Around ${inside(name)}` : name}</h1>
-        <p class="dw-fact">{underSay(area, part ? runsOf(stays) : area.runs)}{told && <Told>{told}</Told>}</p>
+        <p class="dw-fact">{held(underSay(area, part ? runsOf(stays) : area.runs))}{told && <Told>{told}</Told>}</p>
       </header>
       {(look.pic || look.land) && <figure class="pl-top">
         {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
@@ -100,7 +100,7 @@ function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common,
       const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kinWord(f, p), sure = truth(pic?.label), whose = sure === 'Probably' ? tidy(firstName(p)) : '', says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
         <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
-        {face && <span class="pl-face">{sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && ` ${whose}`}</span>}<span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
+        {face && <span class="pl-face">{sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && ` ${whose}`}</span>}<span class="dw-round is-small"><img loading="lazy" alt="" src={face[0].src} decoding="async" draggable={false} /></span></span>}
       </button></li>
     })}</ul>
   )

@@ -11,7 +11,7 @@ export function Shown({ look, name, width, plain, list }: { look: Look; name: st
   const [bad, setBad] = useState(false), { pic, shot, land } = look, at = (list && shot?.list) || shot?.at || [50, 50]
   if (pic) return <span class={`pl-shot${pic.whole ? ' is-whole' : ''}`} style={pic.whole ? undefined : { '--trim': shot?.trim ?? 0, '--at': `${at[0]}% ${at[1]}%` } as CSSProperties}><Picture pic={pic} class="pl-pic" width={width} alt={plain ? '' : altFor(pic)} /></span>
   if (!land || bad) return <span class="pl-shot pl-none" />
-  return <span class="pl-shot"><img class="pl-pic" alt={plain ? '' : `The land around ${name.replace(/^The /, 'the ')}`} src={land.sizes[0].src} srcset={set(land)} sizes={width} width={1200} height={750} loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} /></span>
+  return <span class="pl-shot"><img loading="lazy" class="pl-pic" alt={plain ? '' : `The land around ${name.replace(/^The /, 'the ')}`} sizes={width} srcset={set(land)} src={land.sizes[0].src} width={1200} height={750} decoding="async" draggable={false} onError={() => setBad(true)} /></span>
 }
 /** A place's circle on the map: its picture, cut close, or its land. `d` is how wide it is. */
 export function Circle({ look, round, d }: { look: Look; round: Land | undefined; d: number }) {
@@ -19,8 +19,8 @@ export function Circle({ look, round, d }: { look: Look; round: Land | undefined
   let img = null
   if (pic && !pic.whole && !bad) {
     const [cx, cy, z] = shot?.round ?? [0.5, 0.5, 1], s = Math.min(pic.width, pic.height) * z, l = Math.max(0, Math.min(pic.width - s, cx * pic.width - s / 2)), t = Math.max(0, Math.min(pic.height - s, cy * pic.height - s / 2)), part = (n: number) => `${((100 * n) / s).toFixed(2)}%`
-    img = <img {...off} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} srcset={pic.sizes.map((x) => `${x.src} ${x.w}w`).join(', ')} sizes={`${Math.ceil((d * pic.width) / s)}px`} style={{ width: part(pic.width), height: part(pic.height), left: `-${part(l)}`, top: `-${part(t)}` }} onError={() => setBad(1)} />
-  } else if (round && bad < 2) img = <img {...off} src={round.sizes[0].src} srcset={set(round)} sizes={`${Math.ceil(d)}px`} style={{ width: '100%', height: '100%' }} onError={() => setBad(2)} />
+    img = <img {...off} sizes={`${Math.ceil((d * pic.width) / s)}px`} srcset={pic.sizes.map((x) => `${x.src} ${x.w}w`).join(', ')} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} style={{ width: part(pic.width), height: part(pic.height), left: `-${part(l)}`, top: `-${part(t)}` }} onError={() => setBad(1)} />
+  } else if (round && bad < 2) img = <img {...off} sizes={`${Math.ceil(d)}px`} srcset={set(round)} src={round.sizes[0].src} style={{ width: '100%', height: '100%' }} onError={() => setBad(2)} />
   return <span class="dw-round pl-round" style={{ '--d': `${d.toFixed(1)}px` } as CSSProperties}><span>{img}</span></span>
 }
 /** A small picture of the land, for the shared row. */
