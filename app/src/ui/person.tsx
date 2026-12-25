@@ -30,7 +30,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
         {kin && <p class="dw-fact">{kin}</p>}
         <Years p={p} />
       </div>
-      {face && <button class="who-face" data-pic={face.id} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{probably(face.label, p)}</span>}</button>}
+      {face && <button class="who-face" data-pic={face.id} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}${truth(face.label) ? `. ${probably(face.label, p)}` : ''}`}><Round p={p} big />{truth(face.label) && <span class="dw-small">{truth(face.label) === 'Family story' && firstName(p) && <span class="face-of">{tidy(firstName(p))}</span>}{probably(face.label, p)}</span>}</button>}
     </header>
   )
 }
@@ -49,7 +49,7 @@ const said = (l: Label | null) => (l ? truth(l) || tidy(l) : '')
 /** How sure we are and how we know, as one thing to press: the label itself, or "How We Know" when no one label covers it. The reasons open right under it. */
 function useHow(label: string, any: boolean) {
   const [on, set] = useState(false)
-  return { on, press: any ? <button class="how-is dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{label || 'How We Know'}</span></button> : label ? <span class="how-is dw-small"><span>{label}</span></span> : null }
+  return { on, press: any ? <button class={`how-is dw-small${label ? ' is-sure' : ''}`} aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{label || 'How We Know'}</span></button> : label ? <span class="how-is dw-small"><span>{label}</span></span> : null }
 }
 /** Something we say about somebody. Its label follows the last word, so it's clear what it's about. A long one stops at a sentence until somebody wants the rest. */
 export function Told({ text, label, source = '', near, class: cls = 'dw-story' }: { text: string; /** It's a date of somebody the family knows */ near?: boolean; label: Label | null; source?: string; class?: string }) {

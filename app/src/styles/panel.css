@@ -41,7 +41,7 @@
 .who.has-face { padding: 0; min-height: var(--panel-face); }
 .who > div { min-width: 0; } .who h2 { font-weight: 400; letter-spacing: 0; overflow-wrap: break-word; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; } .who .years { text-wrap: wrap; } .who .years > span:not(.gap) { white-space: nowrap; }
 .who-face { flex: none; width: var(--panel-face); text-align: center; display: grid; justify-items: center; gap: var(--dw-1); margin-top: 20px; border-radius: 50%; }
-.who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); }
+.who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); } .face-of { display: block; }
 
 .who.is-chapter { margin-top: -10px; } .is-chapter .act { gap: 8px; margin-bottom: calc(var(--dw-1) + 8px); } .is-chapter .icon { width: 1.15rem; height: 1.15rem; stroke-width: 1.8; }
 
@@ -56,7 +56,7 @@
 .told > p { max-width: none; } .told .dw-caption, .dates .dw-caption, .named .dw-caption { line-height: 1.3; }
 .how-is { position: relative; display: inline-flex; gap: .5em; font-family: var(--dw-sans); line-height: 1.4; vertical-align: baseline; white-space: nowrap; color: var(--dw-ink-3); }
 .told > .how-is, .acts-of > .how-is { font-size: var(--dw-t-fact); min-height: var(--panel-row); align-items: center; }
-button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; }
+button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; } button.how-is.is-sure .dw-link { font-weight: 400; color: var(--dw-ink-3); }
 button.how-is::before, .more-of::before { content: ''; position: absolute; inset: -13px -6px; }
 .more-of { position: relative; font-family: var(--dw-sans); color: var(--dw-ink); }
 .how-says { display: grid; gap: var(--dw-2); padding-top: var(--dw-2); line-height: 1.45; animation: fade var(--dw-press); }
@@ -91,7 +91,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* The row that's about them. The print has a white edge of its own, so the band is placed on the paper inside it. */
 .print-row { position: relative; display: block; } .print-row > .dw-mark { position: absolute; left: 0; right: 0; top: calc(var(--top) * 100%); height: calc(var(--high) * 100%); }
 .print-says { display: grid; gap: 2px; padding-top: var(--dw-2); }
-.ink .print-says { display: block; } .ink .dw-caption { text-wrap: pretty; } .ink .print-says > span { font: 400 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
+.ink .print-says { display: block; font: 400 var(--dw-t-small)/1.4 var(--dw-sans); text-wrap: pretty; } .ink .print-says > span { font: inherit; color: var(--dw-ink-2); }
 /* Up to three side by side, all as tall as each other, filling the width. A small one stops at half its own pixels. */
 .prints { display: flex; align-items: flex-start; gap: var(--dw-3); }
 .prints .print-of { min-height: 44px; }
@@ -101,7 +101,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .pictures > .act { margin-top: var(--dw-1); }
 
 /* ---- a chapter: its title on somebody's page, and the whole of it when it's opened */
-.chapters-of { display: grid; justify-items: start; margin-block: -6px; } .chapters-of .act { text-align: left; } .chapters-of .act > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding-block: 5px; } .chapters-of .dw-small { white-space: nowrap; }
+.chapters-of { display: grid; justify-items: start; margin-block: -6px; } .chapters-of .act { text-align: left; } .chapters-of .act > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding-block: 5px; }
 .chapter { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dw-4); } .chapter .dw-caption { line-height: 1.5; text-wrap: pretty; }
 .chapter figure { margin: var(--dw-1) 0 var(--dw-2); } .chapter figcaption { padding-top: var(--dw-2); max-width: 27rem; }
 .chapter-open h3 { font-weight: 400; margin: 0 0 var(--dw-1); } .chapter-open ul { display: grid; gap: var(--dw-1); }
