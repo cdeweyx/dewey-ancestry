@@ -1,11 +1,13 @@
 import type { Site } from '../data/types.ts'
 
 export interface Inset { top: number; right: number; bottom: number; left: number }
-export interface FlightView { year: number; era?: string; land?: string; people?: number; map?: string; atHome?: boolean; depth?: number }
+export interface FlightView { year: number; era?: string; land?: string; people?: number; map?: string; atHome?: boolean; all?: boolean; from?: number; depth?: number }
 export interface FlightEvents {
   view: FlightView
   press: { id: string | null }
   hover: { id: string | null }
+  /** The visitor flew well away from the person they were visiting, so the page about them closes. */
+  leave: void
   lost: void
   restored: void
 }
@@ -14,7 +16,8 @@ export interface FlightOptions {
   labels: HTMLElement
   family: Pick<Site, 'people'> & { format: number }
   base: string
-  photo: (id: string) => string | null
+  /** A face, and for a small print the biggest circle it can fill, as a radius. */
+  photo: (id: string) => string | { src: string; max: number } | null
   quality: 'full' | 'light'
   reduced: boolean
   onProgress: (part: number) => void
@@ -25,7 +28,7 @@ export interface Flight {
   setActive(on: boolean, o?: { unload?: boolean }): Promise<unknown> | void
   home(o?: { instant?: boolean }): Promise<void> | void
   /** `low` comes in closer and keeps sinking, for the moment before a landing opens. */
-  goTo(id: string, o?: { instant?: boolean; low?: boolean; pitch?: number; place?: { lat: number; lon: number; name: string; close: string } }): Promise<void> | void
+  goTo(id: string, o?: { instant?: boolean; low?: boolean; pitch?: number; place?: { lat: number; lon: number; name: string; close: string; say?: string } }): Promise<void> | void
   goYear(year: number, o?: { instant?: boolean }): Promise<void> | void
   select(id: string | null): void
   setInset(i: Inset): void

@@ -7,8 +7,11 @@ import { loadLanding, type LandStep, type OnTheGround, type Words } from '../lan
 import { Truth, tidy, useFocusHere } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
-/** On the ground at somebody's place: the land, their page, and the ink of their name. One way back the whole time. */
-export function Ground({ f, p, still, small, part, onLeave, onShown, showing, gone, out, arrive, onInset }: { f: Family; p: Person; still: boolean; small: boolean; part?: LandStep; gone: boolean; out: boolean; arrive(): Promise<unknown>; onInset(i: Inset): void; onLeave(): void; onShown(on: boolean): void; showing: boolean }) {
+/**
+ * On the ground at somebody's place: the land, their page, and the ink of their name. One way back the whole time.
+ * `join` hands over the flight's canvas once it's low over the town, or null when the ground has to open by itself.
+ */
+export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, showing, gone, rise, out, arrive, join, onInset }: { f: Family; p: Person; still: boolean; small: boolean; part?: LandStep; gone: boolean; rise: boolean; out: boolean; arrive(): Promise<unknown>; join(): { canvas: HTMLCanvasElement; flight: unknown } | null; onRisen(): void; onInset(i: Inset): void; onLeave(): void; onShown(on: boolean): void; showing: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const land = useRef<OnTheGround | null>(null)
   const [words, setWords] = useState<Words | null>(null)
@@ -27,40 +30,42 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, showing, go
     return { top: 60, right: s === 'ink' ? 40 : Math.min(29 * rem, innerWidth * 0.44) + 1.25 * rem + 32, bottom: s === 'ink' ? 170 : 40, left: 40 }
   }
   useEffect(() => {
-    let gone = false, held = false, shown = 0
+    let gone = false, held = true, shown = 0
     onInset(inset('land'))
-    setState('loading'); setStep('land'); setYear(0); setSlow(false)
+    setState('loading'); setStep('land'); setYear(0); setSlow(false); up.current = false
     const t = setTimeout(() => setSlow(true), 6000)
     loadLanding(f.site.parts.landing!).then(async (L) => {
       if (gone) return
       setWords(L.words(p.id))
-      const l = L.open(host.current!, { person: p, base: f.site.parts.landing!.replace(/[^/]*$/, ''), inset: inset('land'), reduced: still, quality: small ? 'light' : 'full', onStep: (s) => setStep(typeof s === 'string' ? s : s.step), onRise: () => leave.current(), onError: () => !gone && setState('bad') })
+      const l = L.open(host.current!, { person: p, base: f.site.parts.landing!.replace(/[^/]*$/, ''), inset: inset('land'), hold: true, reduced: still, quality: small ? 'light' : 'full', onStep: (s) => setStep(typeof s === 'string' ? s : s.step), onRise: () => risen.current(), onError: () => !gone && setState('bad') })
       land.current = l
-      await l.ready
+      await Promise.all([l.ready, arrive()])
       if (gone) return
-      // The ground waits, ready and still, until the flight is over the town. Then one fades into the other.
-      // Holding it cancels its own start, so it's told to come down once the flight is there.
-      let there = false
-      const come = arrive().then(() => { there = true })
-      await new Promise((ok) => setTimeout(ok, 60))
-      if (gone) return
-      if (!there) {
-        held = true; l.pause(true)
-        await come
-        if (gone) return
-        held = false; l.pause(document.hidden); l.toLand()
-      }
+      held = false
+      const from = still ? null : join()
+      if (from) {
+        // It starts as the flight's own last picture, so it's simply there: no fade, and nothing may come between these lines.
+        host.current!.classList.add('joined')
+        l.begin(from).catch(() => {}); onShown(true)
+      } else { l.enter().catch(() => {}); shown = window.setTimeout(() => onShown(true), still ? 400 : 1300) }
       setState('ok')
-      shown = window.setTimeout(() => onShown(true), still ? 400 : 1300)
     }).catch(() => !gone && setState('bad')).finally(() => clearTimeout(t))
-    const hide = () => land.current?.pause(document.hidden || held)
+    const hide = () => { if (!held) land.current?.pause(document.hidden) }
     document.addEventListener('visibilitychange', hide)
     return () => { gone = true; clearTimeout(t); clearTimeout(shown); document.removeEventListener('visibilitychange', hide); onShown(false); land.current?.close(); land.current = null }
   }, [p.id, tryNo])
+  // Going back up: it climbs to where the flight left off, however you asked for it. Zooming all the way out has already climbed.
+  const up = useRef(false)
+  const risen = useRef(() => {}); risen.current = () => { up.current = true; if (gone) onRisen(); else onLeave() }
+  useEffect(() => {
+    if (!gone) { if (up.current) { up.current = false; land.current?.toLand() } return }
+    if (!rise) return // told a moment later that this is a way back up, and not off to somebody else
+    if (up.current || state !== 'ok' || !land.current) onRisen()
+    else { up.current = true; land.current.rise() }
+  }, [gone, rise])
   useEffect(() => { land.current?.setInset(inset(step)) }, [step, small, showing])
   useEffect(() => { const f2 = () => { land.current?.setInset(inset(step)); if (!gone) onInset(inset('land')) }; addEventListener('resize', f2); return () => removeEventListener('resize', f2) }, [step, small, gone])
   useEffect(() => { if (state !== 'ok' || !part) return; const l = land.current; part === 'ink' ? l?.toInk() : part === 'page' ? l?.toPage() : l?.toLand() }, [part, state])
-  const leave = useRef(onLeave); leave.current = onLeave
   const back = () => { if (step === 'land') onLeave(); else land.current?.back() }
   useEffect(() => { if (showing || gone) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, showing, gone])
 

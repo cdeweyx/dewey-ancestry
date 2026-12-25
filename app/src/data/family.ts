@@ -1,4 +1,4 @@
-import type { Person, Site } from './types.ts'
+import type { Person, Site, Spot } from './types.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 
@@ -107,10 +107,20 @@ export function lifespan(p: Person): string {
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** The place that says the most about where somebody lived, for one line under a name. */
-export function mainPlace(p: Person): string | null {
-  const by = (k: string) => p.places.find((s) => s.kind === k)?.name
-  return by('home') ?? by('born') ?? by('baptized') ?? by('died') ?? p.places[0]?.name ?? null
+/** The place that says the most about where somebody lived: the home we know best, then where they were born, baptized or died. */
+export function mainSpot(p: Person): Spot | null {
+  const near = ['town', 'near', 'county', 'region']
+  const best = (k: string) => p.places.filter((s) => s.kind === k).sort((a, b) => Number(b.lat != null) - Number(a.lat != null) || near.indexOf(a.close ?? 'region') - near.indexOf(b.close ?? 'region'))[0]
+  const all = ['home', 'born', 'baptized', 'died'].flatMap((k) => best(k) ?? [])
+  return all.find((s) => s.lat != null) ?? all[0] ?? p.places[0] ?? null
+}
+export const mainPlace = (p: Person): string | null => mainSpot(p)?.name ?? null
+/** Where the flight stops for somebody, and what it says there, so a home never reads as a birthplace. */
+export function stopAt(p: Person) {
+  const s = mainSpot(p)
+  if (!s || s.lat == null || s.lon == null) return undefined
+  const did = ({ home: 'lived', born: 'born', baptized: 'baptized', died: 'died' } as Record<string, string>)[s.kind]
+  return { lat: s.lat, lon: s.lon, name: s.name, close: s.close ?? 'region', say: `${did ? did + ' ' : ''}${s.close === 'near' ? 'near' : 'in'} ${s.name}` }
 }
 
 /** What to call somebody in a sentence or on a button. */

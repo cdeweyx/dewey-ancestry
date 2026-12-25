@@ -36,7 +36,7 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
   const list = [...dots.values()]
   const far = Math.max(...list.map((d) => d.z)) + 4
   const faces = new Map<string, HTMLImageElement>()
-  for (const d of list) { const src = photo(d.p.id); if (src) { const i = new Image(); i.src = src; i.onload = () => (dirty = true); faces.set(d.p.id, i) } }
+  for (const d of list) { const ph = photo(d.p.id), src = typeof ph === 'string' ? ph : ph?.src; if (src) { const i = new Image(); i.src = src; i.onload = () => (dirty = true); faces.set(d.p.id, i) } }
 
   const HOME = { x: 0, z: 9, d: 24 }
   const cam = { ...HOME }

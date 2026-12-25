@@ -49,7 +49,7 @@ test('picture files say nothing: no names, no camera details', async () => {
   for (const f of all(path.join(out, 'img'))) { assert.match(path.basename(f), /^[a-f0-9]{16}-\d+\.webp$/); assert.ok(!readFileSync(f).includes('camera-secret')) }
 })
 test('a hosted build leaves out everything marked this Mac only', async () => {
-  const items = [item('one'), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' })]
+  const items = [item('one'), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' }), item('four', { where: 'hosted too', hosting: 'not for hosting until somebody decides' })]
   const { site, r } = await make({ finds: { items }, hosted: true })
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
@@ -67,6 +67,9 @@ test('somebody taken out of the family file can’t leave a trace, and the old s
   const family = sample(); family.people[3].lines = [{ text: 'Shared a room with Quentin Zebulon Marsh.', label: 'Family story' }]
   await assert.rejects(pack({ family, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, known }), /p777/)
   assert.ok(existsSync(path.join(out, 'index.html')))
+  // Somebody still here keeps their own name, even when part of it is the same as a name that's gone.
+  const same = sample(); same.people[3].name = { ...same.people[3].name, full: 'Quentin Zebulon Marsh Tolliver', short: 'Quentin Tolliver' }
+  await pack({ family: same, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out: path.join(box, 'same-name'), known })
   assert.deepEqual(traces('met quentin-zebulon marsh', new Map([[fingerprint('Quentin Zebulon Marsh'), 'p777']])), ['p777'])
 })
 test('the family’s own portrait stays first, and a found picture of a couple replaces their cut-outs', () => {

@@ -9,6 +9,9 @@ const wordsOf = (s) => s.toLowerCase().normalize('NFC').match(/\p{L}{1,30}/gu) ?
 /** A name as a fingerprint, so the list of people to look for never holds a name we've been told to take down. */
 export const fingerprint = (name) => createHash('sha256').update(`dewey-trace:${wordsOf(name).join(' ')}`).digest('hex').slice(0, 24)
 
+/** A name and every run of words inside it, since somebody still here can share a first and a middle name with somebody who's gone. */
+const runs = (name) => { const w = wordsOf(name); return w.flatMap((_, i) => w.slice(i + 1).map((_, n) => w.slice(i, i + n + 2).join(' '))) }
+
 /** Every run of two to six words in a text that matches one of the fingerprints. */
 export function traces(text, prints) {
   if (!prints.size) return []
@@ -34,7 +37,7 @@ export function verify(dir, { everyone, macOnly = [], known = {} }) {
   // Names that mustn't be anywhere: anybody an earlier build showed who's been taken out of the family file, or lost their name there.
   const now = new Map(everyone.map((p) => [p.id, p]))
   const may = (p) => !!p?.name
-  const shown = new Set(everyone.filter((p) => p.id !== 'you' && may(p)).flatMap((p) => [p.name.full, p.name.short].filter(Boolean).map(fingerprint)))
+  const shown = new Set(everyone.filter((p) => p.id !== 'you' && may(p)).flatMap((p) => [p.name.full, p.name.short].filter(Boolean).flatMap(runs).map(fingerprint)))
   const gone = new Map()
   for (const [id, prints] of Object.entries(known)) if (!may(now.get(id))) for (const f of prints) gone.set(f, id)
   for (const f of shown) gone.delete(f)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from './data/family.ts'
-import { callThem } from './data/family.ts'
+import { callThem, stopAt } from './data/family.ts'
 import type { Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
@@ -42,6 +42,8 @@ export function App({ f }: { f: Family }) {
   // Whose ground is on screen. It stays up a moment after you leave, as the cover while the flight wakes up behind it.
   const [down, setDown] = useState<string | null>(null)
   const [out, setOut] = useState(false)
+  const [rise, setRise] = useState(false)
+  const risen = useRef(() => {})
   const waking = useRef<Promise<unknown>>(Promise.resolve())
   const arriving = useRef<Promise<unknown>>(Promise.resolve())
   const groundInset = useRef<Inset | null>(null)
@@ -85,7 +87,12 @@ export function App({ f }: { f: Family }) {
       if (url && !new URLSearchParams(location.search).has('plain')) create = (await import(/* @vite-ignore */ new URL(url, document.baseURI).href)).createFlight
       const fl = await create({
         canvas: canvas.current!, labels: labels.current!, family: f.site, base: url ? new URL(url.replace(/[^/]*$/, ''), document.baseURI).href : '',
-        photo: (id) => { const p = f.get(id); const face = p && faceOf(p)?.face; return face ? new URL(face[Math.min(1, face.length - 1)].src, document.baseURI).href : null },
+        photo: (id) => {
+          const p = f.get(id), pic = p && faceOf(p), face = pic?.face
+          if (!face) return null
+          const x = face[Math.min(1, face.length - 1)], src = new URL(x.src, document.baseURI).href
+          return pic.max && x.w < 300 ? { src, max: Math.round(x.w / 4.6) } : src // a small print stays small enough to be sharp
+        },
         quality: small ? 'light' : 'full', reduced: s.still, onProgress: setPart,
       })
       if (gone) return fl.destroy()
@@ -93,6 +100,7 @@ export function App({ f }: { f: Family }) {
       // Waking up behind the ground, the flight passes through other years on its way back. The plate keeps the person's.
       fl.on('view', (v) => { const keep = yearOf.current; if (keep && live.current.route.at !== 'above' && Date.now() < keep.until) v = { ...v, year: keep.year }; setView(v.atHome ? { ...v, year: 2026 } : v) })
       fl.on('press', ({ id }) => { if (live.current.showAt !== null) return; if (id) go({ at: 'person', id }); else if (live.current.route.at === 'person') go({ at: 'above' }) })
+      fl.on('leave', () => { if (live.current.showAt === null && live.current.route.at === 'person' && !history.state?.over) go({ at: 'above' }) })
       fl.on('lost', () => { fl.destroy(); flight.current = null; setState('bad') })
       tellInset(); setState('ok')
     }
@@ -109,18 +117,31 @@ export function App({ f }: { f: Family }) {
   const ground = route.at === 'home' && land ? person!.id : null
   useEffect(() => { if (land) loadLanding(f.site.parts.landing!).catch(() => {}) }, [!!land])
   useEffect(() => {
-    if (ground) { setDown(ground); setOut(false); if (!yearOf.current || Date.now() > yearOf.current.until) yearOf.current = view.atHome ? null : { year: view.year, until: Infinity }; return }
+    if (ground) { setDown(ground); setOut(false); setRise(false); waking.current = Promise.resolve(); if (!yearOf.current || Date.now() > yearOf.current.until) yearOf.current = view.atHome ? null : { year: view.year, until: Infinity }; return }
     if (!down) return
-    groundInset.current = null; setLanded(false)
-    if (yearOf.current) yearOf.current = route.at === 'person' && person?.id === down ? { ...yearOf.current, until: Date.now() + 4000 } : null
-    if (list) return setDown(null)
+    if (list) { groundInset.current = null; yearOf.current = null; setLanded(false); return setDown(null) }
+    // Back to the same person: the ground climbs to the view the flight left off at. Anywhere else, it just fades.
+    const same = route.at === 'person' && person?.id === down
     let here = true, t = 0
-    const awake = waking.current = Promise.race([Promise.resolve(flight.current?.setActive(!document.hidden)), new Promise((ok) => setTimeout(ok, 5000))])
-    awake.then(() => { if (!here) return; setOut(true); t = window.setTimeout(() => { setDown(null); setOut(false) }, 750) })
+    setRise(same)
+    const up = same ? new Promise<void>((ok) => { risen.current = ok; setTimeout(ok, 9000) }) : Promise.resolve()
+    waking.current = up.then(() => {
+      if (!here) return
+      groundInset.current = null; setLanded(false); setRise(false)
+      yearOf.current = same && yearOf.current ? { ...yearOf.current, until: Date.now() + 4000 } : null
+      const awake = Promise.race([Promise.resolve(flight.current?.setActive(!document.hidden)), new Promise((ok) => setTimeout(ok, 5000))])
+      awake.then(() => { if (!here) return; setOut(true); t = window.setTimeout(() => { setDown(null); setOut(false) }, 750) })
+      return awake
+    })
     return () => { here = false; clearTimeout(t) }
   }, [ground, list])
   /** Every move waits for the flight to be awake. */
   const fly = (go: (f: Flight) => unknown) => waking.current.then(() => { if (flight.current) return go(flight.current) })
+
+  /** Down over the exact town the landing opens on, and still sinking when it's done. */
+  const goLow = (id: string, instant = false) => loadLanding(f.site.parts.landing!).then((L) => fly((x) => { tellInset(); return x.goTo(id, { instant, low: true, place: L.town(id) ?? f.site.landings[id]?.at ?? undefined }) })).catch(() => {}) // the ground says so itself if it can't open
+  /** The flight's canvas, for the ground to carry on from. Only when it's really down there. */
+  const join = () => { const x = (globalThis as any).__flight; return state === 'ok' && flight.current && canvas.current && x?.cam?.d < 5.6 ? { canvas: canvas.current, flight: x } : null }
 
   const first = useRef(true)
   useEffect(() => {
@@ -128,8 +149,8 @@ export function App({ f }: { f: Family }) {
     const instant = first.current; first.current = false
     if (person) {
       const id = person.id
-      if (ground) arriving.current = fly((x) => { tellInset(); return x.goTo(id, { instant, low: true, pitch: land?.pitch, place: land?.at ?? undefined }) })
-      else fly((x) => { tellInset(); x.goTo(id, { instant }) })
+      if (ground) arriving.current = goLow(id, instant)
+      else fly((x) => { tellInset(); x.goTo(id, { instant, place: stopAt(person) }) })
       if (!started) setStarted(true)
     } else if (instant) fly((x) => x.home({ instant: true }))
     else fly((x) => x.select(null))
@@ -158,8 +179,8 @@ export function App({ f }: { f: Family }) {
     const to = steps[i].go
     if (to.to === 'home') { go({ at: 'above' }); after(() => fly((x) => x.home())) }
     else if (to.to === 'year') { go({ at: 'above' }); after(() => fly((x) => x.goYear(to.year))) }
-    else if (to.to === 'person') { go({ at: 'person', id: to.id }); after(() => fly((x) => x.goTo(to.id))) }
-    else if (to.to === 'land') { const there = live.current.route.at === 'home'; setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }); if (!there) arriving.current = fly((x) => x.goTo(to.id, { low: true, pitch: f.site.landings[to.id]?.pitch, place: f.site.landings[to.id]?.at ?? undefined })) }
+    else if (to.to === 'person') { go({ at: 'person', id: to.id }); after(() => fly((x) => x.goTo(to.id, { place: stopAt(f.get(to.id)!) }))) }
+    else if (to.to === 'land') { const there = live.current.route.at === 'home'; setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }); if (!there) arriving.current = goLow(to.id) }
     else { go({ at: 'person', id: to.id }); const l = f.get(to.id)!.pictures; setOverNow({ is: 'picture', list: l, i: Math.max(0, l.findIndex((x) => x.id === to.picture)) }) }
   }
   const startShow = () => leaveOver(() => {
@@ -190,7 +211,7 @@ export function App({ f }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/list">Read the family as a list</a>
-      <div class={`sky${covered ? ' covered' : ''}${!started && !list ? ' behind' : ''}`} inert={covered || undefined}>
+      <div data-state={state} class={`sky${covered ? ' covered' : ''}${!started && !list ? ' behind' : ''}`} inert={covered || undefined}>
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. There’s also a list of everyone.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
@@ -199,7 +220,7 @@ export function App({ f }: { f: Family }) {
       {!list && !started && <Opening f={f} state={state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={() => setTry(tryNo + 1)} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
-        {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={setLanded} onLeave={() => (showing ? undefined : go({ at: 'person', id: (ground ?? down)! }))} />}
+        {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => (showing ? undefined : go({ at: 'person', id: (ground ?? down)! }))} />}
         {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
         {state === 'bad' && <Broken onRetry={() => setTry(tryNo + 1)} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
@@ -237,6 +258,7 @@ export const bandHeight = () => parseFloat(document.documentElement.style.getPro
 
 /** Where you are: the year, the land and the map under you. */
 function Where({ v }: { v: FlightView }) {
+  if (v.all && v.from) return <p class="where"><b>{`${v.from} to today`}</b></p>
   return <p class="where"><b>{v.year >= 2000 ? 'Today' : `Around ${Math.round(v.year / 10) * 10}`}</b>{v.land && <span>{v.land}</span>}{v.map && <small>{v.map}</small>}</p>
 }
 
