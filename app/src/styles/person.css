@@ -54,6 +54,8 @@
 .prints li { flex: var(--shape) 1 calc(var(--shape) * var(--tall)); min-width: min(7.5rem, 100%); max-width: calc(var(--shape) * var(--tall) * 1.3); } .prints .strip { flex-basis: 100%; max-width: 100%; }
 .prints button { display: block; width: 100%; }
 .prints :is(img, .no-pic) { display: block; width: 100%; height: auto; aspect-ratio: var(--shape); object-fit: cover; object-position: 50% 25%; outline: 1px solid var(--rule); outline-offset: -1px; background: var(--tone); }
+/* A license that allows no changes means no edge drawn on it and no shading. */
+.prints .as-is img { outline: 0; object-fit: contain; filter: none !important; }
 .print-says { display: block; margin-top: var(--s-2); font: 450 var(--f-small)/1.4 var(--plain); color: var(--text-2); } .print-says .d-quiet { display: block; }
 
 /* ---- the line from you: the one red line there is */

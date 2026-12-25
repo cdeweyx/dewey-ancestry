@@ -230,8 +230,9 @@ export function around(f: Family, p: Person): Kind[] {
   // Nobody known on either side is one line, not two empty ones.
   if (p.parents.some((q) => f.get(q.id))) for (const q of [...p.parents].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role))) {
     const who = f.get(q.id)
+    if (!who && p.living) continue // somebody living knows their own parents, so we don't show a gap
     out.push({ say: cap(q.role), who: [who ? here(who) : { person: null, name: p.back === null ? 'We don’t know' : cap(relationWord(p.back + 1, q.role).replace('Your ', '')) }] })
-  } else if (f.people.includes(p) && p.parents.length) out.push({ say: 'Parents', who: [{ person: null, name: 'We don’t know' }] })
+  } else if (f.people.includes(p) && p.parents.length && !p.living) out.push({ say: 'Parents', who: [{ person: null, name: 'We don’t know' }] })
   const sibs = siblings(f, p), kids = byBirth(f.children(p.id))
   if (sibs.length) out.push({ say: sibs.length > 1 ? 'Brothers and sisters' : { man: 'Brother', woman: 'Sister', '': 'Brother or sister' }[manOrWoman(f, sibs[0]) ?? ''], who: sibs.map(here) })
   // The tree pairs some couples only because they had a child, so nobody is a husband or a wife until a record or the family says so.

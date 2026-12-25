@@ -39,10 +39,10 @@ function Pictures({ p, deep, onPicture }: { p: Person; deep: boolean; onPicture(
   return (
     <Part deep={deep} say={!has('Record') ? 'Pictures' : has('other') ? 'Pictures and records' : 'Records'}>
       <ul class="prints">{show.map((x) => {
-        // A record with a line worth reading shows that line. The whole page is one press away.
-        const cut = x.line?.wide, shape = cut ? 2 : Math.min(5, Math.max(0.62, x.width / x.height))
+        // A record with a line worth reading shows that line. The whole page is one press away. Some licenses allow no cut at all.
+        const cut = x.whole ? undefined : x.line?.wide, real = x.width / x.height, shape = cut ? 2 : x.whole ? real : Math.min(5, Math.max(0.62, real))
         return (
-          <li key={x.id} class={shape > 2.2 ? 'strip' : ''} style={{ '--shape': shape, ...(x.max && !cut ? { maxWidth: `${x.max}px` } : {}) }}>
+          <li key={x.id} class={`${shape > 2.2 ? 'strip' : ''}${x.whole ? ' as-is' : ''}`} style={{ '--shape': shape, ...(x.max && !cut ? { maxWidth: `${x.max}px` } : {}) }}>
             <button data-pic={x.id} onClick={() => onPicture(pics, pics.indexOf(x))}>
               <Picture pic={cut ? { ...x, sizes: cut, width: 1000, height: 500 } : x} width={shape > 2.2 ? '(max-width: 760px) 92vw, 780px' : '(max-width: 760px) 60vw, 380px'} alt={altFor(x, p)} />
               <span class="print-says">{x.kind}{picName(x) !== x.kind && <>. {picName(x)}</>}{x.year && !picName(x).includes(String(x.year)) ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <span class="d-quiet">{tidy(x.label)}</span>}</span>
