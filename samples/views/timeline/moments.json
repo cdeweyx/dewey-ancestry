@@ -1,0 +1,114 @@
+{
+ "madeUp": true,
+ "note": "Made up, like the family.",
+ "moments": [
+  {
+   "id": "m1",
+   "year": 1742,
+   "date": "about 1742",
+   "title": "Two brothers divide one field",
+   "text": "Their father left a single field, so they ran a wall down the middle. Both halves are still there.",
+   "people": [],
+   "label": "Family story",
+   "picture": null,
+   "place": ""
+  },
+  {
+   "id": "m2",
+   "year": 1788,
+   "date": "March 1788",
+   "title": "The mill burns",
+   "text": "A spark from the stove took the roof first. Nobody was hurt, and they were grinding again by harvest.",
+   "people": [
+    "p546"
+   ],
+   "label": "Probably",
+   "picture": null,
+   "place": "Coshocton, Ohio"
+  },
+  {
+   "id": "m3",
+   "year": 1851,
+   "date": "1851",
+   "title": "Six weeks to Baltimore",
+   "text": "The family sailed with four trunks and a clock. The clock still runs.",
+   "people": [
+    "p544"
+   ],
+   "label": "On record",
+   "picture": null,
+   "place": "Bremen to Baltimore"
+  },
+  {
+   "id": "m4",
+   "year": 1893,
+   "date": "June 1893",
+   "title": "The first Merrow born in Ohio",
+   "text": "Anna was born in the back room of the store, during the busiest week of the year.",
+   "people": [
+    "p2"
+   ],
+   "label": "On record",
+   "picture": null,
+   "place": "Massillon, Ohio"
+  },
+  {
+   "id": "m5",
+   "year": 1919,
+   "date": "1919",
+   "title": "Walter arrives",
+   "text": "Walter was the youngest of five, and the only one with a photograph from that year.",
+   "people": [
+    "p1"
+   ],
+   "label": "On record",
+   "picture": "face-p1",
+   "place": "Massillon, Ohio"
+  },
+  {
+   "id": "m6",
+   "year": 1942,
+   "date": "1942",
+   "title": "Walter enlists at Akron",
+   "text": "Walter joined up eleven days after a brother did, and came home to the same street.",
+   "people": [
+    "p1"
+   ],
+   "label": "On record",
+   "picture": null,
+   "place": "Akron, Ohio"
+  },
+  {
+   "id": "m7",
+   "year": 1950,
+   "date": "April 1950",
+   "title": "Everybody on Tremont Street",
+   "text": "The census taker found Walter and Josephine at home, with the radio on.",
+   "people": [
+    "p1",
+    "p194"
+   ],
+   "label": "On record",
+   "picture": "page-p1-0",
+   "place": "Massillon, Ohio"
+  },
+  {
+   "id": "m8",
+   "year": 2000,
+   "date": "2000",
+   "title": "{Lives} lives back to {year}",
+   "text": "Each of them was alive at the same time as the next.",
+   "people": [],
+   "label": null,
+   "picture": null,
+   "place": "",
+   "chain": "Family story",
+   "other": {
+    "title": "{Lives} lives back to {year}",
+    "text": "Each of them was alive at the same time as the next, and every step has a record.",
+    "label": null,
+    "chain": "On record"
+   }
+  }
+ ]
+}
