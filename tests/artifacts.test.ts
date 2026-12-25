@@ -4,7 +4,7 @@ import test from 'node:test'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { holeOver, layWall, sizesFor, tallOf, total, type Shape } from '../app/src/views/artifacts/layout.ts'
-import { gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
+import { called, gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { goldOf, leadOf, partOf, startOf, pageOf, rowOf, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { EDGE, LINES_TALL, PART_TALL, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
@@ -113,6 +113,15 @@ test('the line under a title says the year, and who, when the title leaves it ou
   assert.deepEqual(under('Bess Tull, from Walter\'s home', { kind: 'Photo', year: 1927, label: 'Probably' })[1], '1927', 'a photo of somebody else never says it’s Walter')
   assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900\u00a0 Probably Walter')
   assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911\u00a0 From the time')
+})
+
+test('on a card everybody has the name on their own page, and the one everybody is related to has only their first', () => {
+  const name = (first: string, middle: string) => ({ full: `${first} ${middle} Merrow`, short: `${first} Merrow`, first, last: 'Merrow', known: true })
+  const f = family([{ ...person('you', [pic('two', 900, 700, { kind: 'Photo', title: '', people: ['you', 'p1'] })]), ownName: 'Robin Ash Merrow', living: true, back: 0 }, { ...person('p1', []), name: name('Walter', 'Lee') }, { ...person('p2', []), name: name('Ada', 'May') }, { ...person('p3', []), name: name('Ada', 'Jane') }])
+  assert.deepEqual(['you', 'p1', 'p2', 'p3'].map((id) => called(f, f.get(id)!)), ['Robin', 'Walter Merrow', 'Ada May Merrow', 'Ada Jane Merrow'], 'two people with one short name keep their full ones')
+  assert.equal(gather(f)[0].title, 'Robin and Walter Merrow')
+  const titled = (title: string) => gather(family([{ ...person('p1', [pic('x', 900, 700, { title })]), name: name('Walter', 'Lee') }]))[0].title
+  assert.equal(titled('Walter Lee Merrow at school'), 'Walter Merrow at school'); assert.equal(titled('"Walter Lee Merrow, baker"'), '"Walter Lee Merrow, baker"', 'a quote stays as it was written')
 })
 
 test('newest first: read left to right and then down, the years never go back up', () => {

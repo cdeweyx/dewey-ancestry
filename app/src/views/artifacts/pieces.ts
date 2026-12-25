@@ -1,6 +1,6 @@
 import type { Family } from '../../data/family.ts'
-import { nameFor } from '../../data/words.ts'
-import type { Label, Picture } from '../../data/types.ts'
+import { middleName, nameFor } from '../../data/words.ts'
+import type { Label, Person, Picture } from '../../data/types.ts'
 import { READS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
 
@@ -37,6 +37,10 @@ export interface Piece {
   label: Label | null
 }
 
+/** What somebody is called on a card: the name on their own page, and for Conor the short one the Tree and the Timeline use. */
+export const called = (f: Family, p: Person) => (p.id === 'you' && middleName(f)) || nameFor(f, p)
+/** A written title may have somebody's middle name when their own page doesn't. A title that quotes a paper keeps what the paper says. */
+const shorter = (f: Family, people: string[], title: string) => (/["“]/.test(title) ? title : people.reduce((t, id) => { const p = f.get(id)!; return p.name.known ? t.replace(p.name.full, () => called(f, p)) : t }, title))
 const fileOf = (x: Picture) => x.sizes[x.sizes.length - 1]?.src ?? x.id
 /** The widest a print may be. What the finds list says always wins. After that nothing goes past its own pixels, two to a dot on a sharp
  *  screen. Writing is easier to read a little soft than tiny, so a strip may use one to a dot until it's as tall as a row of writing
@@ -59,7 +63,7 @@ function saidAt(title: string, names: string[]): { at: number; own: boolean } | 
 function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
   if (label && label !== 'Probably') return label
   if (label && /\bprobably\b/i.test(title)) return ''
-  const all = people.map((id) => { const p = f.get(id)!, name = nameFor(f, p), first = p.id === 'you' ? name.split(' ')[0] : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
+  const all = people.map((id) => { const p = f.get(id)!, name = called(f, p), first = p.id === 'you' ? name : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
   const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
   if (!label) return said.length || all.length > 2 ? '' : list([...new Set(all.map((x) => x.first))])
   // "Somebody, from Walter's home" is a photo of somebody else. Walter's name under it would say it's Walter.
@@ -89,10 +93,10 @@ export function gather(f: Family, dense = 1): Piece[] {
     const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
     const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
     const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-    const called = pic.title && pic.title !== 'The whole picture' ? pic.title : pic.kind === 'Photo' && people.length ? people.map((id) => nameFor(f, f.get(id)!)).join(' and ') : short || (one ? nameFor(f, one) : pic.kind)
+    const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : pic.kind)
     const year = says.find((x) => x.year !== null)?.year ?? null
     // The year has its own line, always in the same spot, so the title gives up the one at its end.
-    const title = year === null ? called : called.replace(new RegExp(`(,| in) ${year}$`), '') || called
+    const title = year === null ? worded : worded.replace(new RegExp(`(,| in) ${year}$`), '') || worded
     const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
     const when = year === null ? '' : `${pic.about ? 'About ' : ''}${year}`
     return {

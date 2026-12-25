@@ -57,5 +57,5 @@ function Choices({ sort, inert, onPick }: { sort: Sort; inert: boolean; onPick(s
     const put = () => { const b = bar.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (b) { bar.current!.style.setProperty('--x', `${b.offsetLeft}px`); bar.current!.style.setProperty('--w', `${b.offsetWidth}px`) } }
     put(); const o = new ResizeObserver(put); o.observe(bar.current!); return () => o.disconnect()
   }, [sort])
-  return <div class="ar-choices dw-glass dw-bar is-choice" role="group" aria-label="Show" ref={bar} inert={inert || undefined}><span class="dw-lens" />{SORTS.map((s) => <button key={s.id} aria-pressed={s.id === sort} onClick={() => onPick(s.id)}>{s.label}</button>)}</div>
+  return <div class="ar-choices dw-glass dw-bar is-choice" role="group" aria-label="Show" ref={bar} inert={inert || undefined}><span class="dw-lens" aria-hidden="true" />{SORTS.map((s) => <button key={s.id} aria-pressed={s.id === sort} onClick={() => s.id !== sort && onPick(s.id)}>{s.label}</button>)}</div>
 }

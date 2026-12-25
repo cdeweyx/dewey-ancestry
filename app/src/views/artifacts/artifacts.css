@@ -1,5 +1,6 @@
 .v-artifacts h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.v-artifacts button { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+/* Said softly, so a shared button keeps its own type. */
+.v-artifacts :where(button) { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
 
 /* ---- the wall. Its right edge leaves room for the years */
 .v-artifacts .ar-wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: var(--dw-page-top) 140px; }
@@ -21,7 +22,8 @@
 .v-artifacts .ar-hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
 .v-artifacts .ar-no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-small); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
 
-.v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; transform: translateX(-50%); }
+.v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; translate: -50% 0; }
+.v-artifacts .ar-choices button::before { content: ''; position: absolute; inset: -5px 0; }
 .v-artifacts .ar-years { position: fixed; z-index: 1; right: 24px; top: 50%; transform: translateY(-50%); display: grid; width: 62px; padding: 5px; box-sizing: border-box; }
 .v-artifacts .ar-years button { height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; font-weight: 400; font-size: var(--dw-t-caption); line-height: 1; font-family: var(--dw-serif); text-align: center; color: var(--dw-ink); transition: background-color var(--dw-press); }
 .v-artifacts .ar-years .is-word { font-size: var(--dw-t-fact); }
