@@ -14,7 +14,7 @@ A small program on Cloudflare (`host/src/worker.js`) runs before every file. Wit
 
 ## What goes up
 
-Only the folder `npm run build:hosted` makes, which is `site/hosted` in the data folder.
+Only the folder `npm run build:hosted` makes, which is `site/hosted` in the data folder. It holds everything Conor has said yes to, living people included.
 
 - **Pictures, records and sections** go up only when they're marked `"where": "hosted too"`. Anything with a `hosting` field stays home, whatever its mark says.
 - **The maps, landings, record prints and first view** go up only when their folder has a `hosted-ok` file. A print cut from a held-back record stays out with it.
