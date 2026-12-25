@@ -19,6 +19,8 @@ export interface Person {
   back: number | null
   /** "Grandmother", "Aunt" */
   relation: string
+  /** the family asked for no other surname on their page or in the search */
+  birthNameOnly?: boolean
   spouses: string[]
   children: string[]
   /** Your own name, for your own page */
@@ -57,6 +59,13 @@ export interface Picture {
   sizes: { w: number; src: string }[]
   /** Part of the picture worth going to, 0 to 1: x, y, width, height */
   zoom: [number, number, number, number] | null
+  /** what the picture shows, when its title and caption don't say it plainly enough */
+  alt?: string
+  /** what we covered or cut away before showing it */
+  cut?: string
+  license?: { name: string; url: string }
+  /** its license allows no changes: never cropped, tinted or cut to a shape */
+  whole?: boolean
   /** in the showing: the one piece of it on screen */
   only?: [number, number, number, number]
   reads: string

@@ -1,5 +1,5 @@
 // The password gate. Until the password is right, every address gives this sign-in page or a 401, and nothing else:
-// no page, picture, script or data file. Used for the phone tonight, and for a host later.
+// no page, picture, script or data file. Used for the phone. The hosted copy has its own, in host/src/worker.js.
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { HEADERS, send } from './files.mjs'
 

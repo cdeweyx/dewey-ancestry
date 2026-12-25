@@ -1,5 +1,6 @@
 import { render } from 'preact'
 import { App } from './app.tsx'
+import { watchTheDoor } from './door.ts'
 import { onThisMac, Phone } from './ui/phone.tsx'
 import { buildFamily } from './data/family.ts'
 import type { Site } from './data/types.ts'
@@ -12,6 +13,7 @@ import './styles/find.css'
 
 const root = document.getElementById('root')!
 
+watchTheDoor()
 async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }
   root.innerHTML = '<p class="boot">Opening the family…</p>'

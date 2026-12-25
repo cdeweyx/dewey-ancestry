@@ -11,7 +11,7 @@ import type { Row, Spot } from './scene.ts'
 import '../styles/system.css'
 import '../styles/opening.css'
 
-const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start Here', find: 'Find Someone' }
+const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start Here', find: 'Find Someone', bad: 'The map didn’t open.', again: 'Try Again', list: 'See the List' }
 const LOOK = { line: '#a82e1c', edge: '#fafbfa' }
 // Everyone is there from the first frame. Then one line thickens, back through the family and over the ocean, and the picture is still.
 const WAIT = 100, RUN = 900
@@ -29,9 +29,9 @@ interface Finger { x: number; y: number; type: string; first: boolean; far: numb
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
 export interface Hand { eye(): Eye; /** Remembers where the fingers are now. Calling the result gives them to the map, mid-drag. */ pass(to: HTMLElement): () => void }
 
-export interface OpeningProps { hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onSettled(): void }
+export interface OpeningProps { hand: { current: Hand | null }; /** Where the map is looking right now */ view(): Eye | null; f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onRetry(): void; onSettled(): void }
 
-export function Opening({ f, state, still, waiting, leaving, where, onStart, onFind, onList, onSettled, hand, view }: OpeningProps) {
+export function Opening({ f, state, still, waiting, leaving, where, onStart, onFind, onList, onRetry, onSettled, hand, view }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
   const canvas = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), people = useRef<HTMLDivElement>(null), ties = useRef<SVGSVGElement>(null), settled = useRef(false)
   const main = useRef<HTMLElement>(null), finish = useRef(() => {})
@@ -199,10 +199,9 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
       </div>
       <div class="op-title" inert={held || undefined}>
         <h1 ref={cloth} aria-label={f.site.title}><Case title={f.site.title} /></h1>
-        <p class="dw-story">{WORDS.line}</p>
-        <div class="op-ways">
-          <button class={`op-start dw-glass${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { if (state === 'bad') return onList(); setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button>
-        </div>
+        {state === 'bad'
+          ? <div role="alert"><p class="dw-story">{WORDS.bad}</p><div class="op-ways two"><button class="op-start dw-glass" onClick={onRetry}>{WORDS.again}</button><button class="op-start dw-glass" onClick={onList}>{WORDS.list}</button></div></div>
+          : <><p class="dw-story">{WORDS.line}</p><div class="op-ways"><button class={`op-start dw-glass${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button></div></>}
         {f.site.madeUp && <p class="dw-small">The Merrows are a made-up family.</p>}
       </div>
       {/* Where it stays in every view. On a phone it's part of the row at the bottom, which every view shares. */}

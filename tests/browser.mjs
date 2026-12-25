@@ -1,6 +1,7 @@
 // The whole visit, driven like a person would, in a real browser: node tests/browser.mjs [url] [chromium|webkit] [WxH[xt]]
 // It finds its own people in the site's data, so it runs on the made-up sample or on the real site, and prints only ids.
 import * as pw from 'playwright'
+import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
@@ -37,6 +38,14 @@ const looks = (p) => p.evaluate(() => {
   }
   return [...new Set(out)]
 })
+/** Whether land is on screen: the picture under the labels and panels has many colors, and a blank canvas has about one. */
+const drawn = async (p) => {
+  const hide = await p.addStyleTag({ content: '.hud, .opening, .skip, .flight-labels, .first-view { visibility: hidden !important } .hud *, .opening * { visibility: hidden !important }' })
+  const { data } = await sharp(await p.screenshot()).removeAlpha().resize(40, 40, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true })
+  await hide.evaluate((x) => x.remove())
+  const seen = new Set(); for (let i = 0; i < data.length; i += 3) seen.add(`${data[i] >> 3},${data[i + 1] >> 3},${data[i + 2] >> 3}`)
+  return seen.size
+}
 const tidy = async (p, where) => { const l = await looks(p); ok(!l.length, `${where}: nothing cut off or off the edge${l.length ? ` (${l.join('; ')})` : ''}`) }
 
 try {
@@ -97,5 +106,37 @@ try {
   const f = await fresh(); await f.route(/parts\/(flight|landing)[^/]*\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
   if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
   await f.context().close()
+
+  // A map that starts and never draws. It tries again by itself, then lets people into everything else, from the front and from somebody's own link.
+  const blank = `export const createFlight = async () => new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}) })`
+  const sick = { ...site, parts: { ...site.parts, flight: 'parts/blank/flight.js' } }, who = P.find((x) => x.name.known && x.lines.length)
+  for (const at of ['', `#/person/${who.id}`]) {
+    const n = await fresh(); let tries = 0
+    await n.route(/data\/site\.json/, (r) => r.fulfill({ json: sick })); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
+    await n.goto(url + at); await n.waitForSelector('[role=alert]', { timeout: 60000 }).catch(() => {})
+    const from = at ? 'a person’s link' : 'the opening'
+    ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
+    if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
+    await n.locator('[role=alert] button', { hasText: /list/i }).first().click(); await n.waitForTimeout(700); ok(/list/.test(await hash(n)), `the list opens without the map, from ${from}`)
+    await n.context().close()
+  }
+
+  // The graphics connection dies while the map is opening, the way it did on a busy Mac. A new canvas brings it back with nobody pressing anything.
+  if (site.parts.flight) for (const at of ['', `#/person/${who.id}`]) {
+    const g = await fresh(); await g.addInitScript(() => {
+      let left = 1; const real = HTMLCanvasElement.prototype.getContext; window.__asked = 0
+      HTMLCanvasElement.prototype.getContext = function (t, ...a) { const c = real.call(this, t, ...a); if (t === 'webgl2' && c) { window.__asked++; if (left-- > 0) c.getExtension('WEBGL_lose_context').loseContext() } return c }
+    })
+    await g.goto(url + at); if (!at) await start(g)
+    const back = await g.waitForFunction(() => window.__asked > 1 && window.__flight?.gx && !window.__flight.gx()[0].isContextLost(), null, { timeout: 45000 }).then(() => true, () => false)
+    await g.waitForTimeout(3000); const n = await drawn(g)
+    ok(back && n > 60, `the map comes back after losing its graphics, from ${at ? 'a person’s link' : 'the opening'} (${n} colors)`); await g.context().close()
+  }
+
+  // On the hosted copy a visit ends. The next thing it asks for brings the password page, once.
+  const d = await fresh(); let shut = false, loads = 0; d.on('framenavigated', (x) => { if (x === d.mainFrame()) loads++ })
+  await d.route('**/*', (r) => (!shut ? r.continue() : r.fulfill({ status: 401, contentType: 'text/html', body: '<title>Password</title>' })))
+  await d.goto(url); await start(d); loads = 0; shut = true; await d.evaluate(() => fetch('data/site.json').catch(() => {})); await d.waitForTimeout(2500)
+  ok(await d.title() === 'Password' && loads === 1, `an ended visit goes to the password page, once (${loads})`); await d.context().close()
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)

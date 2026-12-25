@@ -24,7 +24,7 @@
 .op-title { position: absolute; left: 64%; bottom: 112px; }
 .op-title h1 { margin: 0; font-size: 0; } .op-title .dw-case { --w: clamp(260px, 23vw, 400px); transform-origin: 0 0; }
 .op-title p { margin: 18px 0 0; }
-.op-ways { margin-top: 18px; }
+.op-ways { margin-top: 18px; } .op-ways.two { display: flex; gap: 12px; }
 .op-start { min-height: 54px; padding: 0 28px; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); cursor: pointer; }
 .op-start.waiting { color: var(--dw-ink-3); }
 .op-find { position: absolute; top: 26px; right: 32px; } .op-find svg { width: 20px; height: 20px; }
