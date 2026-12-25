@@ -11,6 +11,7 @@ import './styles/site.css'
 import './styles/motion.css'
 import './styles/page.css'
 import './styles/design.css'
+import './styles/system.css'
 import './styles/find.css'
 
 const root = document.getElementById('root')!

@@ -9,6 +9,7 @@ import { PersonBody, PersonHead } from '../ui/person.tsx'
 import { Sheet } from '../ui/sheet.tsx'
 import { isOld, loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
+import { taken } from './switcher.tsx'
 import type { View } from './view.ts'
 import '../styles/views.css'
 
@@ -27,11 +28,12 @@ class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { 
 
 interface Props {
   f: Family; route: At; under: Route | null; last: string | null; start: number; small: boolean; still: boolean; inert: boolean
+  onSheet(open: boolean): void
   onPicture(list: Picture[], i: number): void
 }
 
 /** A view, and one person's page over it. The map is put away meanwhile. */
-export function Frame({ f, route, under, last, start, small, still, inert, onPicture }: Props) {
+export function Frame({ f, route, under, last, start, small, still, inert, onSheet, onPicture }: Props) {
   const id = route.view, here = href(bare(route)), box = useRef<HTMLDivElement>(null)
   const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
   const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
@@ -65,6 +67,13 @@ export function Frame({ f, route, under, last, start, small, still, inert, onPic
   const began = useRef(start)
   useEffect(() => { if (began.current === start) return; began.current = start; box.current!.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }) }, [start])
 
+  // The page changes under the bar, which holds still.
+  useLayoutEffect(() => { if (view) box.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still ? 150 : 260, easing: 'ease-out' }) }, [view])
+  useEffect(() => { taken(small ? 0 : inset.right) }, [inset, small]); useEffect(() => () => taken(0), [])
+  // The fade over the end of a long page goes away at the end, so the last line can be read.
+  const ending = () => { const b = box.current; if (b) b.toggleAttribute('data-end', b.scrollHeight - b.scrollTop - b.clientHeight < 8) }
+  useEffect(() => { ending(); const o = new ResizeObserver(ending); o.observe(box.current!); for (const c of box.current!.children) o.observe(c); return () => o.disconnect() }, [view, here])
+
   useEffect(() => { document.documentElement.classList.add('on-paper'); return () => document.documentElement.classList.remove('on-paper') }, [])
   // The view's title gets the focus when it opens, unless its address came with somebody's page. Closing a page gives it back to what opened it.
   const opened = useRef<View | null>(null), withPage = useRef(false)
@@ -78,13 +87,15 @@ export function Frame({ f, route, under, last, start, small, still, inert, onPic
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   })
 
+  useEffect(() => () => onSheet(false), [id]) // a view that's left with its sheet open takes it along
+
   const base = f.site.views?.[id], Now = view
   return (
-    <main class="view" id="main" data-view={id} inert={inert || undefined}>
-      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
+    <main class="view dw dw-wall" id="main" data-view={id} inert={inert || undefined}>
+      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset}
+            openPerson={(p) => go({ ...route, person: p })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} setSheet={onSheet}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}

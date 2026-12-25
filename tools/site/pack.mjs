@@ -14,7 +14,7 @@ import { fingerprint, verify } from './verify.mjs'
 export const LABELS = ['On record', 'Probably', 'Family story', "We don't know", 'In the family tree']
 const KINDS = ['Photo', 'Record', 'From the time', 'Drawing']
 const HOSTED = 'hosted too', MAC = 'this Mac only'
-const WIDTHS = [240, 720, 1600, 4000]
+const WIDTHS = [240, 480, 720, 1000, 1600, 4000]
 /** Whether a rights note leaves it open who owns a picture, or says to keep it home. Nothing like that goes up, whatever its mark says.
  * The one answer to a picture somebody else owns is a note that the family chose to show it on the private site. */
 const CHOSEN = /\bowns (?:it|the picture)\. \w+ chose to show it on the private site\b/i
