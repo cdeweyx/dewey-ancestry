@@ -7,7 +7,7 @@ import { lend } from './lend.mjs'
 
 const [urlIn, engine = 'chromium', size = '1440x900'] = process.argv.slice(2)
 let server = null, url = urlIn
-if (!url) { server = await startServer({ root: 'build/sample', port: 4331, stay: true }); url = 'http://localhost:4331/' }
+if (!url) { server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4331), stay: true }); url = `http://localhost:${process.env.PORT ?? 4331}/` }
 const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views#/artifacts`
 // Whoever opened a browser and is watching its memory can lend it.
 const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
