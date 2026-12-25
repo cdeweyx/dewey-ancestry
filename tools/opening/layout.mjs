@@ -1,6 +1,6 @@
 // Where everyone stands on the opening. It reads the family file and writes numbers only: no names, no dates.
-// There are two arrangements of the same people. In the tree, distance from You is generations. On the map, distance is
-// years and everyone is in the country they lived in, as near their real spot as they can be without family lines crossing.
+// Up the screen is years, and everyone is in the country they lived in, as near their real spot as they can be without
+// family lines crossing.
 const PER = 0.1165, NOW = 2010 // a year on the map, the same as the flight
 export const zOf = (year) => (NOW - year) * PER
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) }
@@ -10,9 +10,10 @@ export const landOf = (la, lo) => (lo < -50 ? 0 : lo < 2.4 && la > 49 && la < 61
 const across = (l, la, lo) => { const [a, b, c, t, kx, kz, ox, oz] = LAND[l], X = (lo - b) * c * 111.3, Y = (la - a) * 111.3, r = (t * Math.PI) / 180, x = (X * Math.cos(r) - Y * Math.sin(r)) / kx + ox, z = (X * Math.sin(r) + Y * Math.cos(r)) / kz + oz; return l ? x : x + 7 * (1 - ss(6, 32, z)) }
 // Without the map's own coastline (the made-up family has no map), each country is a plain strip.
 const STRIP = [() => [-24, -3], () => [-3, 7], () => [12, 24]]
+// The closest family stands in even rows, wide enough apart for a face each.
 const NEAR = {
-  wide: { you: -9.6, off: [[-4.9, 7.6], [-4.7, 4.5], [-2.3, 2.3]], z: [1.2, 5.7, 9.6, 12.2, 14.2] },
-  tall: { you: -6.4, off: [[-5.4, 5.6], [-2.8, 2.7], [-1.3, 1.3]], z: [-5.2, 1.6, 8.4, 12.2, 14.6] },
+  wide: { west: -26, you: -7.6, off: [[-6.4, 6.4], [-3.2, 3.2], [-1.5, 1.5]], z: [0, 5, 10, 12.4, 14.2] },
+  tall: { west: -16.5, you: -4.2, off: [[-6.8, 6.8], [-3.4, 3.4], [-1.5, 1.5]], z: [0, 5, 10, 12.4, 14.6] },
 }
 const B = 0.5
 export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } = {}) {
@@ -48,7 +49,7 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } 
   for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + near.off[p.g - 1][side(p)]; p.fix = true }
   for (const p of P) p.want = p.fix ? p.x : p.want ?? (p.kid.land === p.land ? p.kid.want : STRIP[p.land]()[0] + 3)
 
-  // ---- one order, left to right, for both arrangements
+  // ---- one order, left to right
   const mean = (p, here) => { let s = 0, n = 0; (function go(q) { if (here && q.land !== p.land) return; s += q.want; n++; q.up.forEach(go) })(p); return s / n }
   const sorted = (p, here) => p.up.filter((q) => !here || q.land === p.land).sort((a, b) => (p.g < 3 || (a.kid.fix && a.fix) ? side(a) - side(b) : mean(a, here) - mean(b, here)))
   let n = 0
@@ -58,8 +59,8 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } 
 
   // ---- the map
   const edge = (l, z) => {
-    if (!inland) return STRIP[l](z)
-    const lo = [-26, -6.6, z < 30 ? 6.5 : 12.4][l], hi = [6.5, z < 30 ? 12 : 14, 30][l]
+    if (!inland) return [Math.max(near.west, STRIP[l](z)[0]), STRIP[l](z)[1]]
+    const lo = [near.west, -6.6, z < 30 ? 6.5 : 12.4][l], hi = [6.5, z < 30 ? 12 : 14, 30][l]
     let a = 0, b = 0, k = 0
     for (let d = -2; d <= 2; d += 0.5) { let s = null, e = 0; for (let x = lo; x <= hi; x += 0.125) if (inland(x, z + d) > 0.06) { s ??= x; e = x } if (s !== null && e - s >= 1) { a += s; b += e; k++ } }
     return k ? [a / k, b / k] : STRIP[l](z)
@@ -94,10 +95,10 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } 
   }
   for (let k = 0; k < rounds; k++) {
     const f = k / rounds, pull = 0.01 * (f < 0.7 ? 1 : Math.max(0, 1 - (f - 0.7) / 0.2)) * Math.min(1, k / 600)
-    for (const p of P) { if (p.fix) continue; p.x += (p.want - p.x) * pull * (p.g < 8 ? 0.15 : 0.8); if (p.kid.land === p.land) p.x += (p.kid.x - p.x) * pull * (p.g < 9 ? 1.4 : 0.7) }
+    for (const p of P) { if (p.fix) continue; p.x += (p.want - p.x) * pull * (p.kid.land !== p.land ? 6 : p.g < 8 ? 0.15 : 0.8); if (p.kid.land === p.land) p.x += (p.kid.x - p.x) * pull * (p.g < 7 ? 5 : p.g < 9 ? 1.4 : 0.7) }
     for (const [l, M] of rows.entries()) for (const [b, a] of M) {
       const [lo, hi] = edges[l].get(b), w = hi - lo, need = a.reduce((s, i) => s + i.w + 0.16, 0), sq = Math.min(1, (w / need) * 0.75), close = b * B < 22 ? 1 + (22 - b * B) * 0.05 : 1
-      const move = (o, d) => { d = clamp(d, -0.5, 0.5); if (o.a === o.b) { if (!o.a.fix) o.a.x += d; return } const wa = o.a.fix ? 0 : o.wa, wb = o.b.fix ? 0 : 1 - o.wa, s = wa * wa + wb * wb; if (s < 0.02) return; o.a.x += (d * wa / s) * 0.9; o.b.x += (d * wb / s) * 0.9 }
+      const move = (o, d) => { d = clamp(d, -0.5, 0.5); if (o.a === o.b) { if (!o.a.fix) o.a.x += d; return } const wa = o.a.fix ? 0 : o.wa, wb = o.b.fix ? 0 : 1 - o.wa, s = wa * wa + wb * wb; if (s < 0.25) return; o.a.x += (d * wa / s) * 0.9; o.b.x += (d * wb / s) * 0.9 }
       for (let j = 0; j < a.length; j++) {
         const i = a[j], X = i.wa * i.a.x + (1 - i.wa) * i.b.x
         if (X < lo + 0.12) move(i, (lo + 0.12 - X) * 0.25); if (X > hi - 0.12) move(i, (hi - 0.12 - X) * 0.25)
@@ -108,15 +109,8 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000 } 
       }
     }
   }
-
-  // ---- the tree: an angle, by how many ends each branch has, and a distance by generation
-  const ends = (p) => (p.ends ??= p.up.length ? p.up.reduce((s, a) => s + ends(a), 0) : 1), far = Math.max(...P.map((p) => p.g)), first = [0, 0.158, 0.305, 0.4, 0.475]
-  // The closest two generations get room for a face each, however few people stand behind them.
-  const roomy = (g, v) => { const least = [0.375, 0.27][g], all = v.reduce((s, x) => s + x, 0); if (!least || v.length < 2) return v; const small = Math.min(...v) / all; return small >= least ? v : v.map((x) => (x / all === small ? least : 1 - least)) }
-  const turn = (p, lo, hi) => { p.a = p.g ? (lo + hi) / 2 : 0.5; p.r = p.g < first.length ? first[p.g] : 0.475 + 0.525 * ((p.g - 4) / Math.max(1, far - 4)) ** 0.92; const up = sorted(p, false), v = roomy(p.g, up.map((a) => ends(a) ** 0.8)), all = v.reduce((s, x) => s + x, 0); let x = lo; up.forEach((a, i) => { const w = ((hi - lo) * v[i]) / all; turn(a, x, x + w); x += w }) }
-  turn(P[0], 0, 1)
   return { people: P, again }
 }
 
 /** The numbers the screen needs, small and with no names in them. Links point from a person to the one below them. */
-export const packed = ({ people }) => { const at = new Map(people.map((p, i) => [p, i])), r = (v, k = 1000) => Math.round(v * k) / k; return people.map((p) => [p.gap ? '' : p.id, p.kid ? at.get(p.kid) : -1, p.g, r(p.x), r(p.z), r(p.a, 1e4), r(p.r, 1e4), p.n, (p.story ? 1 : 0) | (p.gap ? 2 : 0) | (p.kid && p.kid.land !== p.land ? 4 : 0), p.land]) }
+export const packed = ({ people }) => { const at = new Map(people.map((p, i) => [p, i])), r = (v, k = 1000) => Math.round(v * k) / k; return people.map((p) => [p.gap ? '' : p.id, p.kid ? at.get(p.kid) : -1, p.g, r(p.x), r(p.z), p.n, (p.story ? 1 : 0) | (p.gap ? 2 : 0) | (p.kid && p.kid.land !== p.land ? 4 : 0)]) }

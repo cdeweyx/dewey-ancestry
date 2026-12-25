@@ -4,10 +4,6 @@
 .sky.behind .flight, .first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
 @keyframes drift { from { transform: scale(1.001) } to { transform: scale(1.045) } }
 .sky .flight { opacity: 0; transition: opacity .26s ease; } .sky.drawn .flight { opacity: 1; }
-.opening { transition: opacity .2s cubic-bezier(.4, 0, 1, 1); } .opening.leaving { opacity: 0; z-index: 8; pointer-events: none; }
-.opening { background: none; align-content: end; padding-bottom: max(5.5vh, 2rem); }
-.opening::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 74%; background: linear-gradient(rgb(14 28 35 / 0), rgb(14 28 35 / .5) 34%, rgb(14 28 35 / .84) 68%, rgb(14 28 35 / .92)); pointer-events: none; }
-.opening p { text-shadow: 0 1px 12px rgb(14 28 35 / .5); }
 .load { transition: opacity .2s; } .load.done { opacity: 0; }
 
 /* ---- pictures on a page */
