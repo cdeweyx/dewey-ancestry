@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { kinWord, lifespan, nameFor } from '../data/family.ts'
-import { buildIndex, search } from '../data/search.ts'
+import { kinWord, lifespan, mainSpot, nameFor, sayPlace } from '../data/family.ts'
+import { buildIndex, matched, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
-import { tidy, trapTab } from './bits.tsx'
+import { Print, tidy, trapTab } from './bits.tsx'
 import { Icon } from './icons.tsx'
 import { Years } from './years.tsx'
 
@@ -12,7 +12,7 @@ export function useFinder(f: Family) {
   return (q: string, limit?: number) => search(index, q, limit)
 }
 
-interface Row { person: Person; kin: string; /** The person above is related the same way, so a wide panel doesn't say it again. */ same: boolean; name: string; /** What matched, when it isn't on the row already: a place or a married name. */ note: string }
+interface Row { person: Person; kin: string; name: string; /** What matched, when it isn't on the row already: a place or a married name. Or a place, for somebody with too little else to tell them by. */ note: string }
 const NEAR = ['', 'Parents', 'Grandparents', 'Great-grandparents']
 
 /** Find a person by name, place, year or how they're related. */
@@ -23,17 +23,15 @@ export function Finder({ f, onOpen, onClose, onList, leaving = false }: { f: Fam
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const typed = q.trim()
-  useEffect(() => { input.current?.focus() }, [])
+  useLayoutEffect(() => { input.current?.focus() }, []) // before the next key, so nothing typed straight after / is lost
   // Before anybody types: the last three generations, each named once.
-  const close = useMemo(() => [1, 2, 3].flatMap((n) => f.people.filter((p) => p.back === n && f.shown.includes(p)).map((person, i): Row => ({ person, name: nameFor(f, person), kin: i ? '' : NEAR[n], same: false, note: '' }))), [f])
+  const close = useMemo(() => [1, 2, 3].flatMap((n) => f.people.filter((p) => p.back === n && f.shown.includes(p)).map((person, i): Row => ({ person, name: nameFor(f, person), kin: i ? '' : NEAR[n], note: '' }))), [f])
   const rows: Row[] = useMemo(() => {
     if (!typed) return close
-    let last = ''
-    return find(typed, 500).map(({ person, why, also, whole }) => {
-      const kin = person.id === 'you' || !person.name.known ? '' : kinWord(f, person), same = kin === last
-      last = kin
-      return { person, name: whole ? person.name.full : nameFor(f, person), kin, same, note: also || why }
-    })
+    return find(typed, 500).map(({ person: p, why, also, whole }) => ({
+      person: p, name: whole ? p.name.full : nameFor(f, p), kin: p.id === 'you' || !p.name.known ? '' : kinWord(f, p),
+      note: also || why || (p.id !== 'you' && (!(p.born || p.died) || !p.name.last) && sayPlace(mainSpot(p))) || '',
+    }))
   }, [typed, close])
   // The first match is ready for Enter as soon as there's something typed. Before that, nobody is picked.
   const at = Math.min(on, rows.length - 1)
@@ -52,16 +50,17 @@ export function Finder({ f, onOpen, onClose, onList, leaving = false }: { f: Fam
         </div>
         <p class="sr" role="status">{typed ? (rows.length ? `${rows.length} ${rows.length === 1 ? 'person' : 'people'}` : '') : ''}</p>
         {rows.length > 0 && <ul class={`found${typed ? '' : ' near'}`} id="found" role="listbox" aria-label="People" ref={list}>
-          {rows.map(({ person: p, name, kin, same, note }, i) => (
+          {rows.map(({ person: p, name, kin, note }, i) => (
             <li key={p.id} id={`hit-${p.id}`} class={`d-row${kin ? ' first' : ''}`} role="option" aria-selected={i === at} aria-label={[name, p.name.known && p.id !== 'you' ? kinWord(f, p) : '', p.living && !p.born ? '' : lifespan(p), note].filter(Boolean).join(', ')} onClick={() => onOpen(p.id)}>
-              <span class={`found-kin${same ? ' same' : ''}`}>{tidy(kin)}</span>
-              <span class={`d-name${p.name.known || p.id === 'you' ? '' : ' no-name'}`}>{tidy(name)}</span>
+              <span class="found-kin">{tidy(kin)}</span>
+              <Print p={p} />
+              <span class={`d-name${p.name.known || p.id === 'you' ? '' : ' no-name'}`}>{typed ? matched(tidy(name), typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t)) : tidy(name)}</span>
               <Years p={p} />
               {note && <span class="found-note">{tidy(note)}</span>}
             </li>
           ))}
         </ul>}
-        {typed && !rows.length && <div class="nobody-here"><p class="d-read">Nobody matches “{typed}”.</p><button class="d-text" onClick={onList}><span>See everyone</span></button></div>}
+        {typed && !rows.length && <div class="nobody-here"><p class="d-read">Nobody matches “{typed}”.</p><button class="d-text" onClick={onList}><span>Everyone</span></button></div>}
       </div>
     </div>
   )

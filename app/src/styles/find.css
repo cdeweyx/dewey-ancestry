@@ -2,7 +2,7 @@
 .find-back { position: fixed; inset: 0; z-index: 30; background: rgb(10 24 31 / .38); animation: find-in .16s backwards; transition: opacity .16s; }
 .find-back.leaving { opacity: 0; pointer-events: none; }
 @keyframes find-in { from { opacity: 0 } }
-.find { --pad: 1.75rem; --kin: 10.6rem; position: absolute; left: 50%; top: 9dvh; translate: -50% 0; width: min(43rem, calc(100vw - 2rem)); max-height: 82dvh; display: flex; flex-direction: column; overflow: hidden; }
+.find { --pad: 1.75rem; --kin: 10.4rem; position: absolute; left: 50%; top: 9dvh; translate: -50% 0; width: min(41rem, calc(100vw - 2rem)); max-height: 82dvh; display: flex; flex-direction: column; overflow: hidden; }
 .find-top { position: relative; padding: var(--s-3) var(--pad) 0; }
 .find .d-field { height: 3.6rem; padding-right: 3rem; font-size: 1.3rem; }
 .find .d-field:focus { border-color: var(--rule); box-shadow: none; }
@@ -11,12 +11,10 @@
 .find-close:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .find-close .icon { width: 1.25rem; height: 1.25rem; stroke-width: 1.6; }
 .found { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-right: 5px; padding: var(--s-4) calc(var(--pad) - 5px) var(--s-5) var(--pad); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; mask: linear-gradient(#0000, #000 .9rem calc(100% - 1.6rem), #0000); }
-.found .d-row { grid-template-columns: var(--kin) minmax(0, 1fr) auto; column-gap: var(--s-4); scroll-margin-block: 1.8rem; }
+.found .d-row { grid-template-columns: var(--kin) 2rem minmax(0, 1fr) auto; column-gap: var(--s-3); scroll-margin-block: 1.8rem; }
 .found.near .d-row.first:not(:first-child) { margin-top: var(--s-4); }
-.found-kin, .found-note { color: var(--text-2); } .found-kin.same { visibility: hidden; } .found-note { grid-column: 2 / -1; }
-.found .d-name { overflow-wrap: anywhere; }
-.no-name.d-name { font-weight: 420; color: var(--text-3); }
-.years { display: grid; grid-template-columns: minmax(2.4rem, max-content) 5.4rem; justify-content: end; } .years .d-year { justify-self: end; }
+.found-kin, .found-note { color: var(--text-2); } .found-note { grid-column: 3 / -1; }
+.found .d-name { overflow-wrap: anywhere; } .found mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--text-2); }
 .nobody-here { padding: var(--s-5) var(--pad) var(--s-5); display: grid; gap: var(--s-2); justify-items: start; } .nobody-here p { overflow-wrap: anywhere; }
 @media (hover: hover) and (pointer: fine) { .find-close:hover { background: var(--tone); color: var(--text); } }
 .find-close:active { background: var(--tone-2); }
@@ -27,8 +25,14 @@
   .find-top { padding-top: var(--s-1); }
   .find-close { top: calc(var(--s-1) + .4rem); }
   .found { margin-right: 0; padding: var(--s-3) var(--pad) max(var(--s-6), env(safe-area-inset-bottom)); }
-  .found .d-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); }
-  .found-kin, .found-note { grid-column: 1 / -1; } .found-kin { grid-row: 2; } .found-kin.same { visibility: visible; } .found-kin:empty { display: none; }
-  .years { grid-template-columns: minmax(2.4rem, max-content) minmax(3.1rem, max-content); column-gap: .5rem; }
-  .found.near .found-kin { grid-row: 1; } .found.near .d-row.first { padding-top: 0; }
+  .found .d-row { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s-3); }
+  .found-kin, .found-note { grid-column: 1 / -1; } .found-kin { grid-row: 2; } .found-kin:empty { display: none; }
+  .print.none { display: none; } .print { grid-row: 1; grid-column: 2; margin-block: -.2rem; } .found.near .d-row.first .print { grid-row: 2; }
+  .found .d-name { grid-column: 1; } .years { grid-column: 3; } .found.near .found-kin { grid-row: 1; padding-bottom: .3rem; } .found.near .d-row.first { padding-top: 0; } .found.near .d-row.first:not(:first-child) { margin-top: var(--s-5); }
 }
+/* A phone on its side: every row counts. */
+@media (max-height: 500px) { .find { top: .5rem; max-height: calc(100dvh - 1rem); } .find-top { padding-top: 0; } .find .d-field { height: 3rem; } .find-close { top: .15rem; } .found { padding-block: var(--s-3) var(--s-4); } }
+@media (pointer: coarse) { .found .d-row[aria-selected='true']:not(:active) { background: none; } }
+/* Letters twice the size on a narrow screen: the years go under the name. */
+.find { container: find / inline-size; }
+@container find (max-width: 16rem) { .found .d-row { grid-template-columns: minmax(0, 1fr) auto; } .found .years { grid-column: 1 / -1; grid-row: 4; justify-content: start; } .found .found-note { grid-row: 5; } }

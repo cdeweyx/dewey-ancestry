@@ -26,7 +26,9 @@ There are six sizes, and 1rem is 17px. Nothing goes under 15px.
 | `d-small`, `d-year` | 15px | Everything else |
 
 - A name is always `d-name` or bigger, and always the darkest thing in its row.
-- Years go in columns of their own, lined up on the right. "about" sits in front in the quiet color, so the years still line up.
+- Years go in two columns, born then died, lined up on the right (`<Years>`). "about" sits in front in the quiet color, so the years still line up.
+- One year on its own says which it is ("born 1863") and moves to the right edge. Somebody with no years gets nothing.
+- When nobody knows a name, print the relation instead ("Grandfather"), in the quiet color and a lighter weight. Never "Name not known".
 - No all caps, no wide letter spacing, no small label above a heading, no dots between facts.
 - Names wrap onto a second line. Never cut one off.
 
@@ -34,7 +36,7 @@ There are six sizes, and 1rem is 17px. Nothing goes under 15px.
 
 | Name | On paper | On dark | For |
 | --- | --- | --- | --- |
-| `--ground` | `#fafbfa` | `rgb(22 33 38 / .92)` | The page, or a panel over the map |
+| `--ground` | `#fafbfa` | `rgb(22 33 38 / .97)` | The page, or a panel over the map |
 | `--text` | `#16211f` | `#f6f9f8` | Names, headings, sentences |
 | `--text-2` | `#4b5653` | `#c3cdca` | Years, places, relations |
 | `--text-3` | `#626c69` | `#a3b0ad` | "about", labels, hints in a field |
@@ -59,6 +61,7 @@ Eight steps: `--s-1` 4px, `--s-2` 9, `--s-3` 13, `--s-4` 17, `--s-5` 26, `--s-6`
 - Rows 6px, buttons 8px, panels 14px. Photos and records are prints, so their corners are square.
 - Only a panel over the map has a shadow (`d-panel`), and it falls down and to the right, as the light does on the maps. Nothing on paper has one.
 - No rounded pills, no outlined boxes, no cards inside panels, no initials in circles. Someone with no picture has no picture.
+- In a list, a face is a small square print beside the name (`<Print>`), only where there's a real one. Everybody's name still starts on the same edge.
 
 ## Pieces
 

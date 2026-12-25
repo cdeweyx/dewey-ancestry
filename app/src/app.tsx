@@ -281,12 +281,12 @@ export function App({ f }: { f: Family }) {
           <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>
           <nav class="dock" aria-label="Main">
             <button class="btn" onClick={() => setOver({ is: 'find' })} aria-keyshortcuts="/"><Icon name="find" />Find someone</button>
-            <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />List</button>
+            <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />Everyone</button>
             {steps.length > 0 && !small && <button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button>}
           </nav>
           {state === 'ok' && !(person && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
           {state === 'ok' && !(person && small) && !upright && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
-          {state === 'ok' && learn < 3 && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
+          {state === 'ok' && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
           ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={callThem(page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>

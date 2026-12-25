@@ -8,7 +8,7 @@ const words = (s: string) => fold(s).split(/[^a-z0-9×]+/).filter(Boolean)
 
 /** `also` is the married name that matched, in words. */
 export interface Hit { person: Person; score: number; why: string; also: string; /** It matched a name the short form leaves out, so show the whole name. */ whole: boolean }
-interface Entry { person: Person; name: string[]; /** The words that show in a list. A middle name only counts a little less. */ short: string[]; other: { words: string[]; say: string }[]; place: string[]; relation: string[]; years: string }
+interface Entry { person: Person; name: string[]; /** The words that show in a list. A match anywhere else brings up the whole name. */ short: string[]; other: { words: string[]; say: string }[]; place: string[]; relation: string[]; years: string }
 export type Index = Entry[]
 
 export function buildIndex(f: Family): Index {
@@ -41,8 +41,8 @@ const HOME: Record<string, string> = { mom: 'mother', mum: 'mother', mommy: 'mot
 function word(q: string, e: Entry): [number, string] {
   if (HOME[q] && !e.name.includes(q)) return e.relation.includes(HOME[q]) ? [8, 'relation'] : [0, '']
   if (e.short.includes(q)) return [10, 'name']
-  if (e.name.includes(q)) return [9, 'middle']
-  if (e.name.some((w) => w.startsWith(q))) return e.short.some((w) => w.startsWith(q)) ? [7, 'name'] : [6.8, 'middle']
+  if (e.name.includes(q)) return [10, 'middle']
+  if (e.name.some((w) => w.startsWith(q))) return e.short.some((w) => w.startsWith(q)) ? [7, 'name'] : [7, 'middle']
   const other = e.other.find((o) => o.words.includes(q)) ?? (q.length > 1 ? e.other.find((o) => o.words.some((w) => w.startsWith(q))) : undefined)
   if (other) return [6.5, `also ${other.say}`]
   if (q.length > 3 && e.relation.includes(q)) return [6, 'relation']
@@ -73,4 +73,19 @@ export function search(index: Index, query: string, limit = 40): Hit[] {
     if (score) hits.push({ person: e.person, score: score / qs.length, why: why === 'name' ? '' : why, also, whole })
   }
   return hits.sort((a, b) => b.score - a.score || (a.person.back ?? 3) - (b.person.back ?? 3) || (b.person.born?.year ?? 0) - (a.person.born?.year ?? 0)).slice(0, limit)
+}
+
+/** Cuts a name where the typed words start, so the list can show what matched. Every other piece is a match. */
+export function matched(name: string, query: string): string[] {
+  const qs = words(query), out: string[] = []
+  for (const w of name.split(/([\s\-“”"()]+)/)) {
+    const q = qs.filter((x) => fold(w).startsWith(x)).sort((a, b) => b.length - a.length)[0]
+    // Folding can change how long a word is (æ is two letters), so count letters until they cover what was typed.
+    let n = 0
+    if (q) while (n < w.length && fold(w.slice(0, n)).length < q.length) n++
+    const [no, yes] = q ? ['', w.slice(0, n)] : [w, '']
+    if (out.length % 2) out[out.length - 1] += no; else out.push(no)
+    if (yes) { out.push(yes); if (n < w.length) out.push(w.slice(n)) }
+  }
+  return out
 }
