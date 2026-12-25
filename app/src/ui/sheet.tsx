@@ -4,6 +4,7 @@ import type { Inset } from '../flight/types.ts'
 import { ARRIVE, GLASS, LEAVE, OPEN, Pace, SHUT, STILL, isStill, resist, settle, type Moving } from '../motion.ts'
 import { came } from '../route.ts'
 import { longest } from '../data/words.ts'
+import { below } from '../under.ts'
 import { Icon } from './icons.tsx'
 
 /** When the sheet comes up from the bottom. Any other screen has it at the side. The same words are in panel.css. */
@@ -11,8 +12,6 @@ export const LOW = '(max-width: 760px) and (not ((max-height: 480px) and (min-wi
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize)
 /** How much of the sheet shows when it isn't pulled up. */
 const peek = () => Math.round(Math.max(innerHeight * 0.46, 24.6 * rem()))
-/** The sheet goes on this far below the screen, so pulling it past the top never shows its end. In rem, as in panel.css. */
-const SPARE = 4
 /** What scrolls in a sheet. A view that brings its own sheet marks it with `data-scroll`, since it can't use the site's own class name. */
 const SCROLLS = ':is(.sheet-scroll, [data-scroll])'
 const slid = (y: number) => `translate3d(0,${y}px,0)`
@@ -37,7 +36,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
   const live = useRef({ full, shut, quit }); live.current = { full, shut, quit }
   const scroller = () => box.current!.querySelector<HTMLElement>(`:scope > ${SCROLLS}`)
   const low = () => small && matchMedia(LOW).matches
-  const tall = () => box.current!.offsetHeight - SPARE * rem()
+  const tall = () => box.current!.offsetHeight - below()
   const rest = (f: boolean) => (f || fill ? 0 : tall() - peek())
   const pos = () => run.current?.now().x[0] ?? held.current ?? rest(live.current.full)
   const put = (y: number | null) => { held.current = y; box.current!.style.transform = y === null ? '' : slid(y) }
@@ -76,7 +75,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
       try { box.current!.setPointerCapture(e.pointerId) } catch { /* the finger is already gone */ }
     }
     const y = s.from + e.clientY - s.y, end = rest(false)
-    put(y < 0 ? -resist(-y, SPARE * rem() * 0.8) : y > end && !live.current.shut ? end + resist(y - end, 80) : y)
+    put(y < 0 ? -resist(-y, 4 * rem() * 0.8) : y > end && !live.current.shut ? end + resist(y - end, 80) : y)
   }
   const up = (e: PointerEvent) => {
     const s = g.current; if (!s || e.pointerId !== s.id) return
@@ -199,7 +198,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   const scroll = () => box.current?.querySelector<HTMLElement>(':scope > .sheet-scroll')
   // Once the name has scrolled off, it stays at the top, smaller.
   const [past, setPast] = useState(false)
-  const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
+  const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); s?.style.setProperty('--moved', `${Math.min(28, Math.max(0, s.scrollTop))}px`) /* its own name fades at the top edge as soon as it's pushed up there */; if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
   // A name that needs a second line is a little smaller, and the page fades out below it.
   const name = useRef<HTMLParagraphElement>(null)
   const fit = () => { const n = name.current; if (!n) return; n.classList.remove('is-long'); n.classList.toggle('is-long', n.offsetHeight > parseFloat(getComputedStyle(n).lineHeight) * 1.5); box.current!.style.setProperty('--name-high', `${n.offsetHeight}px`) }
@@ -218,7 +217,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     if (leaving) return // the view has the whole screen again from the moment it's closed
     const e = box.current!
     // A sheet over most of the screen leaves nothing to make room in, so the view stays where it is behind it.
-    const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - SPARE * rem(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
+    const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - below(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
     fit(); reach(); tell(); const o = new ResizeObserver(() => { fit(); reach(); tell() }); o.observe(e); const words = scroll(); if (words) o.observe(words) /* a page held tall doesn't change size when its words get fewer */; addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id, label, leaving])

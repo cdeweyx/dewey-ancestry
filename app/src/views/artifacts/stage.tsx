@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Picture } from '../../data/types.ts'
 import { altFor } from '../../ui/bits.tsx'
 import { ARRIVE, CALM, Pace, resist, settle, STILL, type Moving } from '../../motion.ts'
+import { Lost, useAgain, useBack } from './again.tsx'
 import { EDGE, LIFT } from './look.ts'
 import { partOf, type Page, type Row } from './made.ts'
 import type { Piece } from './pieces.ts'
@@ -55,6 +56,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   const [size, setSize] = useState({ w: 0, h: 0 }), [near, setNear] = useState(false), [swiping, setSwiping] = useState(false)
   useLayoutEffect(() => { const look = () => { const e = box.current!; setSize((s) => (s.w === e.clientWidth && s.h === e.clientHeight ? s : { w: e.clientWidth, h: e.clientHeight })) }, o = new ResizeObserver(look); look(); o.observe(box.current!); return () => { o.disconnect() } }, [])
   const [noPage, setNoPage] = useState<Page | null>(null), [there, setThere] = useState<Page | null>(null)
+  useBack(!!noPage, () => setNoPage(null))
   const dense = Math.min(2, Math.max(1, devicePixelRatio))
   const room = () => ({ w: Math.max(1, (box.current?.clientWidth || size.w) - 2 * EDGE), h: Math.max(1, (box.current?.clientHeight || size.h) - 2 * EDGE) })
   // What's on the stage: the whole page, a part of the page, or the picture by itself.
@@ -220,8 +222,9 @@ export const Band = ({ row: [x, y, w, h, drop], shape }: { row: Row; shape: numb
 
 /** Its small copy is already here from the wall, so it shows at once and the sharp one lands on top. */
 function Pic({ pic, src }: { pic: Picture; src: string }) {
-  const [bad, setBad] = useState(false), [ready, setReady] = useState(pic.sizes[0].src)
-  useEffect(() => { let gone = false; const e = new Image(); e.src = src; e.decode().then(() => { if (!gone) { setBad(false); setReady(src) } }, () => { if (!gone) setBad(true) }); return () => { gone = true } }, [src])
-  if (bad && ready !== src) return <span class="ar-no-shot">The picture didn’t load</span>
-  return <img class="ar-pic" src={ready} alt={altFor(pic)} draggable={false} />
+  const [ready, setReady] = useState(pic.sizes[0].src), [here, setHere] = useState(true), land = () => { setReady(src); setHere(true) }, { bad, busy, again, lose } = useAgain(src, land)
+  useEffect(() => { let gone = false; const e = new Image(); e.src = src; e.decode().then(() => { if (!gone) land() }, () => { if (!gone) lose() }); return () => { gone = true } }, [src])
+  // With only the small copy here, that's what shows.
+  if (bad && !here) return <Lost busy={busy} again={again} />
+  return <img class="ar-pic" src={ready} alt={altFor(pic)} draggable={false} style={here ? undefined : { visibility: 'hidden' }} onError={() => setHere(false)} />
 }

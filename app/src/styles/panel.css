@@ -24,7 +24,7 @@
 /* What can be seen of it is a layer of its own, so it can change height without anything being laid out again. */
 .sheet::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: var(--panel-round); background: var(--panel-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
 @media (forced-colors: active) { .sheet::before { border: 1px solid; } }
-.sheet-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--panel-gap); align-content: start; padding: var(--panel-pad) var(--panel-pad) var(--panel-fade); scroll-padding-block: calc(54px + var(--name-high, 30px)) var(--panel-fade); mask-image: linear-gradient(transparent var(--from, 0px), #000 var(--to, 0px) calc(100% - var(--panel-fade)), var(--panel-end, transparent) calc(100% - var(--panel-out))); border-radius: var(--panel-round); outline: none; scrollbar-width: none; }
+.sheet-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--panel-gap); align-content: start; padding: var(--panel-pad) var(--panel-pad) var(--panel-fade); scroll-padding-block: calc(54px + var(--name-high, 30px)) var(--panel-fade); mask-image: linear-gradient(transparent var(--from, 0px), #000 var(--to, var(--moved, 0px)) calc(100% - var(--panel-fade)), var(--panel-end, transparent) calc(100% - var(--panel-out))); border-radius: var(--panel-round); outline: none; scrollbar-width: none; }
 .sheet-scroll::-webkit-scrollbar { display: none; }
 .sheet-x { position: absolute; right: 12px; top: 12px; z-index: 1; border-radius: 50%; }
 .sheet-x .icon, .find-x .icon { width: 1.3rem; height: 1.3rem; stroke-width: 1.7; }
@@ -156,7 +156,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* On a phone: a round button at the right end of the bottom row. Opened, it has the whole screen, and the field sits on the keyboard. */
 .find.is-phone { top: auto; right: max(16px, calc((100vw - 430px) / 2)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + (var(--row-high) - 52px) / 2); width: 52px; height: 52px; }
 .find.is-phone .find-open { padding: 0; justify-content: center; } .find.is-phone:not(.is-here) .find-open .icon { width: 27.7px; height: 27.7px; margin: 0; stroke-width: 2.04; } .find.is-phone .find-open span { position: absolute; opacity: 0; }
-.find.is-phone.is-here { top: var(--off, 0px); left: 0; right: 0; bottom: auto; width: auto; height: var(--seen, 100dvh); display: flex; flex-direction: column-reverse; background: var(--dw-wall) linear-gradient(var(--dw-wall-light), var(--dw-wall-edge)); animation: fade var(--dw-press); }
+.find.is-phone.is-here { top: var(--off, 0px); left: 0; right: 0; bottom: auto; width: auto; height: calc(var(--seen, 100dvh) + var(--sink)); padding-bottom: var(--sink); display: flex; flex-direction: column-reverse; background: var(--dw-wall) linear-gradient(var(--dw-wall-light), var(--dw-wall-edge)); animation: fade var(--dw-press); }
 .find.is-phone.is-here:not(.is-open) { opacity: 0; pointer-events: none; transition: opacity var(--dw-press); }
 .find.is-phone.is-here .find-field { position: relative; flex: none; height: 52px; margin: 8px 16px 10px; } .find.is-phone.is-here .find-open { right: auto; padding-left: 18px; }
 .find.is-phone.is-here input { font-size: max(16px, var(--dw-t-fact)); }
@@ -172,7 +172,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .hud:has(~ .find.is-open:not(.is-phone)) :is(.years-bar, .over-years) { opacity: 0; pointer-events: none; }
 /* ---- everyone's name on one page */
 .every { z-index: 5; /* under the bar and Find Someone */ color-scheme: light; }
-.every-in { padding: var(--dw-page-top) 32px 140px; container: everyone / inline-size; }
+.every-in { scroll-padding-block: var(--head-clear) calc(var(--edge-of-bar) + 72px); /* Tab never leaves a name under the bar */ padding: var(--dw-page-top) 32px 140px; container: everyone / inline-size; }
 .every-in h1 { font-weight: 400; letter-spacing: 0; margin: 0 0 var(--dw-5); }
 /* Each generation at the left, and its names in up to three columns. A name has its line under it, and a face stands left of the two, in the space between the columns. */
 .every-in section { display: grid; grid-template-columns: 14.7rem minmax(0, 1fr); column-gap: 8px; margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: .5px; }
@@ -211,10 +211,10 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @keyframes find-grow { from { left: calc(100% - var(--find-rest)); } }
 @keyframes find-drop { from { opacity: 0; transform: translateY(-8px); } }
 
-/* ---- the sheet on a phone. sheet.tsx moves it, and it goes on 4rem below the screen, so pulling it past the top never shows its end. */
+/* ---- the sheet on a phone. sheet.tsx moves it, and it goes on below the screen (`--below`), so pulling it past the top never shows its end. */
 @media (max-width: 760px) and (not ((max-height: 480px) and (min-width: 561px))) {
-  .sheet { left: 0; right: 0; top: auto; bottom: -4rem; width: auto; max-height: calc(100dvh - 64px - env(safe-area-inset-top) + 4rem); padding-bottom: 4rem; touch-action: none; will-change: transform; }
-  .sheet[data-tall] { min-height: calc(100dvh - 64px - env(safe-area-inset-top) + 4rem); }
+  .sheet { left: 0; right: 0; top: auto; bottom: calc(-1 * var(--below)); width: auto; max-height: calc(100dvh - 64px - env(safe-area-inset-top) + var(--below)); padding-bottom: var(--below); touch-action: none; will-change: transform; }
+  .sheet[data-tall] { min-height: calc(100dvh - 64px - env(safe-area-inset-top) + var(--below)); }
   .sheet::before { border-radius: var(--panel-round) var(--panel-round) 0 0; }
   :root { --sheet-end: var(--panel-glass); --panel-fade: calc(var(--edge-of-bar) + 76px); --panel-out: var(--edge-of-bar); } /* gone before it reaches the bar, so nothing is read through the glass */
   /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
@@ -233,7 +233,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   /* One height for all of them (rowHigh). A long line of a record stops at two screens and shows its start, and the whole of it is a press away. */
   .prints:not(.is-all) .dw-print { max-width: none; } .prints:not(.is-all) .print-of .dw-print img { height: var(--row); aspect-ratio: auto; object-fit: cover; object-position: left; }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
-  .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
+  .ground-sheet, .ground-sheet.full { height: calc(92dvh + var(--below)); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
   .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
   .every-in { padding: var(--dw-page-top) 20px 120px; }

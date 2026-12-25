@@ -23,7 +23,8 @@ function change(name, j, whole) {
   const ids = Object.keys(ODD).map((k) => `odd-${k}`)
   if (name === 'moments.json') j.moments = j.moments.map((m, i) => ({ ...m, picture: ids[i % 3], look: undefined, phone: undefined, mark: undefined, small: undefined, cuts: undefined, show: undefined, whole }))
   if (name === 'atlas.json') j.areas = j.areas.map((a, i) => ({ ...a, pictures: [{ id: ids[i % 3], at: [50, 50], trim: 0.1, round: [0.5, 0.5, 0.8] }] }))
-  if (name === 'story.json') { let n = 0; for (const c of j.chapters) for (const s of c.screens) if (s.pic) { const k = Object.keys(ODD)[n++ % 3], cut = { w: ODD[k][1], h: ODD[k][2], max: ODD[k][1], sizes: [{ w: ODD[k][1], src: `img/odd-${k}.webp` }] }; s.pic = { ...s.pic, id: `odd-${k}`, wide: cut, phone: cut } } }
+  // A picture with a rule has no round face and gives no lines, so the packer stops when a step asks for either. Only the photo at the end can be one.
+  if (name === 'story.json') { const end = j.steps.find((s) => s.photo); j.steps = [...j.steps.filter((s) => s !== end && !(whole && (s.faces || s.lines))), ...ids.map((id, i) => { const [, w, h] = Object.values(ODD)[i]; return { ...end, photo: { ...end.photo, id, w, h, sizes: [{ w, src: `img/${id}.webp` }] } } })] }
   return j
 }
 /** Every picture on the page that shows less than all of itself, or sits in a circle. What can be scrolled to counts as shown, but not a window onto a strip. */
@@ -33,7 +34,7 @@ const trimmed = (p) => p.evaluate(() => {
     const r = im.getBoundingClientRect(), s = getComputedStyle(im); if (!/\/img\//.test(im.currentSrc) || !im.naturalWidth || r.width < 2 || r.height < 2 || s.visibility === 'hidden') continue
     const n = im.naturalWidth / im.naturalHeight, box = r.width / r.height, name = `${im.currentSrc.replace(/.*\/img\/(\w{4}-?\w{0,5}).*/, '$1')} in .${(im.closest('[class]:not(img)')?.className ?? '').toString().split(' ').join('.')}`; seen.add(im.currentSrc)
     const w = s.objectFit === 'cover' ? Math.max(r.width, r.height * n) : s.objectFit === 'contain' ? Math.min(r.width, r.height * n) : r.width, h = s.objectFit === 'fill' ? r.height : w / n, [px, py] = s.objectPosition.split(' ').map((v) => parseFloat(v) / 100), x = r.left + (r.width - w) * px, y = r.top + (r.height - h) * py
-    if (s.objectFit === 'fill' && Math.abs(box / n - 1) > 0.03) out.push(`${name} is stretched`)
+    if (s.objectFit === 'fill' && Math.abs(box / n - 1) > 0.03 && Math.abs(r.height - r.width / n) > 1.5 /* a thin strip's own height is a whole number of pixels */) out.push(`${name} is stretched`)
     let l = Math.max(x, r.left), t = Math.max(y, r.top), e = Math.min(x + w, r.right), d = Math.min(y + h, r.bottom), round = parseFloat(s.borderRadius) && (s.borderRadius.includes('%') ? parseFloat(s.borderRadius) >= 30 : parseFloat(s.borderRadius) > r.width * 0.3)
     for (let up = im.parentElement; up && up !== document.body && !up.matches('.view-in, .sheet, .page, [role=dialog]'); up = up.parentElement) {
       const q = getComputedStyle(up), a = up.getBoundingClientRect(), hides = (v) => v === 'hidden' || v === 'clip'
@@ -77,6 +78,7 @@ try {
     ok([...(h > w || w > 1000 ? ['a person’s page'] : []), 'the Artifacts wall', 'the Timeline', 'a place', 'the Summary'].every((x) => had.includes(x)), `${w}x${h}: the views had pictures to look at${none.length ? ` (none in ${none.join(', ')})` : ''}`)
   }
   const oval = [...plain.found, ...tablet.found].filter((x) => /squeezed/.test(x)); ok(!oval.length, `beside a long name every round face is round, on a phone and a tablet${oval.length ? `: ${oval.slice(0, 8).join(' | ')}` : ''}`)
+  const pulled = [...plain.found, ...tablet.found].filter((x) => /stretched/.test(x)); ok(!pulled.length, `no picture is pulled out of its shape, the lines cut from a record too${pulled.length ? `: ${pulled.slice(0, 8).join(' | ')}` : ''}`)
   const free = plain.found, places = new Set(free.map((x) => x.split(':')[0])); ok(free.some((x) => /circle/.test(x)) && free.some((x) => /shows \d+%/.test(x)), `without the mark, the same visit finds ${free.length} trimmed or round, in ${[...places].join(', ')}`)
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)

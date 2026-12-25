@@ -48,6 +48,8 @@
 .v-timeline .tl-sure button { position: relative; margin-left: .35em; white-space: nowrap; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); font-variant-numeric: lining-nums; color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .v-timeline .tl-stories .tl-sure button { font-weight: 400; color: var(--dw-ink-3); }
 .v-timeline .tl-sure button::before { content: ''; position: absolute; inset: -13px -10px; }
+/* One with nothing more to say isn't a button. It looks like the plain ones on somebody's page. */
+.v-timeline .tl-sure > .dw-small { margin-left: .35em; font-family: var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
 .v-timeline .tl-last { white-space: nowrap; }
 .v-timeline .tl-means { display: block; white-space: normal; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); font-variant-numeric: lining-nums; color: var(--dw-ink-2); }
 .v-timeline .tl-means:not(:empty) { margin-top: 8px; }
@@ -56,7 +58,8 @@
 .v-timeline .tl-whom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
 /* Where a list is too narrow for its longest names, they go onto two lines, so people stand further apart than those lines do. It's room inside a row, so a short name doesn't make its row any taller. */
 .v-timeline .tl-who { container: people / inline-size; }
-@container people (width < 17rem) { .v-timeline .tl-whom { padding-block: .4rem; } }
+@container people (width < 21rem) { .v-timeline .tl-stories .tl-whom { padding-block: .3rem; } }
+@container people (width < 17rem) { .v-timeline .tl-whom.tl-whom { padding-block: .4rem; } }
 .v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 
@@ -69,9 +72,9 @@
 .v-timeline .tl-dim { z-index: 1; animation: timeline-in var(--dw-close) var(--dw-ease); transition: opacity var(--dw-close); }
 .v-timeline .tl-dim.tl-gone { opacity: 0; pointer-events: none; }
 /* It goes on below the screen, so pulling it up past its top never shows its end. */
-.v-timeline .tl-sheet { --tl-under: 48px; z-index: 1; inset: auto 0 calc(-1 * var(--tl-under)); max-height: calc(100dvh - 64px - env(safe-area-inset-top) + var(--tl-under)); display: flex; padding: 0; overflow: hidden; background: var(--sheet-end, var(--dw-glass-read)); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
+.v-timeline .tl-sheet { --tl-under: max(48px, var(--sink)); z-index: 1; inset: auto 0 calc(-1 * var(--tl-under)); max-height: calc(100dvh - 64px - env(safe-area-inset-top) + var(--tl-under)); display: flex; padding: 0; overflow: hidden; background: var(--sheet-end, var(--dw-glass-read)); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); touch-action: pan-y; }
 .v-timeline .tl-inner { isolation: isolate; container-type: inline-size; position: relative; flex: 1; min-width: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 34px 20px calc(var(--foot, 84px) + var(--tl-under) + 14px); }
-.v-timeline .tl-sheet::after { content: ''; position: absolute; inset: 0 0 var(--tl-under); pointer-events: none; background: inherit; mask-image: var(--under-bar); transition: opacity .2s; }
+.v-timeline .tl-sheet::after { content: ''; position: absolute; inset: 0 0 calc(var(--tl-under) - var(--sink)); pointer-events: none; background: inherit; mask-image: var(--under-bar); transition: opacity .2s; }
 .v-timeline .tl-sheet[data-end]::after { opacity: 0; }
 .v-timeline .tl-sheet > .dw-dim { position: absolute; z-index: 2; pointer-events: none; opacity: 0; transition: opacity var(--dw-close); }
 .v-timeline .tl-sheet.tl-covered > .dw-dim { opacity: 1; }

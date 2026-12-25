@@ -78,7 +78,8 @@
   let still = null, now = SAME, held = false
   const lost = new Set() // the ones that didn't come, or can't be drawn
   const mine = () => all.find((x) => matchMedia(x.media).matches && !lost.has(x))
-  const lay = (m) => { now = m; const W = innerWidth, H = innerHeight, [a, b, c, d, e, f, g, h, i] = m; img.style.transform = `matrix3d(${[a, d * H / W, 0, g / W, b * W / H, e, 0, h / H, 0, 0, 1, 0, c * W, f * H, 0, i].join()})` }
+  /** `tall` is for a phone's still, which has more ground below the window: 1 is the window's own height. The page shows it behind Safari's bar, and nowhere else. */
+  const lay = (m) => { now = m; const W = innerWidth, H = innerHeight, high = `${H * (still.tall ?? 1)}px`; img.style.height = high; box.style.backgroundSize = `100% ${high}`; const [a, b, c, d, e, f, g, h, i] = m; img.style.transform = `matrix3d(${[a, d * H / W, 0, g / W, b * W / H, e, 0, h / H, 0, 0, 1, 0, c * W, f * H, 0, i].join()})` }
   const place = () => {
     if (held || !box || box.hidden) return
     const s = mine()
@@ -136,11 +137,12 @@
 // If the app never comes, there's something to press. It asks whether its file can still be had, so a slow line that's still loading is left alone.
 (() => {
   const root = document.documentElement, app = document.querySelector('script[type=module][src]'), here = () => 'app' in root.dataset
+  document.querySelector('.first-out')?.remove() // the page's own way on, for when not even this file comes
   let asked = 0, told = false
   const tell = () => {
     if (here() || told) return
     told = true; document.getElementById('root').innerHTML = '<div class="boot" role="alert"><p>The site didn’t open.</p><button class="btn main">Try Again</button></div>'
-    document.querySelector('.boot button').onclick = () => location.reload()
+    document.querySelector('.boot button').onclick = () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(() => location.reload(), () => {}) // with no connection it stays here, not on the browser's own error
   }
   const ask = async () => {
     if (here() || told) return

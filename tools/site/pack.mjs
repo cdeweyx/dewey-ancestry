@@ -18,7 +18,7 @@ import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
 import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
-import { packStory } from './story.mjs'
+import { packSteps } from './story.mjs'
 import { fingerprint, verify } from './verify.mjs'
 import { recordWeds } from '../../app/src/data/wed.ts'
 
@@ -303,7 +303,7 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
     const none = sections.filter((s) => !heldBack.includes(s)).flatMap(scansOf).filter((y) => y.where !== HOSTED && y.where !== MAC)
     if (none.length) throw new Error(`Stopped, nothing was replaced. These pages don't say whether they may go up: ${none.map((y) => y.id).join(', ')}`)
   }
-  const inSections = [] // the pages inside them. Only the Summary's story may show one of these, with its own words
+  const inSections = [] // the pages inside them. Only the Summary may show one of these, with its own words
   for (const x of sections.filter((s) => !heldBack.includes(s))) {
     const scan = async (y, more) => ({ id: y.id, kind: 'Record', people: x.people, why: '', sure: '', missing: '', label: null, year: null, about: false, face: null, reads: '', calm: true, zoom: y.zoom ?? null, source: str(y.source ?? more.source), url: y.url ?? more.url ?? null, title: str(y.name ?? more.title), caption: str(y.says ?? more.caption), ...(await writeSizes(findFile(dirs, y.file, y.id), tmp, WIDTHS)) })
     const c = x.census
@@ -349,11 +349,11 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
   // The parts of scans those views show, cut from the pictures already in this copy
   const sources = sourcesOf({ ready, pictures, inSections, uncut }); Object.assign(views, await cutParts({ out: tmp, views, sources }))
 
-  // The Summary's story, made fresh for this copy, so the hosted one never has a private screen in it to leave out later.
+  // The Summary's story, made fresh for this copy, so a picture that isn't in this copy stops it.
   if (story && (!on || on.includes('summary'))) {
     if (views.summary || (own && existsSync(path.join(own, 'summary')))) throw new Error('The Summary has a story and a folder of its own files. Keep one')
     const from = new Map([...inSections.map((x) => [x.pic.id, x.from]), ...pictures.map((x) => [x.id, x.from])])
-    views.summary = await packStory({ story, looks, ready: [...inSections.map((x) => x.pic), ...ready], from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp })
+    views.summary = await packSteps({ story, looks, ready: [...inSections.map((x) => x.pic), ...ready], from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp })
   }
 
   // Small prints of records, for people with no photo. A hosted build needs their folder marked, and leaves out any print made from a picture that isn't going up.
@@ -431,7 +431,7 @@ if (import.meta.main) {
     const S = path.join(REPO, 'samples')
     const out = path.join(REPO, 'build/sample')
     mkdirSync(path.dirname(out), { recursive: true })
-    console.log(await pack({ family: read(path.join(S, 'family.json')), finds: read(path.join(S, 'finds.json')), story: read(path.join(S, 'summary.json')), looks: read(path.join(S, 'summary-looks.json')), chapters: readChapters(path.join(S, 'chapters')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
+    console.log(await pack({ family: read(path.join(S, 'family.json')), finds: read(path.join(S, 'finds.json')), story: read(path.join(S, 'steps.json')), looks: read(path.join(S, 'steps-looks.json')), chapters: readChapters(path.join(S, 'chapters')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
   } else {
     const out = path.join(DATA, 'site', hosted ? 'hosted' : trial ? 'trial' : next ? 'next' : 'mac')
     if (out.startsWith(REPO)) throw new Error('The real family never goes in this repo')
@@ -454,7 +454,7 @@ if (import.meta.main) {
     const never = [...(keepOff.never ?? []), ...whole].map((f) => path.join(DATA, f))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
     if (!process.argv.includes('--fresh')) before = ['next', 'mac', 'hosted'].map((n) => path.join(DATA, 'site', n))
-    console.log(await pack({ family, couples, saidYes: maybe(path.join(DATA, 'site-content/words-allowed.json'), []), trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), ...choices(DATA), story: maybe(process.argv.find((x) => x.startsWith('--story='))?.slice(8) ?? path.join(DATA, 'stories/finished/summary.json'), null), looks: maybe(path.join(DATA, 'stories/finished/summary-looks.json'), {}), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), still: path.join(DATA, STILLS) }, taken: await stampNow(DATA, listPictures), dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}) }))
+    console.log(await pack({ family, couples, saidYes: maybe(path.join(DATA, 'site-content/words-allowed.json'), []), trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), ...choices(DATA), story: maybe(process.argv.find((x) => x.startsWith('--story='))?.slice(8) ?? path.join(DATA, 'stories/finished/steps.json'), null), looks: maybe(path.join(DATA, 'stories/finished/steps-looks.json'), {}), title: content.title, chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), still: path.join(DATA, STILLS) }, taken: await stampNow(DATA, listPictures), dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}) }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!trial) writeFileSync(wed, JSON.stringify(marriedOn(read(path.join(out, 'data/site.json')))), { mode: 0o600 })

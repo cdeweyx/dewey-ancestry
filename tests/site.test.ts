@@ -33,8 +33,9 @@ import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
 import { areMarried, buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
-import { isBeside, onTop, roomIn, slideFor } from '../app/src/views/summary/room.ts'
-import { hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
+import { apart, between, pushes } from '../app/src/views/summary/drift.ts'
+import { endsOf, pathOf, shapeOf, spotsOf, stepAt, waitsOf } from '../app/src/views/summary/story.ts'
+import { comes, travel } from '../app/src/views/summary/towns.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -186,127 +187,92 @@ test('a view’s own files never name a record that stays on this Mac', async ()
   assert.deepEqual(read(await make({ parts: { views }, finds: { items }, hosted: true })), { moments: [{ id: 'a', text: 'Kept' }, { id: 'b', picture: 'one' }], looks: { one: 2 }, list: ['one'] })
   assert.equal(read(await make({ parts: { views }, finds: { items } })).moments.length, 3, 'and this Mac has them all')
 })
-// ---- the Summary's story. Private screens are left out while the hosted copy is made, so these read every file in it.
-const screen = (o: any = {}) => ({ kind: 'place', find: 'one', words: 'A plain sentence.', label: 'On record', people: ['p1'], hosted: null, ...o })
-const tale = (...screens: any[]) => ({ title: 'T', opening: 'O', cover: { find: 'one', caption: 'Nobody knows whose this is.' }, chapters: [{ year: 1900, title: 'C', screens }] })
-const three = { items: [item('one', { where: 'hosted too' }), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' })] }
-const told = (story: any, o: any = {}) => make({ story, finds: three, ...o }).then((x: any) => ({ ...x, text: x.site.views.summary ? readFileSync(path.join(x.out, x.site.views.summary, 'story.json'), 'utf8') : '' }))
-const everyWord = (out: string) => all(out).map((f) => f + (/\.(json|js|html|txt)$/.test(f) ? readFileSync(f, 'utf8') : '')).join('\n')
-const cutsIn = (text: string) => [...text.matchAll(/img\/([0-9a-f]{16})-/g)].map((m) => m[1])
+// ---- the Summary's story, seventeen steps in the site and as few as a test needs here.
+const step = (o: any = {}) => ({ kind: 'names', big: ['Walter'], faces: [], bold: 'A plain line.', words: 'A plain sentence.', label: 'On record', source: 'A book', together: [['Walter'], ['Raymond']], people: ['p1', 'p409'], ...o })
+const tale = (...steps: any[]) => ({ title: 'T', names: ['Walter', 'Raymond'], steps: [step({ big: ['Walter', 'Raymond'], places: { Walter: 'here', Raymond: 'there' } }), ...steps] })
+const trio = { items: [item('one', { where: 'hosted too' }), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' })] }
+const told = (story: any, o: any = {}) => make({ story, finds: trio, ...o }).then((x: any) => ({ ...x, text: x.site.views.summary ? readFileSync(path.join(x.out, x.site.views.summary, 'story.json'), 'utf8') : '' }))
+const second = async (o: any, more: any = {}) => JSON.parse((await told(tale(step(o)), more)).text).steps[1]
+const face = (find: string, o: any = {}) => ({ find, person: 'p2', name: 'A name', words: null, ...o }), photo = (find: string) => ({ kind: 'photo', big: [], photo: { find, caption: 'In 2008' } })
 
-test('the hosted story never has a private screen’s words, picture or id, and shows what may go up in its place', async () => {
-  const story = tale(screen({ kind: 'ink', find: 'two', words: 'The secret porcupine sentence.', ink_words: 'Porcupine ink', caption: 'Porcupine caption', source: 'Porcupine source', why: 'x', hosted: { find: 'three', file: 'ready/three.jpg', words: 'The public sentence.', ink_words: null } }),
-    screen({ find: 'two', words: 'Kept words.', ink_words: 'Porcupine ink', hosted: { find: null, file: null, words: null } }))
-  const mac = await told(story), up = await told(story, { hosted: true }), s = JSON.parse(up.text), words = everyWord(up.out)
-  assert.match(mac.text, /secret porcupine/); assert.match(mac.text, /Porcupine source/); assert.match(mac.text, /"id":"two"/)
-  assert.doesNotMatch(words, /porcupine/i); assert.doesNotMatch(words, /"two"|two\.jpg/)
-  assert.deepEqual(s.chapters[0].screens.map((x: any) => [x.kind, x.words, x.pic?.id ?? null]), [['place', 'The public sentence.', 'three'], ['words', 'Kept words.', null]])
-  const more = await told(tale(screen({ find: 'two', words: 'A start.', hosted: { find: null, file: null, words: 'A start. And more.' } })), { hosted: true }); assert.match(more.text, /A start\. And more/)
-  const own = JSON.parse(mac.text).chapters[0].screens[0].pic.wide.sizes[0].src.slice(4, 20)
-  assert.ok(cutsIn(mac.text).includes(own)); assert.ok(!all(up.out).some((f) => f.includes(own)), 'nor any size of the picture')
-  assert.ok(existsSync(path.join(up.out, up.site.views.summary, 'hosted-ok'))); assert.notEqual(up.site.views.summary, mac.site.views.summary)
+test('a picture that stays on this Mac stops the hosted copy, as a face, a photo, or a line of a record', async () => {
+  for (const [o, looks] of [[{ kind: 'faces', big: [], faces: [face('two'), face('one')] }], [photo('two')], [{}, { 2: { find: 'two', lines: [{ at: [0, 0, 1, 0.1], alt: 'x' }] } }]] as any[]) {
+    await assert.rejects(told(tale(step(o)), { hosted: true, looks }), /Step 2 names a picture that isn't going online/)
+    assert.ok((await told(tale(step(o)), { looks })).text, 'and this Mac has it')
+  }
+  await assert.rejects(told(tale(step(photo('gone')))), /isn't in the finds list \(gone\)/)
+  const up = await told(tale(step(photo('one'))), { hosted: true }); assert.ok(existsSync(path.join(up.out, up.site.views.summary, 'hosted-ok')))
 })
-test('a screen that doesn’t say what goes online stops the hosted copy, and only that one', async () => {
-  const s: any = screen(); delete s.hosted
-  await assert.rejects(told(tale(screen(), s), { hosted: true }), /Screen 2 of 1900 doesn't say what goes online/); assert.ok((await told(tale(screen(), s))).text)
-  await assert.rejects(told(tale(screen({ hosted: undefined })), { hosted: true }), /doesn't say/); await assert.rejects(told(tale(screen({ hosted: {} })), { hosted: true }), /can't read/); await assert.rejects(told(tale(screen({ hosted: false })), { hosted: true }), /can't read/)
-})
-test('a picture that stays on this Mac stops the hosted copy, and so does a strip cut from one', async () => {
-  await assert.rejects(told(tale(screen({ find: 'two' })), { hosted: true }), /isn't going online/)
-  await assert.rejects(told(tale(screen({ kind: 'ink', find: 'two' })), { hosted: true, looks: { two: { look: [0.1, 0.4, 0.8, 0.1] } } }), /isn't going online/)
-  await assert.rejects(told({ ...tale(screen()), cover: { find: 'two' } }, { hosted: true }), /isn't going online/)
-})
-test('a page inside a section can be shown, one held back can’t, and two screens can show two parts of one page', async () => {
-  const section = (o: any = {}) => ({ id: 'sec', people: ['p1'], year: 1850, title: 'S', text: 'x', label: 'Probably', why: '', missing: '', source: '', where: 'hosted too', named: [{ id: 'sec-tom', name: 'Tom', year: 1850, age: '', text: 'x', file: 'ready/three.jpg', where: 'hosted too', rights: 'Free to use', source: 'x', says: 'x' }], ...o })
-  const story = tale(screen({ kind: 'ink', find: 'sec-tom' })), withIt = (o?: any) => ({ finds: { ...three, sections: [section(o)] }, hosted: true })
-  assert.equal(JSON.parse((await told(story, withIt())).text).chapters[0].screens[0].pic.id, 'sec-tom')
-  await assert.rejects(told(story, withIt({ where: 'this Mac only' })), /isn't going online/); await assert.rejects(told(story), /isn't in the finds list/)
-  const both = tale(screen({ kind: 'ink' }), screen({ kind: 'ink, same picture held', words: 'The cook.' })), looks = { one: { look: [0, 0, 1, 0.2] }, 'one#2': { look: [0, 0.5, 1, 0.1] } }
-  assert.deepEqual(JSON.parse((await told(both, { looks })).text).chapters[0].screens.map((x: any) => [x.hold ?? false, x.pic?.wide.h]), [[false, 140], [false, 70]])
+test('a photo is whole, a face is the picture’s round one, and a line of a record is cut from the file it was picked on', async () => {
+  const p = (await second(photo('one'))).photo; assert.deepEqual([p.w / p.h, p.caption, p.own.length], [900 / 700, 'In 2008', 3])
+  const s = await second({ kind: 'faces', big: [], faces: [face('one', { words: 'On the back' }), face('three')] }); assert.deepEqual(s.faces.map((x: any) => [x.id, x.words, x.sizes.length > 0]), [['one', 'On the back', true], ['three', undefined, true]])
+  await assert.rejects(second({ kind: 'faces', faces: [face('one')] }, { finds: { items: [item('one', { face: undefined, kind: 'Record' })] } }), /no round face/)
+  const of = createHash('sha256').update(readFileSync(path.join(finds, 'ready/one.jpg'))).digest('hex').slice(0, 12), look = (o: any = {}) => ({ looks: { 2: { find: 'one', of, lines: [{ at: [0, 0.5, 0.5, 0.1], alt: 'One line' }], ...o } } })
+  const [line] = (await second({}, look())).lines; assert.deepEqual([line.id, line.alt, line.w, line.h], ['one', 'One line', 450, 70])
+  await assert.rejects(second({}, look({ of: 'somebodyelse' })), /changed since its lines were picked/); await assert.rejects(second({}, look({ lines: [{ at: [0.5, 0, 0.6, 0.1], alt: 'x' }] })), /isn't inside/)
+  await assert.rejects(second({}, { ...look(), uncut: ['one'] }), /only be shown whole/)
 })
 test('the story comes along only when the Summary is switched on, and then it has to be there', async () => {
-  const story = tale(screen({ kind: 'ink' }))
-  assert.equal((await told(story, { on: ['tree'] })).site.views.summary, undefined); assert.ok((await told(story, { on: ['summary'], needs: ['summary'] })).site.views.summary)
+  assert.equal((await told(tale(), { on: ['tree'] })).site.views.summary, undefined); assert.ok((await told(tale(), { on: ['summary'], needs: ['summary'] })).site.views.summary)
   await assert.rejects(told(null, { on: ['summary'], needs: ['summary'] }), /summary is switched on and its files are missing/)
+  const { site } = await make({ finds: trio }); assert.deepEqual(site.views, {})
+  const views = path.join(box, 'views-too'); mkdirSync(path.join(views, 'summary'), { recursive: true }); await assert.rejects(told(tale(), { parts: { views } }), /Keep one/)
+  const [a, b, c] = [await told(tale(step())), await told(tale(step())), await told(tale(step({ bold: 'Another.' })))].map((x) => x.site.views.summary); assert.equal(a, b); assert.notEqual(a, c, 'and its folder is named for what’s in it')
 })
-test('with no story, or a folder of its own files, the build is what it was', async () => {
-  const { site } = await make({ finds: three }); assert.deepEqual(site.views, {})
-  const views = path.join(box, 'views-too'); mkdirSync(path.join(views, 'summary'), { recursive: true })
-  await assert.rejects(told(tale(screen()), { parts: { views } }), /Keep one/)
+test('a step links whoever its words name and the screen doesn’t already, and refuses what can’t be shown', async () => {
+  const s = await second({ words: 'Walter met Josephine Merrow and Arthur.', people: ['p1', 'p194', 'p409'] }); assert.equal(s.words, 'Walter met [Josephine Merrow](p194) and Arthur.')
+  assert.deepEqual([s.big, s.note, s.together], [[{ text: 'Walter', id: 'p1' }], 'On record: A book', [[0], [1]]]); assert.equal((await second({ print_bold: false })).quiet, true)
+  for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ bold: 'It is 123-45-6789' }, /Social Security/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ kind: 'dance' }, /kind of step/], [{ together: [['Walter']] }, /where each/], [{ together: [['Walter'], ['Nobody']] }, /Nobody/], [{ kind: 'photo' }, /no photo/]] as const) await assert.rejects(told(tale(step(bad))), why)
+  await assert.rejects(told({ ...tale(), names: ['Walter', 'Nobody'] }), /can't tell who Nobody is/)
 })
-test('a picture that may only be shown whole is never cut, a small scan never grows, and a crop for a replaced file isn’t used', async () => {
-  const whole = { items: [item('one', { where: 'hosted too', rights: 'CC BY-ND 4.0' })] }, look = [0.1, 0.4, 0.8, 0.1]
-  await assert.rejects(told(tale(screen()), { finds: whole, looks: { one: { look } } }), /only be shown whole/)
-  const kept = JSON.parse((await told(tale(screen({ kind: 'ink' })), { finds: { items: [{ ...whole.items[0], zoom: look }] } })).text).chapters[0].screens[0].pic
-  assert.deepEqual([kept.wide.w, kept.wide.h, kept.phone.w], [900, 700, 900])
-  const small = JSON.parse((await told(tale(screen()), { finds: { items: [item('one', { missing: 'Show it no wider than about 300 pixels.' })] }, looks: { one: { look: [0, 0, 0.5, 0.5] } } })).text).chapters[0].screens[0].pic
-  assert.equal(small.wide.max, 150)
-  assert.equal(JSON.parse((await told(tale(screen()), { looks: { one: { of: 'another file', look } } })).text).chapters[0].screens[0].pic.wide.h, 700)
+test('the made-up story brings its three names together: apart, then two, then all of them, and off the page twice', async () => {
+  const out = path.join(box, 'merrows'), read = (f: string) => JSON.parse(readFileSync(path.join(samples, f), 'utf8'))
+  await pack({ family: read('family.json'), finds: read('finds.json'), story: read('steps.json'), looks: read('steps-looks.json'), title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds: samples }, dist, out })
+  const site = JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')), story = JSON.parse(readFileSync(path.join(out, site.views.summary, 'story.json'), 'utf8')), f = buildFamily(site), spots = story.steps.map((_: any, i: number) => spotsOf(f, story, i))
+  assert.equal(story.steps.length, 17); assert.deepEqual(story.steps.map((s: any) => s.together?.length ?? 0), [0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 0, 2, 2, 0, 2, 1, 1])
+  assert.deepEqual(story.steps.slice(0, 6).map((s: any) => [s.at, s.old, shapeOf(s)]), [['four-places', undefined, 'apart'], ['england-and-kentucky', undefined, 'west'], ['south-carolina-and-missouri', undefined, 'ground'], ['norway-and-wisconsin', undefined, 'ocean'], ['germany-and-boston', undefined, 'ocean'], ['joseph-ida-and-daniel', 1, null]])
+  assert.deepEqual(endsOf(story.steps), ['Wisconsin', 'Missouri', 'Boston'], 'the place each family gets to is where its name will stand'); assert.deepEqual(story.steps.slice(0, 6).map((_: any, i: number) => waitsOf(story.steps, i).map((x) => `${x.text} ${x.spot}`)), [[], ['South Carolina left', 'Norway right', 'Germany right'], ['Norway right', 'Germany right'], ['Germany right', 'Missouri left'], ['Wisconsin top left', 'Missouri left'], []])
+  assert.equal(story.steps[6].lines.length, 2, 'the record is on the step it was picked for, with five new ones in front'); assert.deepEqual([5, 6, 10, 11, 16].map((i) => [story.steps[i].at, story.steps[i].old]), [['joseph-ida-and-daniel', 1], ['joseph-and-anthi', 2], [story.steps[10].at, 6], ['walter-and-josephine', 7], ['together', 12]]); assert.equal(new Set(story.steps.map((s: any) => s.at)).size, 17); for (const s of story.steps) assert.match(s.at, /^[a-z][a-z0-9-]*$/)
+  assert.deepEqual([spots[5], spots[10], spots[13], spots[16]], [Array(3).fill('open'), Array(3).fill(null), Array(3).fill(null), Array(3).fill('beside')])
+  assert.deepEqual([spots[11][0], spots[11][1]], ['over 0', 'over 1'], 'each name is over the face it leads down to'); assert.equal(spots[15][2], 'over 1'); assert.equal(spots[15][0], spots[15][1])
+  for (const [i, s] of story.steps.entries()) if (s.kind === 'names' && i > 5) assert.equal(spots[i].filter((x: string) => x === 'big').length, 1, `step ${i + 1} is about one of the three`)
 })
-test('the story links only the people a screen lists, keeps the cover’s caption, and refuses what can’t be shown', async () => {
-  const s = JSON.parse((await told(tale(screen({ words: 'Walter met Josephine Merrow and Raymond.', people: ['p1', 'p194'] }), screen({ find: 'three', words: 'Here is [the welder](p1), Walter.' })))).text)
-  assert.equal(s.chapters[0].screens[0].words, '[Walter](p1) met [Josephine Merrow](p194) and Raymond.'); assert.equal(s.chapters[0].screens[1].words, 'Here is [the welder](p1), Walter.')
-  assert.equal(s.cover.caption, 'Nobody knows whose this is.')
-  for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ words: '[Nobody](p777)' }, /p777/]] as const) await assert.rejects(told(tale(screen(bad))), why)
+test('a step of places says when and which name it leads to, and a record’s lines never land on another step', async () => {
+  const places = { kind: 'places', big: ['Norway', 'Ohio'], years: ['1848', null], leads_to: ['Raymond'], together: null, people: ['p409'] }, s = await second(places)
+  assert.deepEqual([s.big, s.leads, s.together, s.old, s.at], [[{ text: 'Norway', id: null, year: '1848' }, { text: 'Ohio', id: null }], [1], null, undefined, 'norway-and-ohio'])
+  await assert.rejects(second({ ...places, years: ['1848'] }), /a year, or null, for each/); await assert.rejects(second({ ...places, leads_to: ['Nobody'] }), /leads to Nobody/)
+  const looks = { 2: { find: 'one', lines: [{ at: [0, 0.5, 0.5, 0.1], alt: 'One line' }] } }; assert.equal((await second({ record: 'one' }, { looks })).lines.length, 1); await assert.rejects(second({ record: 'three' }, { looks }), /about three, and the lines picked for it are from one/)
 })
-test('a chapter ends with the line down to today only when the story asks, and doubt stays on the step it’s about', async () => {
-  const one = tale(screen()), asked = { ...one, chapters: [{ ...one.chapters[0], line: 'p4' }] }, made = await told(asked), f = buildFamily(made.site), c = JSON.parse(made.text).chapters[0]
-  const [line] = linesOf(f, c); assert.equal(line[0].person.id, 'p4'); assert.equal(line.at(-1)!.person.id, 'you')
-  for (const [i, x] of line.slice(1).entries()) assert.ok(x.person.parents.some((q) => q.id === line[i].person.id), 'every step is parent to child')
-  assert.deepEqual(linesOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
-  const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
-  const unsure = [step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record'), step('d', 'c')]; assert.deepEqual(unsure.slice(1).map((x, i) => doubtOf(unsure[i], x)), ['Probably', '', ''], 'only the step that’s probable is broken')
-  assert.equal(doubtOf(step('a'), step('b', 'a', 'In the family tree')), 'Family story'); assert.deepEqual((['Probably', 'Family story', "We don't know"] as const).map((l) => heardDoubt(l, 'Ann')), ['probably Ann’s child', 'Ann’s child: Family story', 'Ann’s child: We don’t know'])
-  assert.equal(surenessOf(unsure, [{ label: 'Probably' }]), '', 'and nothing under the line says it again')
-  assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }]), '')
-  assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')
-  // A chapter stays bright while Find Someone has anybody from it: in its words or on its line.
-  const some: any = { screens: [{ words: 'So [Ann](a) sailed.' }, { words: 'Nobody.' }] }; assert.deepEqual([['a'], ['b'], ['z'], []].map((x) => hasAny(some, [step('b')] as any, new Set(x))), [true, true, false, false])
-  await assert.rejects(told({ ...one, chapters: [{ ...one.chapters[0], line: 'p777' }] }), /p777/)
+test('a place slides from step to step, a new one comes from the east, and each becomes the line under its name', () => {
+  const at = (x: number, y: number, k = .24, wide = 100) => ({ x, y, k, wide, color: [0, 0, 0] }), all = (trip: any) => Array.from({ length: 51 }, (_, i) => travel(trip, i / 50, 390))
+  const go = all({ from: at(280, 700), to: at(200, 130, .6, 170), at: [0, 1] }); assert.deepEqual([go[0], go[50]].map((p) => [p.x, p.y, p.k, p.clear]), [[280, 700, .24, 1], [200, 130, .6, 1]]); for (const [i, p] of go.entries()) { assert.ok(!i || p.y <= go[i - 1].y); assert.ok(p.x + p.wide <= 381, 'its right edge stays by the edge of the page') }
+  const come = all(comes(at(200, 130), at(20, 300, .6, 250), 1, 1, false)); assert.equal(come[0].clear, 0); assert.ok(come[0].x > 20 && come[50].x === 20 && come[50].clear === 1); for (const [i, p] of come.entries()) assert.ok(!i || p.x <= come[i - 1].x, 'west all the way')
+  const give = all({ from: at(20, 340, .98, 250), by: at(20, 420, .6, 150), to: at(24, 500, .19, 48), at: [.1, .42] }); assert.equal(give[0].k, .98); assert.ok(Math.abs(give[25].k - .6) < .01, 'it stops at the size of a name'); assert.deepEqual([give[50].k, give[50].clear], [.19, 0], 'and is gone once the words under the name are there')
 })
-test('a crop goes with the words it is for, whatever the order, and a long line can be set in rows', async () => {
-  const cook = screen({ kind: 'ink', words: 'The cook was a widow.' }), kids = screen({ kind: 'ink', words: 'Six children lived there.' })
-  const looks = { one: { look: [0, 0, 1, 0.2], for: 'children' }, 'one#2': { look: [0, 0.5, 1, 0.1], for: 'cook' } }
-  const tall = async (...s: any[]) => JSON.parse((await told(tale(...s), { looks })).text).chapters[0].screens.map((x: any) => x.pic?.wide.h)
-  assert.deepEqual(await tall(cook, kids), [70, 140]); assert.deepEqual(await tall(kids, cook), [140, 70])
-  const rows = [[0, 0, 0.5, 0.1], [0.5, 0, 0.4, 0.1]], p = JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look: [0, 0, 1, 0.1], phone: rows } } })).text).chapters[0].screens[0].pic
-  assert.deepEqual([p.wide.w, p.wide.h, p.phone.w, p.phone.h], [900, 70, 450, 147])
-  const both = JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look: rows } } })).text).chapters[0].screens[0].pic; assert.deepEqual([both.wide.w, both.wide.h], [450, 147])
-  await assert.rejects(told(tale(screen({ kind: 'ink' })), { looks: { one: { phone: [[0.5, 0, 0.6, 0.1]] } } }), /isn't inside/)
-  // A line cut from a page shows more of the page on a computer, only when the page is a find in this copy too.
-  const line = async (id: string) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { page: { id, look: [0, 0.2, 1, 0.5], mark: [0, 0.4, 1, 0.1] } } } })).text).chapters[0].screens[0].pic
-  const more = await line('two'), alone = await line('nowhere'); assert.equal(more.id, 'one'); assert.deepEqual(more.wide.marks, [[0, 0.4, 1, 0.2]]); assert.equal(alone.wide.marks, undefined); assert.notDeepEqual(more.wide.sizes, alone.wide.sizes); assert.deepEqual(more.phone, alone.phone)
-  assert.deepEqual([more.wide.page, more.phone.page, alone.wide.page], ['two', undefined, undefined], 'pressing it opens the page it shows')
-  // The row that's about somebody is marked in every cut that has all of it, and in none that's only that row.
-  const marked = async (look: number[], mark: any[]) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look, mark } } })).text).chapters[0].screens[0].pic.wide.marks
-  assert.deepEqual(await marked([0, 0.2, 1, 0.4], [0, 0.3, 1, 0.1]), [[0, 0.25, 1, 0.25]]); assert.deepEqual(await marked([0, 0.2, 1, 0.4], [[0, 0.2, 1, 0.1], [0, 0.4, 1, 0.1], [0, 0.9, 1, 0.1]]), [[0, 0, 1, 0.25], [0, 0.5, 1, 0.25]]); assert.equal(await marked([0, 0.3, 1, 0.1], [0, 0.3, 1, 0.1]), undefined); assert.equal(await marked([0, 0.5, 1, 0.4], [0, 0.3, 1, 0.1]), undefined)
+test('doubt stays on the step of a line it’s about, and is said in words', () => {
+  const at = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } }), line = [at('a'), at('b', 'a', 'Probably'), at('c', 'b', 'On record'), at('d', 'c')]
+  assert.deepEqual(line.slice(1).map((x, i) => doubtOf(line[i], x)), ['Probably', '', '']); assert.equal(doubtOf(at('a'), at('b', 'a', 'In the family tree')), 'Family story')
+  assert.deepEqual((['Probably', 'Family story', "We don't know"] as const).map((l) => heardDoubt(l, 'Ann')), ['probably Ann’s child', 'Ann’s child: Family story', 'Ann’s child: We don’t know'])
 })
-test('two pictures can share a screen, and a private one never goes online with the public one', async () => {
-  const pair = (o: any = {}) => tale(screen({ kind: 'face', also: { find: 'three', caption: 'Porcupine second' }, ...o })), one = (x: any) => JSON.parse(x.text).chapters[0].screens[0]
-  assert.deepEqual([one(await told(pair(), { looks: { three: { look: [0, 0, 0.5, 0.5] } } })).also.pic.id, one(await told(pair(), { hosted: true })).also.caption], ['three', 'Porcupine second'])
-  await assert.rejects(told(pair({ also: { find: 'two' } }), { hosted: true }), /isn't going online/)
-  const up = await told(pair({ also: { find: 'two', caption: 'Porcupine second' }, hosted: { find: 'one', words: 'Public.' } }), { hosted: true }); assert.equal(one(up).also, undefined); assert.ok(!/orcupine|"two"/.test(everyWord(up.out)))
+test('a link opens its step, and a year from the old Summary, or anything else, opens the first', () => {
+  const steps = [{ at: 'far-away' }, { at: 'joseph-and-ida', old: 1 }, { at: 'the-photo', old: 2 }]
+  assert.deepEqual([[], ['far-away'], ['joseph-and-ida'], ['the-photo'], ['0'], ['3'], ['1868'], ['x'], ['undefined']].map((p) => stepAt(p, steps)), [0, 0, 1, 2, 0, 0, 0, 0, 0])
+  assert.deepEqual([['1'], ['2']].map((p) => stepAt(p, steps)), [1, 2], 'an old number still opens the step it was, with new ones in front'); assert.deepEqual([0, 1].map((i) => pathOf(steps, i)), [[], ['joseph-and-ida']])
 })
-test('two lines meet at the first person they share, and lines that never part are one line', async () => {
-  const step = (id: string): any => ({ person: { id, parents: [] } }), ids = (l: any[]) => l.map((x) => x.person.id).join('')
-  const m = meetOf([['a', 'b', 'x', 'y'].map(step), ['c', 'x', 'y'].map(step)])!; assert.deepEqual([ids(m.sides[0]), ids(m.sides[1]), ids(m.on)], ['ab', 'c', 'xy'])
-  assert.equal(meetOf([['a', 'x'].map(step), ['x'].map(step)]), null); assert.equal(meetOf([['a'].map(step), ['b'].map(step)]), null); assert.equal(meetOf([['a'].map(step)]), null)
-  const one = tale(screen()), asked = (line: any) => told({ ...one, chapters: [{ ...one.chapters[0], line }] })
-  assert.deepEqual(JSON.parse((await asked(['p4', 'p194'])).text).chapters[0].line, ['p4', 'p194']); await assert.rejects(asked(['p4', 'p777']), /p777/); await assert.rejects(asked(['p1', 'p2', 'p4']), /more than two/)
+test('a name goes straight from one place to the next, and one that leaves the page waits where it was', () => {
+  const a = { x: 0, y: 100, k: 1, here: true }, b = { x: 200, y: 0, k: .5, here: true }, gone = { ...a, here: false }
+  assert.deepEqual([between(a, b, 0), between(a, b, 1)].map((p) => [p.x, p.y, p.k, p.clear]), [[0, 100, 1, 1], [200, 0, .5, 1]]); let last = -1; for (let t = 0; t <= 1; t += .05) { const { x } = between(a, b, t); assert.ok(x > last); last = x }
+  assert.deepEqual([0, .4, 1].map((t) => between(a, gone, t)).map((p) => [p.x, p.clear]), [[0, 1], [0, 0], [0, 0]]); assert.deepEqual([0, .25, 1].map((t) => between(gone, b, t).clear), [0, 0, 1], 'and it comes back only when the page is clear')
 })
-test('the Summary’s column is 800 wide and 148 from the edge, a small picture has its words beside it, and an open page is cleared by 24', () => {
-  const cut = (w: number, h: number): any => ({ w, h, max: w }), at = (w: number) => roomIn(w, 900)
-  assert.deepEqual([1440, 1280].map((w) => { const r = at(w); return [Math.round(r.left), Math.round(r.end - r.left), Math.round(w - r.end), r.tall] }), [[492, 800, 148, 440], [438, 694, 148, 400]])
-  assert.deepEqual([cut(284, 403), cut(2000, 1200), cut(500, 400)].map((c) => isBeside(c, at(1440))), [true, false, false]); assert.equal(isBeside(cut(284, 403), at(800)), false, 'no room for the words there')
-  assert.deepEqual([1440, 1280].map((w) => Math.round(at(w).end - slideFor(at(w), 532).by)), [884, 724]); assert.deepEqual(slideFor(at(1440), 0), { by: 0, wide: null })
-  assert.deepEqual([[1280, 85], [1280, 119], [1024, 119]].map(([w, years]) => Math.round(w - 32 - years - roomIn(w, 720, 34, years).end)), [31, 14, 14], 'larger text makes the years wider, and the story ends clear of them')
-  const thin = slideFor(at(1000), 532); assert.equal(Math.round(at(1000).left - thin.by + thin.wide!), 1000 - 532 - 24)
-  assert.deepEqual([cut(2000, 1100), cut(700, 340), cut(800, 1100)].map((c) => onTop(c, at(1440))), [true, false, false])
+test('two names that cross on the way go around each other, and ones that don’t aren’t touched', () => {
+  const at = (x: number, y: number, end: number) => ({ x, y, end, wide: 100, tall: 40 })
+  assert.deepEqual(apart([at(0, 0, 0), at(200, 0, 0), at(0, 300, 300)]), [0, 0, 0]); assert.deepEqual(apart([at(0, 0, 500), at(0, 40, 540)]), [0, 0], 'waiting one over the other')
+  const [a, b] = apart([at(0, 100, 540), at(10, 100, 500)]); assert.ok(a > 0 && b < 0 && a - b >= 34, 'the one that ends lower goes under'); const few = apart([at(0, 100, 540), at(121, 100, 500)]); assert.ok(Math.abs(few[0]) < 1, 'and it starts gently'); assert.deepEqual(apart([at(0, 100, 540), at(10, 400, 0)]), [0, 0], 'and far apart they’re left alone')
 })
-test('the same story keeps its name, and a held picture is made once', async () => {
-  const story = tale(screen({ kind: 'ink' }), screen({ kind: 'ink, same picture held', words: 'Mary was 16.' })), a = await told(story), b = await told(story), s = JSON.parse(a.text).chapters[0].screens
-  assert.equal(a.site.views.summary, b.site.views.summary); assert.equal(s[1].hold, true); assert.equal(s[1].pic, undefined)
-  const less = tale(screen(), screen({ find: 'three', removable: true }), screen({ find: 'one' })); less.chapters[0].screens.splice(1, 1); assert.equal(JSON.parse((await told(less)).text).chapters[0].screens.length, 2)
+test('one push of a trackpad is one step, however long it goes on by itself, and a second push is a second', () => {
+  const push = pushes(), glide = (from: number, top = 90) => { let n = 0; for (let i = 0, d = top; d > 1; i++, d *= .93) n += push(d, from + i * 16, 760); return n }
+  assert.equal(glide(1000), 1); assert.equal(glide(3000), 1); assert.equal(push(-120, 9000, 760), -1); assert.equal(push(-120, 9100, 760), 0)
+  const again = pushes(); again(100, 0, 760); for (let i = 1; i < 50; i++) again(100 * .93 ** i, i * 16, 760); assert.equal(again(80, 820, 760), 1, 'while the first is still dying away')
 })
 
 test('a picture’s license is named, linked, and kept to', () => {
@@ -516,9 +482,10 @@ test('looking for a newer release never leaves a page waiting', async () => {
     put('document', { querySelector: (q: string) => ({ getAttribute: () => (/script/.test(q) ? './assets/a0.js' : 'data/first-10.json') }) }); put('location', { pathname: '/', reload: () => { loads++ } })
     put('fetch', async (_: string, o: RequestInit) => { signal = o.signal ?? undefined; return { ok: true, text: async () => { throw new TypeError('the connection dropped') } } })
     assert.equal(await renew(), false, 'an answer that breaks off halfway is no news'); assert.ok(signal, 'and there is one time limit on asking and reading')
-    put('fetch', async () => { throw new TypeError('offline') }); assert.equal(await renew(), false); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 0], 'with no news, Try Again asks again')
+    put('fetch', async () => { throw new TypeError('offline') }); assert.equal(await renew(), false); await tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 0], 'with no news, Try Again asks again')
     put('fetch', async () => ({ ok: true, text: async () => '<script src="./assets/a1.js"></script>' })); put('sessionStorage', { getItem: () => { throw new Error('blocked') } })
-    assert.equal(await renew(), false, 'it can’t note that it did, so it doesn’t go around by itself'); assert.equal(loads, 0); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 1], 'and Try Again loads the page')
+    assert.equal(await renew(), false, 'it can’t note that it did, so it doesn’t go around by itself'); assert.equal(loads, 0); await tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 1], 'and Try Again loads the page')
+    put('fetch', async () => { throw new TypeError('offline') }); await tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [2, 1], 'but never with no connection to load it with')
   } finally { for (const [k, d] of kept) if (d) Object.defineProperty(g, k, d); else delete g[k] }
 })
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
@@ -648,7 +615,7 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
 test('the Summary’s own class names start with su-, so an older style with the same name never lands on it', () => {
   const at = path.join(import.meta.dirname, '../app/src/views/summary'), css = readFileSync(path.join(at, 'summary.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [, c] of css.matchAll(/\.([a-z][a-z-]*)/g)) assert.match(c, /^(su-|dw-|is-|v-summary$)/, c)
-  for (const n of ['index.tsx', 'parts.tsx', 'present.tsx']) for (const [, all] of readFileSync(path.join(at, n), 'utf8').matchAll(/class="([^"]+)"/g)) for (const c of all.split(' ')) assert.match(c, /^(su-|dw-|dw$)/, `${n}: ${c}`)
+  for (const n of ['index.tsx', 'steps.tsx']) for (const [, all] of readFileSync(path.join(at, n), 'utf8').matchAll(/class="([^"]+)"/g)) for (const [k, c] of all.split(' ').entries()) assert.match(c, k ? /^(su-|dw-|is-|dw$)/ : /^(su-|dw-|dw$)/, `${n}: ${c}`)
 })
 test('the first moment is the Overview: the still under everything, and the name drawn in its corner', () => {
   const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = at('app/index.html'), named = nameFirst(page, 'The Deweys')

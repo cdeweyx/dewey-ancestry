@@ -18,22 +18,21 @@
 /* A doubt goes to the next line whole. */
 .v-artifacts .ar-sure { display: inline-block; }
 .v-artifacts .ar-measure { line-height: 1.35; }
-.v-artifacts .ar-hung { transition: opacity var(--dw-press); }
-.v-artifacts .ar-hung.is-dim { opacity: .3; }
+/* The words dim by their color: see-through as a whole, they'd be drawn over the fade above the bar. */
+.v-artifacts .ar-hung .dw-print { transition: opacity var(--dw-press), scale var(--dw-press) ease-out; }
+.v-artifacts .ar-hung :is(.dw-caption, .dw-small) { transition: color var(--dw-press); }
+.v-artifacts .ar-hung.is-dim .dw-print { opacity: .3; }
+.v-artifacts .ar-hung.is-dim .dw-caption { color: color-mix(in srgb, var(--dw-ink) 30%, transparent); }
+.v-artifacts .ar-hung.is-dim .dw-small { color: color-mix(in srgb, var(--dw-ink-2) 30%, transparent); }
 .v-artifacts .ar-hung button:focus-visible { outline: none; box-shadow: none; }
 .v-artifacts .ar-hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
 .v-artifacts .ar-no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-small); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
 
-/* The pictures go on under the bar, and their words are gone before it, as words are in every other view: by the top of a phone's row, or by the bottom edge of somebody's page beside the wall on a computer. */
-.v-artifacts [data-beside] .ar-hung .dw-print { position: relative; z-index: 0; }
-.v-artifacts [data-beside] .ar-wall::before { --words-gone: var(--panel-foot); content: ''; }
-.v-artifacts .ar-wall::before { position: fixed; z-index: 0; inset: 0; pointer-events: none; background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); /* the wall's own */ mask-image: linear-gradient(to top, #000 var(--words-gone, var(--edge-of-bar)), transparent calc(var(--words-gone, var(--edge-of-bar)) + 72px)); }
-@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
-  .v-artifacts .ar-hung .dw-print { position: relative; z-index: 0; }
-  /* Only as tall as the fade, to spare a phone's memory, with the wall's color where it is on the whole screen. */
-  .v-artifacts .ar-wall::before { content: ''; top: auto; height: calc(var(--words-gone, var(--edge-of-bar)) + 72px); background-size: 100% 100dvh; background-position: 0 100%; transition: opacity .2s; }
-  .v-artifacts[data-end] .ar-wall::before { opacity: 0; }
-}
+/* The pictures go on under the bar, and their words are gone before it, as words are in every other view: by the bar's top edge, or by the bottom edge of somebody's page beside the wall. The strip is only as tall as the fade, to spare a phone's memory, with the wall's color where it is on the whole screen. */
+.v-artifacts .ar-hung .dw-print { position: relative; z-index: 0; }
+.v-artifacts [data-beside] .ar-wall::before { --words-gone: max(var(--panel-foot), var(--edge-of-bar)); }
+.v-artifacts .ar-wall::before { content: ''; position: fixed; z-index: 0; inset: auto 0 calc(-1 * var(--sink)); height: calc(var(--words-gone, var(--edge-of-bar)) + var(--sink) + 72px); pointer-events: none; background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)) 0 100% / 100% calc(100dvh + var(--sink)); /* the wall's own */ mask-image: linear-gradient(to top, #000 calc(var(--words-gone, var(--edge-of-bar)) + var(--sink)), transparent calc(var(--words-gone, var(--edge-of-bar)) + var(--sink) + 72px)); transition: opacity .2s; }
+.v-artifacts[data-end] .dw:not([data-beside]) .ar-wall::before { opacity: 0; }
 
 .v-artifacts .ar-choices { position: fixed; z-index: 1; top: 26px; left: 50%; translate: -50% 0; }
 .v-artifacts .ar-choices button::before { content: ''; position: absolute; inset: -5px 0; }
@@ -104,7 +103,7 @@
 .v-artifacts .ar-people .is-who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; }
 .v-artifacts .ar-people .dw-round { flex: none; margin-block: -3px; }
 
-/* ---- a phone: a sheet over the wall, with the row still over it. It goes on 4rem under the screen, so a pull up never shows its end. */
+/* ---- a phone: a sheet over the wall, with the row still over it. It goes on under the screen (`--below`), so a pull up never shows its end. */
 .v-artifacts .ar-flying { display: none; position: fixed; z-index: 1; overflow: hidden; }
 .v-artifacts .ar-flying.is-print { outline: 5px solid white; }
 .v-artifacts .ar-flying img { display: block; width: auto; height: 100%; max-width: none; }
@@ -112,11 +111,11 @@
 /* That page dims everything under it by itself. */
 .v-artifacts .is-small.is-under > .dw-dim { opacity: 0 !important; }
 .v-artifacts .is-small { --ink: 268px; --least: 120px; --across: 400vw; overflow: hidden; }
-.v-artifacts .ar-leaf { position: fixed; inset: max(64px, calc(env(safe-area-inset-top) + 20px)) 0 -4rem; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+.v-artifacts .ar-leaf { position: fixed; inset: max(64px, calc(env(safe-area-inset-top) + 20px)) 0 calc(-1 * var(--below)); border-radius: 28px 28px 0 0; background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
 .v-artifacts .ar-leaf .ar-scroll::-webkit-scrollbar { display: none; }
-.v-artifacts .ar-leaf .ar-scroll { overscroll-behavior: contain; scroll-padding-block: 84px calc(var(--row, 0px) + 40px); outline: none; scrollbar-width: none; touch-action: pan-y; display: flex; flex-direction: column; gap: 0; height: 100%; box-sizing: border-box; padding: 32px 0 calc(4rem + var(--row, 0px) + 64px); overflow: hidden auto; border-radius: inherit; }
+.v-artifacts .ar-leaf .ar-scroll { overscroll-behavior: contain; scroll-padding-block: 84px calc(var(--row, 0px) + 40px); outline: none; scrollbar-width: none; touch-action: pan-y; display: flex; flex-direction: column; gap: 0; height: 100%; box-sizing: border-box; padding: 32px 0 calc(var(--below) + var(--row, 0px) + 64px); overflow: hidden auto; border-radius: inherit; }
 /* The words are gone by the row's top edge, in the sheet's own color. */
-.v-artifacts .ar-leaf::after { content: ''; position: absolute; z-index: 1; inset: 0 0 4rem; pointer-events: none; background: var(--sheet-end, var(--dw-glass-read)); mask-image: var(--under-bar); }
+.v-artifacts .ar-leaf::after { content: ''; position: absolute; z-index: 1; inset: 0 0 calc(var(--below) - var(--sink)); pointer-events: none; background: var(--sheet-end, var(--dw-glass-read)); mask-image: var(--under-bar); }
 /* And they're gone by the time they reach the little bar at its top. */
 .v-artifacts .ar-leaf::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 32px; border-radius: inherit; pointer-events: none; background: linear-gradient(var(--sheet-end, var(--dw-glass-read)) 16px, transparent); }
 .v-artifacts .ar-grab { position: absolute; z-index: 1; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
@@ -126,6 +125,12 @@
 .v-artifacts .is-small .ar-stage { width: calc(100% - 30px); height: min(var(--tall), 58dvh); margin: 0 15px; }
 .v-artifacts .is-small .ar-close { position: absolute; z-index: 2; top: 14px; right: 16px; }
 .v-artifacts .ar-leaf .ar-turns { position: static; justify-content: space-between; margin: 26px 0 0; }
+/* An opened picture that didn't come, with a way to ask again. Nothing of the picture's is drawn until there is one. */
+.v-artifacts .ar-lost { display: grid; place-content: center; justify-items: center; gap: 12px; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-weight: 400; font-size: var(--dw-t-fact); line-height: 1.3; font-family: var(--dw-sans); color: var(--dw-ink); text-align: center; background: var(--dw-wall-edge); }
+.v-artifacts .ar-lost button { min-height: 44px; padding: 0 20px; font-weight: 550; }
+.v-artifacts .ar-lost [aria-disabled] { opacity: .5; cursor: default; }
+.v-artifacts .ar-held:has(.ar-lost) { cursor: default; }
+.v-artifacts .ar-held:has(.ar-lost) .ar-band { display: none; }
 .v-artifacts .ar-ink { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .v-artifacts .ar-ink::-webkit-scrollbar { display: none; }
 .v-artifacts .ar-ink-in { position: relative; display: block; width: max-content; height: 100%; margin-inline: auto; overflow: hidden; }

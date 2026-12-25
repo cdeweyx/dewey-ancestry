@@ -3,6 +3,7 @@ import { createContext } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
+import { useBack } from './again.tsx'
 import { layColumns } from './columns.ts'
 import { layPhone, tallOf, total, type Cell, type Row } from './layout.ts'
 import { COLUMNS, EDGE, LOOSE, NEAR, PHONE, PHONE_ROOM, SIDEWAYS } from './look.ts'
@@ -33,7 +34,9 @@ function useWatch(root: { current: Element | null }) {
 /** A picture that arrives small, turns sharp once its sharp copy is ready to draw, and is let go when it's far away. */
 function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Near; style: Record<string, string | undefined> }) {
   const [src, setSrc] = useState<string | null>(null), [bad, setBad] = useState(false)
-  const small = pic.sizes[0].src, sharp = sharpest(pic, wide)
+  const small = pic.sizes[0].src, sharp = sharpest(pic, wide), [turn, setTurn] = useState(0)
+  // One that failed, or stopped at its small copy, asks again when the connection is back.
+  useBack(bad || (near === 2 && !!src && src !== sharp), () => { setBad(false); setTurn((n) => n + 1) })
   useEffect(() => {
     if (!near) { setSrc(null); return }
     if (near === 1) { setSrc((was) => was ?? small); return }
@@ -42,7 +45,7 @@ function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Ne
     const e = new Image(); e.src = sharp
     e.decode().then(() => { if (!gone) { clearTimeout(t); setBad(false); setSrc(sharp) } }, () => { if (!gone) setSrc((was) => was ?? small) })
     return () => { gone = true; clearTimeout(t) }
-  }, [near, sharp])
+  }, [near, sharp, turn])
   if (bad) return <span class="ar-no-shot">The picture didn’t load</span>
   return src ? <img src={src} alt="" style={style} draggable={false} decoding="async" onError={() => { if (src !== sharp) setSrc(sharp); else setBad(true) }} /> : null
 }
@@ -144,7 +147,7 @@ function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; 
   useEffect(() => {
     const box = wall.current?.closest<HTMLElement>('.view-in'); if (!box) return // this can run a moment after somebody has left, and then there's no wall
     let frame = 0
-    const look = () => { frame = 0; const top = box.getBoundingClientRect().top + box.clientHeight * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
+    const look = () => { frame = 0; const top = box.getBoundingClientRect().top + Math.min(box.clientHeight, innerHeight) * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
     const on = () => { frame ||= requestAnimationFrame(look) }
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])

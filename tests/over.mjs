@@ -6,7 +6,7 @@ import { lend, LENT } from './lend.mjs'
 const [engine = 'chromium', size = '1440x900', part] = process.argv.slice(2), [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), small = !!touch
 const server = await startServer({ root: 'build/sample', port: 4332, stay: true }), url = 'http://localhost:4332/?views'
 const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
-const STORY = 'merrow-harbour' // the Summary uses it, and here nothing else may
+const STORY = 'merrow-doorstep' // the Summary uses it, and here nothing else may
 const only = (j) => { const mark = (all) => { for (const p of Array.isArray(all) ? all : Object.values(all ?? {})) for (const x of p.pictures ?? []) if (x.id === STORY) x.wall = false }; mark(j.people); mark(j.relatives); return j }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
 // The made-up places have no pictures, so one is lent a story with two.
@@ -54,9 +54,9 @@ async function again(p, where, e, a, d, arrows) {
 
 try {
   if (part !== 'walks') {
-  const p = await fresh(); await p.goto(`${url}#/summary`); await p.waitForSelector('.su-frame img'); await W(p, 700)
+  const p = await fresh(); await p.goto(`${url}#/summary`); await p.waitForSelector('.su-step h2'); await W(p, 700)
   ok(!p.got.some((u) => /assets\/over-/.test(u)), 'a view doesn’t wait for what opens a picture')
-  await opens(p, 'the Summary', `.su-chapter button[data-pic]:not([data-pic="${STORY}"])`, true)
+  await opens(p, 'the Summary', `.su-step button[data-pic]:not([data-pic="${STORY}"])`, true)
   ok(p.got.some((u) => /assets\/over-/.test(u)), 'which comes with the first press')
   await opens(p, 'the Summary, a picture only it uses', `button[data-pic="${STORY}"]`, true)
   await go(p, `#/artifacts/${STORY}`); ok(!await p.locator('.ar-open').count() && !await p.locator(`.ar-wall [data-id="${STORY}"]`).count(), 'and that one isn’t in Artifacts, on the wall or by its address')

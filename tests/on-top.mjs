@@ -27,7 +27,7 @@ const CASES = [
   { name: 'Find Someone over a picture on the wall', at: '#/artifacts/lent-0', ...find, back: '.ar-open', phone: true },
   { name: 'Find Someone over the wall', at: '#/artifacts', ...find, back: '.v-artifacts' },
   { name: 'a name in the Summary', at: '#/summary', on: '.v-summary', who: '.v-summary a[href*="person="]' },
-  { name: 'a picture in the Summary', at: '#/summary', press: ['.su-chapter button[data-pic]'], on: '.ar-open', who: inPicture, back: '.v-summary' },
+  { name: 'a picture in the Summary', at: '#/summary/together', press: ['.v-summary button[data-pic] >> nth=-1'], on: '.ar-open', who: inPicture, back: '.v-summary' },
   { name: 'Find Someone over the Summary', at: '#/summary', ...find, back: '.v-summary' },
   { name: 'Find Someone over the Tree', at: '#/tree', ...find, back: '.v-tree' },
   { name: 'Everyone', at: '#/everyone', on: '.every-in', who: '.every-in li button' },

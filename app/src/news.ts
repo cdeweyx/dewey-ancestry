@@ -4,8 +4,17 @@ export const isNewer = (mine: string[], page: string) => !!mine.length && !!page
 /** The page as it is on the site now. No answer in 8 seconds, or one that breaks off halfway, is the same as nothing new. */
 const newest = async () => { try { const r = await fetch(location.pathname, { cache: 'no-store', signal: AbortSignal.timeout(8000) }); return r.ok ? await r.text() : '' } catch { return '' } }
 let asking: Promise<boolean> | null = null, old = false
-/** What Try Again does. When there's a newer release and this page couldn't load it by itself, the files it would ask for are gone, so it loads the page. */
-export const tryAgain = (ask: () => void) => (old ? location.reload() : ask())
+/** What Try Again does. When there's a newer release and this page couldn't load it by itself, the files it would ask for are gone, so it loads the page, once there's a connection to load it with. */
+export const tryAgain = async (ask: () => void) => { if (old && await newest()) location.reload(); else ask() }
+/** Asks again for a part of the app that didn't come, with nobody losing their place: with no connection the page can't be loaded either, and
+ * they'd land on the browser's own error. The app's loader asks for a file of styles only once, so those are asked for here. Only when the
+ * connection is back and the part still won't come is the page loaded again. */
+export const onceMore = async <T>(ask: () => Promise<T>): Promise<T> => {
+  try {
+    await Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].filter((l) => !l.sheet).map((l) => new Promise((ok, no) => { const again = l.cloneNode() as HTMLLinkElement; again.onload = ok; again.onerror = () => no(new Error(`${l.href} did not come`)); l.replaceWith(again) })))
+    return await ask()
+  } catch (e) { if (await newest()) location.reload(); throw e }
+}
 /** Loads the page again when the site has been published since it was opened, which takes away the files it would ask for. Once for each
  * release, so a page that comes back the same can't go around in a circle. Says whether it did. */
 export const renew = (): Promise<boolean> => (asking ??= (async () => {

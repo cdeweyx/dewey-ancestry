@@ -38,7 +38,9 @@ export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, ri
   const place = f.site.landings[p.id]?.place ?? ''
   const inset = (s: LandStep): Inset => {
     if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : Math.max(innerHeight * 0.46, 24.6 * parseFloat(getComputedStyle(document.documentElement).fontSize)), left: 0 }
-    return { top: 60, right: s === 'ink' ? 40 : Math.min(500, innerWidth - 64) + 64, bottom: s === 'ink' ? 170 : 40, left: 40 }
+    // The land's own words, like which old map it is, sit at the bottom of the room it's given, so that ends above the bar.
+    const bar = document.querySelector('nav.views, .row')?.getBoundingClientRect(), foot = bar?.height ? innerHeight - bar.top + 16 : 0
+    return { top: 60, right: s === 'ink' ? 40 : Math.min(500, innerWidth - 64) + 64, bottom: s === 'ink' ? (small ? 170 : Math.max(170, foot + 150)) : Math.max(40, foot), left: 40 }
   }
   useEffect(() => {
     let gone = false, held = true, shown = 0

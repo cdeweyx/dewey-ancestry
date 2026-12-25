@@ -1,6 +1,6 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, doubtOf, breaks, heardDoubt, toConor } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, doubtOf, breaks, heardDoubt, toConor, wordsFor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife, whereNot } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
@@ -179,7 +179,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
   const fold = !all && down.length > 7, at = down.map((_, i) => i), show = fold ? [...at.slice(0, 3), null, ...at.slice(-3)] : at
   /** What isn't certain on the way into each row. The first row's step is from the person whose page it is, and the fold stands for everybody in it. */
   const doubt = (i: number) => doubtOf({ person: i ? down[i - 1] : p }, { person: down[i] }), doubts = show.map((x) => (x === null ? at.slice(3, -3) : [x]).flatMap((i) => doubt(i) || []))
-  const said = new Set<Label>(), words = doubts.map((d) => { const l = d.find((x) => !said.has(x)); if (l) said.add(l); return l })
+  const words = wordsFor(doubts)
   const ends = show.map((_, n) => [doubts[n].some(breaks) && 'up-told', doubts[n + 1]?.some(breaks) && 'down-told', words[n] && 'has-word'].filter(Boolean).join(' '))
   const word = (n: number) => words[n] && <span class="step-says dw-small" aria-hidden="true">{tidy(words[n]!)}</span>
   const heard = (i: number) => { const l = doubt(i), from = i ? down[i - 1] : p; return l && <span class="sr">, {heardDoubt(l, firstName(from) || nameFor(f, from))}</span> }
