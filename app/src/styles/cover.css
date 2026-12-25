@@ -1,0 +1,10 @@
+/* The password page's book opens onto the Overview. public/cover.js starts it, on the way in only. The page under it is the page itself and not a
+   picture of it, so it's drawn as always and answers a press while the cover moves. */
+.from-door { view-transition-name: none; }
+.from-door::view-transition { background: none; pointer-events: none; }
+.from-door::view-transition-group(*), .from-door::view-transition-image-pair(*) { animation: none; }
+.from-door::view-transition-old(*) { mix-blend-mode: normal; animation: door-wall .3s ease-out both paused; }
+.from-door::view-transition-old(book) { transform-origin: 0 50%; animation: door-cover .6s cubic-bezier(.5, 0, .45, 1) both paused; }
+.from-door.is-open::view-transition-old(*) { animation-play-state: running; }
+@keyframes door-wall { to { opacity: 0; } }
+@keyframes door-cover { 72% { opacity: 1; } to { opacity: 0; transform: perspective(1500px) translateX(-6%) scale(1.12) rotateY(-104deg); } }
