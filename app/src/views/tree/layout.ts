@@ -61,7 +61,7 @@ export function treeFor(kin: Kin, room: Room, ask: Ask): Scene {
   return !slot || slot === kin.you ? base : treeLayout(kin, room, { ...ask, focus: slot.person.id })
 }
 
-export function treeLayout(kin: Kin, room: Room, ask: Ask = {}): Scene {
+export function treeLayout(kin: Kin, room: Room, ask: Ask = {}, named = Infinity): Scene {
   joinLines(kin)
   const hang = ask.picked ? kin.hangs(ask.picked) : null, chain = hang?.chain ?? []
   const focus = kin.slot(ask.focus) ?? kin.you, home = focus === kin.you
@@ -71,7 +71,7 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}): Scene {
   // ---- how many rows get names: up to four above whoever's in the middle, as long as they fit side by side
   const wordy = (s: Slot) => Math.max(...twoLines(kin.name(s.person)).map((l) => wide(l, look.tight))) + look.apart
   const rowsUp: Slot[][] = [[focus]]
-  while (!home || rowsUp.length <= look.namedRows) {
+  while (rowsUp.length <= Math.min(named, home ? look.namedRows : Infinity)) {
     const next = rowsUp.at(-1)!.flatMap((s) => [s.left, s.right].filter((x): x is Slot => !!x))
     if (!next.length || next.length > look.most || next.reduce((n, s) => n + wordy(s), 0) > right - left) break
     rowsUp.push(next)
@@ -243,6 +243,9 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}): Scene {
   cells.forEach((c, i) => { c.node.x = x[i] })
   const fits = !crowd && rules.every((r) => r.a.reduce((n, [i, k]) => n + x[i] * k, 0) > r.least - 1.5)
 
+  // Brothers, sisters and second marriages can fill a row nobody expected to. Then the last row goes back to the forest.
+  if (!fits && rowsUp.length > (home ? 4 : 2)) return treeLayout(kin, room, ask, rowsUp.length - 2)
+
   const foot = (c: Cell) => (c.node.r ? c.node.r + look.underFace + c.node.label!.h : c.node.label!.h - c.node.label!.size / 2) + 3
   for (const h of homes) links.push({ key: `${h.parents.map((p) => p.node.key).join('+')}>${ks(h)[0].node.key}`, is: 'family', parents: h.parents.map((p) => p.node.key), kids: ks(h).map((k) => k.node.key), line: h.kids.find((k) => k.node.slot)?.node.key ?? null, bus: Math.max(...h.kids.map((k) => (k.node.r ? k.node.r : k.node.label!.size / 2) + look.off)) + look.under, foot: foot(h.parents[0]) })
   for (const c of cells) if (c.node.slot?.child && cellOf.has(c.node.slot.child)) c.node.out = c.node.slot.child.key
@@ -272,7 +275,7 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}): Scene {
     if (!fits(best)) best = plant(lo, false) // more than the room holds: it runs past the edges, where a drag finds it
     else if (fits(plant(hi))) best = plant(hi); else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2, p = plant(m); if (fits(p)) { lo = m; best = p } else hi = m }
     // A second line that only fits at another size is a second dot at this one, and from then on
-    if (best.bs.some((b) => b.again.length && tangles(b))) { for (const b of best.bs) for (const a of b.again) for (const s of [a.kid.left, a.kid.right]) if (s?.again) s.own = true; return treeLayout(kin, room, ask) }
+    if (best.bs.some((b) => b.again.length && tangles(b))) { for (const b of best.bs) for (const a of b.again) for (const s of [a.kid.left, a.kid.right]) if (s?.again) s.own = true; return treeLayout(kin, room, ask, named) }
     best.bs.forEach((b, i) => {
       const bx = best.wide.x[i], root = b.root, kk = `${root.key}^`
       nodes.push({ key: kk, id: null, kind: 'knot', x: bx, y: ground, r: 0, forest: true, slot: null, branch: root.branch, label: null, from: 0, out: root.key })
