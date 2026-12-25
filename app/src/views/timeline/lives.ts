@@ -127,11 +127,6 @@ export function closeFamily(f: Family, at: Map<string, Life>, id: string): Kin[]
   }
   return [...out.values()].sort((a, b) => a.near - b.near)
 }
-/** The nearest `most`, and then the picked person among them, oldest first. */
-export function rowsFor(f: Family, at: Map<string, Life>, id: string, most: number): (Kin | { life: Life; word: ''; near: 0 })[] {
-  const me = at.get(id)
-  return me ? [{ life: me, word: '' as const, near: 0 as const }, ...closeFamily(f, at, id).slice(0, most)].sort((a, b) => a.life.from - b.life.from || a.near - b.near) : []
-}
 
 const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`
 /** How far apart they were, in a few words: "31 when Ann was born", "4 years older", "Died 3 years before Ann was born". Nothing at all when a date is missing. */

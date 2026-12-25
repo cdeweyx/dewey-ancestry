@@ -81,7 +81,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   const w = m.pic && frameFor(m.pic, small), x = m.pic && w?.cut ? { ...m.pic, sizes: w.cut } : m.pic
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
   return (
-    <article class={`tl-one ${w ? `tl-${w.how}` : m.chain ? 'tl-wide' : 'tl-words'}`}>
+    <article class={`tl-one ${w ? `tl-${w.how}` : m.chain ? 'tl-wide' : 'tl-words'}${m.pic?.whole ? ' tl-whole' : ''}`}>
       {m.chain && <Chain f={f} links={m.chain} openPerson={openPerson} />}
       {m.pic && x && w && <figure style={{ '--ratio': w.ratio, '--at': w.at, ...(m.pic.max ? { maxWidth: `${m.pic.max}px` } : {}) }}>
         <button class="dw-print" data-pic={m.pic.id} onClick={see}><Picture pic={x} alt={altFor(m.pic)} width={small ? '100vw' : w.how === 'strip' ? '92vw' : w.how === 'small' ? '320px' : '58vw'} class="tl-pic" /></button>

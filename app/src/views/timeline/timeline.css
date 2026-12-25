@@ -80,7 +80,7 @@
 .v-timeline .tl-close { position: fixed; z-index: 3; top: calc(82px + env(safe-area-inset-top)); right: 16px; }
 .v-timeline .tl-page .tl-one { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
 .v-timeline .tl-page .tl-one:not(.tl-small) .dw-print { padding: 0; box-shadow: none; }
-.v-timeline .tl-page .tl-one .tl-pic { min-height: 240px; }
+.v-timeline .tl-page .tl-one:not(.tl-whole) .tl-pic { min-height: 240px; }
 .v-timeline .tl-page .tl-one figcaption { padding-inline: 20px; }
 .v-timeline .tl-page .tl-say { display: block; padding-inline: 20px; }
 .v-timeline .tl-page .tl-one h2 { font-size: 2rem; }
