@@ -260,12 +260,31 @@ test('a place nobody knows is said once, in a sentence, and only when the page h
   assert.equal(says(p({ lines: lived, relation: 'Ancestor' })), 'We don’t know where Amos was born or died.'); assert.equal(says(p({ lines: lived, died: null })), 'We don’t know where Amos was born.')
   assert.equal(says(p({ lines: [...lived, line(1870, 'Died in Akron.')] })), 'We don’t know where Amos was born.')
   assert.equal(says(p({ lines: [...lived, line(1801, 'Born in Ohio.')] })), 'We don’t know where Amos died.')
-  // A day is worth its own row, and so is a year with a source.
-  assert.deepEqual(rows(p({ born: w('May 8, 1801'), died: null })), ['Born May 8.']); assert.deepEqual(rows(p({ born: { ...w('1801'), source: 'A stone' }, died: null })), ['Born.'])
+  // A day is worth its own row. A year alone isn't, even with a source: How We Know has that.
+  assert.deepEqual(rows(p({ born: w('May 8, 1801'), died: null })), ['Born May 8.']); assert.deepEqual(rows(p({ born: { ...w('1801'), source: 'A stone' }, died: null })), []); assert.deepEqual(lifeInOrder(p({ born: { ...w('1801'), source: 'A stone' }, died: null })).quiet.map((m) => [m.when, m.source]), [['1801', 'A stone']])
   // Not twice, never for somebody living, and somebody with no name isn't given one.
   assert.equal(says(p({ died: null, lines: [...lived, line(null, 'We don’t know when or where he was born.')] })), ''); assert.equal(says(p({ died: null, lines: [...lived, line(null, 'We don’t know her birth name.')] })), 'We don’t know where Amos was born.')
   assert.equal(says(p({ living: true, died: null, lines: lived })), ''); assert.equal(says({ ...p({ lines: lived }), name: { full: 'Name not known', short: 'Name not known', first: '', last: '', known: false } }), 'We don’t know where he was born or where he died.')
   for (const x of [p(), p({ lines: lived }), p({ born: w('May 8, 1801') })]) assert.doesNotMatch(rows(x).join(' '), /We don’t know/)
+})
+test('a line that only repeats the year at the top is left out, and one with a day, a place or another year stays', () => {
+  const w = (text: string, about = false) => ({ year: +/\d{4}/.exec(text)![0], about, text }), line = (year: number | null, text: string) => ({ year, text, label: 'Probably', source: 'A school yearbook' })
+  const p = (lines: object[], more = {}) => made('a', 'Amos', 'Quill', { relation: 'Grandfather', born: w('1801'), died: w('before 1870', true), lines, ...more }), rows = (x: Person) => lifeInOrder(x).dated.concat(lifeInOrder(x).undated).map((m) => m.text)
+  const home = line(1850, 'Living in Akron, Ohio.')
+  for (const t of [line(1801, 'Born.'), line(1801, 'Born 1801.'), line(1801, 'Born in 1801.'), line(null, 'Born.'), line(1870, 'Died.'), line(1870, 'Died before 1870.')]) assert.deepEqual(rows(p([t, home])), [home.text], t.text)
+  for (const t of [line(1801, 'Born May 8.'), line(1801, 'Born in Ohio.'), line(1803, 'Born.'), line(1801, 'Born about 1801.'), line(1870, 'Died there.'), line(1870, 'Died there before 1870.'), line(1870, 'Died in 1870.')]) assert.ok(rows(p([t, home])).includes(t.text), t.text)
+  assert.deepEqual(rows(p([line(1801, 'Born.')], { born: null, died: null })), ['Born.'], 'nothing at the top has that year')
+  // How We Know keeps where the year came from, and the place nobody knows is still said.
+  const x = p([line(1801, 'Born.'), home]); assert.deepEqual(lifeInOrder(x).quiet.map((m) => [m.when, m.source]), [['1801', 'A school yearbook']]); assert.equal(whereNot(f, x), 'We don’t know where Amos was born or where he died.')
+  // It doesn't hide a place the tree has.
+  assert.deepEqual(rows(p([line(1801, 'Born.')], { places: [{ kind: 'born', year: 1801, name: 'Akron, Ohio' }] })), ['Born in Akron, Ohio.'])
+})
+test('a son or a daughter on their own page is one on their parents’ pages, and nobody is guessed from a first name', () => {
+  const kid = (id: string, first: string, text: string) => made(id, first, 'Quill', { relation: 'First cousin', parents: [{ role: 'father', id: 'dad' }, { role: 'mother', id: 'mom' }], lines: text ? [{ text, label: 'Family story', year: null }] : [] })
+  const g = familyOf(made('dad', 'Amos', 'Quill', { children: ['a', 'b', 'c', 'd'] }), made('mom', 'Ada', 'Hale', { children: ['a', 'b', 'c', 'd'] }), kid('a', 'Tom', 'Son of Ada and Amos, and a grandson of Ruth Hale.'), kid('b', 'Ruth', 'Youngest daughter of Ada and Amos.'), kid('c', 'Mary', 'Child of Ada and Amos, and a grandchild of Ruth Hale.'), kid('d', 'Robert', 'Bought a farm with the son of a neighbor.'))
+  const role = (on: string, of: string) => (around(g, g.get(on)!).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person.id === of)!).role
+  for (const on of ['dad', 'mom']) assert.deepEqual(['a', 'b', 'c', 'd'].map((x) => role(on, x)), ['Son', 'Daughter', 'Child', 'Child'])
+  assert.deepEqual(['a', 'b', 'd'].map((x) => role('c', x)), ['Brother', 'Sister', 'Brother or sister'])
 })
 test('somebody living is only ever found by the name they were born with', () => {
   const she = f.shown.find((p) => p.name.known && otherNames(f, p).length)!

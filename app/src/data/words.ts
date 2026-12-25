@@ -32,8 +32,13 @@ export function lifespan(p: Person): string {
 const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
 /** "By about 1590" is a guess in its own words already, so it doesn't get "Probably" too. */
 const guess = (w: When) => /^by about /i.test(w.text)
+/** A line that says nothing the top of the page doesn't: "Born." or "Died before 1773.", with that same year up there. A different year, a day or a place is something new. */
+export function saysNothing(p: Person, l: { text: string; year?: number | null }): boolean {
+  const m = /^(Born|Died)(?: (?:in )?((?:(?:by|about|before|after) )*\d{4}))?\.?$/.exec(l.text.trim()), own = m && (m[1] === 'Born' ? p.born : p.died)
+  return !!m && (own ? (l.year ?? own.year) === own.year && (!m[2] || m[2] === yearOf(own)) : !m[2] && !l.year)
+}
 /** A birth or a death nobody has a place for: no place in the tree, and no line about it. */
-export const nowhereFor = (p: Person, k: 'born' | 'died') => !!p[k] && !p.places.some((s) => s.kind === k) && !p.lines.some((l) => (k === 'born' ? /^Born\b/ : /^Died\b/).test(l.text))
+export const nowhereFor = (p: Person, k: 'born' | 'died') => !!p[k] && !p.places.some((s) => s.kind === k) && !p.lines.some((l) => (k === 'born' ? /^Born\b/ : /^Died\b/).test(l.text) && !saysNothing(p, l))
 /** What a year is known by. One that's only a year in the family tree has no label of its own, and this is the one place that says so. */
 const knownBy = (p: Person, k: 'born' | 'died'): Label | undefined => p[k]?.label ?? (nowhereFor(p, k) ? 'In the family tree' : undefined)
 export const sureOfYears = (p: Person): Label | null => p.living || p.near ? null : LESS[Math.max(...(['born', 'died'] as const).map((k) => { const l = knownBy(p, k); return l && !guess(p[k]!) ? LESS.indexOf(l) : -1 }))] ?? null

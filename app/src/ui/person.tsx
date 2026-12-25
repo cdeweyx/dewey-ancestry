@@ -194,15 +194,16 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
 
 /** A few dates, then the whole life. A label that's the same for all of them is said once, after the last one. */
 function Dates({ f, p, called, onPicture }: { f: Family; p: Person; /** The name at the top of the page */ called: string; onPicture: Props['onPicture'] }) {
-  const { dated, undated } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
+  const { dated, undated, quiet } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
   const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length, not = all || !left ? whereNot(f, p) : ''
   // A section goes in the order of the life, after everything from its year or earlier.
   const show: (Moment | { year: number; section: Section })[] = all ? [...dated] : [...few]
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
   const rows = [...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : [])], known = (m?: Moment) => firstHand(m?.source, p.near, m?.text), sure = (m: Moment) => (known(m) ? '' : truth(m.label))
-  const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow('', rows.some((m) => m.source || m.label))
+  const same = rows.length > 0 && rows.every((m) => sure(m) === sure(rows[0])), { on, press } = useHow('', rows.some((m) => m.source || m.label) || quiet.length > 0)
   const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption">{tidy(m.text)}{sure(m) && (!same || m === rows.at(-1)) && <><Gap /><span class="dw-small sure-of">{sure(m)}</span></>}</p></li>
-  const reasons = [...new Map(rows.map((m) => [`${m.label}|${m.source}`, rows.filter((x) => x.label === m.label && x.source === m.source)])).values()]
+  // A year that's only at the top of the page still says how we know it.
+  const whole = [...rows, ...quiet], reasons = [...new Map(whole.map((m) => [`${m.label}|${m.source}`, whole.filter((x) => x.label === m.label && x.source === m.source)])).values()]
   return (
     <section class="life"><h3 class="sr">Life</h3>
       <ol class="dates">

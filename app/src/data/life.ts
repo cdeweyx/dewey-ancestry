@@ -1,6 +1,6 @@
 import { type Family, firstName, manOrWoman } from './family.ts'
 import type { Label, Person, Spot, When } from './types.ts'
-import { dayOf, nowhereFor, yearOf } from './words.ts'
+import { dayOf, nowhereFor, saysNothing, yearOf } from './words.ts'
 
 export interface Moment { year: number | null; when: string; text: string; label: Label; source: string }
 
@@ -11,11 +11,13 @@ const RANK: Record<string, number> = { born: 0, baptized: 1, home: 2, journey: 2
 const onDay = (verb: string, w: When | null, place = '') => { const day = w && dayOf(w), church = !!day && /^baptized/i.test(w!.text); return `${verb}${day && !church ? ` ${day}` : ''}${place && ` in ${place}`}${church ? `, baptized ${day}` : ''}.` }
 
 /** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. A birth or a death with only a year, and no
- *  source to show, isn't a row: the year is beside the name, with how sure we are. `nowhere` is which of the two nobody has a place for. */
-export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; nowhere: ('born' | 'died')[] } {
+ *  source to show, isn't a row: the year is beside the name, with how sure we are. `nowhere` is which of the two nobody has a place for.
+ *  A line that only repeats the year isn't a row either. It's in `quiet` when it has a source, so How We Know can still give it. */
+export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; nowhere: ('born' | 'died')[]; quiet: Moment[] } {
   const tree: Label = 'In the family tree'
   const rows: (Moment & { rank: number })[] = []
-  const said = (kind: string, year: number | null, place: string) => p.lines.some((l) =>
+  const lines = p.lines.filter((l) => !saysNothing(p, l))
+  const said = (kind: string, year: number | null, place: string) => lines.some((l) =>
     (kind === 'born' && /^Born\b/.test(l.text)) || (kind === 'died' && /^Died\b/.test(l.text)) || (kind === 'buried' && /^Buried\b/.test(l.text)) ||
     (kind === 'home' && year !== null && l.year === year) || (l.year === year && l.text.includes(place.split(',')[0])))
   let last: Spot | null = null
@@ -34,9 +36,9 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; no
   const nowhere = (['born', 'died'] as const).filter((k) => nowhereFor(p, k))
   for (const k of nowhere) {
     const w = p[k]!, verb = k === 'born' ? 'Born' : 'Died', text = onDay(verb, w)
-    if (text !== `${verb}.` || w.source) rows.push({ year: w.year, when: yearOf(w), text, label: w.label ?? tree, source: w.source ?? '', rank: RANK[k] })
+    if (text !== `${verb}.`) rows.push({ year: w.year, when: yearOf(w), text, label: w.label ?? tree, source: w.source ?? '', rank: RANK[k] })
   }
-  for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? ((w) => (w?.year === l.year ? yearOf(w!) : String(l.year)))(/^Born\b/.test(l.text) ? p.born : /^Died\b/.test(l.text) ? p.died : null) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
+  for (const l of lines) rows.push({ year: l.year ?? null, when: l.year ? ((w) => (w?.year === l.year ? yearOf(w!) : String(l.year)))(/^Born\b/.test(l.text) ? p.born : /^Died\b/.test(l.text) ? p.died : null) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
 
   const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year! || a.rank - b.rank)
   const seen = new Set<string>()
@@ -45,6 +47,8 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; no
     dated: dated.filter((r) => { const k = `${r.when}|${r.text}`; if (seen.has(k)) return false; seen.add(k); return true }).map(strip),
     undated: rows.filter((r) => r.year === null).map(strip),
     nowhere: p.living ? [] : nowhere,
+    quiet: [...p.lines.filter((l) => !lines.includes(l)).map((l) => ({ w: /^Born/.test(l.text) ? p.born : p.died, label: l.label, source: l.source })), ...nowhere.filter((k) => !dayOf(p[k]!)).map((k) => ({ w: p[k], label: p[k]!.label ?? tree, source: p[k]!.source }))]
+      .flatMap(({ w, label, source }) => (w && source ? [{ year: w.year, when: yearOf(w), text: '', label, source }] : [])),
   }
 }
 
