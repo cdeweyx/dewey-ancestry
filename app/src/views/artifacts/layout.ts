@@ -90,7 +90,12 @@ function run(all: Shape[], pick: number[], room: number, other: number[]): Line[
     const got = rows(batch.map((i) => all[i]), room, other).map((r) => renumber(r, (i) => batch[i]))
     left = []; at = end
     // Only from the end. A short row further up keeps its place, or it would come out under something older.
-    if (at < pick.length) while (got.length && !got[got.length - 1].full) left.unshift(...got.pop()!.cells.map((c) => c.i))
+    if (at < pick.length) {
+      const back = () => left.unshift(...got.pop()!.cells.map((c) => c.i))
+      while (got.length && !got[got.length - 1].full) back()
+      // And the last two rows with it, or the first of the next batch could only share a row with what's after it.
+      for (let n = 0; n < 2 && got.length > 1; n++) back()
+    }
     out.push(...got)
     if (at >= pick.length) break
   }

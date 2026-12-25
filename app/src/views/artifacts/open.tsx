@@ -107,7 +107,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   // Turning the phone moves everything, so nothing flies on to where a place used to be. On its way in, it's there at once at its new size. On its way out, it's gone.
   useLayoutEffect(() => {
     let wide = innerWidth
-    const turned = () => { if (innerWidth === wide) return; wide = innerWidth; flight.current.forEach((m) => m.stop()); stage.current?.stop(); if (leave.current) leave.current(); else land.current?.() }
+    const turned = () => { if (innerWidth === wide) return; wide = innerWidth; flight.current.forEach((m) => m.stop()); stage.current?.stop(); if (leave.current) return leave.current(); land.current?.(); root.current!.querySelector('.ar-leaf')?.getAnimations().forEach((a) => a.finish()) /* the sheet was still coming up around it */ }
     addEventListener('resize', turned); return () => removeEventListener('resize', turned)
   }, [])
   // Back to its own place, wherever the wall has it now.

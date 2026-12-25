@@ -225,6 +225,14 @@ test('a phone opens on the newest photo of somebody, alone and as wide as the ro
   assert.ok(layPhone([photo(1.5), ...rest], 350).slice(1).some((r) => r.cols.length > 1), 'and the rest hang side by side')
   const stone = photo(0.6, { face: false, stone: true, year: 2011 }); assert.equal(first([stone, ...rest]).cols[0][0].i, 1)
 })
+test('on a phone a small picture at the edge of a batch still finds one to share its row', () => {
+  const page = (year: number, shape: number, cap = 1500): Shape => ({ shape, strip: false, cap, year }), strip = (year: number): Shape => ({ shape: 9, strip: true, cap: 2000, year })
+  for (let before = 8; before < 40; before++) for (const room of [320, 335, 350]) {
+    const all = [...Array.from({ length: before }, (_, i) => page(1900 - i * 0.5, 1.3)), page(1855, 1.14), page(1850, 1.69), page(1850, 0.75, 126), ...Array.from({ length: 12 }, (_, i) => strip(1848 - i)), ...Array.from({ length: 16 }, (_, i) => page(1831 - i * 4, 1.3))]
+    const row = layPhone(all, room).find((r) => r.cols.flat().some((c) => c.i === before + 2))!
+    assert.ok(row.cols.length > 1, `${before} before it, at ${room}`)
+  }
+})
 test('a phone’s records open on the ones picked for it, one to a row, and a tall one shows only a part', () => {
   const strip = (year: number): Shape => ({ shape: 5, strip: true, cap: 900, year }), all = [strip(2009), strip(1906), { ...strip(1900) }, { shape: 1.14, strip: false, cap: 877, year: 1841 }]
   const rows = layPhone(all.map((x, i) => ({ ...x, lead: [undefined, { n: 1, part: null }, { n: 0, part: null }, { n: 2, part: [0, 0.25] as [number, number] }][i] })), 350)
