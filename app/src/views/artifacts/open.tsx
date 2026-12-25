@@ -59,15 +59,16 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const go = (dir: number, at: number | null = null) => { const y = dir > 0 ? next : prev; if (!y || leaving) return false; way.current = { dir, at }; setWhole(false); onGo(y.id); return true }
 
   // Growing out of the wall on a phone, and going back to it. It goes over the sheet, as a window, since only a part of a strip shows at both ends.
-  const flight = useRef<Moving[]>([])
+  const flight = useRef<Moving[]>([]), land = useRef<(() => void) | null>(null), leave = useRef<(() => void) | null>(null)
   const fly = (a: DOMRect | null, b: DOMRect | null, back: boolean, end: () => void) => {
-    flight.current.forEach((m) => m.stop()); flight.current = []
+    flight.current.forEach((m) => m.stop()); flight.current = []; land.current = null
     const win = root.current?.querySelector<HTMLElement>('.ar-flying'), pic = win?.querySelector('img')
     if (!a || !b || !win || !pic) return end()
     const share = (r: DOMRect, wall: boolean) => { const w = r.height * x.shape; return Math.min(Math.max(0, (wall ? leadOf : startOf)(made, x) * w - 8), Math.max(0, w - r.width)) / w * 1000 }
     win.style.display = 'block'
+    const down = land.current = () => { win.style.display = 'none'; flight.current = []; land.current = null; end() }
     flight.current = [
-      settle(win, [a.left, a.top, a.width, a.height], [b.left, b.top, b.width, b.height], [], ([l, t, w, h]) => ({ left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` }), () => { win.style.display = 'none'; flight.current = []; end() }, 14),
+      settle(win, [a.left, a.top, a.width, a.height], [b.left, b.top, b.width, b.height], [], ([l, t, w, h]) => ({ left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` }), down, 14),
       settle(pic, [share(a, !back)], [share(b, back)], [], ([s]) => ({ transform: `translateX(${-s / 10}%)` }), undefined, 14),
     ]
     Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b, back) / 10}%)`
@@ -103,22 +104,31 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   // The words change with the picture, and are there a moment after it.
   useLayoutEffect(() => { if (!leaving) root.current!.querySelectorAll('.ar-words').forEach((e) => e.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })) }, [x])
 
+  // Turning the phone moves everything, so nothing flies on to where a place used to be. On its way in, it's there at once at its new size. On its way out, it's gone.
+  useLayoutEffect(() => {
+    let wide = innerWidth
+    const turned = () => { if (innerWidth === wide) return; wide = innerWidth; flight.current.forEach((m) => m.stop()); stage.current?.stop(); if (leave.current) leave.current(); else land.current?.() }
+    addEventListener('resize', turned); return () => removeEventListener('resize', turned)
+  }, [])
   // Back to its own place, wherever the wall has it now.
   useLayoutEffect(() => {
-    if (!leaving) { root.current!.querySelectorAll('.ar-fades').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); return }
+    if (!leaving) { root.current!.style.visibility = ''; root.current!.querySelectorAll('.ar-fades').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); return }
     let gone = false; const done = () => { if (!gone) { gone = true; onGone() } }
     const inside = root.current!.contains(document.activeElement) || document.activeElement === document.body
+    // Somebody's page may have opened in the meantime, and then the focus is there.
+    const focus = () => { if (inside && (root.current!.contains(document.activeElement) || document.activeElement === document.body)) origin.button(x)?.focus({ preventScroll: true }) }
+    // The wall takes two frames to hang everything again. Then it's brought to where this one is.
+    leave.current = () => { leave.current = null; root.current!.style.visibility = 'hidden'; requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone) { origin.place(x, true); focus(); done() } })) }
     const t = setTimeout(done, 900), frame = requestAnimationFrame(() => { // after the frame has scrolled the wall back
       const there = origin.place(x, true), to = still || whole ? null : small ? origin.glass(x) : there
-      // Somebody's page may have opened in the meantime, and then the focus is there.
-      if (inside && (root.current!.contains(document.activeElement) || document.activeElement === document.body)) origin.button(x)?.focus({ preventScroll: true })
+      focus()
       const ms = still ? STILL : 200
       root.current!.querySelectorAll('.ar-fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
       if (!to && small) { setTimeout(done, still ? STILL : 300); return } // the sheet takes it down
       if (!to) { root.current!.querySelector('.ar-shown')?.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }).finished.then(done, () => {}); return }
       if (small) { fly(spot(), to as DOMRect, true, done); showIt(false) } else stage.current?.goTo(to as Box, done)
     })
-    return () => { gone = true; clearTimeout(t); cancelAnimationFrame(frame) }
+    return () => { gone = true; leave.current = null; clearTimeout(t); cancelAnimationFrame(frame) }
   }, [leaving])
   useEffect(() => () => flight.current.forEach((m) => m.stop()), [])
 

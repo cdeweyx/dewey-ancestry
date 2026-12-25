@@ -17,6 +17,8 @@ export interface StageHandle {
   comeFrom(at: Box | null): void
   goTo(at: Box, end: () => void): void
   arrive(dir: number, at: number | null): void
+  /** Ends whatever is moving, and shows it where it belongs. */
+  stop(): void
   look(part: [number, number, number, number]): void
   closer(by: number): void
   /** Back to the whole picture. False when it's there already. */
@@ -117,6 +119,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
       if (carried === null) { put(h); win.current!.animate({ opacity: [0, 1], transform: [`translateX(${dir * 28}px)`, 'none'] }, { duration: CALM, easing: ARRIVE }); return }
       put(aside(h, carried + dir * (w + GAP))); run(h, OPEN)
     },
+    stop: () => { halt(); going.current = false; put(home()); setNear(false) },
     look: ([px, py, pw, ph]) => { const { w: W, h: H } = room(), w = clamp(Math.min((W * 0.9) / pw, ((H * 0.8) / ph) * shape), fit, most); run(hold([EDGE + W / 2 - (px + pw / 2) * w, EDGE + H / 2 - (py + ph / 2) * (w / shape), w])) },
     closer: (by) => zoomTo(now()[2] * by),
     out: () => { if (cur.current[2] <= fit * 1.05) return false; run(home()); return true },
