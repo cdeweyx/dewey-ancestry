@@ -27,7 +27,7 @@
 .v-summary .words.big { line-height: 1.32; max-width: 27em; text-wrap: pretty; }
 .v-summary .words a { padding-block: .55rem; }
 .v-summary .ink { display: flex; flex-wrap: wrap; gap: var(--dw-1) var(--dw-5); overflow-wrap: anywhere; }
-.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-3); line-height: 1.45; }
+.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); max-width: 40em; padding-top: var(--dw-3); line-height: 1.45; }
 /* The label sits on the last line. What's pressed is 44px tall without moving the lines apart. */
 .v-summary .sure { position: relative; margin-left: var(--dw-2); padding: 0; border: 0; background: none; font: 400 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
 .v-summary button.sure { cursor: pointer; }
@@ -56,7 +56,8 @@
 .v-summary .is-words .under { padding-top: 0; gap: var(--dw-4); }
 /* Most pictures share the page with their words, which start level with the top of the picture. */
 .v-summary .screen.is-side { display: flex; column-gap: var(--dw-7); align-items: flex-start; }
-.v-summary .is-side .seen { flex: 0 1 auto; max-width: 64%; }
+/* As wide as the picture, so a long caption wraps under it and never pushes the words away. */
+.v-summary .is-side .seen { flex: none; width: min-content; min-width: 14rem; }
 .v-summary .is-side .shot { width: min(64cqw, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
 .v-summary .is-side .under { flex: 1; min-width: 0; padding: 0; }
 
@@ -84,7 +85,7 @@
 .v-summary [data-small='true'] h2 { padding-bottom: var(--dw-4); }
 .v-summary [data-small='true'] .under { padding-top: var(--dw-4); gap: var(--dw-3); }
 .v-summary [data-small='true'] .screen.is-side { display: block; }
-.v-summary [data-small='true'] .is-side .seen { max-width: none; }
+.v-summary [data-small='true'] .is-side .seen { width: auto; }
 .v-summary [data-small='true'] .is-side .shot { width: min(100%, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio))); }
 .v-summary [data-small='true'] .is-side .under { padding-top: var(--dw-4); }
 .v-summary [data-small='true'] .screen.hold { margin-top: var(--dw-6); }
