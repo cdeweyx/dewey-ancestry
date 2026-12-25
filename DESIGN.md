@@ -78,7 +78,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 | | Fill | Shape |
 | --- | --- | --- |
 | A control | `rgb(252 253 251 / .8)` | Fully round ends |
-| Something you read from: a panel, open search and its results | The same at .96, never under .9 | 28px corners |
+| Something you read from: a panel, open search and its results | The same color, solid. At .985, dark words behind it still show | 28px corners |
 
 - **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
 - **Shadow:** `1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165)`.
@@ -151,7 +151,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
 - **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 98px.
 - **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
-- **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .96. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
+- **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, solid. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
 - **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.
 - **The first picture** on Places and Summary runs edge to edge with no white edge, about 356px tall. The title under it is 34px. One with faces in it starts under the controls. One without runs to the top.
@@ -214,7 +214,7 @@ It opens over the page you were on, which blurs by 7px under ink at 80%, so no s
 - **A record** fills the width of that space with the part of its real page around the family's lines, and the gold band (34% here) on those lines. A thin strip on its own is hard to read and leaves the screen empty.
 - **The words,** in order: the title at 27px, the year and place, the sentence, the people in it, then Whole Page (for a record) and How We Know, both underlined.
 - **The arrows** are 44px glass circles, side by side at the bottom middle of the screen, where the bar was. They stay there whatever's open, so somebody can keep pressing one.
-- **The ×** is the same 44px glass circle everywhere it appears, at the top right of what it closes.
+- **The ×** is 44px to press and sits at the top right of what it closes. Over a picture or a phone's sheet it has its own glass circle. On a computer's panel and in open search it's bare, since that's already glass.
 
 ## Places
 
