@@ -16,7 +16,7 @@ export function fanLayout(kin: Kin, room: Room, wheel = false): FanScene {
   // `even` is how much of the room is shared out equally at each step, and the rest goes by how many people are on each branch
   const share = (s: Slot, all: number, n: number): number => { if (s.back === 1) return Math.max(1, kids(s).length); const evens = wheel ? look.wheelEven : look.fanEven, even = evens[Math.min(s.back - 1, evens.length) - 1]; return even / n + ((1 - even) * ends.get(s)! ** 0.7) / all }
   const split = (s: Slot, a0: number, a1: number, each: (s: Slot, a0: number, a1: number) => void) => { const ks = kids(s), all = ks.reduce((n, q) => n + ends.get(q)! ** 0.7, 0), sum = ks.reduce((n, q) => n + share(q, all, ks.length), 0); let at = a0; for (const q of ks) { const next = at + (a1 - a0) * (share(q, all, ks.length) / sum); each(q, at, next); at = next } }
-  const last = kin.slots.at(-1)!.back, W = room.width - room.side * 2, H = room.height - room.top - room.bottom, edge: number[] = []; let k = 1, cx = room.width / 2, cy: number, start = 0
+  const last = kin.slots.at(-1)!.back, W = room.width - room.side * 2, H = room.height - room.top - room.bottom, edge: number[] = []; let ringsFor: (more: number) => number[] | null = () => null, k = 1, cx = room.width / 2, cy: number, start = 0
   if (wheel) {
     // The sides' names need their ring as it is. The rings past it are as big as the screen lets them be, and the whole wheel is turned and moved until nothing is cut
     const [hole, near, side] = look.wheel, m = Math.min(1, Math.min(W, H) / 2 / (hole + near + side + 26)), out = (n: number) => look.wheelOut[Math.min(n - 3, look.wheelOut.length - 1)], reach = new Map<number, number>()
@@ -31,7 +31,10 @@ export function fanLayout(kin: Kin, room: Room, wheel = false): FanScene {
     const low = look.conor + look.underFace + look.conorName, tight = Math.min(1, Math.max(0.45, (H - low - 10) / 590)), thick = (n: number) => look.rings[Math.min(n, look.rings.length) - 1] * (n > 5 ? tight ** 3 : 1)
     let far = look.hole; for (let n = 1; n <= last; n++) far += thick(n)
     k = Math.min(1.35, W / 2 / far, (H - low - 10) / far); cy = room.height - room.bottom - low * Math.min(1, k) - Math.max(0, H - low * Math.min(1, k) - far * k) * 0.3
-    edge.push(look.hole * k); for (let n = 1; n <= last; n++) edge.push(edge[n - 1] + thick(n) * k)
+    // `more` is how much deeper the rings with names in them get, out of the ones past them
+    const deep = look.fanNames.length, inner = Array.from({ length: Math.min(deep, last) }, (_, i) => thick(i + 1)).reduce((a, b) => a + b, 0), outer = far - look.hole - inner
+    ringsFor = (more) => { const less = outer ? Math.max(0.4, 1 - (inner * (more - 1)) / outer) : 1, out = [look.hole * k]; for (let n = 1; n <= last; n++) out.push(out[n - 1] + thick(n) * k * (n <= deep ? more : less)); return out[last] <= far * k + 0.5 ? out : null }
+    edge.push(...ringsFor(1)!)
   }
 
   // One color for each grandparent we know. A parent with two of them gets the one in between, and with one gets that one's.
@@ -48,24 +51,38 @@ export function fanLayout(kin: Kin, room: Room, wheel = false): FanScene {
   const put = (s: Slot, lines: string[], size: number, face: number, spare = wheel ? 5 : 3): Put => { const each = lines.map((t) => wide(t, size, s.person.name.known ? 'name' : 'plain')), w = Math.max(...each), h = lines.length * size * look.lead; return { lines, size, w, h, face, at: roomFor(wedges.get(s)!, each, h, face, s.back <= 4, spare) } }
   const best = (all: Put[]) => all.reduce((a, b) => (b.at.z < a.at.z * 0.98 ? b : a)), said = new Map<Slot, Put>()
   // Everybody in the first four rings is named from the start, each ring at one size and none bigger than the ring inside it. A phone's wheel names the three sides.
-  let top = 99
-  for (let back = wheel ? 2 : 1; back <= (wheel ? 2 : look.fanNames.length); back++) {
-    const full = Math.min(top, wheel ? look.wheelName : look.fanNames[back - 1]), face = (s: Slot) => (wheel || back > 2 ? 0 : faceSize(s.person, look.fanFaces[back - 1] * Math.min(1, k)))
-    // on one line or two, and without a middle name before anything smaller
-    const ways = (s: Slot, size: number, pic: boolean) => {
-      const name = kin.name(s.person), two = s.person.name.known ? twoLines(name) : twoHalves(name), short = s.person.name.known && two.length > 1 ? [two[0].split(' ')[0], two[1]] : two, f = pic ? face(s) : 0
-      // some air around it if there is any
-      let last: Put | null = null; for (const spare of wheel ? [5] : [8, 3]) for (const lines of wheel ? [two] : back > 2 ? [two, short] : [[name], two, short]) { last = put(s, lines, size, f, spare); if (last.at.z === 1) return last } return last!
+  /** Names everybody in those rings, and says how big each ring's names came out, with a little taken off for anybody whose name had to be cut short. */
+  const nameAll = (spare: number, least: number[] = []): number[] => {
+    let top = 99; const got: number[] = []; said.clear()
+    for (let back = wheel ? 2 : 1; back <= (wheel ? 2 : look.fanNames.length); back++) {
+      const full = Math.min(top, wheel ? look.wheelName : look.fanNames[back - 1]), face = (s: Slot) => (wheel || back > 2 ? 0 : faceSize(s.person, look.fanFaces[back - 1] * Math.min(1, k)))
+      // on one line or two, and without a middle name before anything smaller
+      const ways = (s: Slot, size: number, pic: boolean) => {
+        const name = kin.name(s.person), two = s.person.name.known ? twoLines(name) : twoHalves(name), short = s.person.name.known && two.length > 1 ? [two[0].split(' ')[0], two[1]] : two, f = pic ? face(s) : 0
+        let last: Put | null = null; for (const lines of wheel ? [two] : back > 2 ? [two, short] : [[name], two, short]) { last = put(s, lines, size, f, spare); if (last.at.z === 1) return last } return last!
+      }
+      const row = kin.slots.filter((s) => s.back === back), sizes: [number, boolean][] = []
+      for (const pic of [true, false]) for (let size = full; size >= look.fanLeast; size -= 0.5) sizes.push([size, pic])
+      for (const [size, pic] of sizes) {
+        if (size - (pic ? 0 : 5) < (least[got.length] ?? 0) - 0.01) return []
+        const all: (readonly [Slot, Put])[] = [], end = !pic && size - 0.5 < look.fanLeast
+        for (const s of row) { const q = ways(s, size, pic); all.push([s, q]); if (!end && q.at.z > 1) break }
+        if (!end && all.at(-1)?.[1].at.z! > 1) continue
+        // A name that can't go in even at the smallest size is said shorter, and never left out: the first name, then "B. Merrow", then the initials
+        let cut = 0
+        for (const [s, q] of all) { said.set(s, q); if (q.at.z > 1 && s.person.name.known) { cut++; const w = twoLines(kin.name(s.person)), first = w[0].split(' ')[0], last = w[1] ?? '', less = [[first], [`${first[0]}.`, last], [`${first[0]}. ${last.slice(0, 1)}.`]].filter((l) => last || l.length < 2).map((l) => put(s, l, size, 0, spare)).find((q) => q.at.z === 1); if (less) said.set(s, less) } }
+        top = size; got.push(size - cut - (pic ? 0 : 5)); break
+      }
     }
-    const row = kin.slots.filter((s) => s.back === back), sizes: [number, boolean][] = []
-    for (const pic of [true, false]) for (let size = full; size >= look.fanLeast; size -= 0.5) sizes.push([size, pic])
-    for (const [size, pic] of sizes) {
-      const got = row.map((s) => [s, ways(s, size, pic)] as const), end = !pic && size - 0.5 < look.fanLeast
-      if (!end && got.some(([, q]) => q.at.z > 1)) continue
-      // A name that can't go in even at the smallest size is said shorter, and never left out: the first name, then "B. Merrow", then the initials
-      for (const [s, q] of got) { said.set(s, q); if (q.at.z > 1 && s.person.name.known) { const w = twoLines(kin.name(s.person)), first = w[0].split(' ')[0], last = w[1] ?? '', less = [[first], [`${first[0]}.`, last], [`${first[0]}. ${last.slice(0, 1)}.`]].filter((l) => last || l.length < 2).map((l) => put(s, l, size, 0)).find((q) => q.at.z === 1); if (less) said.set(s, less) } }
-      top = size; break
-    }
+    return got
+  }
+  if (wheel) nameAll(5)
+  else {
+    // A name keeps 8px clear of its slice's edges. Where that would make names smaller, their rings get deeper instead. After that they may be a pixel smaller, and only then nearer
+    const most = nameAll(look.fanClear[1]), lay = (rings: number[]) => { edge.splice(0, edge.length, ...rings); cut(kin.you, start, start + turn) }
+    let done = false
+    for (const less of [0, 1]) for (let more = 1; !done && more < 1.31; more += 0.05) { const rings = ringsFor(more); if (!rings) break; lay(rings); const least = most.map((v) => v - less), got = nameAll(look.fanClear[0], least); done = got.length === most.length && got.every((v, i) => v >= least[i] - 0.01) }
+    if (!done) { lay(ringsFor(1)!); nameAll(look.fanClear[1]) }
   }
   for (const s of kin.slots) {
     const p = s.person, w = wedges.get(s)!, plain = !p.name.known
