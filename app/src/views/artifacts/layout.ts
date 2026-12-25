@@ -1,4 +1,4 @@
-import { AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from './look.ts'
+import { ACROSS, AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from './look.ts'
 
 /** What the layout needs to know about a picture, and nothing else. `cap` is the widest it may be. */
 export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null }
@@ -20,14 +20,17 @@ function fill(all: Shape[], from: number, to: number, room: number, s: Sizes, le
   for (let n = 0; n < 30; n++) { const m = (a + b) / 2; if (total(at(m), s.gap) > room) b = m; else a = m }
   return { cells: at(a), h: a, full: true }
 }
-/** Small scans stand lower than the rest of their row. A little is fine, and a lot looks like a missing tooth. */
-const uneven = (c: Cell[], h: number) => c.reduce((n, x) => n + (1 - Math.min(1, x.h / h)) ** 2, 0)
+/** Small scans stand lower than the rest of their row. A little is fine, and a lot looks like a missing tooth, a bit less so at the end. */
+const uneven = (c: Cell[], h: number) => c.reduce((n, x, i) => n + (1 - Math.min(1, x.h / h)) ** 2 * (i && i === c.length - 1 ? 0.8 : 1), 0)
 
 /** A notice from 1922 has no business beside a gravestone from 2011, even when it fills the row. */
 const apart = (all: Shape[], from: number, to: number) => { let a = Infinity, b = -Infinity; for (let i = from; i < to; i++) { const y = all[i].year; if (typeof y === 'number') { a = Math.min(a, y); b = Math.max(b, y) } } return (Math.max(0, b - a - 20) / 30) ** 2 }
 
+/** How far this row reaches past rows of the other kind, in years. Whatever it reaches past comes under it, so a reader would see the years go back up. */
+const across = (all: Shape[], from: number, to: number, other: number[]) => { const a = all[from].year, b = all[to - 1].year; return typeof a === 'number' && typeof b === 'number' ? other.reduce((n, y) => n + (y < a && y > b ? y - b : 0), 0) : 0 }
+
 /** Breaks a list into rows the way a good typesetter breaks a paragraph: by looking at all of them, not one row at a time. */
-function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { cost: number; rows: Row[] } {
+function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink', other: number[]): { cost: number; rows: Row[] } {
   const n = all.length; if (!n) return { cost: 0, rows: [] }
   const { want, least, most } = kind === 'ink' ? s.ink : s.pic
   const best = [0, ...Array<number>(n).fill(Infinity)], cut = Array<number>(n + 1).fill(0), made = Array<Row | null>(n + 1).fill(null)
@@ -40,7 +43,7 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { 
       if (!r) break
       if (!r.full) { const h = Math.min(want * 1.12, most); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, s.words)), h } }
       const off = Math.log(r.h / want), empty = r.full ? 0 : 1 - Math.min(1, total(r.cells, s.gap) / room)
-      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8 + apart(all, i, j)
+      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8 + apart(all, i, j) + Math.min(12, across(all, i, j, other) / ACROSS)
       if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = r.slide ? { kind: 'slide', cells: [slideCell(all[i], i, room, s.ink.least)], full: true } : { kind, cells: r.cells, full: r.full } }
     }
   }
@@ -49,27 +52,27 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): { 
   return { cost: best[n], rows: out }
 }
 /** Newest first. Only two from the same year may trade places, when the rows come out fuller for it. */
-function rows(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink'): Row[] {
-  let order = all.map((_, i) => i), got = breakUp(all, room, s, kind), least = got.cost
+function rows(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink', other: number[]): Row[] {
+  let order = all.map((_, i) => i), got = breakUp(all, room, s, kind, other), least = got.cost
   for (let pass = 0, better = true; better && pass < 4; pass++) {
     better = false
     for (let i = 0; i < all.length - 1; i++) for (let j = i + 1; j < Math.min(all.length, i + 5); j++) {
       if ((all[order[i]].year ?? null) !== (all[order[j]].year ?? null)) continue
       const next = [...order]; [next[i], next[j]] = [next[j], next[i]]
-      const list = next.map((k) => all[k]), now = breakUp(list, room, s, kind)
+      const list = next.map((k) => all[k]), now = breakUp(list, room, s, kind, other)
       if (now.cost < least - 0.01) { least = now.cost; got = now; order = next; better = true }
     }
   }
   return got.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: order[c.i] })) }))
 }
 /** One kind of picture, a few at a time. What's left over at the end of one batch starts the next, so only the last row can stop short. */
-function run(all: Shape[], pick: number[], room: number, s: Sizes, kind: 'pics' | 'ink'): Row[] {
+function run(all: Shape[], pick: number[], room: number, s: Sizes, kind: 'pics' | 'ink', other: number[] = []): Row[] {
   const out: Row[] = []
   let left: number[] = [], at = 0
   while (at < pick.length || left.length) {
     const end = pick.length - at <= AT_ONCE * 1.5 ? pick.length : at + AT_ONCE, batch = [...left, ...pick.slice(at, end)]
     left = []; at = end
-    const got = rows(batch.map((i) => all[i]), room, s, kind).map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: batch[c.i] })) }))
+    const got = rows(batch.map((i) => all[i]), room, s, kind, other).map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: batch[c.i] })) }))
     // Only from the end. A short row further up keeps its place, or it would come out under something older.
     if (at < pick.length) while (got.length && !got[got.length - 1].full) left.unshift(...got.pop()!.cells.map((c) => c.i))
     out.push(...got)
@@ -95,8 +98,9 @@ export function layWall(all: Shape[], room: number, s = sizesFor(room)): Row[] {
   const fills = (g: number[]) => g.reduce((n, i) => n + Math.min(all[i].shape * s.ink.most, all[i].cap) + 2 * EDGE + s.gap, -s.gap) >= room
   const lines = slide ? [] : few ? [] : spells(all, wide).filter(fills), inLines = new Set(slide ? wide : lines.flat())
   const pick = all.map((_, i) => i).filter((i) => !inLines.has(i))
-  const ink: Row[] = slide ? wide.map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, SLIDE)], full: true })) : lines.flatMap((g) => run(all, g, room, s, 'ink'))
-  return [...run(all, pick, room, s, 'pics'), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r, y }) => ({ ...r, year: y === -Infinity ? null : y }))
+  const yearsOf = (g: number[]) => [...new Set(g.map((i) => all[i].year).filter((y): y is number => typeof y === 'number'))]
+  const ink: Row[] = slide ? wide.map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, Math.max(THIN, Math.min(SLIDE, (4 * room) / all[i].shape)))], full: true })) : lines.flatMap((g) => run(all, g, room, s, 'ink', yearsOf(pick)))
+  return [...run(all, pick, room, s, 'pics', yearsOf(slide ? wide : lines.flat())), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r, y }) => ({ ...r, year: y === -Infinity ? null : y }))
 }
 /** A window as wide as the row onto a strip that's tall enough to read. `w` is the whole strip's width, and `room` the window's. */
 function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); return { i, w, h: w / x.shape, room: Math.min(room, w + 2 * EDGE) } }

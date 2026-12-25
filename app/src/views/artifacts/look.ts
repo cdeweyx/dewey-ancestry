@@ -24,6 +24,10 @@ export const SLIDE = 94
 export const STRIP = 2
 /** A strip is never thinner than this, unless the finds list says how wide it may be. */
 export const THIN = 60
+/** A row that almost reaches the edge may open each gap by this much to get there. More than that and it ends short, with its gaps as they are. */
+export const LOOSE = 16
+/** This many years out of order cost a row 1, and stopping short of the edge costs 2. Fewer makes the years truer and the right edge rougher. */
+export const ACROSS = 5
 /** About how many pictures are laid out at once. More makes better rows and takes longer. */
 export const AT_ONCE = 14
 

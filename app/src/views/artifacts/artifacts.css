@@ -93,6 +93,7 @@
 .v-artifacts .leaf .shown { flex: none; }
 .v-artifacts .is-small .stage { width: calc(100% - 30px); height: min(var(--tall), 58dvh); margin: 0 15px; }
 .v-artifacts .is-small .x { position: absolute; top: 14px; right: 16px; }
+.v-artifacts .is-small .is-who { flex-direction: column; }
 .v-artifacts .leaf .turns { display: flex; justify-content: space-between; margin-top: 26px; }
 .v-artifacts .leaf .turns button { position: static; margin: 0; }
 .v-artifacts .leaf .turns button:disabled { opacity: .4; }

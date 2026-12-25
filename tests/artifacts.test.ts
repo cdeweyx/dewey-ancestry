@@ -123,6 +123,14 @@ test('newest first: read left to right and then down, the years never go back up
   }
 })
 
+test('rows of pictures and rows of writing keep close to each other in time', () => {
+  const all = Array.from({ length: 80 }, (_, n): Shape => ({ year: 2000 - n * 2, strip: n % 3 === 0, shape: n % 3 === 0 ? 5 : [1.5, 0.8, 1.3][n % 3], cap: 1600 }))
+  for (const room of [350, 1000, 1211, 1500]) {
+    let least = Infinity
+    for (const r of layWall(all, room)) for (const c of r.cells) { const y = all[c.i].year!; assert.ok(y - least <= 14, `${room}: ${y} comes after ${least}`); least = Math.min(least, y) }
+  }
+})
+
 // The real list, when somebody points at it: DEWEY_SITE=<data folder>/site/next/data/site.json. It prints counts and nothing else.
 const real = process.env.DEWEY_SITE
 for (const dense of [1, 2]) test(`the real wall, at every width, on a ${dense}x screen`, { skip: !real || !existsSync(real) }, () => {
