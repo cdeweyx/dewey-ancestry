@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -127,6 +127,14 @@ test('a view’s own files come along, and go up only with their mark', async ()
   assert.match(site.views.tree, /^parts\/view_tree-[0-9a-f]{10}\/$/); assert.equal(readFileSync(path.join(out, site.views.tree, 'lines.json'), 'utf8'), '[1]')
   assert.deepEqual((await make({ parts: { views }, hosted: true })).site.views, {})
   writeFileSync(path.join(views, 'tree/hosted-ok'), ''); assert.ok((await make({ parts: { views }, hosted: true })).site.views.tree)
+  assert.deepEqual((await make({ parts: { views }, on: ['summary'] })).site.views, {}, 'a view that isn’t switched on keeps its files home'); assert.ok((await make({ parts: { views }, on: ['tree'] })).site.views.tree)
+})
+test('a view’s own files never name a record that stays on this Mac', async () => {
+  const views = path.join(box, 'named'); mkdirSync(path.join(views, 'timeline'), { recursive: true }); writeFileSync(path.join(views, 'timeline/hosted-ok'), '')
+  writeFileSync(path.join(views, 'timeline/moments.json'), JSON.stringify({ moments: [{ id: 'a', text: 'Kept', picture: 'home' }, { id: 'b', picture: 'one' }, { id: 'home' }], looks: { home: 1, one: 2 }, list: ['home-p2', 'one'] }))
+  const items = [item('one', { where: 'hosted too' }), item('home', { where: 'this Mac only' })], read = (x: { out: string, site: any }) => JSON.parse(readFileSync(path.join(x.out, x.site.views.timeline, 'moments.json'), 'utf8'))
+  assert.deepEqual(read(await make({ parts: { views }, finds: { items }, hosted: true })), { moments: [{ id: 'a', text: 'Kept' }, { id: 'b', picture: 'one' }], looks: { one: 2 }, list: ['one'] })
+  assert.equal(read(await make({ parts: { views }, finds: { items } })).moments.length, 3, 'and this Mac has them all')
 })
 test('a picture’s license is named, linked, and kept to', () => {
   assert.deepEqual(licenseOf('CC BY-NC-ND 4.0: free with credit, no changes'), { license: { name: 'CC BY-NC-ND 4.0', url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/deed.en' }, whole: true })
@@ -284,6 +292,20 @@ test('the server stops when the last window closes, and takes the phone with it'
   await new Promise((ok) => setTimeout(ok, 400))
   assert.equal(ended, true)
   await assert.rejects(get(phone.url))
+})
+test('data and code arrive squeezed, whole, and never out of date', async () => {
+  const { out } = await make(), file = path.join(out, 'data/site.json'), text = readFileSync(file, 'utf8')
+  assert.ok(existsSync(`${file}.gz`) && !existsSync(path.join((await make({ hosted: true })).out, 'data/site.json.gz')))
+  const s = await startServer({ root: out, port: 0, stay: true })
+  try {
+    const plain = await fetch(s.url + 'data/site.json', { headers: { 'accept-encoding': 'identity' } }), small = await fetch(s.url + 'data/site.json')
+    assert.equal(plain.headers.get('content-encoding'), null); assert.equal(await plain.text(), text)
+    assert.equal(small.headers.get('content-encoding'), 'gzip'); assert.equal(await small.text(), text); assert.notEqual(small.headers.get('etag'), plain.headers.get('etag'))
+    assert.ok(Number(small.headers.get('content-length')) < text.length / 2)
+    // A file corrected by hand is newer than its squeezed copy, so the copy isn't used.
+    writeFileSync(file, '{"corrected":true}'); utimesSync(file, new Date(), new Date(Date.now() + 5000))
+    assert.equal(await (await fetch(s.url + 'data/site.json')).text(), '{"corrected":true}')
+  } finally { s.close() }
 })
 test('nothing loads on a phone before the password, and a wrong one is slowed down', async () => {
   const s = await startServer({ root, port: 0, stay: true, lan: () => '127.0.0.1' })
