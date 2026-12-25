@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from './data/family.ts'
 import { nameFor, nearestOnMap, stopAt } from './data/family.ts'
 import type { Person, Picture } from './data/types.ts'
@@ -283,7 +283,7 @@ export function App({ f }: { f: Family }) {
 
   // Everywhere but the title, the old list, the ground and the showing.
   const finds = (started || away) && !list && !showing && route.at !== 'home'
-  useEffect(() => {
+  useLayoutEffect(() => { // ready before the next key
     const k = (e: KeyboardEvent) => {
       if (over || showing || e.defaultPrevented) return
       const typing = (e.target as HTMLElement).closest?.('input,textarea,select')
