@@ -79,8 +79,8 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
 }
 /** The year is said once: here, or where the picture would be. */
 const under = (m: Moment) => [m.pic ? m.year : '', m.place].filter(Boolean).join(', ')
-/** Two people in one moment can have the same name, so then each has their years. */
-const twins = (m: Moment, f: Props['f'], p: Person) => m.people.filter((q) => nameFor(f, q) === nameFor(f, p)).length > 1 && (!p.living || !!p.born)
+/** Two people in these moments can have the same name, so then each has their years. */
+const twins = (moments: Moment[], f: Props['f'], p: Person) => (!p.living || !!p.born) && moments.some((m) => m.people.some((q) => q !== p && nameFor(f, q) === nameFor(f, p)))
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
@@ -99,7 +99,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
         <div class="tl-more">
           <p class="dw-story">{tidy(m.text)}</p>
           {m.label && m.label !== 'On record' && <p class="tl-label"><Truth label={m.label} /></p>}
-          {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="dw-name">{nameFor(f, p)}</span>{twins(m, f, p) && <span class="dw-small">{lifespan(p)}</span>}<Round p={p} /></button></li>)}</ul>}
+          {m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="dw-name">{nameFor(f, p)}</span>{twins(moments, f, p) && <span class="dw-small">{lifespan(p)}</span>}<Round p={p} /></button></li>)}</ul>}
         </div>
       </div>
     </article>

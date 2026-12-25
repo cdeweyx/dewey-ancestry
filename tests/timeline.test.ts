@@ -6,7 +6,7 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
+import { allLives, apart, besideOf, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { frameFor, readMoments } from '../app/src/views/timeline/moments.ts'
@@ -74,6 +74,20 @@ test('moments come oldest first, and a picture or a person this family doesn’t
   const back = readMoments(f, { moments: [m('c', 1990, { chain: 'Probably', title: '{Lives} lives back to {year}' })] }, at)
   assert.equal(back[0].title, 'Three lives back to 1830')
 })
+test('a big page shows the family’s own piece on a computer, and a page of print keeps its whole lines', () => {
+  const cut = [{ w: 1000, src: 'cut.webp' }], page = { kind: 'Record', width: 3000, height: 2200, zoom: [0.05, 0.6, 0.4, 0.06], line: { wide: cut, square: cut } } as unknown as Picture
+  assert.deepEqual([frameFor(page, false).cut, frameFor(page, false).ratio], [cut, 2])
+  assert.equal(frameFor({ ...page, zoom: [0.01, 0.4, 0.98, 0.04] }, false).cut, null, 'its lines run the whole width')
+  assert.equal(frameFor({ ...page, line: { wide: [{ w: 500, src: 'soft.webp' }], square: cut } }, false).cut, null, 'that cut would be soft')
+})
+
+test('a name goes beside its line, on the side with the room', () => {
+  assert.equal(besideOf({ x0: 600, x1: 700 }, 1000, 300, 'before'), 'before')
+  assert.equal(besideOf({ x0: 200, x1: 300 }, 1000, 300, 'before'), 'after')
+  assert.equal(besideOf({ x0: 700, x1: 900 }, 1000, 300, 'after'), 'before')
+  assert.equal(besideOf({ x0: 200, x1: 700 }, 1000, 400, 'before'), 'after', 'neither fits, so the roomier side')
+})
+
 test('a caption names what the picture shows, and leaves out what only backs up the words', () => {
   assert.equal(pictured('Marriage record 12, and Ann’s death notice, 1909'), 'Marriage record 12')
   assert.equal(pictured('Ship list no. 3, 1868. The year is from the port’s own list'), 'Ship list no. 3, 1868')

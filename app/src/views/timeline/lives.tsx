@@ -3,7 +3,7 @@ import { lifespan, nameFor, type Family } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
 import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
-import { apart, centuries, closeFamily, opensOn, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
+import { apart, besideOf, centuries, closeFamily, opensOn, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
 import { LINE, REACH, ROW, ROW_MOST, SCALE_TOP, STRIP, THICK } from './look.ts'
 import { Years } from './choice.tsx'
 
@@ -35,7 +35,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
     const stripH = Math.min(STRIP.most, Math.max(STRIP.least, h * STRIP.share)), top = SCALE_TOP * (rem / 17), room = h - stripH - STRIP.gap - top
     const kin = risen ? closeFamily(f, at, id) : [], fits = Math.max(1, Math.floor(room / (ROW.least * (rem / 17))) - 1)
     const close: Row[] = risen ? [{ life: me, word: '', near: 0 }, ...kin.slice(0, fits)].sort((a, b) => a.life.from - b.life.from || a.near - b.near) : []
-    const pitch = Math.min(ROW.most * (rem / 17), room / Math.max(1, close.length)), rowOf = new Map(close.map((r, i) => [r.life.p.id, top + pitch * (i + 1) - ROW.line]))
+    const pitch = Math.min(ROW.most * (rem / 17), room / Math.max(1, close.length)), rowOf = new Map(close.map((r, i) => [r.life.p.id, top + pitch * (i + 0.5)]))
     const from = risen ? h - stripH : top, step = Math.min(ROW_MOST, (h - from - 4) / Math.max(1, rows)), thick = Math.min(THICK.crowd, Math.max(0.75, step * 0.56))
     const spots = bars.map((b): Spot => {
       const own = rowOf.get(b.life.p.id), shade = b.life === me ? 2 : together(me, b.life) ? 1 : 0
@@ -87,7 +87,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
       </header>
       <div class="tl-stage" ref={stage}>
         <div class="tl-scale" aria-hidden="true">{centuries(scale).map((y) => <span key={y} style={{ left: `${scale.x(y)}px` }}>{y}</span>)}</div>
-        {risen && <i class="tl-band" aria-hidden="true" style={{ left: `${bars[mine].x0}px`, width: `${bars[mine].x1 - bars[mine].x0}px`, top: `${scene.top}px`, height: `${scene.pitch * scene.close.length}px` }} />}
+        {risen && <i class="tl-band" aria-hidden="true" style={{ left: `${bars[mine].x0}px`, width: `${bars[mine].x1 - bars[mine].x0}px`, top: `${scene.top}px` }} />}
         <canvas ref={canvas} class={over >= 0 ? 'tl-hit' : ''} aria-hidden="true" onPointerMove={(e) => { if (e.pointerType === 'mouse') setOn(under(e)) }} onPointerLeave={() => setOn(-1)} onClick={(e) => { const i = under(e); if (i >= 0) pick(bars[i].life.p.id) }} />
         <div class="tl-keys" role="listbox" tabIndex={0} aria-label="Everybody, by when they were born" aria-activedescendant="tl-now" onKeyDown={key} onBlur={() => setOn(-1)} style={risen ? { top: `${scene.stripTop}px` } : undefined}>
           <span class="sr" id="tl-now" role="option" aria-selected={now === mine} aria-setsize={order.length} aria-posinset={nowAt + 1}>{w > 0 && text(now)}</span>
@@ -95,7 +95,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
         {!risen && w > 0 && <Tag bar={bars[mine]} spot={scene.spots[mine]} w={w} name={name} years={lifespan(me.p)} picked />}
         {over >= 0 && !scene.close.some((r) => r.life === bars[over].life) && <Tag bar={bars[over]} spot={scene.spots[over]} w={w} name={nameFor(f, bars[over].life.p)} years={bars[over].life.p.living && !bars[over].life.p.born ? '' : lifespan(bars[over].life.p)} />}
         {risen && w > 0 && <ol class="tl-close-family" aria-label={`${name} and close family, oldest first`}>
-          {scene.close.map((r, i) => <RowOf key={r.life.p.id} f={f} r={r} me={me.p} bar={bars.find((b) => b.life === r.life)!} w={w} top={scene.top + scene.pitch * i} h={scene.pitch} open={person === r.life.p.id} onPress={() => pick(r.life.p.id)} />)}
+          {scene.close.map((r, i) => <RowOf key={r.life.p.id} f={f} r={r} me={me.p} bar={bars.find((b) => b.life === r.life)!} w={w} want={(bars[mine].x0 + bars[mine].x1) / 2 > w / 2 ? 'before' : 'after'} rem={rem} top={scene.top + scene.pitch * i} h={scene.pitch} open={person === r.life.p.id} onPress={() => pick(r.life.p.id)} />)}
         </ol>}
         {risen && scene.more > 0 && <button class="tl-link tl-rest" style={{ top: `${scene.top + scene.pitch * scene.close.length}px` }} onClick={() => openPerson(id)}><span>{scene.more} more in the family</span></button>}
       </div>
@@ -105,22 +105,23 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
 }
 
 /** Words start where their line starts, and slide left only as far as they must to stay on the page. */
-const sideOf = (b: Bar, w: number, pad = 0) => ({ left: `${Math.max(0, b.x0)}px`, transform: `translateX(min(0px, calc(${w - Math.max(0, b.x0) + pad}px - 100%)))` })
+const slide = (b: Bar, w: number, pad: number) => ({ left: `${Math.max(0, b.x0)}px`, transform: `translateX(min(0px, calc(${w - Math.max(0, b.x0) + pad}px - 100%)))` })
 function Tag({ bar, spot, w, name, years, picked }: { bar: Bar; spot: Spot; w: number; name: string; years: string; picked?: boolean }) {
   return (
     <>
       {!picked && <i class="tl-over" aria-hidden="true" style={{ left: `${bar.x0}px`, width: `${Math.max(3, bar.x1 - bar.x0)}px`, top: `${spot.y}px` }} />}
-      <span class={`tl-tag${picked ? ' tl-picked' : ''}`} aria-hidden="true" style={{ ...sideOf(bar, w, 18), top: `${spot.y}px` }}><b class="dw-name">{name}</b>{years && <small>{years}</small>}</span>
+      <span class={`tl-tag${picked ? ' tl-picked' : ''}`} aria-hidden="true" style={{ ...slide(bar, w, 18), top: `${spot.y}px` }}><b class="dw-name">{name}</b>{years && <small>{years}</small>}</span>
     </>
   )
 }
-function RowOf({ f, r, me, bar, w, top, h, open, onPress }: { f: Family; r: Row; me: Person; bar: Bar; w: number; top: number; h: number; open: boolean; onPress(): void }) {
+function RowOf({ f, r, me, bar, w, want, rem, top, h, open, onPress }: { f: Family; r: Row; me: Person; bar: Bar; w: number; want: 'before' | 'after'; rem: number; top: number; h: number; open: boolean; onPress(): void }) {
   const p = r.life.p, far = r.word ? apart(f, r as Kin, me, firstName(f, me)) : ''
   const small = [r.word, far || (p.living && !p.born ? '' : lifespan(p))].filter(Boolean).join(', ').replace(/, ([A-Z])/, (_, c: string) => `, ${c.toLowerCase()}`)
+  const long = (nameFor(f, p).length * (r.word ? 10.5 : 13.5) + small.length * 7.8 + 9) * (rem / 17) + ROW.gap, before = besideOf(bar, w, long, want) === 'before'
   return (
     <li style={{ top: `${top}px`, height: `${h}px` }}>
-      <button class={r.word ? '' : 'tl-me'} aria-current={open ? 'true' : undefined} style={sideOf(bar, w)} onClick={onPress}>
-        <b class="dw-name">{nameFor(f, p)}</b><small>{small}</small>
+      <button class={r.word ? '' : 'tl-me'} aria-current={open ? 'true' : undefined} style={before ? { right: `${w - bar.x0 + ROW.gap}px` } : { left: `${bar.x1 + ROW.gap}px` }} onClick={onPress}>
+        <span><b class="dw-name">{nameFor(f, p)}</b><small>{small}</small></span>
       </button>
     </li>
   )

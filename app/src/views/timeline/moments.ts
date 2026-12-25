@@ -54,6 +54,8 @@ export function frameFor(x: Picture, small: boolean): Frame {
   if (small && x.line && (own > 2 || own < 1)) return { how: 'wide', ratio: 2, at: '50% 50%', cut: x.line.wide }
   if (small && own > 3) return { how: 'wide', ratio: 3, at: '0% 50%', cut: null }
   if (own > 2.6) return { how: 'strip', ...all }
+  // When the family's part is a narrow piece of a big page, it's that piece, unless the cut is too soft at this size. A page of print keeps its whole lines.
+  if (!small && x.line && x.zoom && x.zoom[2] <= 0.6 && (x.line.wide.at(-1)?.w ?? 0) >= 700) return { how: 'wide', ratio: 2, at: '50% 50%', cut: x.line.wide }
   if (most < 500) return { how: 'small', ...all }
   const ratio = x.kind === 'Photo' ? Math.max(own, small ? 0.8 : 1) : Math.max(own, small ? 1 : 1.35)
   if (ratio === own) return { how: 'wide', ...all }

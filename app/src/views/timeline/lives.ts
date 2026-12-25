@@ -189,3 +189,11 @@ export function opensOn(lives: Life[]): Life | null {
   }
   return null
 }
+
+/** Which side of their line somebody's name goes on: the wanted side if it has the room, then the other, then whichever has more. */
+export function besideOf(b: Pick<Bar, 'x0' | 'x1'>, w: number, long: number, want: 'before' | 'after'): 'before' | 'after' {
+  const before = b.x0 - long, after = w - b.x1 - long, other = want === 'before' ? 'after' : 'before'
+  if ((want === 'before' ? before : after) >= 0) return want
+  if ((want === 'before' ? after : before) >= 0) return other
+  return before >= after ? 'before' : 'after'
+}
