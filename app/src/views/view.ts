@@ -23,6 +23,8 @@ export interface ViewProps {
   showOnMap(id: string): void
   /** The room an open page takes at the right and at the bottom, in pixels, so a view can slide out from under it. Zero when none is open. */
   inset: { right: number; bottom: number }
+  /** Says that a sheet of the view's own is open, or closed again. On a phone the name and the two choices then dim with the page behind it, and can't be pressed. A person's page says so itself. */
+  setSheet(open: boolean): void
   /** A phone */
   small: boolean
   /** Less motion was asked for */
