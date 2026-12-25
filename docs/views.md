@@ -41,7 +41,7 @@ If it needs files made ahead of time, put them in `parts/views/<your view>/` in 
 
 1. **Bring in only** your own folder, `../view.ts`, `../../data/`, `../../ui/`, `../../motion.ts` and Preact. Never another view, and no new package.
 2. **Start every selector with `.v-<your view>`,** and every animation's name with `<your view>-`.
-3. **Colors come from `design.css`,** through its variables. So do type, spacing and pieces: `DESIGN.md` has them.
+3. **Colors come from `system.css`,** through its variables. So do type, spacing and pieces: `DESIGN.md` has them.
 4. **No real names, dates or pictures** in the code. Everything comes from `f`.
 5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
 6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.
