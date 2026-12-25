@@ -5,8 +5,10 @@ import type { Look } from './lives.ts'
 export const LINE: Look = { dots: 11, gap: 4, least: 3 }
 /** Where the years sit over the drawing, and the most room a row of the crowd takes. */
 export const SCALE_TOP = 34, ROW_MOST = 9
-/** The crowd once a family has risen out of it, and the rows above it, with the space between somebody's line and their name. `more` is the room its last line takes when they don't all fit. Before a family rises the crowd keeps at least `crowd` of the height, under a few rows of `few`, with `label` of clear space for its own name. */
-export const STRIP = { crowd: 0.5, label: 44, share: 0.2, least: 90, most: 150, gap: 22 }, ROW = { few: 42, least: 34, most: 60, gap: 20, more: 30 }
+/** On the opening page the crowd keeps at least `crowd` of the height, under a few rows of `few`, with `label` of clear space for its own name. Its dark lines are at `dark`, so it stays quieter than the names. */
+export const STRIP = { crowd: 0.5, label: 44, dark: 0.7 }
+/** A close family has the whole page. Its rows are between `least` and `most`, or no less than `touch` for a finger. `gap` is between somebody's line and their name, and `more` is the room the last line takes when they don't all fit. */
+export const ROW = { few: 42, least: 26, touch: 34, most: 42, gap: 20, more: 30 }
 /** How thick a line is: in the crowd, in somebody's own row, and for whoever is picked. */
 export const THICK = { row: 3, picked: 5, crowd: 3 }
 /** How many people alive at the same time get a row of their own, under whoever is picked. */

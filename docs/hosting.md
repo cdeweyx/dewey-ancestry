@@ -28,8 +28,8 @@ The names, dates and places of everyone in the family file are in the hosted cop
 ## Putting a new version up
 
 1. `python3 -I site-content/mark-hosted.py`, in the data folder. New pictures start as "this Mac only", and this marks the ones that may go up.
-2. `npm run build:hosted`
-3. If it says the first view needs a new still: serve that build, run `node tools/site/still.mjs <url> <data folder>/site-content opening-hosted`, and build again.
+2. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
+3. It stops if a view that's on, or the opening, is missing its files or their `hosted-ok` mark.
 4. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG.
 5. Open the build in a browser, at computer and phone sizes.
 6. `cd host && node host.mjs release <built site>`

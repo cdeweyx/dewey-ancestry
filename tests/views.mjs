@@ -12,6 +12,7 @@ const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=
 const bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(new URL('data/site.json', url))).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)
 const fresh = async () => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: touch ? 2 : 1 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
+const listed = [...(await (await fetch(url)).text()).matchAll(/href="[^"]*\/([^"\/]+)"/g)].map((m) => m[1]) // what the page's own head asks for
 const hash = (p) => p.evaluate(() => location.hash), W = (p, n) => p.waitForTimeout(n), views = ['tree', 'artifacts', 'timeline', 'places', 'summary']
 const go = async (p, h, n = 900) => { await p.evaluate((x) => { location.hash = x }, h); await W(p, n) }
 // How many pixels of two pictures differ by more than a hair.
@@ -29,7 +30,18 @@ try {
   const off = await fresh(); await off.goto(`${url}#/tree`); await W(off, 1500)
   if (!(await off.locator('.views, .row').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
 
-  const p = await fresh(); await p.goto(on); await p.waitForSelector('.op-start', { timeout: 60000 }); await p.click('.op-start'); await W(p, 3000)
+  const p = await fresh(); await p.goto(on); await p.waitForSelector('.op-start', { timeout: 60000 })
+  // Search is there from the first screen, in the place it keeps.
+  {
+    const at = () => p.evaluate(() => { const r = document.querySelector('.find').getBoundingClientRect(); return [r.left, r.top].map(Math.round).join() }), a = await p.locator('.find').count() ? await at() : 'none'
+    if (small) {
+      const gap = await p.evaluate(() => { const f = document.querySelector('.find').getBoundingClientRect(), r = document.querySelector('.row .dw-bar').getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - f.right), Math.round(f.left - r.right)] }); ok(Math.abs(gap[0] - gap[1]) <= 1 && gap[2] === 10, `the first screen has the whole row, in the middle (${gap})`)
+      await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await p.keyboard.type(who.name.short); await W(p, 500); ok(await p.locator('[id^=hit-]').count() > 0 && await p.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'pressing it there opens Find Someone, ready to type')
+      await p.goBack(); await W(p, 700); ok(await p.locator('.op-start').isVisible() && !(await p.locator('.find.is-open').count()), 'Back returns to the first screen'); await p.click('.find-open'); await p.keyboard.type(who.name.short); await W(p, 500); await p.keyboard.press('Enter'); await p.waitForSelector('.sheet h2', { timeout: 15000 }); await W(p, 1200)
+      ok(await hash(p) === `#/person/${who.id}` && !(await p.locator('.opening').count()), 'and picking somebody opens their page'); await p.goto(on); await p.reload(); await p.waitForSelector('.op-start', { timeout: 60000 })
+    }
+    await p.click('.op-start'); await W(p, 3000); if (small) ok(await at() === a, `and it doesn’t move after Start Here (${a} ${await at()})`)
+  }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()
   await go(p, `#/person/${who.id}`, 6000); let before = await cam()
@@ -82,17 +94,22 @@ try {
     ok(head.name === 10 + clock && head.first === 88 + clock && head.mask.includes(`${62 + clock}px`) && head.mask.includes(`${102 + clock}px`) && head.mask.split('rgb').length >= 9, `a page starts under the name and fades by it (${head.name}, ${head.first})`)
     if (cdp && await pad()) { await go(p, '#/person/' + who.id, 1500); const [t] = (await pad()).split(','); ok(+t === 64 + clock, `with a page open, the map keeps a face clear of the name and the clock (${t})`) }
     // Larger type, as somebody sets it in the browser: two rows of two, and only then.
+    const room = ([at, plain]) => {
+      const $ = (x) => document.querySelector(x).getBoundingClientRect(), text = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect() }, out = [], bar = $('.row .dw-bar'), words = [...document.querySelectorAll('.row .dw-bar > a')].map(text), find = $('.find')
+      if (words.some((a) => a.right > bar.right - 4 || a.left < bar.left + 4) || words.some((a, n) => words.some((c, m) => m > n && Math.min(a.right, c.right) > Math.max(a.left, c.left) - 4 && Math.min(a.bottom, c.bottom) > Math.max(a.top, c.top)))) out.push(`words at ${at}`)
+      if (Math.abs(find.top + find.bottom - bar.top - bar.bottom) > 2 || find.left < bar.right + 6) out.push(`search at ${at}`)
+      if (plain && bar.height !== 52) out.push(`two rows at ${at}`)
+      if ($('.pair').left < $('.name .dw-case').right + 4) out.push(`the choices at ${at}`); return out
+    }
     const large = []; for (const wide of [360, 390, 430]) for (const v of ['tree', 'timeline', 'artifacts']) for (const px of ['', '22px', '27px', '34px']) {
       await p.evaluate((x) => { document.documentElement.style.fontSize = x }, px); await p.setViewportSize({ width: wide, height: height - 1 }); await p.setViewportSize({ width: wide, height }); await go(p, `#/${v}`, 160)
-      large.push(...await p.evaluate(([at, plain]) => {
-        const $ = (x) => document.querySelector(x).getBoundingClientRect(), text = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect() }, out = [], bar = $('.row .dw-bar'), words = [...document.querySelectorAll('.row .dw-bar > a')].map(text), find = $('.find')
-        if (words.some((a) => a.right > bar.right - 4 || a.left < bar.left + 4) || words.some((a, n) => words.some((c, m) => m > n && Math.min(a.right, c.right) > Math.max(a.left, c.left) - 4 && Math.min(a.bottom, c.bottom) > Math.max(a.top, c.top)))) out.push(`words at ${at}`)
-        if (Math.abs(find.top + find.bottom - bar.top - bar.bottom) > 2 || find.left < bar.right + 6) out.push(`search at ${at}`)
-        if (plain && bar.height !== 52) out.push(`two rows at ${at}`)
-        if ($('.pair').left < $('.name .dw-case').right + 4) out.push(`the choices at ${at}`); return out
-      }, [`${wide} ${v} ${px}`, !px]))
+      large.push(...await p.evaluate(room, [`${wide} ${v} ${px}`, !px]))
     }
     await p.evaluate(() => { document.documentElement.style.fontSize = '' }); await p.setViewportSize({ width, height: height - 1 }); await p.setViewportSize({ width, height }); await W(p, 300); ok(!large.length, `in large type every word at the top and bottom has its room ${large.join(', ')}`)
+    // A phone can also enlarge the words after our own sizes are worked out, which no size of ours can cap.
+    const m = await (await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage(), twice = []; await m.goto(`${on}#/timeline`); await m.waitForSelector('.view h1')
+    for (const wide of [360, 390, 430]) for (const [px, more] of [['', '150%'], ['150%', '150%'], ['150%', '200%']]) for (const v of ['timeline', 'artifacts']) { await m.evaluate(([x, y]) => { const s = document.documentElement.style; s.fontSize = x; s.webkitTextSizeAdjust = s.textSizeAdjust = y }, [px, more]); await m.setViewportSize({ width: wide, height }); await go(m, `#/${v}`, 250); twice.push(...await m.evaluate(room, [`${wide} ${v} ${px} ${more}`, false])); twice.push(...await m.evaluate((at) => { const r = document.createRange(), c = document.querySelector('.name .dw-case'); r.selectNodeContents(c); const n = r.getBoundingClientRect(), f = c.getBoundingClientRect(); return [...(n.right > f.right || n.left < f.left ? [`the sign at ${at}`] : []), ...(document.querySelector('.skip').getBoundingClientRect().bottom > 0 ? [`the hidden link at ${at}`] : [])] }, `${wide} ${v} ${px} ${more}`)) }
+    ok(!twice.length, `and when the phone enlarges it again ${twice.join(', ')}`); await m.context().close()
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await W(p, 300) }
     await go(p, `#/${list || 'timeline'}?person=${who.id}`, 900); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('.name')).zIndex > 6), 'the name is dimmed once, by itself'); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
     const veiled = () => p.evaluate(() => getComputedStyle(document.querySelector('.view'), '::before').backgroundImage.includes('rgb(166, 173, 182)')), still = await veiled(); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 200 }); await W(p, 300); ok(!still && await veiled(), 'what has moved up behind the name stays covered with a page open'); await p.evaluate(() => { document.querySelector('.view-in').scrollTop = 0 }); await W(p, 300)
@@ -144,7 +161,7 @@ try {
 
   // A shared link, with nothing before it.
   const s = await fresh(); await s.goto(`${on}#/timeline/1880?person=${who.id}`); await s.waitForSelector('.view .sheet h2', { timeout: 15000 }); await W(s, 600)
-  ok(await focus(s) === 'H2', 'a link to a page over a view opens both'); ok(!s.got.some((u) => /parts\/flight/.test(u)), 'and doesn’t load the map')
+  ok(await focus(s) === 'H2', 'a link to a page over a view opens both'); ok(!(await s.evaluate(() => window.__flight)) && !s.got.some((u) => /parts\/flight/.test(u) && !listed.includes(u.split('/').pop())), 'and doesn’t start the map')
   await s.locator('.view .sheet-x').click(); await W(s, 600); ok(await hash(s) === '#/timeline/1880', 'closing it stays in the view')
   await go(s, '#/summary?person=nobody-here', 600); ok(/can.t find/i.test(await s.locator('.view').innerText()), 'an old link says so'); await s.context().close()
 
