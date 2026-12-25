@@ -9,7 +9,25 @@ if (!url) { server = await startServer({ root: 'build/sample', port: 4331, stay:
 const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views#/artifacts`
 // Whoever opened a browser and is watching its memory can lend it.
 const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
-const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
+// The sample has one picture, too few for a wall, so it's lent some: ruled pages in every shape, with nobody on them.
+const SHAPES = [[1200, 800], [800, 1200], [1500, 300], [1000, 1000], [1400, 900], [1600, 220], [900, 1300], [1200, 700]], LENT = Array.from({ length: 24 }, (_, i) => {
+  const [w, h] = SHAPES[i % SHAPES.length], record = i % 3 === 2, src = `img/lent-${w}-${h}-${i}.svg`
+  return { id: `lent-${i}`, kind: record ? 'Record' : 'Photo', people: [`p${1 + (i % 4)}`], title: `${record ? 'A ruled page' : 'A ruled card'} ${i + 1}`, caption: 'Drawn for this test.', why: 'Drawn for this test.', sure: '', label: 'On record', missing: '', source: 'Drawn for this test', url: null, year: 2004 - i * 13, about: i % 5 === 0, zoom: record ? [0.1, 0.3, 0.6, 0.2] : null, reads: record ? 'Ruled lines' : '', max: null, width: w, height: h, sizes: [{ w, src }], face: null }
+})
+const drawn = (url) => { const [, w, h] = /lent-(\d+)-(\d+)/.exec(url).map(Number); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#e9e2cf"/>${Array.from({ length: Math.floor(h / 40) }, (_, n) => `<path d="M20 ${n * 40 + 30}H${w - 20}" stroke="#8a7f66" stroke-width="2"/>`).join('')}</svg>` }
+const lend = async (p) => {
+  await p.route(/\/data\/[^/]*\.json/, async (r) => {
+    const res = await r.fetch(), j = await res.json(), add = (id, who) => { if (who) who.pictures = [...(who.pictures ?? []), ...LENT.filter((x) => x.people[0] === id)] }
+    if (Array.isArray(j.people)) for (const x of j.people) add(x.id, /^p[1-4]$/.test(x.id) ? x : null); else for (const id of ['p1', 'p2', 'p3', 'p4']) if (j.people?.[id]?.pictures) add(id, j.people[id])
+    if (j.format) j.views = { ...j.views, artifacts: 'parts/lent/' }
+    await r.fulfill({ response: res, json: j })
+  })
+  await p.route(/\/img\/lent-/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) }))
+  await p.route(/\/parts\/lent\//, (r) => (r.request().url().endsWith('index.json') ? r.fulfill({ json: { pages: { 'lent-2': { width: 2000, height: 2600, sizes: [{ w: 2000, src: 'lent-2000-2600.svg' }], at: [0.1, 0.4, 0.75, 0.115], lines: [[0.15, 0.44, 0.5, 0.03]] } } } }) : r.fulfill({ contentType: 'image/svg+xml', body: drawn(r.request().url()) })))
+}
+const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
+// The middle of the frame, since a page can reach past it on every side.
+const onIt = async (p) => { const r = await p.locator('.stage > .win').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2) }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
 const shut = (p) => p.waitForFunction(() => !document.querySelector('.open'), null, { timeout: 3000 }).then(() => true, () => false)
 
@@ -39,7 +57,7 @@ try {
   const inside = () => p.evaluate(() => !!document.activeElement?.closest('.open') && document.activeElement !== document.body); ok(await inside(), 'after the arrows the focus is still in it')
   const here = await hash(p)
   if (!touch) {
-    await p.locator('.open .held').click(); await W(p, 700); for (let i = 0; i < 40 && await hash(p) === here; i++) { await p.keyboard.press('ArrowRight'); await W(p, 60) }
+    await onIt(p); await W(p, 700); for (let i = 0; i < 40 && await hash(p) === here; i++) { await p.keyboard.press('ArrowRight'); await W(p, 60) }
     ok(await hash(p) !== here, 'after a press on the picture the arrows still get to the next one'); await W(p, 500)
     await p.locator('.open .words').click({ position: { x: 8, y: 8 } }); const a = await hash(p); await p.keyboard.press('ArrowLeft'); await W(p, 400); ok(await hash(p) !== a, 'and after a press on the words')
     await p.locator('.open .turns button').last().click(); await W(p, 400); const c = await hash(p); await p.keyboard.press('ArrowLeft'); await W(p, 400); ok(await hash(p) !== c, 'and after a press on an arrow')
@@ -52,6 +70,11 @@ try {
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.open h2'); await W(l, 300); await l.locator('.open .x').click(); ok(await shut(l) && await l.locator('.hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
+  if (!urlIn) {
+    await l.goto(`${on}/records/lent-2`); const way = (t) => l.locator('.ways button', { hasText: t }), frame = () => l.locator('.stage > .win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
+    ok(await l.locator('.open .band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
+    ok(all.height !== part.height && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); ok(Math.abs((await frame()).height - part.height) < 1, 'and Just This Part goes back')
+  }
   await l.goto(`${on}/nothing-here`); await l.waitForSelector('.hung'); ok(!(await l.locator('.open').count()), 'an address that means nothing shows the wall'); await l.context().close()
   if (!touch) {
     const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(on); await k.waitForSelector('.hung'); await W(k, 500)
@@ -61,5 +84,5 @@ try {
     ok(await k.evaluate(() => { const e = document.activeElement, r = e?.getBoundingClientRect(); return !!e?.closest('.wall') && r.bottom > 0 && r.top < innerHeight }), 'closed far from where it opened, the wall shows the one you were on'); await k.context().close()
   }
   const n = await fresh(); await n.route(/\/img\//, (r) => r.abort()); await n.goto(on); await n.waitForSelector('.no-shot'); ok(true, 'a picture that doesn’t load says so'); await n.locator('.hung button').first().click(); await n.waitForSelector('.open h2'); ok(!n.said.length, 'and still opens to its words'); await n.context().close()
-} catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
+} catch (e) { ok(false, `stopped: ${urlIn ? e.message.split('\n')[0] : e.message.slice(0, 1500)}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)
