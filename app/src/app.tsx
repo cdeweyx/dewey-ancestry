@@ -30,7 +30,8 @@ import { Frame } from './views/frame.tsx'
 import { labelOf, spotAt } from './views/names.ts'
 import { Name, takeStrip, useStrip } from './views/name.tsx'
 import { leftAt, Nav, switching } from './views/switcher.tsx'
-import { isOld, shown } from './views/load.ts'
+import { renew } from './news.ts'
+import { shown } from './views/load.ts'
 import type { Offer } from './views/view.ts'
 
 type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number; /** The one that was pressed, and its button */ from: number; button: HTMLElement | null }
@@ -177,7 +178,7 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => () => clearTimeout(pause.current), [])
   // The rest of the family file waits for the map, so the map is ready sooner. Going anywhere that needs it asks at once.
   const need = !full && !noRest && (state !== 'loading' || slow || route.at !== 'above' || !!over)
-  const askRest = () => { setNoRest(false); getRest(family.site).then(() => setFull(true), async (e) => { console.warn('The pages did not come:', e); if (await isOld()) return location.reload(); setNoRest(true) }) }
+  const askRest = () => { setNoRest(false); getRest(family.site).then(() => setFull(true), async (e) => { console.warn('The pages did not come:', e); if (await renew()) return; setNoRest(true) }) }
   useEffect(() => { if (need) askRest() }, [need])
   useEffect(() => {
     if (away && !flight.current) return // a view beside the map never waits for the maps, or loads them
@@ -295,7 +296,8 @@ export function App({ f: family }: { f: Family }) {
     } else if (instant) fly((x) => x.home({ instant: true }))
     else fly((x) => x.select(null))
   }, [route.at, person?.id, state])
-  useEffect(() => { document.title = person ? `${nameFor(f, person)}, ${f.site.title}` : list || every ? `Everyone, ${f.site.title}` : view ? `${view.person && f.get(view.person) ? nameFor(f, f.get(view.person)!) : labelOf(view.view)}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view])
+  // A browser keeps every title in its history, so online a title says the view and never whose page it is.
+  useEffect(() => { const who = f.site.hosted ? null : person ?? (view?.person ? f.get(view.person) : null), at = who ? nameFor(f, who) : list || every ? 'Everyone' : view ? labelOf(view.view) : ''; document.title = at ? `${at}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view])
 
   const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id, chapter: undefined } : { at: 'person', id })
   /** Reads a chapter in the page that's open, or closes the one being read. */

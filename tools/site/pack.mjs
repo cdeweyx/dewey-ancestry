@@ -24,6 +24,8 @@ import { coast } from '../opening/coast.mjs'
 export const LABELS = ['On record', 'Probably', 'Family story', "We don't know", 'In the family tree']
 const KINDS = ['Photo', 'Record', 'From the time', 'Drawing']
 const HOSTED = 'hosted too', MAC = 'this Mac only'
+/** Whether one file may leave this Mac. It needs its own plain yes: no mark is a no, and so is any `hosting` hold beside a yes. */
+const goesUp = (x) => x?.where === HOSTED && !('hosting' in x), markOf = (x) => (goesUp(x) ? HOSTED : MAC)
 const WIDTHS = [240, 480, 720, 1000, 1600, 4000]
 /** Whether a rights note leaves it open who owns a picture, or says to keep it home. Nothing like that goes up, whatever its mark says.
  * The one answer to a picture somebody else owns is a note that the family chose to show it on the private site. */
@@ -56,8 +58,17 @@ export function censusTitles(pages, year) {
   const seen = new Set()
   return pages.map((g) => { const y = g.year ?? Number(/census-(1[5-9]\d\d)/.exec(g.id)?.[1] ?? year), next = seen.has(y); seen.add(y); return [g, `The ${y} census${next ? ', the next page' : ''}`] })
 }
+/** Every file that stays on this Mac, straight from the family file and the finds list and before any picture is swapped for another, so
+ * the last check doesn't lean on how the site was put together. */
+export function heldFiles(people, finds, dirs) {
+  const out = new Set(), hold = (dir, x, ...files) => { if (!goesUp(x)) for (const f of files) if (typeof f === 'string') out.add(path.resolve(dir, f)) }
+  for (const p of people) { const f = p.photo; if (f) { hold(dirs.photos, f, f.file, f.full, f.together); for (const x of f.more ?? []) hold(dirs.photos, x, x.file) } for (const g of p.pages ?? []) hold(dirs.photos, g, g.file) }
+  for (const x of finds?.items ?? []) hold(dirs.finds, x, x.file, x.face)
+  for (const x of finds?.sections ?? []) for (const y of [...(x.named ?? []), ...(x.census?.pages ?? [])]) hold(dirs.finds, goesUp(x) ? y : null, y.file)
+  return [...out].filter((f) => existsSync(f))
+}
 /** Every picture we may show, from the family file and the finds list, in one shape. */
-export async function listPictures(people, finds, dirs, off = []) {
+export async function listPictures(people, finds, dirs, off = [], hosted = false) {
   const all = []
   const byId = new Map(people.map((p) => [p.id, p]))
   const together = new Map()
@@ -65,21 +76,21 @@ export async function listPictures(people, finds, dirs, off = []) {
     const f = p.photo
     if (f?.file) {
       const shared = { people: [p.id], sure: str(f.sure), missing: '', source: str(f.source), url: null, zoom: null, reads: '' }
-      const one = (x, file, id, face) => ({ ...shared, from: path.join(dirs.photos, file), face, id, kind: x.kind ?? 'Photo', title: '', caption: str(x.caption), why: str(x.why), label: str(x.label) || null, year: x.year ?? null, about: !!x.about, source: str(x.source) || str(f.source), sure: str(x.sure) || str(f.sure), where: x.where ?? f.where })
+      const one = (x, file, id, face) => ({ ...shared, from: path.join(dirs.photos, file), face, id, kind: x.kind ?? 'Photo', title: '', caption: str(x.caption), why: str(x.why), label: str(x.label) || null, year: x.year ?? null, about: !!x.about, source: str(x.source) || str(f.source), sure: str(x.sure) || str(f.sure), where: markOf(x) })
       all.push(one(f, f.full ?? f.file, `face-${p.id}`, path.join(dirs.photos, f.file)))
       for (const [i, x] of (f.more ?? []).entries()) all.push(one(x, x.file, `more-${p.id}-${i}`, null))
       if (f.together) together.set(f.together, [...(together.get(f.together) ?? []), p])
     }
-    for (const [i, g] of (p.pages ?? []).entries()) if (g.free) all.push({ from: path.join(dirs.photos, g.file), face: null, id: `page-${p.id}-${i}`, kind: 'Record', people: [p.id], title: str(g.what), caption: str(g.shows), why: '', sure: '', label: str(g.label) || 'On record', missing: '', source: str(g.from), url: null, year: g.year ?? null, about: false, zoom: g.zoom ?? null, reads: str(g.reads), where: g.where })
+    for (const [i, g] of (p.pages ?? []).entries()) if (g.free) all.push({ from: path.join(dirs.photos, g.file), face: null, id: `page-${p.id}-${i}`, kind: 'Record', people: [p.id], title: str(g.what), caption: str(g.shows), why: '', sure: '', label: str(g.label) || 'On record', missing: '', source: str(g.from), url: null, year: g.year ?? null, about: false, zoom: g.zoom ?? null, reads: str(g.reads), where: markOf(g) })
   }
   for (const [file, ps] of together) {
     const f = ps[0].photo
-    all.push({ from: path.join(dirs.photos, file), face: null, id: `with-${ps.map((p) => p.id).join('-')}`, kind: 'Photo', people: ps.map((p) => p.id), title: 'The whole picture', caption: `${ps.map((p) => p.name.short).join(' and ')}, in one picture.`, why: str(f.why), sure: str(f.sure), label: str(f.label) || null, trim: true, missing: '', source: str(f.source), url: null, year: f.year ?? null, about: !!f.about, zoom: null, reads: '', where: f.where })
+    all.push({ from: path.join(dirs.photos, file), face: null, id: `with-${ps.map((p) => p.id).join('-')}`, kind: 'Photo', people: ps.map((p) => p.id), title: 'The whole picture', caption: `${ps.map((p) => p.name.short).join(' and ')}, in one picture.`, why: str(f.why), sure: str(f.sure), label: str(f.label) || null, trim: true, missing: '', source: str(f.source), url: null, year: f.year ?? null, about: !!f.about, zoom: null, reads: '', where: ps.every((p) => goesUp(p.photo)) ? HOSTED : MAC })
   }
   const inReady = (f, id) => findFile(dirs, f, id)
   const found = (finds?.items ?? []).map((x) => {
     if (!KINDS.includes(x.kind)) throw new Error(`Item ${x.id} has a kind we don't use`)
-    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), ...(x.wall === false ? { wall: false } : {}), where: x.hosting ? 'this Mac only' : x.where }
+    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), ...(x.wall === false ? { wall: false } : {}), where: markOf(x) }
   })
   const stem = (f) => path.basename(f).replace(/\.[^.]*$/, '')
   const pulled = new Set([...off, ...(finds?.pulled ?? [])].map(String))
@@ -88,7 +99,7 @@ export async function listPictures(people, finds, dirs, off = []) {
   const alone = (x) => x.kind === 'Photo' && x.people.length === 1
   const again = await repeats(all.filter(alone), found.filter(alone))
   // A found picture of a couple takes the place of the small cut-outs of each of them. Each keeps their cut-out as the round
-  // face, and pressing it opens the whole picture.
+  // face, and pressing it opens the whole picture. A cut-out that stays on this Mac isn't a face in the hosted copy, whatever the picture's own mark.
   const cut = new Map(all.filter((x) => x.id.startsWith('face-')).map((x) => [x.people[0], x]))
   const couples = new Set()
   const key = (ids) => [...ids].sort().join()
@@ -97,7 +108,7 @@ export async function listPictures(people, finds, dirs, off = []) {
   const finds2 = found.flatMap((x) => {
     if (x.kind !== 'Photo' || x.people.length < 2 || pulled.has(x.id) || !x.people.every((id) => cut.has(id) && same(x, id))) return [x]
     cards.add(key(x.people))
-    return x.people.map((id, i) => { couples.add(id); return { ...x, id: i ? `${x.id}-${id}` : x.id, people: [id], face: cut.get(id).face } })
+    return x.people.map((id, i) => { couples.add(id); return { ...x, id: i ? `${x.id}-${id}` : x.id, people: [id], face: hosted && cut.get(id).where !== HOSTED ? null : cut.get(id).face } })
   })
   const own = all.filter((x) => !(x.id.startsWith('with-') && cards.has(key(x.people))) && !(couples.has(x.people[0]) && x.id.startsWith('face-')) && !again.has(x.id))
   const main = own.filter((x) => x.id.startsWith('face-')), rest = own.filter((x) => !x.id.startsWith('face-'))
@@ -235,7 +246,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
 
   for (const p of [...people, ...relatives]) if (birthNameOnly.includes(p.id)) p.birthNameOnly = true
 
-  let pictures = await listPictures(everyone, finds, dirs, off)
+  let pictures = await listPictures(everyone, finds, dirs, off, hosted)
   const left = hosted ? pictures.filter((x) => x.where !== HOSTED) : []
   const faceIn = (l, id) => l.find((x) => x.face && x.people.includes(id))?.id
   const all = pictures
@@ -258,13 +269,13 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   // A section is several records that belong together, in one place in one person's life. It isn't in the pictures, so nothing
   // can use it as a cover, a face, a step of the showing or something to search for.
   const sections = (finds?.sections ?? []).filter((x) => x.people?.length && x.people.every((id) => ids.has(id)) && !off.includes(x.id))
-  const heldBack = hosted ? sections.filter((x) => x.where !== HOSTED || x.hosting) : []
+  const heldBack = hosted ? sections.filter((x) => !goesUp(x)) : []
   // Each page in a section has its own mark. One that stays on this Mac is left out and the words around it stay. One with no mark
   // stops the build, since nobody has said yet whether it may go up.
   const scansOf = (x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file)
-  const goes = (y) => !hosted || y.where === HOSTED
+  const goes = (y) => !hosted || goesUp(y)
   if (hosted) {
-    const open = [...(finds?.items ?? []).filter((x) => ready.some((r) => r.id === x.id)), ...sections.filter((s) => !heldBack.includes(s)).flatMap((x) => scansOf(x).filter((y) => y.where === HOSTED).map((y) => ({ id: y.id, rights: y.rights ?? x.census?.rights })))].filter((x) => unsettled(x.rights))
+    const open = [...(finds?.items ?? []).filter((x) => ready.some((r) => r.id === x.id)), ...sections.filter((s) => !heldBack.includes(s)).flatMap((x) => scansOf(x).filter(goes).map((y) => ({ id: y.id, rights: y.rights ?? x.census?.rights })))].filter((x) => unsettled(x.rights))
     if (open.length) throw new Error(`Stopped, nothing was replaced. These are marked to go up, and their rights aren't settled:\n- ${open.map((x) => `${x.id}: ${str(x.rights) || 'no note'}`).join('\n- ')}`)
     const none = sections.filter((s) => !heldBack.includes(s)).flatMap(scansOf).filter((y) => y.where !== HOSTED && y.where !== MAC)
     if (none.length) throw new Error(`Stopped, nothing was replaced. These pages don't say whether they may go up: ${none.map((y) => y.id).join(', ')}`)
@@ -300,7 +311,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   // Files made for one view alone: parts/views/<view> in the data folder. Its folder's name changes with what's in it, like the others.
   // A view that isn't switched on keeps them home (`on`), and in a hosted build they never name a record that stays on this Mac.
   const views = {}, own = parts?.views
-  const stays = hosted ? new Set([...(finds?.items ?? []).filter((x) => x.where !== HOSTED || x.hosting), ...heldBack, ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y)))].map((x) => x.id)) : null
+  const stays = hosted ? new Set([...(finds?.items ?? []).filter((x) => !goesUp(x)), ...heldBack, ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y)))].map((x) => x.id)) : null
   for (const id of own && existsSync(own) ? readdirSync(own).filter((n) => /^[a-z]+$/.test(n)) : []) {
     const from = path.join(own, id)
     if (on && !on.includes(id)) { console.warn(`Left out the files for ${id}: it isn't switched on`); continue }
@@ -356,8 +367,9 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   writeFileSync(page, listFirst(nameFirst(readFileSync(page, 'utf8'), title), { family: named('first', { ...first, rest: named('rest', rest) }), still: tree.ground, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
 
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
-  const macOnly = [...left.flatMap((x) => [x.from, x.face]), ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y))).map((y) => findFile(dirs, y.file, y.id))].filter((f) => f && existsSync(f))
-  const wrong = verify(tmp, { everyone, heldPrints, never: never.filter((f) => existsSync(f)), macOnly, known })
+  // A face can be cut square before it's written, which gives it another name, so those are looked for as well.
+  const macOnly = hosted ? heldFiles(everyone, finds, dirs) : [], cutFaces = hosted ? await Promise.all(everyone.filter((p) => !goesUp(p.photo) && p.photo?.file && existsSync(path.join(dirs.photos, p.photo.file))).map((p) => squareFace(path.join(dirs.photos, p.photo.file), crops[p.id]))) : []
+  const wrong = verify(tmp, { everyone, heldPrints, never: never.filter((f) => existsSync(f)), macOnly: [...macOnly, ...cutFaces], known })
   wrong.push(...(await checkCuts({ out: tmp, views, sources, held: macOnly })))
   if (!list || existsSync(list)) { const heavy = tooHeavy(tmp); if (trying) heavy.forEach((x) => console.warn(x)); else wrong.push(...heavy) } else console.warn('The flight has no first.json, so its files wait for its code and nothing weighs the first visit')
   wrong.push(...notesIn(site, 'site.json', saidYes))
