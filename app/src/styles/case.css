@@ -1,5 +1,5 @@
 /* The cloth name. Set --w to its width; the edge of the folded map adds a fiftieth on the right. */
 .dw-case { --w: 196px; display: block; width: calc(var(--w) * 1.0204); aspect-ratio: 200 / 47; filter: drop-shadow(1px 3px 4px rgb(20 35 55 / .22)); }
 .dw-case > svg { display: block; width: 100%; height: 100%; }
-.dw-case.is-set { width: var(--w); aspect-ratio: 196 / 47; display: grid; place-items: center; position: relative; border-radius: calc(var(--w) * .01); background: linear-gradient(100deg, #2a5a4b, #1f4a3d 50%, #173a30); color: #e8d29f; font: 400 calc(var(--w) * .125)/1 var(--dw-serif); white-space: nowrap; }
+.dw-case.is-set { -webkit-text-size-adjust: none; text-size-adjust: none; /* it's drawn to fit its frame */ width: var(--w); aspect-ratio: 196 / 47; display: grid; place-items: center; position: relative; border-radius: calc(var(--w) * .01); background: linear-gradient(100deg, #2a5a4b, #1f4a3d 50%, #173a30); color: #e8d29f; font: 400 calc(var(--w) * .125)/1 var(--dw-serif); white-space: nowrap; }
 .dw-case.is-set::after { content: ''; position: absolute; inset: 11.7% 3.06%; border: max(1px, calc(var(--w) * .005)) solid #e8d29f; border-radius: 1px; }

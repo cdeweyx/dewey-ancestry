@@ -1,6 +1,6 @@
 // What a first visit loads before Start here works. The page lists all of it at the top, so it's asked for at once and not one
 // thing after another, and the pack stops if it has grown past what a slow phone can fetch in a few seconds.
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { brotliCompressSync, constants } from 'node:zlib'
 
@@ -51,10 +51,13 @@ export function weigh(dir, who) {
   }
   return { files: files.sort((a, b) => b[1] - a[1]), KB: Math.round(files.reduce((n, f) => n + f[1], 0) / 1024), gone }
 }
+/** The only typefaces the look uses. Any other one in a build is left over from an older look. */
+const FONTS = ['goudy.woff2', 'hanken.woff2']
 /** What's wrong with the first visit, in words. */
 export function tooHeavy(dir, limits = LIMITS) {
-  return ['phone', 'computer'].flatMap((who) => {
+  const at = path.join(dir, 'fonts'), extra = existsSync(at) ? readdirSync(at).filter((f) => /\.(woff2?|ttf|otf)$/.test(f) && !FONTS.includes(f)) : []
+  return [...extra.map((f) => `A typeface the look doesn't use is in the build: ${f}`), ...['phone', 'computer'].flatMap((who) => {
     const w = weigh(dir, who)
     return [...w.gone.map((f) => `The page asks for ${f} at the start, and it isn't there`), ...(w.KB > limits[who] ? [`A first visit on a ${who} is ${w.KB} KB, over the ${limits[who]} KB it may be. The biggest: ${w.files.slice(0, 5).map(([f, n]) => `${f} ${Math.round(n / 1024)}`).join(', ')}`] : [])]
-  })
+  })]
 }

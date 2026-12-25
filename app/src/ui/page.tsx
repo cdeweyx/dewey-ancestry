@@ -12,7 +12,7 @@ import { Sheet } from './sheet.tsx'
 
 /** Somebody's page, or a chapter they're in, on the one panel every view shares. Closing a chapter goes back to them. */
 export function Page({ f, p, chapter, small, leaving = false, swap, wait, closeText, onClose, onChapter, onInset, onOpen, onPicture, onLand, onSee }: {
-  f: Family; p: Person; /** The chapter in the address, if it's one we have */ chapter?: string; small: boolean; leaving?: boolean; swap?: boolean; /** Stands in for the words until they arrive */ wait?: ComponentChildren; closeText: string
+  f: Family; p: Person; /** What the address of the view under it ends in: a picture's id when one is open there, so the page can leave that one out */ from?: string; /** The chapter in the address, if it's one we have */ chapter?: string; small: boolean; leaving?: boolean; swap?: boolean; /** Stands in for the words until they arrive */ wait?: ComponentChildren; closeText: string
   onClose(): void; /** Opens a chapter, or closes the one that's open */ onChapter(slug: string | null): void
   onInset(i: Partial<Inset>): void; onOpen(id: string): void; onPicture(l: Picture[], i: number): void; onLand?: (() => void) | null; onSee?: (() => void) | null
 }) {
