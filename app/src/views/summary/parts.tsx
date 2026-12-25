@@ -47,16 +47,21 @@ export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; s
   )
 }
 
+/** A short word with a hyphen in it stays on one line, so "great-grandmother" never breaks in the middle. */
+const kept = (t: string) => t.split(/(\S*[\p{L}\d]-[\p{L}\d]\S*)/u).map((x, i) => i % 2 && x.length <= 20 ? <span class="whole">{x}</span> : x)
+
 /** The words, with the names in them as links to those people. How sure we are follows the last word, and pressing it says how we know. */
 export function Words({ f, text, at, onPerson, big, label, source }: { f: Family; text: string; at: string; onPerson: ((id: string) => void) | null; big?: boolean; label?: Label; source?: string }) {
   const [on, set] = useState(false)
   if (!text) return null
+  const all = piecesOf(tidy(text)), last = all[all.length - 1], end = label && typeof last === 'string' ? last.match(/\S{1,20}$/)?.[0] ?? '' : ''   // the last word goes with the label
+  if (end) all[all.length - 1] = (last as string).slice(0, -end.length)
   return (
     <>
       <p class={big || isFew(text) ? 'words big dw-part' : 'words dw-story'}>
-        {piecesOf(tidy(text)).map((x) => typeof x === 'string' ? x : !onPerson || !f.get(x.id) ? x.name
+        {all.map((x) => typeof x === 'string' ? kept(x) : !onPerson || !f.get(x.id) ? x.name
           : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
-        {label && <>{' '}{onPerson && source ? <button class="sure dw-small" aria-label={`${tidy(label)}. How we know`} aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</>}
+        {label && <span class="whole">{end}{' '}{onPerson && source ? <button class="sure dw-small" aria-label={`${tidy(label)}. How we know`} aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</span>}
       </p>
       {onPerson && source && <p class="how dw-small" hidden={!on}>{tidy(source)}</p>}
     </>

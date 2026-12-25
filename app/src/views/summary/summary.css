@@ -28,8 +28,10 @@
 .v-summary .words:not(.big) { max-width: 620px; }
 .v-summary .words.big { line-height: 1.32; max-width: 27em; text-wrap: pretty; }
 .v-summary .words a { padding-block: .55rem; }
+/* A hyphenated word, or the last word and its label. With very large text on a narrow screen they can break. */
+@media (min-width: 22em) { .v-summary .whole { white-space: nowrap; } }
 .v-summary .ink { display: flex; flex-wrap: wrap; gap: var(--dw-1) var(--dw-5); overflow-wrap: anywhere; }
-.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-2); line-height: 1.45; }
+.v-summary .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--dw-4); padding-top: var(--dw-2); line-height: 1.45; text-wrap: balance; }
 .v-summary .reads { color: var(--dw-ink); }
 /* What the page says has a row of its own, over what the page is. */
 .v-summary .reads + span:not(.reads) { flex-basis: 100%; }
