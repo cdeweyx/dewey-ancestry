@@ -1,0 +1,28 @@
+/* The opening. The water is one flat color, so the ground picture can end anywhere and the page carries on. */
+.opening.d-paper { --water: #a9c3c0; position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--water); --text-2: #33413e; transition: opacity .35s ease; }
+.opening.leaving { opacity: 0; pointer-events: none; }
+.op-ground, .op-lines, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.op-ground { --m: 0; }
+.op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; opacity: calc(.22 + .78 * var(--m)); }
+.op-year { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgb(22 33 31 / .22); opacity: var(--m); }
+.op-year span { position: absolute; right: clamp(1rem, 2.4vw, 2.4rem); bottom: .2rem; font: 500 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
+.op-seat { --r: 43px; position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.op-seat img { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fafbfa, 2px 5px 12px rgb(6 14 18 / .34); }
+.op-seat.g0 { --r: 54px; } .op-seat.g1 { --r: 48px; } .op-seat.g3 { --r: 27px; }
+/* The name sits outside the couple, so it never covers the line down to their child. */
+.op-seat span { position: absolute; top: 0; right: calc(var(--r) + .6rem); translate: 0 -50%; white-space: nowrap; font-weight: 600; text-shadow: 0 0 3px #fafbfa, 0 0 3px #fafbfa, 0 0 8px #fafbfa, 0 0 14px #fafbfa; }
+.op-seat.right span { right: auto; left: calc(var(--r) + .6rem); }
+.op-seat.plain { --r: 0px; } .op-seat.plain span { right: auto; left: 0; translate: -50% -50%; } .op-seat.gap span { font-weight: 450; color: var(--text-2); }
+.op-title { position: absolute; left: 62.5%; bottom: clamp(1.5rem, 5vh, 3.4rem); width: min(31vw, 62vh); }
+.op-title h1 { color: var(--text); margin: 0; } .op-title .d-wordmark { width: 100%; }
+.op-title p { margin: .9rem 0 0; }
+.op-ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: 1.6rem; }
+.op-ways .d-btn { min-height: 3rem; padding-inline: 1.5rem; }
+.opening[data-shape='tall'] .op-title { left: 1.4rem; right: 1.4rem; bottom: max(2rem, env(safe-area-inset-bottom)); width: auto; }
+.opening[data-shape='tall'] .d-wordmark { width: min(100%, 22rem); }
+.opening[data-shape='tall'] .op-ways { gap: .3rem var(--s-5); margin-top: 1.2rem; } .opening[data-shape='tall'] .d-btn { width: 100%; }
+.opening[data-shape='tall'] .d-text { min-height: 44px; }
+.opening[data-shape='tall'] .op-seat { --r: 20px; } .opening[data-shape='tall'] .op-seat.g0 { --r: 29px; } .opening[data-shape='tall'] .op-seat.g1 { --r: 25px; } .opening[data-shape='tall'] .op-seat.g3 { --r: 16px; } .opening[data-shape='tall'] .op-seat.plain { --r: 0px; } .op-seat.plain span { right: auto; left: 0; translate: -50% -50%; }
+.opening[data-shape='tall'] .op-seat span { font-size: var(--f-small); left: 0; right: auto; top: calc(var(--r) + .72rem); translate: -50% -50%; }
+.opening[data-shape='tall'] .op-seat.plain span { top: 0; } .opening[data-shape='tall'] .op-seat.gap span { top: -1rem; }
+@media (prefers-reduced-motion: reduce) { .opening { transition: none; } }

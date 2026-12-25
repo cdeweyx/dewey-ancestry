@@ -93,4 +93,6 @@ export interface Site {
   records?: Record<string, RecordPrint>
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
+  /** Where everyone stands on the opening, for a wide and a tall screen, and the picture of the ground under each */
+  opening?: { wide: number[][]; tall: number[][]; ground: { wide: string; tall: string } | null }
 }

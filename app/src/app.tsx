@@ -18,6 +18,8 @@ import { PersonBody, PersonHead } from './ui/person.tsx'
 import { Sheet } from './ui/sheet.tsx'
 import { Show } from './ui/show.tsx'
 import { Viewer } from './ui/viewer.tsx'
+import { Opening } from './opening/opening.tsx'
+import { POSE } from './opening/scene.ts'
 import { YearBar } from './ui/yearbar.tsx'
 
 type Over = null | { is: 'find' } | { is: 'menu' } | { is: 'picture'; list: Picture[]; i: number }
@@ -30,8 +32,10 @@ export function App({ f }: { f: Family }) {
   const [s, set] = useSettings()
   const [over, setOverNow] = useState<Over>(null)
   const [started, setStarted] = useState(route.at !== 'above')
+  // The opening stays up until the flight is drawing the same view behind it, then fades off it.
+  const [cover, setCover] = useState<'up' | 'wanted' | 'fading' | 'gone'>(route.at === 'above' ? 'up' : 'gone')
   const [state, setState] = useState<FlightState>('loading')
-  const [part, setPart] = useState(0)
+  const [, setPart] = useState(0)
   const [slow, setSlow] = useState(false)
   const [tryNo, setTry] = useState(0)
   const [view, setView] = useState<FlightView>({ year: 2026, atHome: true })
@@ -116,9 +120,9 @@ export function App({ f }: { f: Family }) {
   }, [tryNo, list])
   useEffect(() => { flight.current?.setReduced(s.still) }, [s.still, state])
   useEffect(() => {
-    const tell = () => { flight.current?.setActive(!document.hidden && !list && !landed, { unload: landed && small }) }
+    const tell = () => { flight.current?.setActive(!document.hidden && !list && !landed && (started || cover === 'gone'), { unload: landed && small }) }
     tell(); document.addEventListener('visibilitychange', tell); return () => document.removeEventListener('visibilitychange', tell)
-  }, [list, landed, state])
+  }, [list, landed, state, started])
 
   const land = person && f.site.parts.landing ? f.site.landings[person.id] : undefined
   const ground = route.at === 'home' && land ? person!.id : null
@@ -175,7 +179,20 @@ export function App({ f }: { f: Family }) {
   const open = (id: string) => go({ at: 'person', id })
   const home = () => { fly((x) => x.home()); if (route.at !== 'above') go({ at: 'above' }) }
   const picture = (l: Picture[], i: number) => setOver({ is: 'picture', list: l, i })
-  const begin = () => { setStarted(true); if (state === 'ok') canvas.current?.focus({ preventScroll: true }) }
+  useEffect(() => {
+    if (cover === 'up' && (started || route.at !== 'above')) return setCover('gone')
+    if (cover !== 'wanted' || state !== 'ok' || !flight.current) return
+    const x = flight.current, tall = innerWidth < innerHeight, at = POSE[tall ? 'tall' : 'wide']
+    let here = true
+    setStarted(true)
+    // The flight wakes at the opening's own view, so the picture under the fade is the same place.
+    Promise.race([Promise.resolve(x.setActive(true)), new Promise((ok) => setTimeout(ok, 1500))]).then(() => {
+      if (!here) return
+      x.setView({ x: at.x, z: at.z, d: at.d, sel: null })
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!here) return; setCover('fading'); setTimeout(() => { setCover('gone'); if (live.current.route.at === 'above') x.home() }, s.still ? 0 : 380); if (!history.state?.over) canvas.current?.focus({ preventScroll: true }) }))
+    })
+    return () => { here = false }
+  }, [cover === 'wanted', state, started, route.at])
 
   // ---- learning to fly: each hint goes away once you've done it
   const from = useRef<number | null>(null)
@@ -226,13 +243,13 @@ export function App({ f }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/list">Read the family as a list</a>
-      <div data-state={state} class={`sky${covered ? ' covered' : ''}${!started && !list ? ' behind' : ''}`} inert={covered || undefined}>
+      <div data-state={state} class={`sky${covered ? ' covered' : ''}`} inert={covered || undefined}>
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. There’s also a list of everyone.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!list && !started && <Opening f={f} state={state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={() => setTry(tryNo + 1)} />}
+      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} onStart={() => setCover('wanted')} onFind={() => { setCover('wanted'); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
@@ -277,22 +294,6 @@ function Where({ v, at }: { v: FlightView; at: boolean }) {
   // At somebody's stop the land is where they lived, which isn't always where they were in the year they were born. Their label has both years.
   if (at && v.land) return <p class="where"><b>{v.land}</b>{v.map && <small>{v.map}</small>}</p>
   return <p class="where"><b>{v.year >= 2000 ? 'Today' : `Around ${Math.round(v.year / 10) * 10}`}</b>{v.land && <span>{v.land}</span>}{v.map && <small>{v.map}</small>}</p>
-}
-
-function Opening({ f, state, part, slow, onStart, onFind, onList, onRetry }: { f: Family; state: FlightState; part: number; slow: boolean; onStart(): void; onFind(): void; onList(): void; onRetry(): void }) {
-  return (
-    <main class={`opening ${state}`} id="main">
-      <div class="opening-in">
-        <h1>{f.site.title}</h1>
-        <p>Everyone who led to you, over the places they lived. Fly forward to go back in time.</p>
-        {state === 'bad' ? <div class="acts" role="alert"><p>The maps didn’t open on this device.</p><button class="btn main" onClick={onList}>Read the family as a list</button><button class="btn" onClick={onRetry}>Try again</button></div>
-          : <div class="acts"><button class="btn main" onClick={onStart} disabled={state !== 'ok'}>{state === 'ok' ? 'Start flying' : 'Opening the maps…'}</button><button class="btn" onClick={onFind}><Icon name="find" />Find someone</button><button class="btn" onClick={onList}><Icon name="list" />Read the list</button></div>}
-        {state === 'loading' && <div class="load" role="progressbar" aria-label="Opening the maps" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.max(0.03, part)})` }} /></div>}
-        {state === 'loading' && slow && <p class="slow">This is taking a while. The list is ready now.</p>}
-      </div>
-      {f.site.madeUp && <p class="made-up">The Merrows are a made-up family.</p>}
-    </main>
-  )
 }
 
 const Broken = ({ onRetry, onList }: { onRetry(): void; onList(): void }) => <div class="center-say pane" role="alert"><p>The maps stopped working. Everyone is still in the list.</p><div class="acts"><button class="btn main" onClick={onList}>Read the list</button><button class="btn" onClick={onRetry}>Try the maps again</button></div></div>
