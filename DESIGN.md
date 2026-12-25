@@ -255,7 +255,7 @@ A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier
 ## Words
 
 - The whole family opens this site, so nobody in it is "you" or "your". It's "Conor", "Conor's grandmother" and "From Christoffer to Conor". `app/src/data/words.ts` has that wording, and every view uses it.
-- A relation in a list is the word for it: "Grandmother", "3rd great-grandmother".
+- A relation is the same everywhere: "Conor's grandmother", "Conor's 3rd great-grandmother", however far back. `kin` in `words.ts` has it.
 - Say the thing and stop. If the screen already shows it, cut the words.
 - Never explain the map, the controls or how the site works.
 - The four truth labels are exactly On record, Probably, Family story, We don't know.

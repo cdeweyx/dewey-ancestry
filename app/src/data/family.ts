@@ -1,6 +1,6 @@
 import type { Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, FAR, kin, nameFor, own } from './words.ts'
-export { callThem, cap, kinWord, nameFor, relationWord } from './words.ts'
+export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 

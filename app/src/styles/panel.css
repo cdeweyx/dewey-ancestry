@@ -90,10 +90,10 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .print-of .dw-print > img { aspect-ratio: var(--shape); object-fit: contain; }
 .print-says { display: grid; gap: 2px; padding-top: var(--dw-2); }
 .ink .print-says { display: flex; flex-wrap: wrap; gap: 0 .6rem; } .ink .print-says > span { font: 400 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
-/* Three side by side, all as tall as each other, filling the width. A small one stops at half its own pixels. */
+/* Up to three side by side, all as tall as each other, filling the width. A small one stops at half its own pixels. */
 .prints { display: flex; align-items: flex-start; gap: var(--dw-3); }
 .prints li { flex: var(--shape) 1 10px; min-width: 0; max-width: calc(var(--px, 9999) * .5px + 10px); }
-.prints:not(.is-all) li:nth-child(n + 4) { display: none; }
+.prints:not(.is-all) .is-later { display: none; }
 .prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 180px), 100%); }
 .pictures > .act { margin-top: var(--dw-1); }
 
@@ -199,7 +199,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .who h2 { margin-bottom: var(--dw-1); }
   /* The pictures run off the edge, and a thumb pushes them along. */
   .prints:not(.is-all) { margin-inline: calc(-1 * var(--panel-pad)); padding: 2px var(--panel-pad) var(--dw-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; } .prints::-webkit-scrollbar { display: none; }
-  .prints:not(.is-all) li:nth-child(n) { display: block; flex: none; width: min(calc(var(--shape) * 112px + 10px), 100%); }
+  .prints:not(.is-all) li:nth-child(n), .prints:not(.is-all) .is-later { display: block; flex: none; width: min(calc(var(--shape) * 112px + 10px), 100%); }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }

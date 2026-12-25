@@ -76,17 +76,23 @@ export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Perso
 }
 /** Whether there are pictures besides the one at the top. */
 const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
-/** Three of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
+/** The ones that stand side by side across a panel: up to three, and never so many wide records that each is a sliver. */
+function abreast(show: Pic[]): Set<Pic> {
+  const on = new Set<Pic>(); let wide = 0
+  for (const x of show) { const w = x.whole || !x.line ? x.width / x.height : 2; if (on.size < 3 && (!on.size || wide + w <= 6)) { on.add(x); wide += w } }
+  return on
+}
+/** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */
 function Pictures({ p, onPicture }: { p: Person; onPicture: Props['onPicture'] }) {
   const [all, setAll] = useState(false), pics = picturesOf(p), face = faceOf(p), lead = face ?? inkOf(p)
   const show = pics.filter((x) => x !== lead).sort((a, b) => Number(a.kind !== 'Photo') - Number(b.kind !== 'Photo'))
   if (!show.length) return null
-  const wide = all || show.length === 1
+  const wide = all || show.length === 1, on = abreast(show)
   return (
     <section class="pictures">
       <h3 class="sr">Pictures</h3>
-      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} style={{ '--shape': x.whole || !x.line ? x.width / x.height : 2, '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
-      {!wide && show.length > 2 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
+      <ul class={`prints${wide ? ' is-all' : ''}`} tabIndex={wide ? undefined : -1}>{show.map((x) => <li key={x.id} class={on.has(x) ? undefined : 'is-later'} style={{ '--shape': x.whole || !x.line ? x.width / x.height : 2, '--px': x.whole || !x.line ? x.width : x.line.wide[x.line.wide.length - 1].w }}><Print pic={x} p={p} says={wide} onPress={() => onPicture(pics, pics.indexOf(x))} /></li>)}</ul>
+      {!wide && (show.length > 2 || on.size < show.length) && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">All {show.length} Pictures</span></button>}
     </section>
   )
 }

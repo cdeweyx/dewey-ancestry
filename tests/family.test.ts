@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, side } from '../app/src/data/words.ts'
+import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -32,8 +32,8 @@ test('a relation is said the way the family says it', () => {
   assert.equal(relationWord(2, 'parent'), 'grandparent')
   const near = f.get('p1')!, far = told.people.find((p) => p.back === 7 && side(told, p) === 'father')!
   assert.equal(kin(f, near), 'Wren’s grandparent'); assert.equal(kinInside(f, near), 'Wren’s grandparent')
-  assert.equal(kin(told, far), '7 generations back'); assert.equal(kinLine(told, far), '7 generations back, on Wren’s father’s side'); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.match(kinWord(told, far), /^5th great-grand(father|mother)$/)
-  assert.equal(generation(f, 2), 'Wren’s grandparents'); assert.equal(generation(f, 9), '9 generations back')
+  assert.match(kin(told, far), /^Wren’s 5th great-grand(father|mother)$/); assert.match(kinLine(told, far), /^5th great-grand(father|mother) on Wren’s father’s side$/); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.ok([...told.people, ...told.beside].every((p) => kinWord(told, p) === kin(told, p) && !/generations back/.test(kinLine(told, p))))
+  assert.equal(generation(f, 2), 'Wren’s grandparents'); assert.equal(generation(f, 9), 'Wren’s 7th great-grandparents')
   assert.equal(fromTo(f, near), `From ${firstName(near)} to Wren`)
 })
 test('a first name is the start of the name they went by, and never a second one', () => {
@@ -102,8 +102,8 @@ test('people are found by a married name, by what the family calls them, and You
   const o = otherNames(f, she)[0]
   const hit = search(index, `${she.name.first} ${o.last}`).find((h) => h.person.id === she.id)
   assert.equal(hit?.also, o.say)
-  assert.ok(search(index, 'grandma').length && search(index, 'grandma').every((h) => /grandmother/i.test(kinWord(f, h.person))))
-  assert.ok(search(index, 'dad').every((h) => /father/i.test(kinWord(f, h.person))))
+  assert.ok(search(index, 'grandma').length && search(index, 'grandma').every((h) => /grandmother/i.test(relationOf(f, h.person))))
+  assert.ok(search(index, 'dad').every((h) => /father/i.test(relationOf(f, h.person))))
   const named = buildIndex({ ...f, get: (id) => (id === 'you' ? { ...f.get('you')!, ownName: 'Robin Merrow' } : f.get(id)) })
   assert.equal(search(named, 'robin')[0].person.id, 'you')
 })
