@@ -58,16 +58,19 @@ export const linesOf = (q: Dot, side: Side): Box[] => {
   const a = side === 'r' ? x0 : side === 'l' ? x1 - u.w : (x0 + x1 - u.w) / 2
   return [[x0, y0, x1, y1 - u.h], [a, y1 - u.h, a + u.w, y1]]
 }
+/** The least space between two names on the same line. */
+const AIR = 8
+const airy = (b: Box): Box => [b[0] - AIR, b[1], b[2] + AIR, b[3]]
 export const cross = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 /** A round picture is only in the way inside its circle, so a name can sit close by its shoulder. */
 const roundOf = (q: Pick<Dot, 'x' | 'y' | 'r'>): Box[] => [[q.x - q.r, q.y - q.r * 0.6, q.x + q.r, q.y + q.r * 0.6], [q.x - q.r * 0.7, q.y - q.r, q.x + q.r * 0.7, q.y + q.r]]
 /** Decides where each name goes, so that no two touch and none runs off the screen or under a control. The places that lead go first, then the bigger ones, and a smaller place that would touch one of those waits. `lines` are words already on the map, which only the smaller names keep off. */
 export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Box[] = []): Map<string, Side> {
-  const out = new Map<string, Side>(), taken = [...blocked], big = (a: Dot, b: Dot) => b.n - a.n, pics = dots.filter((q) => q.lead).sort(big)
-  const clear = (all: Box[]) => all.every((b) => b[0] >= 6 && b[2] <= W - 6 && b[1] >= 6 && b[3] <= H - 6 && !taken.some((t) => cross(b, t)))
+  const out = new Map<string, Side>(), taken = [...blocked], names: Box[] = [], big = (a: Dot, b: Dot) => b.n - a.n, pics = dots.filter((q) => q.lead).sort(big)
+  const clear = (all: Box[]) => all.every((b) => b[0] >= 6 && b[2] <= W - 6 && b[1] >= 6 && b[3] <= H - 6 && !taken.some((t) => cross(b, t)) && !names.some((t) => cross(airy(b), t)))
   const name = (q: Dot) => {
     const side = [...new Set<Side>([q.side ?? (q.lead ? 'b' : 'r'), ...(q.lead ? ['b', 't', 'l', 'r'] as const : ['r', 'l', 'b', 't'] as const)])].find((s) => clear(linesOf(q, s)))
-    if (side) taken.push(...linesOf(q, side)); out.set(q.id, side ?? (q.lead ? 'none' : 'under')); return side
+    if (side) { taken.push(...linesOf(q, side)); names.push(...linesOf(q, side)) } out.set(q.id, side ?? (q.lead ? 'none' : 'under')); return side
   }
   for (const q of pics) taken.push(...roundOf(q))
   for (const q of pics) name(q)

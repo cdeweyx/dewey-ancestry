@@ -21,7 +21,7 @@ const middle = (stays: Stay[]): [number, number] | null => {
 let pen: CanvasRenderingContext2D | null | undefined
 const wide = (text: string, px: number, face: 'Goudy' | 'Hanken') => {
   if (pen === undefined) pen = document.createElement('canvas').getContext?.('2d') ?? null
-  if (!pen) return text.length * px * (face === 'Goudy' ? 0.48 : 0.52)
+  if (!pen) return text.length * px * (face === 'Goudy' ? 0.51 : 0.54)
   pen.font = `${face === 'Goudy' ? 400 : 550} ${px}px ${face}`; return pen.measureText(text).width
 }
 
@@ -95,7 +95,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
       const l = (small && r.line.narrow) || r.line, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
       const named = (t: number, dy = l.dy): Ship => {
-        const p = along(way, t), q = along(way, t + 0.03); let turn = (Math.atan2(p[1] - q[1], p[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
+        const p = along(way, t), half = wide(name, 19, 'Goudy') / 2 / Math.hypot(way[0][0][0] - way.at(-1)![3][0], way[0][0][1] - way.at(-1)![3][1]), p1 = along(way, Math.max(0, t - half)), q = along(way, Math.min(0.999, t + half)); let turn = (Math.atan2(p1[1] - q[1], p1[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
         return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
       }
       return [named(l.t)]

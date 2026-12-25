@@ -1,7 +1,7 @@
 import type { ComponentChildren, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { closeness, type Family } from '../../data/family.ts'
-import type { Picture } from '../../data/types.ts'
+import { closeness, type Family, firstName } from '../../data/family.ts'
+import type { Person, Picture } from '../../data/types.ts'
 import { kin, nameFor } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
@@ -96,10 +96,10 @@ function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common,
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
+      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, whose = sure === 'Probably' ? tidy(firstName(p)) : '', says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
-        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
-        {face && <span class="pl-face">{sure && <span class="dw-small"><span class="pl-quiet">Their picture: </span>{sure}</span>}<span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
+        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}{face && sure && <span class="dw-small pl-whose"><span class="pl-quiet">Their picture: </span>{sure}{whose && <span class="pl-of"> {whose}</span>}</span>}</span>{' '}
+        {face && <span class="pl-face"><span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
       </button></li>
     })}</ul>
   )
@@ -128,20 +128,28 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
         const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
         const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t && t.stays.length > 1 ? [{ path: p, name: t.name }] : [] })
         return <li key={x.person.id} class="dw-story">
-          {move ? <Linked text={tidy(move.words)} ways={ways} onPlace={onPlace} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? `. ${tidy(line.text)} ` : ', '}{end && <Linked text={`${line ? upper(nextSay(x, inside(end.wide ? `somewhere in ${end.name}` : end.name))) : nextSay(x, inside(end.wide ? `somewhere in ${end.name}` : end.name))}.`} ways={ways} onPlace={onPlace} />}</>}
+          {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...who.map((s) => ({ name: calledIn(tidy(move.words), f, s.person), go: () => onPerson(s.person.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${wasBooked(tidy(line.text))} ` : ', '}{end && <Linked text={`${line ? upper(nextSay(x, there(end))) : nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
           {(move?.label ?? line?.label) && <Told>{(move?.label ?? line!.label) as Label}</Told>}
         </li>
       })}</ul>
     </section>
   )
 }
-/** The first time a sentence names a place that has a page, the name opens it. */
-function Linked({ text, ways, onPlace }: { text: string; ways: { path: string[]; name: string }[]; onPlace(path: string[]): void }) {
+/** What a sentence calls somebody: the whole name, or the first and last, or only the first, as in "Amos and Hannah Merrow". */
+function calledIn(text: string, f: Family, p: Person): string {
+  const full = tidy(nameFor(f, p)), first = tidy(firstName(p))
+  return [full, `${first} ${full.split(' ').at(-1)}`, first].find((n) => n.trim() && text.includes(n)) ?? ''
+}
+const there = (a: Area) => inside(a.wide ? `somewhere in ${a.name}` : a.name)
+/** The family file's line, put after the name, so its first word loses its capital. */
+const wasBooked = (s: string) => s.replace(/^Booked/, 'was booked').replace(/^Sailed/, 'sailed')
+/** The first time a sentence names a place or a person with a page, the name opens it. */
+function Linked({ text, ways }: { text: string; ways: { name: string; go(): void }[] }) {
   let rest = text; const out: ComponentChildren[] = []
   for (;;) {
-    const hit = ways.map((w) => ({ w, name: inside(w.name), i: rest.indexOf(inside(w.name)) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0]
+    const hit = ways.map((w) => ({ w, name: w.name, i: rest.indexOf(w.name) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0]
     if (!hit) break
-    out.push(rest.slice(0, hit.i), <button key={hit.name} class="pl-in dw-link" onClick={() => onPlace(hit.w.path)}>{hit.name}</button>)
+    out.push(rest.slice(0, hit.i), <button key={hit.name} class="pl-in dw-link" onClick={hit.w.go}>{hit.name}</button>)
     rest = rest.slice(hit.i + hit.name.length); ways = ways.filter((w) => w !== hit.w)
   }
   return <>{out}{rest}</>
@@ -156,7 +164,7 @@ export function Crossings(c: Common) {
     <article class="pl-place pl-crossings">
       <header class="pl-head">
         <h1 class="dw-person" ref={heading} tabIndex={-1}>The Crossings</h1>
-        <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>
+        {!says?.chapter && <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>}
       </header>
       {says?.chapter && <Story {...c} chapter={says.chapter} plain />}
       <ul class="pl-ships" role="list">{[...voyages.map((v) => ({ ...v, way: v.landed ? `${v.from.name} to ${v.to.name}` : `From ${v.from.name}, bound for ${v.to.name}` })), ...ships.map((v) => ({ ...v, way: '' }))].sort((a, b) => a.year - b.year).map((v) => (

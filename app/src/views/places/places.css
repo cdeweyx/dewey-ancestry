@@ -1,5 +1,5 @@
 /* Places. Every size and color comes from the shared system. The few this view adds are here, once. */
-.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); --deep: color-mix(in srgb, var(--dw-lens) 45%, var(--dw-ink-2)); position: relative; }
+.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); --deep: color-mix(in srgb, var(--dw-lens) 45%, var(--dw-ink-2)); position: relative; background: var(--dw-wall); }
 .v-places .pl { min-height: 100%; background: var(--dw-wall); }
 .v-places :where(.pl button:not(.dw-glass, .dw-print, .dw-pic-row)) { border: 0; background: none; padding: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .v-places :where(.pl) :where(ul, h1, h2, p, figure) { margin: 0; }
@@ -38,7 +38,7 @@
 .v-places .pl-round { position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); }
 .v-places .pl-round > span { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--sea); }
 .v-places .pl-round > span > img { position: absolute; max-width: none; }
-.v-places .pl-name { position: absolute; display: grid; white-space: nowrap; text-align: center; font: 400 var(--px)/1 var(--dw-serif); text-shadow: 0 0 2px var(--cream), 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream), 0 0 8px var(--cream), 0 0 13px var(--cream); }
+.v-places .pl-name { position: absolute; display: grid; white-space: nowrap; text-align: center; font: 400 var(--px)/1 var(--dw-serif); text-shadow: 0 0 1px var(--cream), 0 0 2px var(--cream), 0 0 2px var(--cream), 0 0 3px var(--cream), 0 0 4px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream), 0 0 6px var(--cream), 0 0 9px var(--cream), 0 0 13px var(--cream); }
 .v-places .pl-name > b { font-weight: 400; }
 .v-places .pl-name > small { white-space: nowrap; font: 550 var(--dw-t-small)/19px var(--dw-sans); }
 .v-places .pl-mark.is-dot > .pl-name { color: var(--dw-ink-2); }
@@ -104,7 +104,7 @@
 .v-places .pl .pl-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; width: 100%; min-height: 44px; padding-block: 9px; box-sizing: border-box; }
 
 /* ---- one place: the same page in a phone's sheet and in the glass beside the map */
-.v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: clip; }
+.v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: 88px; right: 32px; bottom: 96px; width: var(--panel); border-radius: 28px; }
 .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
 .v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { mask: linear-gradient(black calc(100% - 60px), transparent); }
@@ -115,22 +115,27 @@
 .v-places .pl-sheet { --panel-fill: color-mix(in srgb, var(--dw-wall-light) 35%, white); }
 .v-places .pl-sheet.is-past > .pl-past { opacity: 1; }
 .v-places .pl-place { padding: 0 36px; }
-.v-places .pl-place > * + * { margin-top: 40px; }
+.v-places .pl-place > * + * { margin-top: 32px; }
 .v-places .pl-head { display: grid; justify-items: start; gap: 4px; padding-right: 48px; }
 .v-places .pl .pl-back { display: inline-grid; align-items: center; min-height: 44px; margin-block: -12px -4px; font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
 .v-places .pl-place > .pl-top { margin: 24px -36px 0; }
+/* Close enough that the next heading shows at the foot of a page as it opens. */
+.v-places .pl-place > .pl-people + * { margin-top: 20px; }
 /* Beside the map, a picture of the same land says nothing new. */
 .v-places .has-map .pl-top:not(:has(button)) { display: none; }
 .v-places .has-map .pl-top:not(:has(button)) + * { margin-top: 32px; }
 .v-places .pl .pl-top > button { display: block; width: 100%; }
-.v-places .pl-top .pl-shot { height: 224px; }
+.v-places .pl-top .pl-shot { height: 208px; }
 .v-places .pl .pl-top > button:focus-visible { outline-offset: -4px; box-shadow: none; }
 .v-places .pl-top > figcaption { padding: 9px 36px 0; }
 .v-places .pl-place > .pl-top + * { margin-top: 18px; }
 .v-places .pl :is(.pl-people, .pl-left, .pl-story, .pl-ships) > .dw-part { margin-bottom: var(--dw-3); }
 .v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
 .v-places .pl .pl-person[aria-current] { background: var(--dw-lens-pale); box-shadow: -10px 0 0 var(--dw-lens-pale), 10px 0 0 var(--dw-lens-pale); }
-.v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
+.v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 12px; min-width: 0; }
+.v-places .pl-who-is > .dw-name { flex: 0 1 100%; }
+/* Whose picture it probably is sits beside the picture, or on a line of its own when there's no room. */
+.v-places .pl-who-is > .pl-whose { margin-left: auto; }
 .v-places .pl-face { display: flex; align-items: center; gap: 10px; }
 .v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
@@ -167,11 +172,15 @@
   .v-places .pl-top > figcaption { padding-inline: 20px; }
   /* A name and who they are share a line when they fit, and a name on its own line keeps its second line close. */
   .v-places .pl .pl-person { min-height: 44px; padding-block: 8px; }
-  .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-  /* With a word about the picture, the name has the first line to itself and the word sits on the second. */
-  .v-places .pl-person:has(.pl-face > .dw-small) { position: relative; }
-  .v-places .pl-person:has(.pl-face > .dw-small) > .pl-who-is { display: grid; }
-  .v-places .pl-face > .dw-small { position: absolute; right: 46px; bottom: 8px; }
+  .v-places .pl-who-is { gap: 0 12px; }
+  /* The picture is right beside it, so the word alone is enough to see. The name is still read aloud. */
+  .v-places .pl-of { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .v-places .pl-who-is:not(:has(> .pl-whose)) > .dw-name { flex: 0 1 auto; }
+}
+/* The narrowest phones: a little less space, so the second line still fits on one. */
+@media (max-width: 375px) {
+  .v-places .pl .pl-person { gap: 0 8px; }
+  .v-places .pl-who-is { gap: 0 5px; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
   .v-places .pl-first > .pl-shot { height: 78vh; }
