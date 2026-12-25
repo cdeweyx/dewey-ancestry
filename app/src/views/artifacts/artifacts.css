@@ -64,6 +64,8 @@
 .v-artifacts .is-wide .ar-close { position: fixed; top: calc(var(--dw-page-top) + 12px); right: 44px; border-radius: 50%; background: none; }
 .v-artifacts .is-wide .ar-band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }
 
+/* The shared ink as it looks over this wall, but solid: Safari doesn't blur what's behind it, so the wall's words could be read through it. */
+.v-artifacts .is-wide > .dw-over { background: #2b374b; backdrop-filter: none; }
 .v-artifacts .is-wide .ar-turns .dw-glass { background: var(--dw-glass-read); }
 
 /* ---- the words */
