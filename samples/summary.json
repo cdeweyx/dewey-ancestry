@@ -1,0 +1,161 @@
+{
+ "format": 1,
+ "madeUp": true,
+ "version": "The Merrows are a made-up family.",
+ "title": "The Merrows",
+ "opening": "A weaver left Nafplio with one trunk. Six generations later, the family still lives by the water.",
+ "cover": {
+  "find": "merrow-bench",
+  "caption": "Nobody knows who's on the bench."
+ },
+ "chapters": [
+  {
+   "year": 1852,
+   "title": "One trunk from Nafplio",
+   "line": "p4",
+   "screens": [
+    {
+     "kind": "place",
+     "find": "merrow-harbour",
+     "words": "Anthí was 24 when the ship came into Portland. Captain Bartholomew Ingebrigtsen Halvorsen Øvre Steinsdalen-Whitcombe, Anthí's father, had died the year before.",
+     "ink_words": null,
+     "label": "On record",
+     "people": [
+      "p4",
+      "p5"
+     ],
+     "hosted": null,
+     "removable": false
+    },
+    {
+     "kind": "ink",
+     "find": "merrow-list",
+     "words": "The ship's list has eight people on this page. Anthí is the only one traveling alone.",
+     "ink_words": "Anthí Vlachogiánnis, 24, weaver",
+     "label": "On record",
+     "people": [
+      "p4"
+     ],
+     "hosted": null,
+     "removable": false
+    },
+    {
+     "kind": "ink, same picture held",
+     "find": "merrow-list",
+     "words": "Nobody met the ship.",
+     "ink_words": null,
+     "label": "Family story",
+     "people": [
+      "p4"
+     ],
+     "hosted": null,
+     "removable": false
+    }
+   ]
+  },
+  {
+   "year": 1913,
+   "title": "Twelve Tremont Street",
+   "screens": [
+    {
+     "kind": "place",
+     "find": "merrow-street",
+     "words": "",
+     "ink_words": null,
+     "label": null,
+     "people": [
+      "p2"
+     ],
+     "hosted": null,
+     "removable": false,
+     "caption": "Tremont Street"
+    },
+    {
+     "kind": "ink",
+     "find": "merrow-directory",
+     "words": "Anna Merrow was a weaver too. Joseph, 54, worked at the glass factory and lived at the same address.",
+     "ink_words": "Merrow Anna, weaver / Merrow Joseph, glass worker",
+     "label": "On record",
+     "people": [
+      "p2",
+      "p3"
+     ],
+     "hosted": {
+      "find": null,
+      "file": null,
+      "words": "By 1913 Anna Merrow was a weaver too, and lived on Tremont Street.",
+      "ink_words": null
+     },
+     "removable": false
+    },
+    {
+     "kind": "",
+     "find": null,
+     "words": "We don't know who taught Anna to weave.",
+     "ink_words": null,
+     "label": "We don't know",
+     "people": [
+      "p2"
+     ],
+     "hosted": null,
+     "removable": false
+    }
+   ]
+  },
+  {
+   "year": 1950,
+   "title": "The same street",
+   "line": "p1",
+   "screens": [
+    {
+     "kind": "face",
+     "find": "face-p1",
+     "words": "Walter joined up eleven days after a brother did, and came home to the same street.",
+     "ink_words": null,
+     "label": "Family story",
+     "people": [
+      "p1"
+     ],
+     "hosted": {
+      "find": null,
+      "file": null,
+      "words": null,
+      "ink_words": null
+     },
+     "removable": false
+    },
+    {
+     "kind": "ink",
+     "find": "page-p1-0",
+     "words": "In 1950 Walter was a glass worker. Josephine was 29.",
+     "ink_words": "Merrow, Walter, 31 / Josephine, 29",
+     "label": "On record",
+     "people": [
+      "p1",
+      "p194"
+     ],
+     "hosted": {
+      "find": null,
+      "file": null,
+      "words": null,
+      "ink_words": null
+     },
+     "removable": false
+    },
+    {
+     "kind": "face",
+     "find": "merrow-bench",
+     "words": "Walter and Josephine.",
+     "ink_words": null,
+     "label": null,
+     "people": [
+      "p1",
+      "p194"
+     ],
+     "hosted": null,
+     "removable": false
+    }
+   ]
+  }
+ ]
+}
