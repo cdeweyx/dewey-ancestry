@@ -164,6 +164,8 @@ On a computer:
 - **The columns:** the generation is 250 wide. The faces start 8px after it, and the names 52px after that. There are up to three columns, 8px apart, none narrower than 289px with its face.
 - **When a page or search opens, the list makes room.** It ends 24px before the panel and goes to as many columns as fit: two at 1440, one at 1280. The generations and the first column stay where they are across the screen. The name that was pressed stays at the same height, still underlined, so nobody loses their place. Closing it puts the list back.
 
+On a phone, and wherever there isn't room for both, the generation goes over its names. The rows are the same shape, and a face stands at the right end of its row, as in every list on a phone, so all the names line up with the generation.
+
 ## On a phone
 
 The same pieces, sized for a thumb. Margins are 16px for glass and 20px for words.

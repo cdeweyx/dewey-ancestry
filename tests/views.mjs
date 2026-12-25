@@ -169,6 +169,12 @@ try {
     ok(hunt.cols === cols && hunt.clear >= 16 && then.y === hunt.y && moved === hunt.y && then.left === hunt.left, `and for search, and a page opened from it moves nothing (${JSON.stringify([hunt, then])})`); await g.keyboard.press('Escape'); await W(g, 600)
   }
   if (!touch) await g.setViewportSize({ width, height })
+  // A page that would stop just short of the line it can reach goes all the way, so no sliver of what's under it shows.
+  if (small && height > width) {
+    await go(g, `#/everyone/${who.id}`, 1200); const tops = []
+    for (const short of [10, 40]) { await g.evaluate((n) => { const s = document.querySelector('.every .sheet-scroll'), e = s.parentElement; s.style.cssText = `flex: none; box-sizing: border-box; max-height: none; height: ${parseFloat(getComputedStyle(e).maxHeight) - parseFloat(getComputedStyle(e).paddingBottom) - n}px` }, short); await W(g, 400); tops.push(await g.evaluate(() => Math.round(document.querySelector('.every .sheet').getBoundingClientRect().top))) }
+    ok(tops.join() === '64,104', `a page 10px short of the top line goes up to it, and one 40px short stays (${tops})`)
+  }
   { await go(g, '#/everyone', 700); const rows = await g.locator('.every li button').evaluateAll((all) => all.map((b) => { const [n, s] = b.children, r = b.getBoundingClientRect(), f = b.querySelector('.dw-round')?.getBoundingClientRect(), a = n.getBoundingClientRect(), l = s.getBoundingClientRect(); return { high: Math.round(r.height), under: !s.innerText || l.top >= a.bottom - 1 && Math.abs(l.left - a.left) < 1, face: !f || Math.abs((f.top + f.bottom) / 2 - (a.top + l.bottom) / 2) < 4 && (f.right <= a.left || f.left >= Math.max(a.right, l.right) - 1) && f.width === 40 } })
     ), high = rows.map((x) => x.high).sort((a, b) => a - b); ok(high[0] === 57 && high[high.length >> 1] === 57 && rows.every((x) => x.under && x.face), `every row in Everyone is the same shape, with its line under the name (${high[0]} to ${high.at(-1)})`) }
   // Everyone's own layout stays out of a page that's open over it.
