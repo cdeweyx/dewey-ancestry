@@ -28,7 +28,7 @@ export default function Summary(props: ViewProps) {
   const page = useRef<HTMLDivElement>(null), run = useRef<Drift | null>(null), steps = story?.steps ?? [], n = steps.length || 1, asked = stepAt(path, steps)
   const [at, setAt] = useState(asked), [full, setFull] = useState(false), box = () => page.current!.closest<HTMLElement>('.v-summary')!
   // The address follows the step, in place of the last one, so Back leaves the story and a copied link opens where it was copied.
-  const live = useRef({ setPath, path, person }); live.current = { setPath, path, person }
+  const live = useRef({ setPath, path, person, openPerson }); live.current = { setPath, path, person, openPerson }
   const own = useRef(asked)
   useLayoutEffect(() => {
     if (!story) return
@@ -87,7 +87,9 @@ export default function Summary(props: ViewProps) {
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
   // The arrows go through the story's own pictures, in the order it's told.
   const all = useMemo(() => [...new Set((story?.steps ?? []).flatMap((s) => [...(s.lines ?? []), s.photo].flatMap((x) => (x && whole.get(x.id)) || [])))], [story, whole])
-  const onPicture = (id: string) => { const x = whole.get(id); return x ? () => openPicture(all, all.indexOf(x)) : null }
+  // Something can be pressed while its step is still sliding in. The step and its address come first, or Back would go to the step before.
+  const from = (i: number, open: () => void) => { const was = location.hash; run.current?.land(i); if (location.hash === was) open(); else addEventListener('hashchange', () => requestAnimationFrame(open), { once: true }) }
+  const onPicture = (i: number) => (id: string) => { const x = whole.get(id); return x ? () => from(i, () => openPicture(all, all.indexOf(x))) : null }
   const towns = useMemo(() => [...new Set(steps.flatMap((s) => (shapeOf(s) ? s.big.map((b) => b.text) : [])))], [story]), ends = useMemo(() => endsOf(steps), [story])
   const title = <h1 class="su-title dw-story" tabIndex={-1}>{tidy(story?.title || f.site.title)}</h1>
 
@@ -104,6 +106,7 @@ export default function Summary(props: ViewProps) {
       <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}{towns.map((t) => <span key={t} class="su-flyer is-town" data-town={t} data-to={ends.indexOf(t) + 1 || undefined}>{tidy(t)}</span>)}</div>
       <div class="su-ways">
         {!full && <button class="su-next dw-glass" aria-label={`Next, ${at + 1} of ${n}`} hidden={at === n - 1} style={{ '--part': (at + 1) / n }} onClick={() => run.current?.by(1)}><svg class="su-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.4" /><circle cx="24" cy="24" r="22.4" pathLength="1" /></svg><Icon name="down" /></button>}
+        {!full && !small && <button class="su-present is-top dw-glass" hidden={inset.right > 0} aria-label="Full Screen" onClick={enter}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg><span>Full Screen</span></button>}
         {full && <div class="su-keys dw-glass" role="group" aria-label={tidy(story.title)} tabIndex={-1}>
           <button class="dw-tap" onClick={() => run.current?.read(-1)} aria-disabled={at === 0 && !tall} aria-label="Back"><Icon name="back" /></button>
           <span class="su-count" role="status">{`${at + 1} of ${n}`}</span>
@@ -113,8 +116,8 @@ export default function Summary(props: ViewProps) {
       </div>
       <div class="su-steps">{story.steps.map((s, i) => (
         <div key={i} class={`su-room${lit && !s.people.some((id) => lit.has(id)) ? ' is-faded' : ''}`}>
-          <div class="su-hold"><One f={f} story={story} i={i} at={['#/summary', ...pathOf(steps, i)].join('/')} near={rest || Math.abs(i - at) < 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
-            head={i ? undefined : title} foot={i || small || full ? undefined : <button class="su-present dw-glass dw-name" onClick={enter}>Full Screen</button>} /></div>
+          <div class="su-hold"><One f={f} story={story} i={i} at={['#/summary', ...pathOf(steps, i)].join('/')} near={rest || Math.abs(i - at) < 2} now={i === at} onPerson={full ? null : (id) => from(i, () => live.current.openPerson(id))} onPicture={full ? null : onPicture(i)}
+            head={i ? undefined : title} /></div>
         </div>
       ))}</div>
     </div>

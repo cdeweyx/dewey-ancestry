@@ -12,7 +12,7 @@ const SIZES = [['a phone upright', 390, 844, true], ['a short phone upright', 37
 /** What can't be read on the page as it is now. */
 const look = async (passed) => {
   const v = document.querySelector('.v-summary'), out = [], shown = (e) => e.checkVisibility({ visibilityProperty: true }), name = (x) => `“${x.t.trim().slice(0, 24)}”`
-  const bars = [...document.querySelectorAll('nav.views, nav.pair, .name, .row > *, .find-open, .su-keys')].filter(shown).map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight && r.bottom > 0)
+  const bars = [...document.querySelectorAll('nav.views, nav.pair, .name, .row > *, .find-open, .su-keys, .su-present')].filter(shown).map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight && r.bottom > 0)
   const top = Math.max(0, ...bars.filter((r) => r.bottom < innerHeight / 2).map((r) => r.bottom)), foot = Math.min(innerHeight, ...bars.filter((r) => r.top > innerHeight / 2).map((r) => r.top)), over = (a, c) => Math.min(Math.min(a.right, c.right) - Math.max(a.left, c.left), Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top))
   const steps = [...document.querySelectorAll('.su-step')]; let lines = 0
   for (const [i, s] of steps.entries()) {

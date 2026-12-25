@@ -291,7 +291,8 @@ One step to a screen, and nothing on it that isn't the step. The largest thing i
 - **The last step** is one photo, whole, with the three names large and stepped: beside it on a computer, above it on a phone.
 - **Going on:** scroll, swipe, the arrow keys, or the round glass button. It's at the right on a computer and at the bottom on a phone. A thin ring on it fills as the story goes, and that's all that says how far along it is. The names start to move with the first touch.
 - **With a person's page open** on a computer, the step fits itself to the room that's left.
-- **Full Screen** is the same page for a whole room, with Back, "3 of 17", Next and Leave in one glass bar at the bottom. A press anywhere goes on.
+- **Full Screen** is the same page for a whole room, with Back, "3 of 17", Next and Leave in one glass bar at the bottom. A press anywhere goes on. On a computer its button is in the top row on every step, beside Find Someone, and it opens on the step somebody is on. With little room, or large text, the button is only its picture.
+- **A picture that didn’t come** keeps its frame and says "The picture didn’t open." in it. It comes by itself when the connection is back.
 - **A phone held sideways** has the names on the left and the words beside them, never smaller than 15px. Next is at the right edge, and whoever's waiting is in the corners beside the bars. A strip along the bottom belongs to the bar, or to Full Screen's buttons, and no words go under it. A screen too short for that scrolls like any page.
 
 ## Motion
