@@ -1,7 +1,8 @@
 // Who's next to whom, how you get from one person to another, and what order to read them in.
 // Nothing here knows about a screen, so any drawing of the family can start from it.
 import type { Family } from '../../data/family.ts'
-import { byBirth, cap, kinWord, relationWord } from '../../data/family.ts'
+import { byBirth } from '../../data/family.ts'
+import { FAR, generation, kin as kinTo, kinWord, middleName, nameFor } from '../../data/words.ts'
 import type { Person } from '../../data/types.ts'
 
 /** One place on the line. Somebody you come from twice has a place for each, and `again` marks the later ones. */
@@ -42,8 +43,9 @@ export interface Kin {
   path(id: string): Step[]
   /** the person on the line they hang from, and everybody between, closest to the line first */
   hangs(id: string): { slot: Slot; chain: Person[] } | null
-  /** `full` is for two people who'd otherwise read the same on one screen */
-  name(p: Person, full?: boolean): string
+  name(p: Person): string
+  /** who they are to Conor, short enough to stand by a name: "Grandmother", "10 generations back" */
+  word(p: Person): string
   /** the oldest year up somebody's line that has a source behind every step, or null */
   backTo(s: Slot): number | null
   /** everybody once, close family first, then back a generation at a time */
@@ -123,14 +125,6 @@ export function buildKin(f: Family): Kin {
     }
     return null
   }
-  // Whoever has no name goes by the person they were with.
-  const name = (p: Person, full = false): string => {
-    if (p === root) return own(p)
-    if (p.name.known) return full ? p.name.full : p.name.short
-    const s = seen.get(p.id), word = kinWord(f, p); if (!s || s.back < 3) return word
-    const mate = partners(p).find((x) => x.name.known), kid = f.children(p.id).find((x) => x.name.known)
-    return mate ? `${s.role === 'mother' ? 'Wife' : 'Husband'} of ${mate.name.short}` : kid ? `${s.role === 'mother' ? 'Mother' : 'Father'} of ${kid.name.short}` : word
-  }
   const via = (a: Person, b: Person): Via => (parents(a).includes(b) ? 'parent' : parents(b).includes(a) ? 'child' : siblings(a).includes(b) ? 'sibling' : 'partner')
   const path = (id: string): Step[] => {
     const h = hangs(id); if (!h) return []
@@ -149,9 +143,9 @@ export function buildKin(f: Family): Kin {
   const read = new Set<Person>(), reading: ReadingGroup[] = []
   const say = (title: string, list: (Person | null | undefined)[]) => { const people = [...new Set(list)].filter((p): p is Person => !!p && !read.has(p)); for (const p of people) read.add(p); if (people.length) reading.push({ title, people }) }
   const homes = (l: Person[]) => l.flatMap((p) => [p, ...partners(p), ...f.children(p.id).flatMap((k) => [k, ...partners(k), ...f.children(k.id)])])
-  say(own(root), [root]); say('Brothers and sisters', homes(siblings(root)))
+  say(middleName(f), [root]); say('Brothers and sisters', homes(siblings(root)))
   const last = slots.at(-1)!.back
-  const words = (n: number) => { const w = relationWord(n, 'parent').replace(/^Your /, ''); return cap(w) + 's' }
+  const words = (n: number) => generation(f, n)
   for (let n = 1; n <= last; n++) {
     const row = slots.filter((s) => s.back === n && !s.again)
     say(words(n), row.map((s) => s.person))
@@ -160,10 +154,5 @@ export function buildKin(f: Family): Kin {
   say('Also in the family', all)
 
   const byKey = new Map(slots.map((s) => [s.key, s]))
-  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name, backTo, reading }
+  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : p.back !== null && p.back >= FAR ? kinTo(f, p) : kinWord(f, p)), backTo, reading }
 }
-
-/** "Your grandmother, 1939 to 2026" and nothing we'd have to guess. */
-export const kinLine = (f: Family, p: Person) => (p.id === 'you' ? own(p) : kinWord(f, p))
-/** The one whose family this is goes by a first name, since everybody in the family opens it. */
-const own = (p: Person) => p.ownName?.split(' ')[0] ?? 'You'

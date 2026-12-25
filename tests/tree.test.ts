@@ -1,0 +1,132 @@
+// The tree and the fan, on the made-up family and on a bigger one made here. Every rule the drawing has to keep is checked for everybody in it.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { buildFamily, type Family } from '../app/src/data/family.ts'
+import type { Person, Picture, Site } from '../app/src/data/types.ts'
+import { nameFor } from '../app/src/data/words.ts'
+import { faults } from '../app/src/views/tree/check.ts'
+import { fanLayout, pieceAt, type FanNode } from '../app/src/views/tree/fan.ts'
+import { ups } from '../app/src/views/tree/forest.ts'
+import { buildKin, type Kin } from '../app/src/views/tree/kin.ts'
+import { faceSize, placeFor, treeLayout, type Room } from '../app/src/views/tree/layout.ts'
+import { wayDown } from '../app/src/views/tree/lines.ts'
+import { look } from '../app/src/views/tree/look.ts'
+import { phoneLayout } from '../app/src/views/tree/phone.ts'
+import type { Scene } from '../app/src/views/tree/scene.ts'
+import { Spring, tick } from '../app/src/views/tree/spring.ts'
+// @ts-expect-error a plain script
+import { cleanPerson } from '../tools/site/pack.mjs'
+
+const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.meta.url), 'utf8'))
+const siteOf = (people: Person[], relatives: Person[]) => ({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, show: [], parts: { flight: null, landing: null } }) as Site
+const pic = (w: number, label = 'On record') => ({ id: 'x', label, face: [{ w, src: '' }] }) as unknown as Picture
+const fit = (p: unknown): Person => { const q = cleanPerson(p) as Person; return { ...q, pictures: q.back !== null && q.back > 0 && q.back < 4 ? [pic(400)] : [] } }
+const merrows = buildFamily(siteOf(raw.people.map(fit), raw.relatives.map(fit)))
+
+/** About 935 people: eighteen generations that thin out as they go back, with long names, lost names, one parent, second marriages and somebody Conor's stand-in comes from twice. */
+function crowd(want = 935): Family {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = <T,>(l: T[]) => l[Math.floor(rnd() * l.length)]
+  const FIRST = [['Amos', 'Otto', 'Elias', 'Bartholomew', 'Hugh', 'Stavros'], ['Ada', 'Lena', 'Keziah', 'Margery', 'Kalliópi', 'Zoë']], LAST = ['Merrow', 'Hale', 'Voss', 'Lockwood', 'Whitcombe', 'Papastathópoulos', 'Pell']
+  const people: Person[] = [], beside: Person[] = []; let n = 0
+  const make = (back: number | null, is: 0 | 1, born: number, last = pick(LAST)): Person => {
+    const known = !(back && back > 6 && rnd() < 0.05), first = pick(FIRST[is]), mid = rnd() < 0.3 ? ` ${pick(FIRST[is])}` : ''
+    const p = { id: back === 0 ? 'you' : `x${++n}`, name: { full: known ? `${first}${mid} ${last}` : 'Name not known', short: known ? `${first} ${last}` : 'Name not known', first: known ? first : '', last: known ? last : '', known }, living: born > 1940, back, relation: back === null ? 'Aunt' : '', spouses: [], children: [], parents: [], born: rnd() < 0.08 ? null : { year: born, about: false, text: `${born}` }, died: null, places: [], proof: { level: rnd() < 0.5 ? 'solid' : 'family story', weakest: '' }, story: null, lines: [], pictures: rnd() < (back !== null && back < 6 ? 0.6 : 0.03) ? [pic(pick([40, 90, 400]), pick(['On record', 'Probably', 'Family story']))] : [] } as unknown as Person
+    ;(back === null ? beside : people).push(p); return p
+  }
+  const wed = (a: Person, b: Person) => { a.spouses.push(b.id); b.spouses.push(a.id) }
+  let row = [make(0, 0, 1990, 'Merrow')]
+  for (let back = 1; back <= 18 && row.length; back++) {
+    const next: Person[] = []
+    for (const kid of row) {
+      const chance = back < 4 ? 1 : back < 8 ? 0.93 : 0.66, year = (kid.born?.year ?? 1990 - back * 30) - 24 - Math.floor(rnd() * 12)
+      const dad = rnd() < chance ? make(back, 0, year, kid.name.last || undefined) : null, mum = rnd() < chance && !(back === 2 && kid === row[1]) ? make(back, 1, year + 2) : null
+      for (const [p, role] of [[dad, 'father'], [mum, 'mother']] as const) kid.parents.push({ role, id: p?.id ?? null, label: rnd() < 0.5 ? 'Family story' : 'On record' })
+      if (dad && mum) wed(dad, mum); next.push(...[dad, mum].filter((x) => !!x))
+      for (let i = Math.floor(rnd() * (back < 5 ? 6 : 2)); i > 0 && (dad || mum); i--) { const b = make(null, rnd() < 0.5 ? 0 : 1, (kid.born?.year ?? 1900) + i * 2, kid.name.last || undefined); b.parents = kid.parents.map((q) => ({ ...q })); if (rnd() < 0.4) { const m = make(null, 1, 1900); wed(b, m); const c = make(null, 0, (kid.born?.year ?? 1900) + 28); c.parents = [{ role: 'father', id: b.id }, { role: 'mother', id: m.id }] } }
+    }
+    if (back === 9 && next.length > 3) { const kid = row.at(-1)!; kid.parents[0] = { role: 'father', id: next[0].id } } // two cousins married, long ago
+    row = next.slice(0, 64)
+    if (people.length + beside.length > want) row = row.slice(0, 2)
+  }
+  const second = make(null, 1, 1955); wed(people[1], second)
+  return buildFamily(siteOf(people, beside))
+}
+const many = crowd(), families: [string, Family, Kin][] = [['the Merrows', merrows, buildKin(merrows)], ['a crowd', many, buildKin(many)]]
+const room = (width: number, height: number): Room => ({ width, height, top: 92, bottom: 96, side: 28 }), SIZES: [number, number][] = [[1440, 900], [1280, 720]]
+const named = (s: Scene) => s.nodes.filter((n) => n.label), everyone = (f: Family) => [...f.people, ...f.beside]
+
+test('the crowd is about as big as the family will be', () => { const n = everyone(many).length; assert.ok(n > 850 && n < 1150, `${n} people`); assert.ok(many.last - many.first > 350) })
+
+for (const [who, f, kin] of families) {
+  for (const [w, h] of SIZES) test(`${who} at ${w} by ${h}: nothing touches, crosses or runs off, wherever the tree has moved up to`, () => {
+    const bad: string[] = []
+    for (const s of kin.slots) { if (s.back && !ups(s).length) continue; const d = treeLayout(kin, room(w, h), { focus: s.key }), wrong = faults(d); if (!d.fits || wrong.length) bad.push(`${s.key}: ${d.fits ? '' : 'does not fit, '}${wrong.slice(0, 3).join(' | ')}`) }
+    assert.deepEqual(bad.slice(0, 5), [], `${bad.length} drawings`)
+  })
+  test(`${who}: whoever's page opens, their name is there and a line leads from it to the bottom`, () => {
+    const home = treeLayout(kin, room(1440, 900))
+    for (const p of everyone(f)) {
+      if (!kin.hangs(p.id)) continue
+      const d = treeLayout(kin, room(1440, 900), { focus: placeFor(kin, home, p.id), picked: p.id }), me = named(d).find((n) => n.id === p.id)
+      assert.ok(me, `${p.id} is missing`); assert.deepEqual(faults(d).slice(0, 3), [], p.id)
+      if (p.id !== 'you') assert.equal(wayDown(d.links, me.key, d.nodes.find((n) => n.slot === kin.you)!.key).at(-1)?.to, 'you', p.id)
+    }
+  })
+  test(`${who}: no row of names is longer than twelve, and the rest are bare branches`, () => {
+    for (const s of kin.slots.filter((x) => x.back === 0 || ups(x).length)) {
+      const d = treeLayout(kin, room(1920, 1080), { focus: s.key }), rows = new Map<number, number>()
+      for (const n of named(d)) if (n.slot && n.slot.back > s.back) rows.set(n.slot.back, (rows.get(n.slot.back) ?? 0) + 1)
+      assert.ok(Math.max(0, ...rows.values()) <= look.most, s.key); assert.ok(rows.size <= look.upRows)
+      const top = Math.max(s.back, ...rows.keys()); for (const n of named(d)) if (n.slot?.back === top && ups(n.slot).length) assert.ok(d.over.some((o) => o.root === n.key), `${n.key} has branches to press`)
+      for (const o of d.over) assert.ok(o.x1 - o.x0 > 43.9 && o.y1 - o.y0 > 43.9)
+    }
+  })
+  test(`${who} on a phone: every line can be followed, and nothing runs off the side`, () => {
+    for (const w of [360, 390, 430]) for (const s of kin.slots.filter((x) => x.back > 1)) {
+      const d = phoneLayout(kin, { width: w, top: 84, bottom: 20 }, s.key); assert.deepEqual(faults(d).slice(0, 3), [], `${s.key} at ${w}`)
+      assert.ok(named(d).some((n) => n.id === s.person.id), `${s.key} at ${w}`)
+      for (const n of named(d)) if (n.slot && ups(n.slot).length && !d.walk.includes(n.slot) && n.slot.back > 1) assert.ok(d.over.some((o) => o.root === n.key), `${n.key} leads nowhere`)
+    }
+  })
+  test(`${who} in the fan: everybody has a piece, and a point in it finds them`, () => {
+    for (const wheel of [false, true]) {
+      const d = fanLayout(kin, wheel ? { width: 390, height: 760, top: 72, bottom: 122, side: 8 } : room(1440, 900), wheel), pieces = (d.nodes as FanNode[]).filter((n) => n.slot?.back)
+      assert.equal(pieces.length, kin.slots.length - 1)
+      for (const n of pieces) { const a = (n.wedge.a0 + n.wedge.a1) / 2, r = (n.wedge.r0 + n.wedge.r1) / 2; assert.equal(pieceAt(d, d.cx - Math.cos(a) * r, d.cy - Math.sin(a) * r)?.key, n.key) }
+    }
+  })
+  test(`${who}: names come from the shared words, and nobody is "you" or "unknown"`, () => {
+    for (const p of everyone(f)) { if (p.id !== 'you') assert.equal(kin.name(p), nameFor(f, p)); for (const t of [kin.name(p), kin.word(p)]) assert.doesNotMatch(t, /\b(you|your|unknown|not known)\b/i, p.id) }
+  })
+  test(`${who}: reading it in order finds everybody once`, () => { const all = kin.reading.flatMap((g) => g.people.map((p) => p.id)); assert.equal(new Set(all).size, all.length); assert.equal(all.length, everyone(f).length) })
+}
+
+test('a parent nobody knows is no word, no dot and no gap', () => {
+  const kin = families[0][2], d = treeLayout(kin, room(1440, 900)), one = kin.slots.find((s) => s.back < 3 && ups(s).length === 1)!; assert.ok(one)
+  const kid = d.nodes.find((n) => n.key === one.key)!, parent = d.nodes.find((n) => n.key === ups(one)[0].key)!, link = d.links.find((l) => l.is === 'family' && l.parents.includes(parent.key))
+  assert.ok(link?.is === 'family' && link.parents.length === 1)
+  if (link.kids.length === 1) assert.ok(Math.abs(kid.x - parent.x) < 1.5, 'the one we know stands right over their child')
+})
+test('a small picture gets a smaller circle, and one too small to see is only a name', () => {
+  const p = (w: number) => ({ pictures: [pic(w)] }) as Person
+  assert.equal(faceSize(p(400), 40), 40); assert.equal(faceSize({ pictures: [] } as unknown as Person, 40), 0); assert.ok(faceSize(p(90), 40) > 0)
+})
+test('a step that’s only a family story is a broken line, on every size', () => {
+  const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))
+  assert.ok(story(treeLayout(kin, room(1440, 900), { focus: kin.slots.find((s) => s.back === 4 && ups(s).length)!.key })).length); assert.ok(story(phoneLayout(kin, { width: 390, top: 84, bottom: 20 })).length)
+})
+test('a long way down to Conor folds in the middle, and opens again', () => {
+  const kin = families[1][2], far = kin.slots.find((s) => s.back === 12)!, ask = { focus: far.key }, shut = treeLayout(kin, room(1440, 900), ask), open = treeLayout(kin, room(1440, 900), { ...ask, opened: new Set(['down']) }), way = (s: Scene) => s.links.filter((l) => l.is === 'spine').length
+  assert.equal(way(shut), look.fold); assert.equal(way(open), 12); assert.ok(shut.nodes.some((n) => n.kind === 'more' && /^\d+ More$/.test(n.label!.lines[0])))
+})
+test('a spring that’s caught and turned around keeps its speed', () => {
+  const s = new Spring(0), k = tick(look.move.go, 1 / 60); s.to = 100; for (let i = 0; i < 8; i++) s.step(k)
+  const v = s.v, x = s.x; assert.ok(v > 50); s.to = 0; s.step(k); assert.ok(s.x > x, 'it goes on a little before it comes back'); assert.ok(s.v < v)
+  // half as many frames end in the same place
+  const a = new Spring(0), b = new Spring(0); a.to = b.to = 1; for (let i = 0; i < 20; i++) a.step(tick(look.move.go, 1 / 60)); for (let i = 0; i < 10; i++) b.step(tick(look.move.go, 1 / 30)); assert.ok(Math.abs(a.x - b.x) < 1e-6)
+})
+test('a drawing is worked out in time for the next few frames', () => {
+  const kin = buildKin(many); treeLayout(kin, room(1440, 900)); const t = performance.now(), all = kin.slots.filter((s) => ups(s).length).slice(0, 60); for (const s of all) treeLayout(kin, room(1440, 900), { focus: s.key })
+  assert.ok((performance.now() - t) / all.length < 60, `${((performance.now() - t) / all.length).toFixed(0)}ms each`)
+})

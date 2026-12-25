@@ -1,7 +1,7 @@
 // Looks at a finished layout the way a careful person would, but at everybody in it: crossed lines, names on top of things, people too close together.
 import { spotOf, strokes, type Pt, type Spot } from './lines.ts'
 import { nameBox, type Box } from './box.ts'
-import type { Node, Scene } from './scene.ts'
+import type { Scene } from './scene.ts'
 
 export function faults(s: Scene): string[] {
   const out: string[] = [], by = new Map<string, Spot>()

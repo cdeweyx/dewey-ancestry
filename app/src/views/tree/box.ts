@@ -7,7 +7,7 @@ const beside = (n: Node) => (n.label?.then && n.label.at !== 'right' ? 12 + wide
 /** Where a name sits, with everything that goes with it. */
 export function nameBox(n: Node): Box {
   const l = n.label!
-  if (l.at === 'piece') return { x0: n.x - l.w / 2, x1: n.x + l.w / 2, y0: n.y - l.h / 2, y1: n.y + l.h / 2 }
+  if (l.at === 'piece') { const x = n.x + (l.dx ?? 0), y = n.y + (l.dy ?? 0), c = Math.abs(Math.cos(l.turn ?? 0)), s = Math.abs(Math.sin(l.turn ?? 0)), w = (l.w * c + l.h * s) / 2, h = (l.w * s + l.h * c) / 2; return { x0: x - w, x1: x + w, y0: y - h, y1: y + h } }
   if (l.at === 'right') return { x0: n.x + n.r + look.besideDot, x1: n.x + n.r + look.besideDot + l.w, y0: n.y - l.size / 2, y1: n.y + l.size / 2 }
   const y0 = l.at === 'under' ? n.y + n.r + look.underFace : n.y - (l.size * look.lead) / 2
   return { x0: n.x - l.w / 2, x1: n.x + l.w / 2 + beside(n), y0, y1: y0 + l.h }

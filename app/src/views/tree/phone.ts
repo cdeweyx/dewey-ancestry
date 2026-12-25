@@ -1,0 +1,71 @@
+// The tree on a phone. The close family stands at the bottom, both sides alike. Above them it follows one line, a couple to a row, and the page scrolls.
+// Everybody whose own line isn't being followed has bare branches over them, and those lead there.
+import { firstName } from '../../data/words.ts'
+import type { Person } from '../../data/types.ts'
+import { lifespan } from '../../data/family.ts'
+import { countUp, deep, ups } from './forest.ts'
+import type { Kin, Slot } from './kin.ts'
+import { faceSize, isStory } from './layout.ts'
+import { look, twoHalves, twoLines, wide } from './look.ts'
+import type { Label, Link, Node, Over, Scene } from './scene.ts'
+
+export interface PhoneScene extends Scene { /** where the page may come to rest: the top of each row */ rests: number[]; /** the line it follows, from Conor up */ walk: Slot[]; you: number }
+
+/** The line through somebody, and then on up whichever parent goes back farthest. */
+export function walkThrough(kin: Kin, id: string | null | undefined): Slot[] {
+  const to = kin.at(id) ?? kin.slot(id) ?? kin.you, out: Slot[] = []; for (let s: Slot | null = to; s; s = s.child) out.unshift(s)
+  for (let s = to; ;) { const next = ups(s).sort((a, b) => deep(b) - deep(a) || countUp(b) - countUp(a))[0]; if (!next) return out; out.push(next); s = next }
+}
+
+export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom: number }, id?: string | null): PhoneScene {
+  const p = look.phone, W = Math.min(room.width, p.widest), x0 = (room.width - W) / 2, walk = walkThrough(kin, id), nodes: Node[] = [], links: Link[] = [], over: Over[] = [], rests: number[] = []
+  const col = (n: number) => x0 + W * n, small = W < 375 ? 19 : 20
+  /** Close family goes by first names, since there's only one of each. Farther back everybody has a whole one. */
+  const person = (who: Person, slot: Slot | null, x: number, y: number, r: number, close: boolean, out: string | null): Node => {
+    const f = faceSize(who, r), name = close ? firstName(who) || kin.name(who) : kin.name(who), known = who.name.known || who === kin.you.person, font = known ? 'name' : 'plain', full = known ? (slot === kin.you || (close && who.back === null && y > -40) ? 23 : small) : look.relation + 1, most = W * 0.425
+    const lines = wide(name, full, font) <= most ? [name] : known ? twoLines(name) : twoHalves(name), size = Math.max(15, Math.min(full, (full * most) / Math.max(...lines.map((l) => wide(l, full, font))))), long = close || !(who.born || who.died) ? undefined : lifespan(who), cutAt = long && wide(long, look.relation, 'plain') > most ? long.indexOf(' to ') : -1, years = cutAt > 0 ? `${long!.slice(0, cutAt)}\n${long!.slice(cutAt + 1)}` : long, subs = years?.split('\n') ?? [], pic = who.pictures.find((q) => q.face), sure = !close && f && (pic?.label === 'Probably' || pic?.label === 'Family story') ? pic.label : undefined
+    const label: Label = { lines, face: font, size, at: 'under', w: Math.max(...lines.map((l) => wide(l, size, font)), ...subs.map((t) => wide(t, look.relation, 'plain'))), h: lines.length * size * look.lead + subs.length * look.relationLead + (sure ? look.relationLead : 0), sub: years, note: sure }
+    const n: Node = { key: slot?.key ?? who.id, id: who.id, kind: f ? 'face' : 'name', x, y, r: f || p.dot, slot, branch: slot?.branch ?? null, label, from: 1, out }
+    nodes.push(n); return n
+  }
+  /** Bare branches as wide as a thumb. They're the real shape of who's up there, made to fit. */
+  const branches = (n: Node) => {
+    const s = n.slot!; if (!ups(s).length) return 0
+    const levels = Math.min(4, deep(s)), high = p.twig * (0.55 + levels * 0.15), foot = n.y - n.r - (n.kind === 'face' ? look.off : 3), list: { s: Slot; lv: number; x: number }[] = []
+    const lay = (q: Slot, lv: number, lo: number, hi: number) => { const k = ups(q); if (lv > levels) return; k.forEach((c, i) => { const a = lo + ((hi - lo) * i) / k.length, b = lo + ((hi - lo) * (i + 1)) / k.length, x = (a + b) / 2; list.push({ s: c, lv, x }); lay(c, lv + 1, a, b) }) }
+    const half = Math.min(p.twigWide, 16 + countUp(s) * 3) / 2; lay(s, 1, n.x - half, n.x + half)
+    for (const l of list) { const t = l.lv / levels; nodes.push({ key: l.s.key, id: l.s.person.id, kind: 'twig', x: l.x, y: foot - high * t ** 0.8, r: 0, slot: l.s, branch: l.s.branch, label: null, from: 1, out: l.s.child!.key }); links.push({ key: `${l.s.child!.key}^${l.s.key}`, is: 'twig', kid: l.s.child!.key, parent: l.s.key, many: 1 + countUp(l.s), back: 0, root: s.key }) }
+    over.push({ root: s.key, id: s.person.id, many: countUp(s), x0: n.x - Math.max(24, half + 6), x1: n.x + Math.max(24, half + 6), y0: foot - Math.max(44, high + 6), y1: foot })
+    return high
+  }
+  const family = (ps: Node[], kids: Node[], line: Node | null, under = 8) => { if (ps.length) links.push({ key: `${ps.map((q) => q.key).join('+')}>${kids[0].key}`, is: 'family', parents: ps.map((q) => q.key), kids: kids.map((k) => k.key), line: line?.key ?? null, story: ps.flatMap((q) => (q.slot && isStory(q.slot) ? [q.key] : [])), back: 0, under, thin: ps.flatMap((q) => (q.slot && !walk.includes(q.slot) ? [q.key] : [])) }) }
+
+  // ---- the close family. Heights go up from Conor, and get turned into places on the page at the end
+  const you = kin.you, dad = you.left, mum = you.right, R = p.faces, gap = p.close * (W < 375 ? 0.97 : 1)
+  const brood = kin.siblings(you.person).slice(0, 2), few = [you.person, ...brood].sort((a, b) => (a.born?.year ?? 0) - (b.born?.year ?? 0)), spots = few.length === 1 ? [0.55] : few.length === 2 ? [0.4, 0.755] : [0.2, 0.5, 0.8]
+  const row0 = few.map((q, i) => person(q, q === you.person ? you : null, col(spots[i]), 0, R[0], true, you.key))
+  const me = nodes.find((n) => n.key === you.key)!
+  const nd = dad && person(dad.person, dad, col(0.385), -gap, R[1], true, you.key), nm = mum && person(mum.person, mum, col(0.77), -gap, R[1], true, you.key)
+  family([nd, nm].filter((n) => !!n), row0, me)
+  const grand: Node[] = []
+  if (dad && nd) { const l = dad.left && person(dad.left.person, dad.left, col(0.115 + (dad.right ? 0 : 0.27)), -gap * 2, R[2], true, dad.key), r = dad.right && person(dad.right.person, dad.right, col(0.385), -gap * 2, R[2], true, dad.key), aunt = kin.siblings(dad.person)[0], na = aunt && l && r ? person(aunt, null, col(0.115), -gap, R[3], true, dad.key) : null, ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, na ? [na, nd] : [nd], nd) }
+  if (mum && nm) { const two = mum.left && mum.right, l = mum.left && person(mum.left.person, mum.left, col(two ? 0.64 : 0.77), -gap * 2, R[two ? 3 : 2], true, mum.key), r = mum.right && person(mum.right.person, mum.right, col(two ? 0.89 : 0.77), -gap * 2, R[two ? 3 : 2], true, mum.key), ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, [nm], nm) }
+  let above = 0; for (const n of grand) if (!walk.includes(n.slot!)) above = Math.max(above, branches(n))
+  rests.push(-gap * 2 - R[2] - above - 14)
+
+  // ---- one couple to a row, up the line
+  let child = grand.find((n) => walk.includes(n.slot!)) ?? null, y = -gap * 2 - R[2] - Math.max(above + 8, 24)
+  while (child) {
+    const s: Slot = child.slot!, both = ups(s); if (!both.length) break
+    const made = both.map((q) => person(q.person, q, both.length === 1 ? child!.x : col(q === s.left ? p.left : p.right), 0, R[1], false, s.key)), tall = Math.max(...made.map((n) => n.r + look.underFace + n.label!.h))
+    y -= tall + p.between; for (const n of made) n.y = y
+    family(made, [child], child, grand.includes(child) && above ? above + 12 : 8)
+    let high = 0; for (const n of made) if (!walk.includes(n.slot!)) high = Math.max(high, branches(n))
+    y -= Math.max(...made.map((n) => n.r)); rests.push(y - high - 16)
+    child = made.find((n) => walk.includes(n.slot!)) ?? null; y -= child ? Math.max(high - p.between + 24, 0) : high
+  }
+  const top = Math.min(...nodes.map((n) => n.y - n.r)), below = Math.max(...row0.map((n) => n.y + n.r + look.underFace + n.label!.h)), lift = room.top - top + 24, height = below + lift + room.bottom
+  for (const n of nodes) n.y += lift
+  for (const o of over) { o.y0 += lift; o.y1 += lift }
+  return { mode: 'tree', focus: you.key, nodes, links, over, width: room.width, height, fits: true, zoom: 1, rests: rests.map((r) => r + lift), walk, you: me.y }
+}

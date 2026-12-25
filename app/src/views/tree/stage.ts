@@ -3,9 +3,9 @@
 import type { Person } from '../../data/types.ts'
 import { Pace, resist } from '../../motion.ts'
 import { nameBox, pressBox, type Box } from './box.ts'
-import type { FanScene } from './fan.ts'
+import { pieceAt, type FanScene } from './fan.ts'
 import { drawFan } from './fan-paint.ts'
-import { route, shape, smooth, spotOf, strokes, wayDown, type Leg, type Pt, type Spot } from './lines.ts'
+import { route, shape, spotOf, strokes, wayDown, type Leg, type Pt, type Spot } from './lines.ts'
 import { look, nameSize } from './look.ts'
 import type { Link, Node, Over, Scene } from './scene.ts'
 import { Spring, tick, type Tick } from './spring.ts'
@@ -27,6 +27,12 @@ export interface Show {
   inset: { right: number; bottom: number }
   /** the drawing is as tall as it needs to be and the page scrolls, instead of standing in the window */
   scrolls?: boolean
+  /** who a search is looking for: they stay bright and the rest fade back */
+  lit?: ReadonlySet<string> | null
+  /** a finger slides over the fan to find people, instead of moving it */
+  slide?: ((n: Node | null) => void) | null
+  /** the piece the card is about */
+  dot?: string | null
   /** no way there: it's just there, like after a resize */
   cut?: boolean
 }
@@ -41,7 +47,7 @@ interface Line { link: Link; a: Spring; pale: Spring; leaving: boolean }
 interface Way { legs: Leg[]; run: Spring }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-const RED = rgb(look.red), WALL = rgb(look.wall), GRAY = rgb(look.line)
+const RED = rgb(look.red), WALL = rgb(look.wall), GRAY = rgb(look.line), GOLD = rgb(look.dot), RIM = rgb(look.rim)
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
 const css = (c: number[], a = 1) => `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0} / ${a.toFixed(3)})`
 const at = (body: Body, f: Field, x: number) => { body[f] = body.to[f] = x; body.v[f] = 0 }
@@ -54,7 +60,7 @@ export class Stage {
   private bodies = new Map<string, Body>()
   private lines = new Map<string, Line>()
   private ways: Way[] = []
-  private dim = new Spring(0); private soft = new Spring(0); private fan = new Spring(0)
+  private dim = new Spring(0); private seek = new Spring(0); private wanted = new Set<string>(); private soft = new Spring(0); private fan = new Spring(0)
   private cam = { x: new Spring(0), y: new Spring(0), z: new Spring(1) }
   private home = { x: 0, y: 0, z: 1 }
   private hot = new Map<string, Spring>()
@@ -65,10 +71,14 @@ export class Stage {
   private onWay = new Set<string>()
   private gone = new AbortController()
   still = false
+  /** they've all arrived before, so nobody makes an entrance */
+  quick = false
   /** the longest any frame took, for the speed tests */
   frames: number[] | null = null
 
-  constructor(private host: HTMLElement, private hooks: Hooks) {
+  private host: HTMLElement; private hooks: Hooks
+  constructor(host: HTMLElement, hooks: Hooks) {
+    this.host = host; this.hooks = hooks
     this.canvas.className = 'tree-lines'; this.canvas.setAttribute('aria-hidden', 'true')
     host.append(this.canvas, this.layer)
     const on = { signal: this.gone.signal }
@@ -83,6 +93,9 @@ export class Stage {
   show(scene: Scene, opts: Show) {
     const first = !this.scene, before = this.scene, cut = !!opts.cut || this.still, bodies = this.bodies
     this.scene = scene; this.opts = opts
+    // A page that scrolls is measured from its foot, where Conor is. When it grows, everybody on it moves down by that much and the page is scrolled as far, so nobody seems to move.
+    const grew = before && opts.scrolls && before.mode === scene.mode ? scene.height - before.height : 0
+    if (grew) for (const b of bodies.values()) { b.y += grew; b.to.y += grew }
     const now = new Map(scene.nodes.map((n) => [n.key, n]))
     /** How far somebody still has to go. New people start as far off as whoever they come from, so a branch travels as one piece. */
     const off = new Map<string, { x: number; y: number; vx: number; vy: number }>()
@@ -120,26 +133,32 @@ export class Stage {
     const same = legs.length && this.ways.find((w) => key(w) === legs[0].from)
     if (same) { same.legs = legs; same.run.to = 1 } else if (legs.length) { const run = new Spring(0); run.to = 1; this.ways.push({ legs, run }) }
     const lit = !!from && scene.mode === 'tree'
+    // Somebody a search finds up in the bare branches lights the way to them
+    this.wanted = new Set(); if (opts.lit) for (const n of scene.nodes) if (n.id && opts.lit.has(n.id)) for (let q: Node | undefined = n; q && !this.wanted.has(q.key); q = q.kind === 'twig' && q.out ? now.get(q.out) : undefined) this.wanted.add(q.key)
+    this.seek.to = opts.lit ? 1 : 0
     this.dim.to = lit ? 1 : 0; this.soft.to = lit && base > 0 ? 1 : 0; this.fan.to = scene.mode === 'fan' ? 1 : 0
-    if (cut) { this.dim.set(this.dim.to); this.soft.set(this.soft.to); this.fan.set(this.fan.to); this.ways = this.ways.filter((w) => w.run.to); for (const w of this.ways) w.run.set(1) }
+    if (cut) { this.seek.set(this.seek.to); this.dim.set(this.dim.to); this.soft.set(this.soft.to); this.fan.set(this.fan.to); this.ways = this.ways.filter((w) => w.run.to); for (const w of this.ways) w.run.set(1) }
 
     this.size()
+    if (grew) this.scroller()?.scrollBy({ top: grew, behavior: 'instant' })
     this.aim(cut || first)
-    this.people(first)
+    this.people(first && !this.quick)
     this.wake()
   }
 
+  private scroller() { return this.host.closest<HTMLElement>('.view-in') }
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
   private aim(cut: boolean) {
-    const s = this.scene!, { inset } = this.opts, z = 1; let x = 0
-    if (inset.right && this.onWay.size && !this.opts.scrolls) {
-      const lit = s.nodes.filter((n) => this.onWay.has(n.key)), boxes = lit.map((n) => pressBox(n)), free = s.width - inset.right
-      const hi = Math.max(...boxes.map((b) => b.x1)), lo = Math.min(...boxes.map((b) => b.x0)), me = pressBox(lit.find((n) => n.id === this.opts.picked) ?? lit[0])
-      x = Math.min(0, free - 24 - hi)
-      if (lo + x < 20) x = Math.min(0, Math.max(x, Math.min(20 - lo, free - 24 - me.x1))) // a line wider than what's left: whoever was pressed comes first
+    const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = (w - s.width * z) / 2
+    const lit = inset.right && s.mode === 'tree' && !this.opts.scrolls ? s.nodes.filter((n) => n.label && (this.onWay.size ? this.onWay : this.wanted).has(n.key)) : []
+    if (lit.length) {
+      const boxes = lit.map((n) => pressBox(n)), free = w - inset.right
+      const hi = Math.max(...boxes.map((b) => b.x1)) * z, lo = Math.min(...boxes.map((b) => b.x0)) * z, me = pressBox(lit.find((n) => n.id === this.opts.picked) ?? lit[0])
+      const rest = x; x = Math.min(rest, free - 24 - hi)
+      if (lo + x < 20) x = Math.min(rest, Math.max(x, Math.min(20 - lo, free - 24 - me.x1 * z))) // a line wider than what's left: whoever was pressed comes first
     }
     this.home = { x, y: 0, z }
-    const c = this.cam, still = this.scene!.mode === 'fan' && c.z.to > 1.02 && !cut
+    const c = this.cam, still = this.scene!.mode === 'fan' && c.z.to > z * 1.02 && !cut
     if (still) return // somebody who's come closer stays there
     if (cut) { c.x.set(x); c.y.set(0); c.z.set(z) } else { c.x.to = x; c.y.to = 0; c.z.to = z }
   }
@@ -147,7 +166,7 @@ export class Stage {
   // ---- people
   private people(arrive: boolean) {
     const s = this.scene!, z = this.cam.z.to, order: HTMLElement[] = [], focused = document.activeElement
-    const list = s.nodes.filter((n) => n.label && n.from <= z * 1.001 && this.near(n)).sort((a, b) => this.rank(a) - this.rank(b) || a.x - b.x)
+    const list = s.nodes.filter((n) => n.label && n.from <= Math.max(1, z) * 1.001 && this.near(n)).sort((a, b) => this.rank(a) - this.rank(b) || a.x - b.x)
     const keep = new Set(list.map((n) => n.key)); let i = 0
     for (const [, b] of this.bodies) if (b.el && !keep.has(b.key) && !b.leaving) { b.el.remove(); b.el = b.face = b.words = null; b.shown = '' }
     for (const n of list) { const b = this.bodies.get(n.key)!; this.dress(b, arrive && !this.still ? i++ : -1); order.push(b.el!); const o = s.over.find((q) => q.root === n.key); if (o) order.push(this.dressOver(o)) }
@@ -158,7 +177,7 @@ export class Stage {
   }
   /** Conor first, then up a row at a time. Moved up, whoever it's moved to, their parents, and so on, then the way down. */
   private rank(n: Node) { const s = this.scene!, base = this.bodies.get(s.focus)!.node; if (s.mode === 'fan') return (n.slot?.back ?? 0.5) * 10; return n.label!.at === 'right' ? 5000 + n.y : base.y - n.y + (n.y > base.y ? 2000 : 0) }
-  private near(n: Node) { if (this.scene!.mode !== 'fan' || this.cam.z.to < 1.02) return true; const z = this.cam.z.to, x = n.x * z + this.cam.x.to, y = n.y * z + this.cam.y.to, w = this.host.clientWidth, h = this.host.clientHeight; return x > -w * 0.3 && x < w * 1.3 && y > -h * 0.3 && y < h * 1.3 }
+  private near(n: Node) { if (this.scene!.mode !== 'fan' || !this.zoomed) return true; const z = this.cam.z.to, x = n.x * z + this.cam.x.to, y = n.y * z + this.cam.y.to, w = this.host.clientWidth, h = this.host.clientHeight; return x > -w * 0.3 && x < w * 1.3 && y > -h * 0.3 && y < h * 1.3 }
 
   private dress(b: Body, nth: number) {
     const n = b.node, l = n.label!, sign = JSON.stringify([l, n.kind, Math.round(n.r * 2)])
@@ -178,9 +197,10 @@ export class Stage {
     } else if (b.face) { const f = b.face; b.face = null; f.classList.add('is-going'); setTimeout(() => f.remove(), 220) }
     // the words change over in place
     const old = b.words, w = (b.words = tag('span', `tree-words at-${l.at}${l.face === 'plain' ? ' is-plain' : ''}${l.link ? ' is-link' : ''}`))
-    const nb = nameBox(n); w.style.cssText = `--s:${l.size}px;--w:${(l.w + 1).toFixed(1)}px;--dy:${(l.at === 'right' || l.at === 'piece' ? 0 : nb.y0 - n.y).toFixed(1)}px;--dx:${(n.r + look.besideDot).toFixed(1)}px${l.turn ? `;--turn:${l.turn.toFixed(4)}rad` : ''}`
+    const nb = nameBox(n); w.style.cssText = `--s:${l.size}px;--w:${(l.w + 1).toFixed(1)}px;--dy:${(l.at === 'right' ? 0 : l.at === 'piece' ? l.dy! : nb.y0 - n.y).toFixed(1)}px;--dx:${(l.at === 'piece' ? l.dx! : l.at === 'right' ? n.r + look.besideDot : 0).toFixed(1)}px${l.turn ? `;--turn:${l.turn.toFixed(4)}rad` : ''}`
     for (const t of l.lines) w.append(tag('span', 'tree-line', t))
     if (l.sub) w.append(tag('small', 'tree-sub', l.sub))
+    if (l.note) w.append(tag('small', 'tree-sub', l.note))
     if (l.then) w.append(tag('small', 'tree-then', l.then))
     el.append(w)
     if (nth >= 0) { el.classList.add('is-arriving'); el.style.setProperty('--wait', `${Math.round(Math.min(nth * look.move.each, 0.9) * 1000)}ms`) } else if (!fresh) { el.classList.remove('is-arriving'); w.classList.add('is-new'); old?.classList.add('is-going'); if (old) setTimeout(() => old.remove(), 220) }
@@ -220,13 +240,13 @@ export class Stage {
     for (const [k, l] of this.lines) { if (l.a.step(fade)) busy = true; if (l.pale.step(go)) busy = true; if (l.leaving && l.a.x < 0.01) this.lines.delete(k) }
     const run = tick(m.run, t); for (const w of this.ways) if (w.run.step(run)) busy = true
     this.ways = this.ways.filter((w) => w.run.to || w.run.x > 0.005)
-    for (const s of [this.dim, this.soft]) if (s.step(fade)) busy = true
+    for (const s of [this.dim, this.soft, this.seek]) if (s.step(fade)) busy = true
     if (this.fan.step(go)) busy = true
     const hot = tick(m.hot, t); for (const [k, s] of this.hot) { if (s.step(hot)) busy = true; if (!s.to && !s.x) this.hot.delete(k) }
     const c = this.cam; let seen = false
     if (!this.held) for (const s of [c.x, c.y]) if (s.step(slide, 0.05)) { busy = true; seen = true }
     if (!this.held && c.z.step(slide, 0.0005)) { busy = true; seen = true }
-    if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / c.z.x).toFixed(4)); if (this.scene?.mode === 'fan') this.people(false) }
+    if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false) }
     this.draw()
     if (busy || this.held) this.frame = requestAnimationFrame(this.turn); else this.asleep = true
   }
@@ -236,8 +256,8 @@ export class Stage {
     return on
   }
   private place(b: Body) {
-    const el = b.el!, soft = b.leaving || !this.onWay.has(b.key) ? 1 - (1 - look.dimmed) * this.soft.x : 1
-    el.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px)`; el.style.setProperty('--a', (b.a.x * soft).toFixed(3))
+    const el = b.el!, soft = b.leaving || !this.onWay.has(b.key) ? 1 - (1 - look.dimmed) * this.soft.x : 1, found = this.wanted.has(b.key) ? 1 : 1 - 0.62 * this.seek.x
+    el.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px)`; el.style.setProperty('--a', (b.a.x * soft * found).toFixed(3))
     if (b.leaving) el.inert = true
     if (b.face) { const k = b.node.r ? b.r / b.node.r : 1; b.face.style.transform = Math.abs(k - 1) < 0.002 ? '' : `scale(${k.toFixed(4)})` }
   }
@@ -256,26 +276,29 @@ export class Stage {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); g.setTransform(d * z, 0, 0, d * z, d * c.x.x, d * c.y.x)
     g.lineCap = 'round'; g.lineJoin = 'round'
     const get = (k: string) => this.bodies.get(k), alpha = (...k: string[]) => Math.min(...k.map((x) => get(x)?.a.x ?? 0)), dim = this.dim.x, treeA = 1 - this.fan.x
-    if (this.fan.x > 0.002 && s.mode === 'fan') drawFan(g, s as FanScene, this.fan.x, z, this.onWay, this.over)
+    if (this.fan.x > 0.002 && s.mode === 'fan') drawFan(g, s as FanScene, { open: this.fan.x, zoom: z, way: this.onWay, over: this.over, dot: this.opts.dot ?? null, lit: this.opts.lit ?? null, seek: this.seek.x })
     const near: (() => void)[] = []
     for (const { link: l, a, pale } of this.lines.values()) {
       const on = a.x * treeA; if (on < 0.01) continue
       if (l.is === 'twig') {
         const k = get(l.kid), p = get(l.parent); if (!k || !p) continue
-        const heat = this.hot.get(l.root)?.x ?? 0, y0 = k.y - k.up, h = (p.y - y0) * look.bend
-        g.strokeStyle = css(mix(mix(RED, WALL, pale.x * (1 - heat * 0.7)), GRAY, dim * (1 - heat * 0.5)), on * Math.min(k.a.x, p.a.x)); g.lineWidth = Math.min(look.trunk, look.twig + Math.sqrt(l.many) * 0.22) + heat * 0.5
+        const heat = this.hot.get(l.root)?.x ?? 0, found = this.wanted.has(l.parent) ? 1 : 1 - 0.6 * this.seek.x, y0 = k.y - k.up, h = (p.y - y0) * look.bend
+        g.strokeStyle = css(mix(mix(RED, WALL, pale.x * (1 - heat * 0.7)), GRAY, dim * (1 - heat * 0.5)), on * found * Math.min(k.a.x, p.a.x)); g.lineWidth = Math.min(look.trunk, look.twig + Math.sqrt(l.many) * 0.22) + heat * 0.5
         g.beginPath(); g.moveTo(k.x, y0); g.bezierCurveTo(k.x, y0 + h, p.x, p.y - h, p.x, p.y); g.stroke(); continue
       }
       for (const q of strokes(l, get)) {
         const mine = l.is === 'spine' || (l.is === 'family' && !!l.line && (q.kid === l.line || (!!q.parent && !!get(q.parent)?.node.slot))), who = l.is === 'family' ? [...(q.kid ? [q.kid, ...l.parents] : l.parents)] : l.is === 'spine' ? [l.from, l.to] : l.parents
-        const paint = () => { g.strokeStyle = css(mine ? mix(mix(RED, WALL, pale.x), GRAY, dim) : GRAY, on * alpha(...who)); g.lineWidth = mine ? look.redWidth + (look.lineWidth - look.redWidth) * dim : look.lineWidth; const story = l.is === 'spine' ? l.story : l.is === 'family' && (q.parent ? l.story.includes(q.parent) : l.story.length === l.parents.length && q.kid === l.line); g.setLineDash(story ? look.broken : []); this.path(q.pts, look.corner); g.stroke(); g.setLineDash([]) }
+        const paint = () => { g.strokeStyle = css(mine ? mix(mix(RED, WALL, pale.x), GRAY, dim) : GRAY, on * alpha(...who) * (1 - 0.5 * this.seek.x)); g.lineWidth = mine && !(l.is === 'family' && q.parent && l.thin?.includes(q.parent)) ? look.redWidth + (look.lineWidth - look.redWidth) * dim : look.lineWidth; const story = l.is === 'spine' ? l.story : l.is === 'family' && (q.parent ? l.story.includes(q.parent) : l.story.length === l.parents.length && q.kid === l.line); g.setLineDash(story ? look.broken : []); this.path(q.pts, look.corner); g.stroke(); g.setLineDash([]) }
         if (mine) near.push(paint); else paint()
       }
     }
     for (const f of near) f()
     for (const w of this.ways) this.lit(w, get, treeA)
     // somebody with no picture on the way down is a dot on the line
-    for (const b of this.bodies.values()) if (b.node.kind === 'name' && b.r > 0.4 && b.node.label?.at === 'right') { g.fillStyle = css(RED, b.a.x * treeA); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill() }
+    for (const b of this.bodies.values()) if (b.node.kind === 'name' && b.r > 0.4 && b.node.label) {
+      const below = b.node.label.at === 'under' // on a phone everybody without a picture is one, in gold
+      g.fillStyle = css(below ? GOLD : RED, b.a.x * treeA); g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); if (below) { g.strokeStyle = css(RIM, b.a.x * treeA); g.lineWidth = 1.25; g.stroke() }
+    }
   }
   /** The way down to Conor, as far as it's come. */
   private lit(w: Way, get: (k: string) => Body | undefined, a: number) {
@@ -300,14 +323,17 @@ export class Stage {
   // ---- hands
   private held = 0
   private over: string | null = null
+  private sliding = false
   private listen(on: { signal: AbortSignal }) {
     const h = this.host, touches = new Map<number, PointerEvent>(); let pace = new Pace(), start = { x: 0, y: 0, cx: 0, cy: 0, z: 1, d: 0 }, moved = false
     const spot = (e: { clientX: number; clientY: number }) => { const r = h.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
     const middle = () => { const p = [...touches.values()].map(spot), n = p.length; return { x: p.reduce((s, q) => s + q.x, 0) / n, y: p.reduce((s, q) => s + q.y, 0) / n, d: n > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 } }
     const grab = () => { const m = middle(), c = this.cam; start = { x: m.x, y: m.y, cx: c.x.x, cy: c.y.x, z: c.z.x, d: m.d } }
-    h.addEventListener('pointerdown', (e) => { if (this.opts.scrolls || (e.pointerType === 'mouse' && e.button)) return; if (!touches.size) { moved = false; pace = new Pace() } touches.set(e.pointerId, e); pace.add(e); grab() }, on)
+    const slide = (e: PointerEvent) => { const s = this.opts.slide; if (s) s(this.pieceUnder(spot(e), true)) }
+    h.addEventListener('pointerdown', (e) => { if (this.opts.slide) { this.sliding = true; try { h.setPointerCapture(e.pointerId) } catch { /* it's already let go */ } return slide(e) } if (this.opts.scrolls || (e.pointerType === 'mouse' && e.button)) return; if (!touches.size) { moved = false; pace = new Pace() } touches.set(e.pointerId, e); pace.add(e); grab() }, on)
     h.addEventListener('pointermove', (e) => {
-      if (!touches.has(e.pointerId)) return
+      if (this.opts.slide) { if (this.sliding) slide(e); return }
+      if (!touches.has(e.pointerId)) { if (this.scene?.mode === 'fan' && e.pointerType === 'mouse') { const k = this.pieceUnder(spot(e))?.key ?? null; if (k !== this.over) { this.over = k; h.style.cursor = k ? 'pointer' : ''; this.wake() } } return }
       touches.set(e.pointerId, e); const m = middle()
       if (!moved && Math.hypot(m.x - start.x, m.y - start.y) < 6 && (touches.size < 2 || Math.abs(m.d - start.d) < 6)) return
       if (!moved) { moved = true; this.held = 1; grab(); try { h.setPointerCapture(e.pointerId) } catch { /* it's already let go */ } }
@@ -316,24 +342,25 @@ export class Stage {
       c.z.set(z); c.x.set(soft(x, b.x0, b.x1)); c.y.set(soft(y, b.y0, b.y1)); this.wake()
     }, on)
     const up = (e: PointerEvent) => {
+      this.sliding = false
       if (!touches.delete(e.pointerId)) return
       if (touches.size) return grab()
       if (!this.held) return
       this.held = 0; const c = this.cam, b = this.bounds(c.z.x), [vx, vy] = pace.speed(e)
-      c.x.v = vx; c.y.v = vy; c.x.to = Math.min(b.x1, Math.max(b.x0, c.x.x + vx * 0.22)); c.y.to = Math.min(b.y1, Math.max(b.y0, c.y.x + vy * 0.22)); c.z.to = Math.max(1, c.z.x); if (c.z.to === 1) { c.x.to = this.home.x; c.y.to = this.home.y }
+      c.x.v = vx; c.y.v = vy; c.x.to = Math.min(b.x1, Math.max(b.x0, c.x.x + vx * 0.22)); c.y.to = Math.min(b.y1, Math.max(b.y0, c.y.x + vy * 0.22)); c.z.to = Math.max(this.home.z, c.z.x); if (c.z.to === this.home.z) { c.x.to = this.home.x; c.y.to = this.home.y }
       this.wake()
     }
     h.addEventListener('pointerup', up, on); h.addEventListener('pointercancel', up, on)
     h.addEventListener('wheel', (e) => {
       if (this.opts.scrolls) return
       const c = this.cam, p = spot(e), pinch = e.ctrlKey || e.metaKey || this.scene?.mode === 'fan'
-      if (!pinch && c.z.to <= 1.001) return
+      if (this.opts.slide || (!pinch && !this.zoomed)) return
       e.preventDefault()
       if (pinch) this.closer(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022) * (e.deltaMode ? 16 : 1)), p, true)
       else { const b = this.bounds(c.z.to); c.x.set(Math.min(b.x1, Math.max(b.x0, c.x.x - e.deltaX))); c.y.set(Math.min(b.y1, Math.max(b.y0, c.y.x - e.deltaY))); this.dirty = true; this.wake() }
     }, { ...on, passive: false })
     h.addEventListener('click', (e) => {
-      if (moved) { moved = false; e.preventDefault(); return }
+      if (moved || this.opts.slide) { moved = false; e.preventDefault(); return }
       const el = (e.target as Element).closest<HTMLElement>('.tree-p, .tree-over'), s = this.scene; if (!s) return
       const o = el?.dataset.root && s.over.find((x) => x.root === el.dataset.root); if (o) return this.hooks.over(o)
       const n = el?.dataset.key && this.bodies.get(el.dataset.key)?.node; if (n) return this.hooks.press(n)
@@ -344,24 +371,23 @@ export class Stage {
     h.addEventListener('focusin', (e) => { point(e); this.reveal(e.target as HTMLElement) }, on); h.addEventListener('focusout', () => this.warm(null), on)
     h.addEventListener('keydown', (e) => this.key(e), on)
   }
-  pieceAt: ((s: FanScene, x: number, y: number) => Node | null) | null = null
-  pieceUnder(p: { x: number; y: number }) { const c = this.cam; return this.pieceAt?.(this.scene as FanScene, (p.x - c.x.x) / c.z.x, (p.y - c.y.x) / c.z.x) ?? null }
-  private zoomIn(z: number) { const most = this.scene?.zoom ?? 2.5; return z < 1 ? 1 - resist(1 - z, 0.25) : z > most ? most + resist(z - most, most * 0.1) : z }
+  pieceUnder(p: { x: number; y: number }, near = false) { const c = this.cam; return pieceAt(this.scene as FanScene, (p.x - c.x.x) / c.z.x, (p.y - c.y.x) / c.z.x, near) }
+  private zoomIn(z: number) { const most = this.scene?.zoom ?? 2.5; const least = this.home.z; return z < least ? least - resist(least - z, 0.25) : z > most ? most + resist(z - most, most * 0.1) : z }
   /** How far the drawing may be moved. When all of it fits, it doesn't. */
   private bounds(z: number) {
-    const w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, e = this.edges(), one = (a: number, b: number, room: number, rest: number, pad: number) => { const lo = room - pad - b * z, hi = pad - a * z; return z <= 1.001 ? [rest, rest] : lo < hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2] }
-    const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, 0, 110); return { x0, x1, y0, y1 }
+    const w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, e = this.edges(), one = (a: number, b: number, room: number, rest: number, pad: number) => { const lo = room - pad - b * z, hi = pad - a * z; return z <= this.home.z * 1.001 ? [rest, rest] : lo < hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2] }
+    const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, this.home.y, 110); return { x0, x1, y0, y1 }
   }
   private edgeOf: { s: Scene; b: Box } | null = null
   private edges(): Box { const s = this.scene!; if (this.edgeOf?.s !== s) { const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; for (const n of s.nodes) { const q = n.wedge ? { x0: n.x - n.r, x1: n.x + n.r, y0: n.y - n.r, y1: n.y + n.r } : pressBox(n, 0); b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.y0 = Math.min(b.y0, q.y0); b.y1 = Math.max(b.y1, q.y1) } this.edgeOf = { s, b } } return this.edgeOf.b }
   /** Comes closer, or goes back, around one spot. */
   closer(by: number, p = { x: (this.host.clientWidth - this.opts.inset.right) / 2, y: this.host.clientHeight / 2 }, now = false) {
-    const c = this.cam, z = Math.min(this.scene?.zoom ?? 2.5, Math.max(1, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
+    const c = this.cam, z = Math.min(this.scene?.zoom ?? 2.5, Math.max(this.home.z, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
     if (now || this.still) { c.x.set(x); c.y.set(y); c.z.set(z) } else { c.x.to = x; c.y.to = y; c.z.to = z }
     this.dirty = true; this.wake()
   }
-  get zoomed() { return this.cam.z.to > 1.02 }
-  back() { this.aim(this.still); const c = this.cam; if (this.still) { c.z.set(1); c.x.set(this.home.x); c.y.set(0) } else { c.z.to = 1; c.x.to = this.home.x; c.y.to = 0 } this.dirty = true; this.wake() }
+  get zoomed() { return this.cam.z.to > this.home.z * 1.02 }
+  back() { this.aim(this.still); const c = this.cam; if (this.still) { c.z.set(this.home.z); c.x.set(this.home.x); c.y.set(this.home.y) } else { c.z.to = this.home.z; c.x.to = this.home.x; c.y.to = this.home.y } this.dirty = true; this.wake() }
   /** Tabbing to somebody out of sight brings them into it. */
   private reveal(el: HTMLElement) {
     this.host.scrollTo(0, 0); if (this.opts.scrolls || !el.matches(':focus-visible') || !this.zoomed) return
@@ -381,4 +407,3 @@ export class Stage {
   }
   focus(key: string) { this.bodies.get(key)?.el?.focus({ preventScroll: true }) }
 }
-void smooth

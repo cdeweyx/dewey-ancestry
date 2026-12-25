@@ -1,12 +1,123 @@
-import { nameFor } from '../../data/family.ts'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { lifespan } from '../../data/family.ts'
+import type { Person } from '../../data/types.ts'
+import { kin as kinTo } from '../../data/words.ts'
 import type { ViewProps } from '../view.ts'
+import { fanLayout } from './fan.ts'
+import { buildKin } from './kin.ts'
+import { placeFor, treeLayout, type Room } from './layout.ts'
+import { phoneLayout, type PhoneScene } from './phone.ts'
+import type { Node, Scene } from './scene.ts'
+import { Stage, type Hooks } from './stage.ts'
+import './tree.css'
 
-/** Holds the place until the real one is here. */
-export default function Tree({ f, heading, openPerson }: ViewProps) {
+/** How far up from Conor the phone's page was left, by address. For this visit only. */
+const left = new Map<string, number>()
+/** Everybody arrives one after the other the first time, and never again. */
+let arrived = false
+/** The drawing keeps its shape down to this size, and past it the whole thing gets smaller. */
+const LEAST = { width: 980, height: 620 }
+
+export default function Tree({ f, path, setPath, start, person, openPerson, inset, lit, small, still, heading }: ViewProps) {
+  const kin = useMemo(() => buildKin(f), [f]), fan = path[0] === 'fan', asked = fan ? undefined : kin.slot(path[0]), here = asked && asked !== kin.you ? asked.key : null
+  const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null)
+  const [size, setSize] = useState<{ w: number; h: number; row: number } | null>(null)
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  /** Where the tree went to show whoever's page is open. Undefined when it hasn't gone anywhere: then the address says where it is. */
+  const [lead, setLead] = useState<string | null | undefined>(undefined)
+  const focus = lead === undefined ? here : lead, at = path.join('/')
+
+  useLayoutEffect(() => {
+    const el = host.current!, box = el.closest<HTMLElement>('.view-in')!, read = () => setSize({ w: box.clientWidth, h: box.clientHeight, row: parseFloat(getComputedStyle(box).paddingBottom) || 0 }), see = new ResizeObserver(read)
+    read(); see.observe(box); return () => see.disconnect()
+  }, [])
+
+  const scene = useMemo<Scene | null>(() => {
+    if (!size) return null
+    const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72, bottom: 122, side: 8 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
+    if (fan) return fanLayout(kin, room, small)
+    if (small) return phoneLayout(kin, { width: size.w, top: 84, bottom: 20 }, focus)
+    return treeLayout(kin, room, { focus, picked: person, opened })
+  }, [kin, size, fan, small, focus, small || fan ? null : person, opened])
+
+  // ---- somebody's page opens: go to them, unless they're already here. It closes: back to where it was
+  const was = useRef({ person, at }), now = useRef(scene)
+  if (was.current.person !== person || was.current.at !== at) {
+    const moved = was.current.at !== at; was.current = { person, at }
+    const next = moved ? undefined : small || fan ? (small && !fan && person && kin.slot(person) && !(now.current as PhoneScene | null)?.walk?.some((q) => q.person.id === person) ? kin.slot(person)!.key : lead) : !person ? undefined : upTo.current ?? (() => { const to = placeFor(kin, now.current, person); return to === here ? undefined : to })()
+    if (next !== lead) setLead(next)
+  }
+  now.current = scene
+  const began = useRef(start); if (began.current !== start) { began.current = start; if (opened.size) setOpened(new Set()); if (lead !== undefined) setLead(undefined) }
+
+  // ---- presses
+  const [card, setCard] = useState<Person | null>(null)
+  const hooks = useRef<Hooks>(null!)
+  hooks.current = {
+    press(n) {
+      if (n.kind === 'more') return setOpened(new Set([...opened, n.key === 'more:down' ? 'down' : n.key.slice(5)]))
+      if (n.label?.at === 'right') { setLead(undefined); return setPath(n.slot === kin.you ? [] : [n.id!]) }
+      if (!n.id || n.id === person) return
+      upTo.current = !small && !fan && n.slot && scene!.over.some((o) => o.root === n.key) ? n.slot.key : undefined
+      openPerson(n.id); queueMicrotask(() => setTimeout(() => { upTo.current = undefined }, 300))
+    },
+    over(o) { setLead(undefined); setPath([o.id]) },
+    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kinTo(f, p), lifespan(p)].filter((x) => x && x !== 'Dates not known').join(', ') },
+    sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
+    empty() {},
+    face(p) { const face = p.pictures.find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null },
+  }
+
+  // ---- the drawing
+  useLayoutEffect(() => {
+    const h = hooks, s = new Stage(host.current!, { press: (n) => h.current.press(n), over: (o) => h.current.over(o), say: (n) => h.current.say(n), sayOver: (o) => h.current.sayOver(o), empty: () => h.current.empty(), face: (p) => h.current.face(p) })
+    stage.current = s; if (import.meta.env.DEV || location.search.includes('views')) (window as unknown as { treeStage: Stage }).treeStage = s
+    return () => { s.destroy(); stage.current = null }
+  }, [])
+  const drawn = useRef<{ w: number; h: number; small: boolean } | null>(null), slides = small && fan
+  useLayoutEffect(() => {
+    const s = stage.current; if (!s || !scene || !size) return
+    const d = drawn.current, cut = !!d && (d.w !== size.w || d.h !== size.h || d.small !== small); drawn.current = { w: size.w, h: size.h, small }
+    s.still = still; if (!d && arrived) s.quick = true; arrived = true
+    s.show(scene, { picked: person ?? (slides ? card?.id ?? null : null), inset, lit, cut, scrolls: small && !fan, dot: slides ? kin.slot(card?.id)?.key ?? null : fan ? kin.slot(person)?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
+  }, [scene, person, inset, lit, still, card])
+  useEffect(() => { if (start) stage.current?.back() }, [start])
+  useEffect(() => { if (!fan) setCard(null) }, [fan])
+
+  // ---- the phone's page opens at its foot, on Conor, and comes back to where it was
+  const phone = small && !fan ? (scene as PhoneScene | null) : null, [away, setAway] = useState(false), gliding = useRef(0)
+  const box = () => host.current?.closest<HTMLElement>('.view-in') ?? null, floor = (b: HTMLElement) => b.scrollHeight - b.clientHeight
+  const glide = (to: number) => {
+    const b = box()!, from = b.scrollTop, t0 = performance.now(); cancelAnimationFrame(gliding.current); b.style.scrollSnapType = 'none'
+    const go = (t: number) => { const k = still ? 1 : Math.min(1, (t - t0) / 600), e = 1 - (1 - k) ** 4; b.scrollTop = from + (to - from) * e; if (k < 1) gliding.current = requestAnimationFrame(go); else b.style.scrollSnapType = '' }
+    gliding.current = requestAnimationFrame(go)
+  }
+  const ready = !!phone
+  useEffect(() => {
+    const b = box(); if (!ready || !b) return
+    const s = now.current as PhoneScene, who = here ? s.nodes.find((n) => n.key === here) : null
+    b.scrollTop = left.has(at) ? floor(b) - left.get(at)! : who ? who.y - b.clientHeight * 0.55 : floor(b)
+    const on = () => { left.set(at, floor(b) - b.scrollTop); const y = (now.current as PhoneScene | null)?.you ?? 0; setAway(y - b.scrollTop > b.clientHeight - 40) }, stop = () => { cancelAnimationFrame(gliding.current); b.style.scrollSnapType = '' }
+    on(); b.addEventListener('scroll', on, { passive: true }); b.addEventListener('touchstart', stop, { passive: true }); b.addEventListener('wheel', stop, { passive: true })
+    return () => { stop(); b.removeEventListener('scroll', on); b.removeEventListener('touchstart', stop); b.removeEventListener('wheel', stop) }
+  }, [ready])
+  useEffect(() => { const b = box(); if (start && ready && b) requestAnimationFrame(() => glide(floor(b))) }, [start])
+
+  const conor = kin.you.person, face = hooks.current.face(conor), cardFace = card && hooks.current.face(card), sure = card?.proof?.level === 'family story' ? 'Family story' : null
   return (
     <>
-      <h1 ref={heading} tabIndex={-1}>Tree</h1>
-      <ul>{f.people.slice(0, 40).map((p) => <li key={p.id}><button onClick={() => openPerson(p.id)}>{nameFor(f, p)}</button></li>)}</ul>
+      <h1 ref={heading} tabIndex={-1} class="tree-title">{fan ? 'Fan' : 'Tree'}</h1>
+      <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
+      {phone && <div class="tree-rests" aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
+      {phone && <button type="button" class={`dw dw-glass is-read tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
+        {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
+      </button>}
+      {slides && card && <button type="button" class="dw dw-glass is-read dw-card tree-card" onClick={() => openPerson(card.id)}>
+        {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
+        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kinTo(f, card)}</small><small>{[lifespan(card), sure].filter((x) => x && x !== 'Dates not known').join(', ')}</small></span>
+      </button>}
     </>
   )
 }
+/** Where a press is about to take the tree, in the moment before the page opens. */
+const upTo: { current: string | null | undefined } = { current: undefined }

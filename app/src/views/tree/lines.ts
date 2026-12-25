@@ -28,7 +28,7 @@ export const smooth = (a: Pt, b: Pt, n: number): Pt[] => {
 const dropX = (ps: Spot[]) => { if (ps.length === 1) return ps[0].x; const [a, b] = ps[0].x < ps[1].x ? ps : [ps[1], ps[0]]; return (a.x + a.reach + b.x - b.reach) / 2 }
 const edge = (s: Spot, to: number): Pt => [s.x + (to > s.x ? 1 : -1) * s.side, s.y]
 type At = (key: string) => Spot | undefined
-const barOf = (kids: Spot[]) => kids[0].y - Math.max(...kids.map((k) => k.up)) - look.under
+const barOf = (l: { under?: number }, kids: Spot[]) => kids[0].y - Math.max(...kids.map((k) => k.up)) - (l.under ?? look.under)
 
 export function strokes(l: Link, at: At): Stroke[] {
   if (l.is === 'pair') { const [a, b] = l.parents.map(at); return a && b ? [{ pts: [edge(a, b.x), edge(b, a.x)], round: true }] : [] }
@@ -36,7 +36,7 @@ export function strokes(l: Link, at: At): Stroke[] {
   if (l.is === 'twig') { const k = at(l.kid), p = at(l.parent); return k && p ? [{ pts: smooth([k.x, k.y - k.up], [p.x, p.y], look.pieces), round: false }] : [] }
   const ps = l.parents.map(at).filter((x) => !!x), kids = l.kids.map(at).filter((x) => !!x)
   if (!ps.length || !kids.length) return []
-  const x = dropX(ps), two = ps.length === 2, y0 = two ? (ps[0].y + ps[1].y) / 2 : ps[0].y + ps[0].foot + 3, bar = barOf(kids), out: Stroke[] = []
+  const x = dropX(ps), two = ps.length === 2, y0 = two ? (ps[0].y + ps[1].y) / 2 : ps[0].y + ps[0].foot + 3, bar = barOf(l, kids), out: Stroke[] = []
   if (two) for (const p of ps) out.push({ pts: [edge(p, x), [x, p.y]], round: true, parent: p.key })
   for (const k of kids) out.push({ pts: Math.abs(k.x - x) < 0.7 ? [[x, y0], [k.x, k.y - k.up]] : [[x, y0], [x, bar], [k.x, bar], [k.x, k.y - k.up]], round: true, kid: k.key })
   return out
@@ -47,7 +47,7 @@ export function route(l: Link, from: string, to: string, at: At): Pt[] | null {
   const a = at(from), b = at(to); if (!a || !b) return null
   if (l.is === 'family') {
     const ps = l.parents.map(at).filter((x) => !!x), kids = l.kids.map(at).filter((x) => !!x); if (!kids.length || !ps.length) return null
-    const bar = barOf(kids), up = l.parents.includes(from), down = l.parents.includes(to)
+    const bar = barOf(l, kids), up = l.parents.includes(from), down = l.parents.includes(to)
     if (up && down) return [edge(a, b.x), edge(b, a.x)]
     if (!up && !down) return [[a.x, a.y - a.up], [a.x, bar], [b.x, bar], [b.x, b.y - b.up]] // brothers and sisters, along the bar they hang from
     const [p, k] = up ? [a, b] : [b, a], x = dropX(ps), turn: Pt[] = Math.abs(k.x - x) < 0.7 ? [] : [[x, bar], [k.x, bar]]

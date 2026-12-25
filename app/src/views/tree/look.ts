@@ -5,8 +5,11 @@ import { NAME, PLAIN } from './widths.ts'
 export const look = {
   wall: '#eff3f6', ink: '#152238', ink2: '#3d4963', line: '#93a0b1', red: '#a82e1c', 
   nameFont: 'Goudy, "Goudy Old Style", Georgia, serif', plainFont: 'Hanken, system-ui, sans-serif',
-  /** in the fan, by grandparent, and then for the parents, who hold two each */
-  branches: ['#c3d0dd', '#ccd9c9', '#ead9b8', '#e6d0c2'], parents: ['#c9d4d6', '#e8d5bc'],
+  dot: '#f2c14e', rim: '#7a4a12',
+  /** in the fan, one for each grandparent's side we know, and one for a parent who holds two of them */
+  sides: ['#b3c8d8', '#c3d3b5', '#e6d3ac', '#e6d0c2'], both: '#bccdc6',
+  /** a step we only have a family story for, on the lit way through the fan */
+  redStory: '#c9776a',
 
   // ---- the opening tree, from the bottom up. Conor is row 0
   faces: [45, 40, 34, 28], names: [24, 21, 21, 21], tight: 19, lead: 0.98, relation: 15, relationLead: 19,
@@ -25,7 +28,9 @@ export const look = {
   // ---- the way down to Conor: how far apart, and half a picture, for a short one and a long one
   step: [46, 33] as const, stepFace: [19, 14] as const, stepName: 20, long: 4, fold: 7,
   // ---- the bare branches
-  twigGap: [4, 14] as const, twigUp: 8, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3.4, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, dimmed: 0.62,
+  twigGap: [4, 14] as const, twigUp: 8, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3.4, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [7, 6],  dimmed: 0.62,
+  // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
+  phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 120, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
   hole: 92, rings: [94, 88, 74, 62, 52, 40, 30, 25, 22, 20, 18, 17, 16, 15, 14, 14, 14, 14], gap: 1.5,
 
@@ -38,8 +43,16 @@ const tables = { name: table(NAME), plain: table(PLAIN) }
 /** How wide some words are, without a screen to try them on. */
 export const wide = (s: string, size: number, face: 'name' | 'plain' = 'name') => { let w = 0; for (const c of s) w += tables[face].get(c) ?? 0.62; return w * size }
 
+/** Plain words, broken where the two halves come out most alike. */
+export function twoHalves(t: string): string[] {
+  const w = t.split(' '); let best = [t], least = Infinity
+  for (let i = 1; i < w.length; i++) { const two = [w.slice(0, i).join(' '), w.slice(i).join(' ')], long = Math.max(two[0].length, two[1].length); if (long < least) { least = long; best = two } }
+  return best
+}
 /** First over last, the way the family says it. One word stands alone. */
 export function twoLines(name: string): string[] {
   const w = name.trim().split(/\s+/), last = w.length > 2 && /^([IVX]+|[JS]r\.?)$/.test(w.at(-1)!) ? -2 : -1
   return w.length < 2 ? w : [w.slice(0, last).join(' '), w.slice(last).join(' ')]
 }
+/** How big a name in the fan is once you've come closer. It grows slower than the drawing does, so it always gets more room, never less. */
+export const nameSize = (size: number, zoom: number) => size * Math.min(1.35, Math.max(1, zoom) ** 0.2)

@@ -4,7 +4,6 @@ import type { Person } from '../../data/types.ts'
 import { byBirth } from '../../data/family.ts'
 import { countUp, deep, grow, heights, ups, type Branch } from './forest.ts'
 import type { Kin, Slot } from './kin.ts'
-import { kinLine } from './kin.ts'
 import { shape } from './lines.ts'
 import { look, twoLines, wide } from './look.ts'
 import type { Link, Node, Scene } from './scene.ts'
@@ -30,10 +29,17 @@ export const hasFace = (p: Person) => !!faceFile(p)
 /** How big somebody's picture may be: never past half its own pixels, so a small one gets a smaller circle. Too small to see is no picture. */
 export const faceSize = (p: Person, r: number) => { const f = faceFile(p); if (!f) return 0; const most = Math.min(Math.max(...f.face!.map((x) => x.w)) / 4, (f.max ?? 9999) / 2); return most < 12 ? 0 : Math.min(r, most) }
 
+/** Brothers and sisters: the ones both parents had, and the ones only the parent on the left or the right had. */
+function brood3(kin: Kin, s: Slot) {
+  const all = kin.siblings(s.person), dad = s.left?.person, mum = s.right?.person, has = (b: Person, p?: Person) => !!p && kin.parents(b).includes(p)
+  const full = all.filter((b) => !dad || !mum || (has(b, dad) && has(b, mum))), viaL = all.filter((b) => !full.includes(b) && has(b, dad)); return { full, viaL, viaR: all.filter((b) => !full.includes(b) && !viaL.includes(b)) }
+}
+/** Where the opening tree has no room for them: a parent's other children on the side where the couple's own line comes down. */
+const aside = (kin: Kin, s: Slot, b: Person) => s !== kin.you && (s === s.child?.left ? brood3(kin, s).viaR : brood3(kin, s).viaL).includes(b)
 /** Where to go to find somebody: where the tree already is if their name's on it, or else up to them, or to whoever they stand beside. */
 export function placeFor(kin: Kin, now: Scene | null, id: string): string | null {
   if (now?.nodes.some((n) => n.id === id && n.label)) return now.focus === kin.you.key ? null : now.focus
-  const h = kin.hangs(id); if (!h || (h.chain.length ? h.slot.back <= 1 || (h.slot.back === 2 && h.chain.length === 1) : h.slot.back <= 3)) return null
+  const h = kin.hangs(id); if (!h || (h.chain.length ? !aside(kin, h.slot, h.chain[0]) && (h.slot.back <= 1 || (h.slot.back === 2 && h.chain.length === 1)) : h.slot.back <= 3)) return null
   return h.chain.length || ups(h.slot).length || !h.slot.child ? h.slot.key : h.slot.child.key
 }
 
@@ -74,11 +80,6 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
   const sizeOf = (row: number) => (home ? look.names : look.upNames)[Math.max(home ? 1 : 0, row === 0 && home ? 0 : row)] ?? look.tight
 
   const steps = wayTo(focus, opened.has('down')), long = steps.length > look.long
-  // Two people who'd read the same on one screen get their whole names
-  const said = new Map<string, Set<Person>>(), hear = (p: Person) => { const n = kin.name(p), l = said.get(n); if (l) l.add(p); else said.set(n, new Set([p])) }
-  for (const s of [...rowsUp.flat(), ...steps]) if (typeof s !== 'number') hear(s.person)
-  for (const s of rowsUp.flatMap((r, i) => (kinRow(i, r[0]) ? r : []))) for (const p of [...kin.siblings(s.person), ...kin.partners(s.person)]) hear(p)
-  const nameOf = (p: Person) => kin.name(p, said.get(kin.name(p))!?.size > 1)
 
   // ---- the people in those rows
   const nodes: Node[] = [], links: Link[] = [], rows: Cell[][] = rowsUp.map(() => []), homes: Home[] = []
@@ -87,9 +88,9 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
     const r = p ? faceSize(p, (near ? 1 : look.kinFace) * (home ? look.faces[row < 0 ? 2 : row] : look.upFaces[near ? row : 2]) * (row === 0 && !home ? Math.max(0.8, t.q) : t.q)) : 0
     const face = r > 0, bottom = !home && row === 0 && !!slot
     const size = more || !known ? look.relation + 2 : near && !(tight && row > 0) ? sizeOf(row) : Math.min(sizeOf(row), look.tight)
-    const whole = !known || bottom || (home ? near && row <= 2 && !tight : t.single && face), name = more ? '' : nameOf(p!)
+    const whole = !known || bottom || (home ? near && row <= 2 && !tight : t.single && face), name = more ? '' : kin.name(p!)
     const lines = more ? more.lines : whole ? [name] : twoLines(name), font = known ? 'name' : 'plain'
-    const relation = p && p !== kin.you.person && known ? kinLine(kin.family, p) : undefined, born = p?.born ? String(p.born.year) : undefined
+    const relation = p && p !== kin.you.person && known ? kin.word(p) : undefined, born = p?.born ? String(p.born.year) : undefined
     const beside = bottom && !chain.length && !kinRow(row, slot)
     const sub = home ? (whole && near && t.said && row <= 2 ? relation : undefined) : bottom ? (beside ? undefined : relation) : born, then = beside ? relation : undefined
     const w = Math.max(...lines.map((l) => wide(l, size, font)), sub ? wide(sub, look.relation, 'plain') : 0), h = lines.length * size * look.lead + (sub ? look.relationLead : 0)
@@ -132,10 +133,8 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
       const atLeft = (!home && row === 0) || !s.child || s === s.child.left
       const mate = s.child ? [s.child.left, s.child.right].find((x) => x && x !== s)?.person : null
       // brothers and sisters: the ones both parents had, then the ones only one of them had, farther out
-      const all = kin.siblings(s.person), dad = s.left?.person, mum = s.right?.person
-      const full = all.filter((b) => !dad || !mum || (kin.parents(b).includes(dad) && kin.parents(b).includes(mum)))
-      const viaL = all.filter((b) => !full.includes(b) && dad && kin.parents(b).includes(dad)), viaR = all.filter((b) => !full.includes(b) && !viaL.includes(b))
-      const ordered = atLeft ? [...viaL, ...viaR, ...full] : [...full, ...viaR, ...viaL]
+      const { full, viaL: byL, viaR: byR } = brood3(kin, s), aside = home && s !== kin.you, viaL = aside && !atLeft ? [] : byL, viaR = aside && atLeft ? [] : byR
+      const ordered = atLeft ? [...viaL, ...full] : [...full, ...viaR], past = atLeft ? viaR : viaL
       const shut = ordered.length > look.brothers + 1 && !opened.has(s.key)
       const some = shut ? ordered.filter((b, i) => inChain(b) || (atLeft ? i >= ordered.length - look.brothers : i < look.brothers)) : ordered
       const open = (b: Person) => (home ? row <= 1 : inChain(b)) // farther up, their children would stand on the line between the next two
@@ -147,6 +146,8 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
         const order = byBirth([s.person, ...some]), by = new Map<Person, Cell[]>([[s.person, [me]], ...groups.map((g): [Person, Cell[]] => [g.b, g.h.cells])])
         block.splice(0, 1, ...extra, ...order.flatMap((p) => by.get(p)!))
       } else block.splice(0, 1, ...(atLeft ? [...extra, ...cells, ...beside, me] : [me, ...beside, ...cells, ...extra]))
+      // Children the parent on the far side had with somebody else hang on that side
+      const far = past.map((b) => ({ b, h: household(b, row, atLeft ? 'right' : 'left', open(b)) })); groups.push(...far); if (far.length) (atLeft ? block.push(...far.flatMap((g) => g.h.cells)) : block.unshift(...far.flatMap((g) => g.h.cells)))
       for (const b of beside) links.push({ key: `${s.key}=${b.node.key}`, is: 'pair', parents: atLeft ? [b.node.key, me.node.key] : [me.node.key, b.node.key] })
       const pl = s.left && cellOf.get(s.left), pr = s.right && cellOf.get(s.right)
       const kidsOf = (l: Person[]) => groups.filter((g) => l.includes(g.b)).map((g) => g.h.me)
@@ -217,7 +218,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
 
   // ---- side by side: rules nobody breaks, then the shape we'd like
   const grid = [...low.slice().reverse(), ...rows], cells = grid.flat(), at = new Map(cells.map((c, i) => [c, i]))
-  const wayWide = look.stepFace[0] + 12 + Math.max(0, ...steps.map((s) => (typeof s === 'number' ? 0 : wide(nameOf(s.person), look.stepName) + 10 + wide(kinLine(kin.family, s.person), look.relation, 'plain'))))
+  const wayWide = look.stepFace[0] + 12 + Math.max(0, ...steps.map((s) => (typeof s === 'number' ? 0 : wide(kin.name(s.person), look.stepName) + 10 + wide(kin.word(s.person), look.relation, 'plain'))))
   const solve = () => {
     const rules: Rule[] = [], wishes: Wish[] = [], paired = new Set(links.flatMap((l) => (l.is === 'pair' ? [l.parents.join(), [...l.parents].reverse().join()] : [])))
     for (const h of homes) if (h.parents.length === 2) paired.add(h.parents.map((p) => p.node.key).join())
@@ -277,7 +278,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
   const fx = cellOf.get(focus)!.node.x; let sy = y0 + base + 14 + step * 0.5, was = focus.key, above: Slot | null = focus
   for (const s of steps) {
     const more = typeof s === 'number', p = more ? null : s.person, r = p ? faceSize(p, Math.min(look.stepFace[long ? 1 : 0], step * 0.42)) : 0, me = s === kin.you
-    const name = more ? `${s} More` : me ? `Back to ${kin.name(p!)}` : nameOf(p!), plain = more || (!p!.name.known && !me), size = plain ? look.relation + 2 : Math.min(look.stepName, step * 0.72), then = more || me || plain ? undefined : kinLine(kin.family, p!), key = more ? 'more:down' : s.key
+    const name = more ? `${s} More` : me ? `Back to ${kin.name(p!)}` : kin.name(p!), plain = more || (!p!.name.known && !me), size = plain ? look.relation + 2 : Math.min(look.stepName, step * 0.72), then = more || me || plain ? undefined : kin.word(p!), key = more ? 'more:down' : s.key
     nodes.push({ key, id: p?.id ?? null, kind: more ? 'more' : r ? 'face' : 'name', x: fx, y: sy, r: r || (more ? 0 : 5), slot: more ? null : s, branch: more ? null : s.branch, from: 1, out: focus.key, label: { lines: [name], face: plain ? 'plain' : 'name', size, at: 'right', w: wide(name, size, plain ? 'plain' : 'name') + (then ? 10 + wide(then, look.relation, 'plain') : 0), h: Math.max(size * look.lead, step), then, link: me || undefined } })
     links.push({ key: `|${key}`, is: 'spine', from: was, to: key, first: was === focus.key, story: !!above && isStory(above) }); was = key; above = more ? null : s; sy += step
   }
