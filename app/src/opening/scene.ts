@@ -13,10 +13,15 @@ export const POSE: Record<ShapeName, Pose> = {
   wide: { x: 2.9, z: 23.6, d: 70, pitch: 41, up: 0.045 },
   tall: { x: 4.2, z: 22, d: 168, pitch: 48, up: 0.17 },
 }
+/** On a very short screen, like a phone held sideways, the picture sits higher, so three rows of people fit between 1900 and the bar.
+ * It's only higher on the screen. The camera is the same one, so the map lines up with it. */
+export const poseOf = (shape: ShapeName, H: number): Pose => ({ ...POSE[shape], up: POSE[shape].up + (shape === 'wide' ? 0.155 * Math.min(1, Math.max(0, (720 - H) / 330)) : 0) })
+/** How far up that is, in pixels. */
+export const liftOf = (shape: ShapeName, H: number) => (poseOf(shape, H).up - POSE[shape].up) * H
 // How far down Conor, his parents and his grandparents stand. Even rows, all on this side of 1900, and on a computer Conor stays clear
 // of the bar along the bottom: 80px for the bar, and a little air over it.
 const rowsOf = (shape: ShapeName, H: number, unit: number) => {
-  const first = shape === 'tall' ? 0.607 * H : Math.min(0.845 * H, H - 92 - 47 * unit), third = (shape === 'tall' ? 0.431 : 0.66) * H
+  const first = shape === 'tall' ? 0.607 * H : Math.min(0.845 * H, H - 92 - 47 * unit), third = (shape === 'tall' ? 0.431 : 0.66) * H - liftOf(shape, H)
   return [first, (first + third) / 2, third]
 }
 
@@ -27,7 +32,7 @@ export function project(p: Pose, W: number, H: number, x: number, z: number, y =
   const depth = -s * dy + c * dz, k = H / 2 / FOV
   return { x: W / 2 + (dx / depth) * k, y: H / 2 - ((c * dy + s * dz) / depth) * k - p.up * H, k: p.d / depth }
 }
-export const yearAt = (shape: ShapeName, W: number, H: number, year: number) => project(POSE[shape], W, H, 0, (2010 - year) * 0.1165, 0.03).y
+export const yearAt = (shape: ShapeName, W: number, H: number, year: number) => project(poseOf(shape, H), W, H, 0, (2010 - year) * 0.1165, 0.03).y
 
 /** One line, from the person below to the parent above. `near` is somebody close enough to have a face. */
 export interface Line { row: number; w: number; /** How wide the map draws the same line. The one that runs starts out thinner here, so it can thicken. */ full: number; story: boolean; near: boolean; at: Float32Array }
@@ -91,7 +96,7 @@ export function tie(rows: Row[], i: number, at: Spot[], shape: ShapeName, unit: 
 }
 
 export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scene {
-  const pose = POSE[shape], unit = unitOf(shape, W, H), scale = shape === 'wide' ? unit : 0.7 * unit, clear = (UNDER[shape][0] + UNDER[shape][1]) * unit
+  const pose = poseOf(shape, H), unit = unitOf(shape, W, H), scale = shape === 'wide' ? unit : 0.7 * unit, clear = (UNDER[shape][0] + UNDER[shape][1]) * unit
   const high = rowsOf(shape, H, unit)
   const flat = rows.map((r) => project(pose, W, H, r[3], r[4]))
   const spots = rows.map((r, i) => (r[2] < 3 ? { x: flat[i].x, y: high[r[2]] } : { x: flat[i].x, y: flat[i].y }))
@@ -140,15 +145,15 @@ const solids = (g: CanvasRenderingContext2D, s: Scene, lines: Line[], look: Look
   g.strokeStyle = look.edge; for (const l of lines) { g.lineWidth = l[w] + 2.4 * s.scale; trace(g, l.at); g.stroke() }
   g.strokeStyle = look.line; for (const l of lines) { g.lineWidth = l[w]; trace(g, l.at); g.stroke() }
 }
-/** The whole family, drawn once. With `far`, only the lines behind the closest family, as wide as the map draws them. */
-export function draw(g: CanvasRenderingContext2D, s: Scene, look: Look, far = false) {
-  const lines = far ? s.lines.filter((l) => !l.near) : s.lines
+/** Everybody behind the closest family, drawn once. The closest family's own lines are separate, since they travel with the faces. */
+export function draw(g: CanvasRenderingContext2D, s: Scene, look: Look) {
+  const lines = s.lines.filter((l) => !l.near)
   g.lineCap = 'round'; g.lineJoin = 'round'
   // Family stories are thin and broken. What's proven is solid, with a paper edge that lifts it off the map.
   g.strokeStyle = look.line
   for (const l of lines) if (l.story) { const w = Math.max(0.75 * s.scale, l.w * 0.7); g.lineWidth = w; g.setLineDash([Math.max(3.4 * s.scale, w * 2.6), Math.max(2.4 * s.scale, w * 1.7)]); trace(g, l.at); g.stroke() }
   g.setLineDash([])
-  solids(g, s, lines.filter((l) => !l.story), look, far ? 'full' : 'w')
+  solids(g, s, lines.filter((l) => !l.story), look, 'w')
 }
 /** Under the thick line, the same line as wide as the map has it. The map has no thick line, so this is what's left when it goes. */
 export const match = (g: CanvasRenderingContext2D, s: Scene, look: Look) => solids(g, s, s.lines.filter((l) => !l.near && s.run.rows.includes(l.row)), look, 'full')

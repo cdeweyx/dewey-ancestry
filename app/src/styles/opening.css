@@ -1,12 +1,12 @@
 /* The opening: the whole family over the real map, in the site's own pieces. The water is one flat color, so the ground picture can end anywhere.
    The name, search and the bar's room are where they are on the map, so nothing has to be learned twice. */
-.opening { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; }
+.opening { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
 .op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
-.held .op-ground img { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); }
+.held .op-ground img, .op-ground img.high { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); } .opening:not(.held) .op-ground img.high { --end: 24%; }
 .op-haze { position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(#eff3f6, rgb(239 243 246 / .55) 32%, transparent); pointer-events: none; }
-.op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; }
+.op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; } .op-ties .story { stroke-dasharray: 3.4 2.4; }
 .op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(21 34 56 / .2); }
 .op-year span { position: absolute; right: calc(60vw + 24px); bottom: .25rem; font: 450 var(--dw-t-small)/1 var(--dw-sans); font-variant-numeric: tabular-nums lining-nums; color: var(--dw-ink-2); }
 
@@ -52,6 +52,11 @@
 }
 /* A tablet held upright has the computer's bar, which is a little higher than a phone's row. */
 @media (min-width: 761px) { .opening[data-shape='tall'] .op-title { bottom: 112px; } }
+
+/* On a very short screen the person at the bottom has their name under them, and hers goes to the left, over the water, clear of his face. */
+@media (max-height: 480px) { .opening[data-shape='wide'] .op-seat.g0.left span { left: 0; right: auto; top: calc(var(--r) + 2px); translate: -50% 0; } .opening[data-shape='wide'] .op-seat.g3:not(.last) span { left: auto; right: calc(var(--r) + 2px); top: 13px; } }
+/* A phone held sideways: the words fit between the two who crossed and the row. */
+@media (max-height: 480px) and (pointer: coarse) { .opening[data-shape='wide'] .op-title { bottom: calc(68px + max(0px, env(safe-area-inset-bottom) - 16px) + 10px); } .opening[data-shape='wide'] .op-title .dw-case { --w: 176px; } .opening[data-shape='wide'] .op-title p, .opening[data-shape='wide'] .op-ways { margin-top: 7px; } .opening[data-shape='wide'] .op-start { min-height: 44px; } .opening[data-shape='wide'] .op-haze { height: 90px; } }
 
 /* A hand on the picture: the words step aside, and the map is under the finger as soon as it's there. */
 .held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }

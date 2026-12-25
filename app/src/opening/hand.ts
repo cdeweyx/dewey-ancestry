@@ -40,5 +40,7 @@ export function seenFrom(p: Pose, e: Eye, W: number, H: number) {
   return {
     flat: `matrix3d(${[m[0], m[3], 0, m[6], m[1], m[4], 0, m[7], 0, 0, 1, 0, m[2], m[5], 0, 1].map((v) => +v.toPrecision(9)).join()})`,
     spot: (s: Spot) => { const q = put(m, s.x, s.y); return { x: q.x, y: q.y } }, size,
+    /** And back: where something has to be in the picture to be seen at this spot. */
+    from: (s: Spot) => { const q = put(inv(m), s.x, s.y); return { x: q.x, y: q.y } },
   }
 }

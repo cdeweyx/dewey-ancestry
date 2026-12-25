@@ -6,7 +6,7 @@ import { Case } from '../ui/case.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { Eye } from './hand.ts'
 import { closer, hold, seenFrom, under } from './hand.ts'
-import { BESIDE, build, draw, FACE, match, nameOf, POSE, run, tie, unitOf, yearAt } from './scene.ts'
+import { BESIDE, build, draw, FACE, liftOf, match, nameOf, poseOf, run, tie, unitOf, yearAt } from './scene.ts'
 import type { Row, Spot } from './scene.ts'
 import '../styles/system.css'
 import '../styles/opening.css'
@@ -69,28 +69,29 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
   }, [scene, still])
 
   // The map has every line but the thick one. Once somebody asks for the map, the thick line fades to the one the map draws.
-  const thin = state !== 'bad' && (waiting || leaving), loose = thin && !byHand && !still
+  const thin = state !== 'bad' && (waiting || leaving), up0 = liftOf(shape, box.H)
   useEffect(() => {
     const c = canvas.current, g = c?.getContext('2d'); if (!thin || !g || !scene) return
-    // Start Here: the lines between the closest family come off the picture now, while it stands still, so they can travel with them.
-    if (loose) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c!.width, c!.height); g.restore(); draw(g, scene, LOOK, true) }
     match(g, scene, LOOK)
-  }, [thin, loose, scene])
+  }, [thin, scene])
 
   // ---- a hand on the picture. It follows straight away, and when the map is ready the map carries on under the same finger.
-  const pose = POSE[shape], eye = useRef<Eye>({ x: pose.x, z: pose.z, d: pose.d }), fingers = useRef(new Map<number, Finger>()), grab = useRef<{ x: number; z: number; apart: number } | null>(null), passed = useRef(0), frame = useRef(0)
+  const pose = poseOf(shape, box.H), eye = useRef<Eye>({ x: pose.x, z: pose.z, d: pose.d }), fingers = useRef(new Map<number, Finger>()), grab = useRef<{ x: number; z: number; apart: number } | null>(null), passed = useRef(0), frame = useRef(0)
   const paint = () => {
     frame.current = 0
     const over = passed.current ? ease(Math.min(1, (performance.now() - passed.current) / (TAKE * 0.5))) : 0 // how much of the way to the map's own faces
     const el = main.current; if (!el) return
     if (passed.current) { eye.current = view() ?? eye.current; frame.current = requestAnimationFrame(paint) }
-    const to = seenFrom(pose, eye.current, box.W, box.H), low = to.spot({ x: box.W / 2, y: box.H }).y
+    const to = seenFrom(pose, eye.current, box.W, box.H), low = to.spot({ x: box.W / 2, y: box.H - up0 }).y
     for (const e of el.querySelectorAll<HTMLElement>('.op-land, .op-lines, .op-ties')) e.style.transform = to.flat
     el.style.setProperty('--end', `${Math.min(35, Math.max(0, (1 - low / box.H) * 150)).toFixed(1)}%`) // the ground picture ends at the bottom of the screen, so that end goes soft when it comes into view
-    if (scene) for (const e of people.current!.children as unknown as HTMLElement[]) { 
+    const now: Spot[] = scene ? scene.spots.slice(0) : []
+    if (scene) for (const e of people.current!.children as unknown as HTMLElement[]) {
       const i = Number(e.dataset.i), a = scene.spots[i], b = to.spot(a), q = over ? where(rows![i][0]) : null, x = q ? b.x + (q.x - b.x) * over : b.x, y = q ? b.y + (q.y - b.y) * over : b.y
+      if (over) now[i] = to.from({ x, y })
       e.style.transform = `translate(${(x - a.x).toFixed(1)}px,${(y - a.y).toFixed(1)}px) scale(${(q?.r ? to.size + (q.r / parseFloat(e.dataset.r!) - to.size) * over : to.size).toFixed(3)})`
     }
+    if (scene && over) for (const e of ties.current!.children) e.setAttribute('d', tie(rows!, Number((e as SVGElement).dataset.i), now, shape, unit)) // their lines go with them
   }
   const look = (e: Eye) => { eye.current = e; frame.current ||= requestAnimationFrame(paint) }
   const middle = () => { const v = [...fingers.current.values()]; return { x: v.reduce((n, q) => n + q.x, 0) / v.length, y: v.reduce((n, q) => n + q.y, 0) / v.length, apart: v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0 } }
@@ -196,18 +197,18 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
     <main ref={main} onWheel={wheel} onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} class={`opening dw${leaving ? ' leaving' : ''}${byHand ? ' by-hand' : ''}${held ? ' held' : ''}${thin ? ' thin' : ''}`} id="main" data-shape={shape}>
       <div class="op-ground" aria-hidden="true">
         <div class="op-land">
-        {plate && <img src={plate} alt="" fetchpriority="high" />}
+        {plate && <img src={plate} alt="" fetchpriority="high" class={up0 > 1 ? 'high' : ''} style={{ top: `${-up0}px` }} />}
         {YEARS.map((y) => <div key={y} class="op-year" style={{ top: `${yearAt(shape, box.W, box.H, y)}px` }}><span>{y}</span></div>)}
         </div>
       </div>
       <canvas ref={canvas} class="op-lines" aria-hidden="true" />
-      <canvas ref={top} class="op-lines op-run" aria-hidden="true" />
-      <div class="op-haze" aria-hidden="true" />
-      {/* A brother or sister's line. The rest of the closest family's lines join them here once the picture starts to move. */}
+      {/* The closest family's lines, apart from the rest so they can travel with the faces. */}
       <svg ref={ties} class="op-ties" aria-hidden="true">
         {besides.map((s) => <path key={s.i} data-i={s.i} d={tie(rows!, s.i, scene!.spots, shape, unit)} stroke-width={1.5 * scene!.scale} />)}
-        {loose && ['edge', ''].map((c) => near.map((l) => <path key={c + l.row} class={c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={l.w + (c ? 2.4 * scene!.scale : 0)} />))}
+        {['edge', ''].map((c) => near.map((l) => (c && l.story ? null : <path key={c + l.row} class={l.story ? 'story' : c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={l.story ? l.w * 0.7 : (thin ? l.full : l.w) + (c ? 2.4 * scene!.scale : 0)} />)))}
       </svg>
+      <canvas ref={top} class="op-lines op-run" aria-hidden="true" />
+      <div class="op-haze" aria-hidden="true" />
       <div ref={people} class="op-people" style={{ '--name': `${nameOf(shape, unit)}px` }} aria-hidden="true">
         {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px`, '--low': `${yearAt(shape, box.W, box.H, 1900) - scene!.spots[s.i].y}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <i class={`dw-round${s.r < 25 ? ' is-plain' : ''}`}><img src={s.src} alt="" /></i>}{s.name && <span class="dw-name">{s.name}</span>}</div>)}
       </div>

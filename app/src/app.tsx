@@ -23,7 +23,7 @@ import type { Hand } from './opening/opening.tsx'
 import { HAND, LIFT, Opening, TAKE } from './opening/opening.tsx'
 import type { Eye } from './opening/hand.ts'
 import { GROUND } from './opening/hand.ts'
-import { POSE } from './opening/scene.ts'
+import { POSE, poseOf } from './opening/scene.ts'
 import { YearBar } from './ui/yearbar.tsx'
 import { Frame } from './views/frame.tsx'
 import { labelOf, spotAt } from './views/names.ts'
@@ -117,7 +117,7 @@ export function App({ f: family }: { f: Family }) {
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the flight keeps the opening's own framing, so the two views line up when one takes over.
     if (live.current.route.at !== 'above') above.current = false
-    if (!live.current.started || above.current) return flight.current?.setInset({ top: 0, right: 0, left: 0, bottom: innerHeight * 2 * POSE[innerWidth < innerHeight ? 'tall' : 'wide'].up })
+    if (!live.current.started || above.current) return flight.current?.setInset({ top: 0, right: 0, left: 0, bottom: innerHeight * 2 * poseOf(innerWidth < innerHeight ? 'tall' : 'wide', innerHeight).up })
     const i = { right: Math.max(insets.current.right ?? 0, roomNow.current.right), bottom: Math.max(insets.current.bottom ?? 0, roomNow.current.bottom) }
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])

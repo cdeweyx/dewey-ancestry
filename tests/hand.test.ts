@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { closer, hold, seenFrom, under, within } from '../app/src/opening/hand.ts'
-import { build, POSE, project } from '../app/src/opening/scene.ts'
+import { build, liftOf, poseOf, project, yearAt } from '../app/src/opening/scene.ts'
 
 const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} and ${b}`)
-for (const [shape, W, H] of [['wide', 1665, 930], ['wide', 1280, 720], ['tall', 390, 844], ['tall', 390, 664]] as const) {
-  const p = POSE[shape], at = { x: W * 0.45, y: H * 0.3 }, start = { x: p.x, z: p.z, d: p.d }
+for (const [shape, W, H] of [['wide', 1665, 930], ['wide', 1280, 720], ['wide', 844, 390], ['tall', 390, 844], ['tall', 390, 664]] as const) {
+  const p = poseOf(shape, H), at = { x: W * 0.45, y: H * 0.3 }, start = { x: p.x, z: p.z, d: p.d }
   const spot = under(p, start, W, H, at)
   test(`${shape} ${W}x${H}: the ground under a finger is where the drawing puts it`, () => { const q = project(p, W, H, spot.x, spot.z); near(q.x, at.x, 0.01, 'across'); near(q.y, at.y, 0.01, 'down') })
   test(`${shape} ${W}x${H}: untouched, the picture is exactly itself`, () => { const q = seenFrom(p, start, W, H).spot({ x: 77, y: 123 }); near(q.x, 77, 0.001, 'across'); near(q.y, 123, 0.001, 'down') })
@@ -29,4 +29,11 @@ test('once the thick line fades, the lines behind the closest family are as wide
     assert.equal(trail.length, 5)
     for (const l of trail) { assert.ok(l.full > l.w); assert.ok(l.full >= (0.75 + 0.27 * Math.sqrt(rows[l.row][5])) * 0.6 * s.scale - 1e-9 && l.full <= (0.75 + 0.27 * Math.sqrt(rows[l.row][5])) * 1.35 * s.scale + 1e-9) }
   }
+})
+
+test('held sideways, three rows of faces fit between 1900 and the row at the bottom, and a computer is left alone', () => {
+  const rows = [['you', -1, 0, -9, 2, 30, 0], ['a', 0, 1, -12, 5, 29, 0], ['b', 1, 2, -14, 8, 28, 0]] as any
+  const y = build(rows, 'wide', 844, 390).spots.map((s) => s.y)
+  assert.ok(y[0] - y[1] > 40 && y[1] - y[2] > 40, `${y}`); assert.ok(y[0] + 19 < 312); assert.ok(y[2] > yearAt('wide', 844, 390, 1900))
+  for (const H of [720, 800, 930]) assert.equal(liftOf('wide', H), 0); assert.equal(liftOf('tall', 664), 0)
 })
