@@ -1,12 +1,58 @@
-import { nameFor } from '../../data/family.ts'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { ViewProps } from '../view.ts'
+import { fetchMade, NONE, type Made } from './made.ts'
+import { Open } from './open.tsx'
+import { gather, isRecord, named, only, SORTS, type Piece, type Sort } from './pieces.ts'
+import { Wall } from './wall.tsx'
+import './artifacts.css'
 
-/** Holds the place until the real one is here. */
-export default function Artifacts({ f, heading, openPerson }: ViewProps) {
+/** How many of the screen's dots make a pixel, up to 2, and again when the window moves to another screen. */
+function useDense() {
+  const [n, set] = useState(() => devicePixelRatio)
+  useEffect(() => { const m = matchMedia(`(resolution: ${n}dppx)`), f = () => set(devicePixelRatio); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [n])
+  return Math.min(2, Math.max(1, n))
+}
+
+/** Every photo and record the family has, on one wall. The address is #/artifacts, then photos or records, then a picture's id when one is open. */
+export default function Artifacts({ f, path, setPath, person, openPerson, small, still, base, heading }: ViewProps) {
+  const dense = useDense(), all = useMemo(() => gather(f, dense), [f, dense])
+  const picked = path[0] === 'photos' || path[0] === 'records' ? path[0] : null, id = path[picked ? 1 : 0], found = id ? named(all, id) : -1
+  // A phone always shows one or the other, and the frame has the choice between them.
+  const sort: Sort = picked ?? (small ? 'photos' : 'all'), pieces = useMemo(() => only(all, sort), [all, sort])
+  const [made, setMade] = useState<Made>(NONE)
+  useEffect(() => { if (!base) return; let gone = false; fetchMade(base).then((m) => { if (!gone) setMade(m) }); return () => { gone = true } }, [base])
+
+  const one = found < 0 ? null : all[found]
+  // It stays a moment after it's closed, on its way back to its place on the wall.
+  const [last, setLast] = useState<Piece | null>(one)
+  if (one && last !== one) setLast(one)
+  const shown = one ?? last
+  const list = useMemo(() => (shown && !pieces.includes(shown) ? only(all, isRecord(shown.pic) ? 'records' : 'photos') : pieces), [all, pieces, shown])
+
+  const pre = picked ? [picked] : [], stepped = useRef(false)
+  const open = (x: string) => { stepped.current = true; setPath([...pre, x]) }
+  const close = () => { if (stepped.current) { stepped.current = false; history.back() } else setPath(pre, 'replace') }
+
+  const was = useRef(sort), top = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => { if (was.current !== sort) { was.current = sort; top.current?.closest('.view-in')?.scrollTo(0, 0) } }, [sort])
+  const title = (e: HTMLHeadingElement | null) => { top.current = e; if (typeof heading === 'function') heading(e); else if (heading) heading.current = e }
+
   return (
-    <>
-      <h1 ref={heading} tabIndex={-1}>Artifacts</h1>
-      <ul>{f.people.slice(0, 40).map((p) => <li key={p.id}><button onClick={() => openPerson(p.id)}>{nameFor(f, p)}</button></li>)}</ul>
-    </>
+    <div class="dw all">
+      <h1 ref={title} tabIndex={-1}>Artifacts</h1>
+      {!small && !person && <Choices sort={sort} inert={!!shown} onPick={(s) => setPath(s === 'all' ? [] : [s], 'replace')} />}
+      <Wall pieces={pieces} sort={sort} made={made} hidden={shown?.id ?? null} inert={!!one} years={!person} onOpen={open} />
+      {shown && <Open f={f} list={list} x={shown} made={made} base={base} small={small} still={still} under={!!person} leaving={!one}
+        onGo={(x) => setPath([...pre, x], 'replace')} onClose={close} onGone={() => setLast(null)} openPerson={openPerson} />}
+    </div>
   )
+}
+
+function Choices({ sort, inert, onPick }: { sort: Sort; inert: boolean; onPick(s: Sort): void }) {
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const put = () => { const b = bar.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (b) { bar.current!.style.setProperty('--x', `${b.offsetLeft}px`); bar.current!.style.setProperty('--w', `${b.offsetWidth}px`) } }
+    put(); const o = new ResizeObserver(put); o.observe(bar.current!); return () => o.disconnect()
+  }, [sort])
+  return <div class="choices dw-glass dw-bar is-choice" role="group" aria-label="Show" ref={bar} inert={inert || undefined}><span class="dw-lens" />{SORTS.map((s) => <button key={s.id} aria-pressed={s.id === sort} onClick={() => onPick(s.id)}>{s.label}</button>)}</div>
 }

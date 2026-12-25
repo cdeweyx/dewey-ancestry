@@ -1,0 +1,119 @@
+/* The shared system isn't loaded by the frame yet. This line goes when it is. */
+@import '../../styles/system.css';
+
+.v-artifacts h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.v-artifacts button { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+
+/* ---- the wall. Its right edge leaves room for the years */
+.v-artifacts .wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: 96px 140px; }
+.v-artifacts .line { display: flex; align-items: flex-start; margin-bottom: 34px; }
+.v-artifacts .hung { flex: none; min-width: 0; }
+.v-artifacts .hung button { display: block; width: 100%; padding: 0; border: 0; background: none; }
+.v-artifacts .shelf { display: flex; align-items: flex-end; margin-bottom: 9px; }
+.v-artifacts .shelf .dw-print { flex: none; }
+.v-artifacts .glass-in { display: block; width: 100%; height: 100%; overflow: hidden; background: var(--dw-wall-edge); }
+.v-artifacts .glass-in img { display: block; max-width: none; }
+.v-artifacts .hung .dw-caption { display: block; overflow-wrap: break-word; }
+.v-artifacts .hung .dw-small { display: flex; flex-wrap: wrap; column-gap: 9px; line-height: 1.35; margin-top: 2px; }
+.v-artifacts .hung button:focus-visible { outline: none; box-shadow: none; }
+.v-artifacts .hung button:focus-visible .dw-print { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
+.v-artifacts .no-shot { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font: 400 var(--dw-t-small)/1.3 var(--dw-sans); color: var(--dw-ink-2); text-align: center; background: var(--dw-wall-edge); }
+
+.v-artifacts .choices { position: fixed; z-index: 1; top: 26px; left: 50%; transform: translateX(-50%); }
+.v-artifacts .years { position: fixed; z-index: 1; right: 24px; top: 50%; transform: translateY(-50%); display: grid; width: 62px; padding: 5px; box-sizing: border-box; }
+.v-artifacts .years button { height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; font: 400 var(--dw-t-name)/1 var(--dw-serif); text-align: center; color: var(--dw-ink); transition: background-color var(--dw-press); }
+.v-artifacts .years button[aria-current] { background: var(--dw-lens-pale); }
+
+/* ---- one picture open */
+.v-artifacts .open { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
+.v-artifacts .dim { position: fixed; inset: 0; background: color-mix(in srgb, var(--dw-ink) 62%, transparent); }
+.v-artifacts .show, .v-artifacts .words { position: relative; }
+.v-artifacts .stage { position: relative; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.v-artifacts .stage[data-near] { touch-action: none; }
+.v-artifacts .stage[data-can] .held { cursor: zoom-in; }
+.v-artifacts .stage[data-near] .held { cursor: grab; }
+.v-artifacts .held { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.v-artifacts .held img { position: absolute; display: block; max-width: none; -webkit-user-drag: none; }
+.v-artifacts .held .pic, .v-artifacts .held .page { inset: 0; width: 100%; height: 100%; }
+.v-artifacts .edge { position: absolute; inset: -5px; }
+.v-artifacts .line-of { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
+.v-artifacts .was, .v-artifacts .sides { position: absolute; inset: 0; pointer-events: none; }
+.v-artifacts .sides img { position: absolute; }
+.v-artifacts .x { position: fixed; top: 26px; right: 32px; }
+.v-artifacts .turns { display: contents; }
+.v-artifacts .turns button { position: fixed; top: 50%; margin-top: -22px; }
+.v-artifacts .turns button:first-child { left: 24px; }
+.v-artifacts .turns button:last-child { right: calc(var(--right, 0px) + 24px); }
+.v-artifacts .turns button:disabled { opacity: 0; pointer-events: none; }
+.v-artifacts .open .dw-tap { border: 0; justify-items: center; }
+.v-artifacts .open .dw-tap .icon { width: 22px; height: 22px; }
+.v-artifacts .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Tall and square ones stand beside their words. */
+.v-artifacts .is-beside { --right: min(532px, 42vw + 32px); }
+.v-artifacts .is-beside .show { position: fixed; inset: 48px calc(var(--right) + 84px) 48px 84px; }
+.v-artifacts .is-beside .words { position: fixed; top: 88px; right: 32px; width: calc(var(--right) - 32px); max-height: calc(100dvh - 112px); box-sizing: border-box; padding: 36px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
+/* A strip has the whole width, with its words under it. */
+.v-artifacts .is-under { display: grid; align-content: safe center; justify-items: center; gap: 26px; padding: 88px 84px 48px; box-sizing: border-box; }
+.v-artifacts .is-under .show { width: 100%; height: var(--ink-room, 46vh); }
+.v-artifacts .is-under .words { width: min(100%, 860px); box-sizing: border-box; padding: 30px 36px; border-radius: 28px; }
+
+/* ---- the words */
+.v-artifacts .words h2 { outline: none; box-shadow: none; }
+.v-artifacts .words .dw-fact { margin-top: 4px; }
+.v-artifacts .words blockquote { margin: 18px 0 0; }
+.v-artifacts .words p.dw-story { margin-top: 18px; }
+.v-artifacts .words .says { margin-top: 12px; max-width: 38em; color: var(--dw-ink-2); text-wrap: pretty; }
+.v-artifacts .words .says b { font-weight: 600; color: var(--dw-ink); }
+.v-artifacts .words .dw-quiet { margin-top: 12px; }
+.v-artifacts .acts { display: flex; flex-wrap: wrap; column-gap: 26px; margin-top: 12px; }
+.v-artifacts .acts button { min-height: 44px; padding: 0; border: 0; background: none; font: 450 var(--dw-t-fact)/1.2 var(--dw-sans); }
+.v-artifacts .proof { display: grid; gap: 12px; padding-bottom: 12px; color: var(--dw-ink-2); }
+.v-artifacts .proof p + p { margin-top: 8px; }
+.v-artifacts .proof .dw-link { padding-block: 12px; }
+.v-artifacts .who { display: block; margin: 14px 0 0; padding: 0; list-style: none; }
+.v-artifacts .who button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; }
+.v-artifacts .who .dw-round { margin-left: auto; flex: none; }
+.v-artifacts .who .face { display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; overflow: hidden; box-shadow: none; }
+.v-artifacts .who .face img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* ---- a phone: a page of its own, with the row still under it */
+.v-artifacts .flying { display: none; position: fixed; z-index: 1; overflow: hidden; }
+.v-artifacts .flying img { display: block; width: auto; height: 100%; max-width: none; }
+.v-artifacts .is-small { --ink: 300px; padding: calc(72px + env(safe-area-inset-top)) 0 calc(var(--row, 0px) + 26px); box-sizing: border-box; }
+.v-artifacts .is-small .dim { background: var(--dw-wall); }
+.v-artifacts .is-small .stage { height: min(var(--tall), 62dvh); }
+.v-artifacts .is-small .words { margin: 18px 20px 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.v-artifacts .is-small .x { top: calc(14px + env(safe-area-inset-top)); right: 16px; }
+.v-artifacts .is-small .turns button { top: calc(14px + env(safe-area-inset-top)); margin: 0; }
+.v-artifacts .is-small .turns button:first-child { left: 16px; }
+.v-artifacts .is-small .turns button:last-child { left: 70px; right: auto; }
+.v-artifacts .is-small .turns button:disabled { opacity: .4; }
+.v-artifacts .ink { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.v-artifacts .ink::-webkit-scrollbar { display: none; }
+.v-artifacts .ink img { display: block; width: auto; height: 100%; max-width: none; }
+.v-artifacts .rail { position: relative; margin: 14px 16px 0; touch-action: none; }
+.v-artifacts .rail[hidden] { display: none; }
+.v-artifacts .rail-in { position: relative; display: block; }
+.v-artifacts .rail-in img { display: block; width: 100%; height: auto; }
+.v-artifacts .rail::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
+.v-artifacts .window { position: absolute; inset-block: -5px; box-sizing: border-box; border: 2px solid var(--dw-ink); border-radius: 5px; }
+
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  .v-artifacts .wall { margin-inline: 16px; padding-block: calc(80px + env(safe-area-inset-top)) 40px; }
+  .v-artifacts .wall h2 { margin: 26px 4px 14px; }
+  .v-artifacts .wall section:first-child h2 { margin-top: 0; }
+  .v-artifacts .line { margin-bottom: 24px; }
+}
+/* Turned sideways, the ink fills the screen, and the words are a push away. */
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+  .v-artifacts .wall { margin-inline: calc(20px + env(safe-area-inset-left)) calc(100px + env(safe-area-inset-right)); }
+  .v-artifacts .is-small { --ink: calc(100dvh - var(--row, 0px)); padding-top: 0; }
+  .v-artifacts .is-small .stage { height: calc(100dvh - var(--row, 0px)); }
+  .v-artifacts .is-small .words { margin-inline: calc(20px + env(safe-area-inset-left)); }
+}
+@media (hover: hover) {
+  .v-artifacts .hung button:hover .dw-caption, .v-artifacts .who button:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .v-artifacts .acts button:hover .dw-link { text-decoration-color: currentColor; }
+  .v-artifacts .years button:not([aria-current]):hover { background: color-mix(in srgb, var(--dw-lens-pale) 50%, transparent); }
+}

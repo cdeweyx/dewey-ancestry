@@ -4,7 +4,7 @@ import { AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from 
 export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null }
 /** The picture itself is `w` by `h`. `room` is the width its print and its words take together. */
 export interface Cell { i: number; w: number; h: number; room: number }
-export interface Row { kind: 'pics' | 'ink' | 'slide'; cells: Cell[]; /** from edge to edge */ full: boolean }
+export interface Row { kind: 'pics' | 'ink' | 'slide'; cells: Cell[]; /** from edge to edge */ full: boolean; /** the middle of its years */ year?: number | null }
 
 export const sizesFor = (room: number): Sizes => (room < PHONE_ROOM ? PHONE : WIDE)
 
@@ -85,7 +85,7 @@ export function layWall(all: Shape[], room: number, s = sizesFor(room)): Row[] {
   const wide = all.filter((x) => x.strip), few = !slide && wide.length < 4 && wide.length < all.length / 4 && wide.every((x) => x.shape < 5)
   const pick = (strip: boolean) => all.map((_, i) => i).filter((i) => (all[i].strip && !few) === strip)
   const ink: Row[] = slide ? pick(true).map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, SLIDE)], full: true })) : run(all, pick(true), room, s, 'ink')
-  return [...run(all, pick(false), room, s, 'pics'), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map((x) => x.r)
+  return [...run(all, pick(false), room, s, 'pics'), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r, y }) => ({ ...r, year: y === -Infinity ? null : y }))
 }
 /** A window as wide as the row onto a strip that's tall enough to read. `w` is the whole strip's width, and `room` the window's. */
 function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); return { i, w, h: w / x.shape, room: Math.min(room, w + 2 * EDGE) } }
