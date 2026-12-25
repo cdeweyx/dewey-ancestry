@@ -122,6 +122,11 @@ export const NOT_OURS = 'A picture of the place or the period, not one the famil
 
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
 export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
+/** What the links to a census's pages say. One part can hold pages from two years, and each year's first page says its own. */
+export function pagesSaid(c: { year: number; pages: { title: string }[] }): string[] {
+  const years = c.pages.map((g) => Number(/\b(1[5-9]\d\d) census/.exec(g.title)?.[1] ?? c.year)), one = new Set(years).size < 2
+  return years.map((y, i) => (years.indexOf(y) === i ? `See the ${y} Page` : one && years.length > 2 ? `Page ${i + 1}` : 'The Next Page'))
+}
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
  *  what we do know: "Wife of Amos Merrow". */
 export function nameFor(f: Family, p: Person): string {

@@ -12,20 +12,20 @@ export function Phone() {
   useEffect(() => say('GET'), [])
   const qr = state?.on && state.url ? (() => { const q = qrcode(0, 'M'); q.addData(state.url!); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }) })() : ''
   if (state?.on) return (
-    <main class="phone pane phone-page"><h1>On your phone</h1>
+    <main class="phone pane phone-page"><h1>On Your Phone</h1>
       <div class="qr" role="img" aria-label={`Code for ${state.url}`} dangerouslySetInnerHTML={{ __html: qr }} />
       <ol><li>Join the same Wi-Fi as this Mac.</li><li>Point the phone’s camera at the code, or go to <b class="addr">{state.url}</b></li><li>Type this password: <b class="pass">{state.password}</b></li></ol>
       <p class="note">It stops when you press Stop, or close the site on this Mac. Use it on your own Wi-Fi, since the password is the only lock.</p>
       <button class="btn main" disabled={busy} onClick={() => say('DELETE')}>Stop</button>
-      <a href="#/">Back to the family</a>
+      <a href="#/">Back to the Family</a>
     </main>
   )
   return (
-    <main class="phone pane phone-page"><h1>On your phone</h1>
+    <main class="phone pane phone-page"><h1>On Your Phone</h1>
       <p>This lets a phone on your Wi-Fi open the family from this Mac. It’s off until you start it, and it needs a new password each time.</p>
       {state?.why && <p role="alert" class="warn">{state.why}</p>}
       <button class="btn main" disabled={busy || !state} onClick={() => say('POST')}>Start</button>
-      <a href="#/">Back to the family</a>
+      <a href="#/">Back to the Family</a>
     </main>
   )
 }

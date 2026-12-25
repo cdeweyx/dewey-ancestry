@@ -5,7 +5,7 @@ import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot,
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -326,6 +326,12 @@ test('"his wife" and "her husband" with the name make a couple married, only whe
   ]) assert.ok(!wed(no), no)
   // "Her" can't be him, and "his" can't be her.
   assert.ok(!hers('She worked for him and his wife, Benjamin.')); assert.ok(!wed('Her husband, Mary, is a slip of the pen.'))
+})
+test('the links to a census’s pages say each year once', () => {
+  const said = (year: number, ...titles: string[]) => pagesSaid({ year, pages: titles.map((title) => ({ title })) })
+  assert.deepEqual(said(1830, 'The 1830 census', 'The 1830 census, the next page', 'The 1840 census', 'The 1840 census, the next page'), ['See the 1830 Page', 'The Next Page', 'See the 1840 Page', 'The Next Page'])
+  assert.deepEqual(said(1850, 'The 1850 census', 'The 1850 census, the next page'), ['See the 1850 Page', 'The Next Page'])
+  assert.deepEqual(said(1850, 'The 1850 census', 'The 1850 census, the next page', 'The 1850 census, the next page'), ['See the 1850 Page', 'Page 2', 'Page 3']); assert.deepEqual(said(1790, 'A page'), ['See the 1790 Page'])
 })
 test('a son or a daughter is named by a parent, even when a brother has the father’s name', () => {
   for (const p of [...f.people, ...f.beside]) if (/^an? (son|daughter|child) of /i.test(p.relation)) { const to = namedIn(f, p); if (to) assert.ok(p.parents.some((q) => q.id === to.id), `${p.id} is headed as a child of ${to.id}`) }
