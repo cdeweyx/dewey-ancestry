@@ -5,7 +5,7 @@ import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot,
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -280,9 +280,14 @@ test('Everyone starts with Conor and any brothers and sisters, and whoever marri
   const all = buildFamily({ ...site, people: site.people.map((p) => (p.id === me.parents[0].id ? dad : p.id === 'you' ? { ...p, parents: [{ ...p.parents[0], id: 'dad' }, p.parents[1]] } : p)), relatives: [...site.relatives, kin('step', 'Ada Quill', 'Married to Rowan Merrow', { spouses: ['dad'] }), kin('sis', 'Fern Merrow', 'Sister', { parents: [{ role: 'father', id: 'dad' }] as Person['parents'] })] })
   const g = generations(all), names = (i: number) => g[i].people.map((p) => p.id)
   assert.equal(g[0].say, 'Wren and Fern'); assert.deepEqual(names(0), ['you', 'sis'])
-  assert.equal(g[1].say, 'Parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
+  assert.equal(g[1].say, 'Parents'); assert.deepEqual([names(1)[0], names(1).at(-1)], ['dad', 'step'], `his two parents stand together (${names(1)})`)
   const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
   assert.equal(generations(f)[0].say, 'Wren')
+})
+test('years go first when the line under a name is about somebody else too', () => {
+  const said = (relation: string, born?: number) => underName(f, { ...f.beside[0], id: 'x', relation, spouses: [], parents: [], living: true, died: undefined, born: born ? { year: born, about: false, text: `${born}` } : undefined } as unknown as Person).map((x) => x.text).join(', ')
+  assert.equal(said('Married to Rowan Merrow', 1973), 'Born 1973, married to Rowan Merrow'); assert.equal(said('Aunt, Rowan’s sister', 1960), 'Born 1960, aunt, Rowan’s sister')
+  assert.equal(said('Sister', 1999), 'Sister, born 1999'); assert.equal(said('A first cousin of Rowan Merrow'), 'A first cousin of Rowan Merrow')
 })
 test('Conor has a first and last name like everybody else, and a middle one still finds him', () => {
   const me = { ...f.get('you')!, ownName: 'Robin Amos Merrow' }, g = { ...f, get: (id: string) => (id === 'you' ? me : f.get(id)) } as typeof f

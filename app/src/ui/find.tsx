@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { type Family, childOf, lifespan, mainSpot, sayPlace } from '../data/family.ts'
 import { buildIndex, type Hit, matched, nearest, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
-import { callThem, cap, firstName, kinWord, lower, nameFor } from '../data/words.ts'
+import { callThem, cap, firstName, kinWord, nameFor, underName } from '../data/words.ts'
 import type { Inset } from '../flight/types.ts'
 import { isStill, SHUT, STILL } from '../motion.ts'
-import { Round, faceOf, tidy } from './bits.tsx'
+import { Round, faceOf, tidy, Under } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
 export const useIndex = (f: Family) => useMemo(() => buildIndex(f), [f])
@@ -22,10 +22,10 @@ function closest(f: Family, small: boolean): Person[] {
 }
 const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 /** Who they are to Conor and when they lived, then whatever tells them apart or says why they matched. */
-function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; why: string } {
+function about(f: Family, h: Hit, twin: boolean): { say: string; why: string } {
   const p = h.person
   const why = h.also ? cap(h.also) : h.why || (twin ? childOf(f, p) : '') || (!years(p) || !p.name.last ? childOf(f, p) || sayPlace(mainSpot(p)) || '' : '')
-  const who = tidy(kinWord(f, p)); return { who, when: who ? lower(years(p)) : years(p), why: tidy(why) }
+  return { say: tidy(underName(f, p).map((x) => x.text).join(', ')), why: tidy(why) }
 }
 
 /**
@@ -93,8 +93,8 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
         {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
           const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
           return (
-            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, say.who, say.when].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
-              <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small">{say.who}{say.who && say.when && ', '}<span class="when">{say.when}</span>{say.why && `${say.who || say.when ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
+            <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} aria-label={[[name, say.say].filter(Boolean).join(', '), say.why].filter(Boolean).join('. ')} onClick={() => onPick(p.id)}>
+              <span><span class="dw-name">{matched(name, typed).map((t, n) => (n % 2 ? <mark key={n}>{t}</mark> : t))}</span><span class="dw-small"><Under f={f} p={p} />{say.why && `${say.say ? '. ' : ''}${say.why}`}</span></span><Round p={p} />
             </li>
           )
         })}</ul>}

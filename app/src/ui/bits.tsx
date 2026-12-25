@@ -1,6 +1,8 @@
 import { picturesOf } from '../data/chapters.ts'
+import type { Family } from '../data/family.ts'
 import type { Label, Person, Picture as Pic } from '../data/types.ts'
-import { kindWord } from '../data/words.ts'
+import { kindWord, underName } from '../data/words.ts'
+import { Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 const MARK: Record<Label, string> = { 'On record': 'record', Probably: 'probably', 'Family story': 'story', "We don't know": 'unknown', 'In the family tree': 'tree' }
@@ -37,6 +39,9 @@ export const Round = ({ p, big }: { p: Person; big?: boolean }) => {
   const f = faceOf(p)
   return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '112px' : '40px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
+
+/** The line under somebody's name in a list. A name in it is never split across two lines, and neither are the years. */
+export const Under = ({ f, p }: { f: Family; p: Person }) => <>{underName(f, p).map((x, i) => <Fragment key={i}>{i > 0 && ', '}{x.when ? <span class="when">{tidy(x.text)}</span> : tidy(x.text).split(/(\p{Lu}[\p{L}.’'-]*(?: \p{Lu}[\p{L}.’'-]*)+)/u).map((t, n) => (n % 2 ? <span class="one-name" key={n}>{t}</span> : t))}</Fragment>)}</>
 
 /** Two letters at most, and none at all when we don't have the name. */
 export const initials = (p: Person) => {

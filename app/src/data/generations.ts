@@ -15,7 +15,7 @@ export function generations(f: Family): Group[] {
     const to = /^Married to /.test(p.relation) ? namedIn(f, p) ?? p.spouses.map((id) => f.get(id)).find((x) => x && f.shown.includes(x)) : undefined
     if (to && to !== p && f.shown.includes(to) && !/^Married to /.test(to.relation)) { wed.set(to, [...(wed.get(to) ?? []), p]); near.delete(p) }
   }
-  const put = (say: string, people: Person[]) => { if (people.length) out.push({ say, people: people.flatMap((p) => [p, ...(wed.get(p) ?? [])]) }) }
+  const theirs = (p: Person) => wed.get(p) ?? [], put = (say: string, people: Person[], apart = false) => { if (people.length) out.push({ say, people: apart ? [...people, ...people.flatMap(theirs)] : people.flatMap((p) => [p, ...theirs(p)]) }) }
   const beside = (n: number, on: (at: number) => boolean) => [...near].filter(([, at]) => Math.floor(at) === n && on(at)).sort(([a, x], [b, y]) => x - y || (a.born?.year ?? 9999) - (b.born?.year ?? 9999)).map(([p]) => p)
   const own = beside(1, (at) => at < 1.5)
   if (me) put(own.length > 3 ? `${middleName(f)}, Brothers and Sisters` : and([middleName(f), ...own.map((p) => firstName(p) || p.name.short)]), [me, ...own])
@@ -23,7 +23,7 @@ export function generations(f: Family): Group[] {
   let level = me ? [me] : []; const seen = new Set<Person>()
   for (let n = 1; n <= last; n++) {
     level = level.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p) => p.back === n && !seen.has(p) && seen.add(p))
-    put(`${heading(relationWord(n, 'parent'))}s`, [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)))
+    put(`${heading(relationWord(n, 'parent'))}s`, [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)), n === 1) // his two parents stand together, and whoever married one of them comes after
     put(BESIDE[n] ?? 'Their Families', beside(n, (at) => n > 1 || at >= 1.5))
   }
   const there = new Set(out.flatMap((g) => g.people)); put('More of the Family', [...near.keys()].filter((p) => !there.has(p)))
