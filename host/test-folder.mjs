@@ -11,12 +11,12 @@ const put = (f, b) => { mkdirSync(path.dirname(f), { recursive: true }); writeFi
 // A made-up picture: soft blobs from a seed, so no two look alike and a crop looks different from the whole.
 const draw = async (seed, w = 600, h = 800) => { let n = seed * 7919 + 1; const r = () => (n = (n * 48271) % 2147483647) / 2147483647; return sharp(Buffer.from(Array.from({ length: 12 * 16 * 3 }, () => Math.floor(r() * 256))), { raw: { width: 12, height: 16, channels: 3 } }).resize(w, h, { fit: 'fill', kernel: 'cubic' }).jpeg().toBuffer() }
 const square = async (b) => { const { width: w, height: h } = await sharp(b).metadata(), s = Math.min(w, h); return w === h ? b : sharp(await sharp(b).rotate().toBuffer()).extract({ left: Math.round((w - s) / 2), top: Math.round((h - s) * 0.42), width: s, height: s }).png().toBuffer() }
-const P = {}; for (const [i, k] of ['couple', 'face1', 'face2', 'full2', 'face3', 'page1', 'page2', 'page3', 'loose'].entries()) P[k] = await draw(i + 1)
+const P = {}; for (const [i, k] of ['couple', 'face1', 'face2', 'full2', 'face3', 'page1', 'page2', 'page3', 'loose', 'more1', 'more2', 'more3'].entries()) P[k] = await draw(i + 1)
 for (const k of ['couple', 'page1', 'page2', 'page3', 'loose']) put(path.join(D, 'finds/ready', `${k}.jpg`), P[k])
-for (const k of ['face1', 'face2', 'full2', 'face3']) put(path.join(D, 'family/photos', `${k}.jpg`), P[k])
+for (const k of ['face1', 'face2', 'full2', 'face3', 'more1', 'more2', 'more3']) put(path.join(D, 'family/photos', `${k}.jpg`), P[k])
 const yes = 'hosted too', no = 'this Mac only'
 json(path.join(D, 'finds/finds.json'), { items: [{ id: 'made-couple', kind: 'Photo', people: ['p1', 'p2'], file: 'ready/couple.jpg', where: yes }, { id: 'made-loose', kind: 'Photo', people: ['p3'], file: 'ready/loose.jpg' }], sections: [{ id: 'made-part', people: ['p1'], where: yes, named: [{ id: 'made-page-1', file: 'ready/page1.jpg', where: yes }], census: { pages: [{ id: 'made-page-2', file: 'ready/page2.jpg', where: yes, hosting: 'Ask first' }, { id: 'made-page-3', file: 'ready/page3.jpg', where: no }] } }] })
-json(path.join(D, 'family/family.json'), { people: [{ id: 'p1', photo: { file: 'photos/face1.jpg', where: yes } }, { id: 'p2', photo: { file: 'photos/face2.jpg', full: 'photos/full2.jpg', where: no } }, { id: 'p3', photo: { file: 'photos/face3.jpg', where: yes, hosting: 'Ask first' } }] })
+json(path.join(D, 'family/family.json'), { people: [{ id: 'p1', photo: { file: 'photos/face1.jpg', where: yes, more: [{ file: 'photos/more1.jpg' }, { file: 'photos/more2.jpg', where: yes, hosting: '' }, { file: 'photos/more3.jpg', where: yes }] } }, { id: 'p2', photo: { file: 'photos/face2.jpg', full: 'photos/full2.jpg', where: no } }, { id: 'p3', photo: { file: 'photos/face3.jpg', where: yes, hosting: 'Ask first' } }] })
 json(path.join(D, 'finds/whole-pages.json'), { items: [] }); json(path.join(D, 'site-content/held-back.json'), { held: [] })
 
 const run = async (name, wants, plant) => {
@@ -35,6 +35,9 @@ const all = [
   await run('the same face under a name that isn’t its own', true, async ({ b, face }) => { b.pictures[0].face = await face(P.face2, '0123456789abcdef') }),
   await run('the whole photo behind a held face', true, async ({ img }) => { await img(P.full2) }),
   await run('a family photo with a note to hold it, by its id alone', true, async ({ a, img }) => { a.pictures.push({ id: 'face-p3', sizes: await img(P.couple), face: null }) }),
+  await run('another photo of somebody with no mark of its own, beside a cleared one', true, async ({ a, img }) => { a.pictures.push({ id: 'more-p1-0', sizes: await img(P.more1), face: null }) }),
+  await run('another photo with an empty note to hold it', true, async ({ a, img }) => { a.pictures.push({ id: 'more-p1-1', sizes: await img(P.more2), face: null }) }),
+  await run('another photo with its own yes goes through', false, async ({ a, img }) => { a.pictures.push({ id: 'more-p1-2', sizes: await img(P.more3), face: null }) }),
   await run('a section’s page with a note to hold it', true, async ({ a, img }) => { a.sections[0].census.pages.push({ id: 'made-page-2', sizes: await img(P.page2) }) }),
   await run('the same page, as a loose file nothing names', true, async ({ img }) => { await img(P.page2, 400, 'fedcba9876543210') }),
   await run('a section’s page marked for this Mac only', true, async ({ a, img }) => { a.sections[0].census.pages.push({ id: 'made-page-3', sizes: await img(P.page3) }) }),

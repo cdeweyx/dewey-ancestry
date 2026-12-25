@@ -43,7 +43,7 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   const title = (e: HTMLHeadingElement | null) => { top.current = e; if (typeof heading === 'function') heading(e); else if (heading) heading.current = e }
 
   return (
-    <div class="dw" data-one-side={both ? undefined : ''}>
+    <div class="dw" data-one-side={both ? undefined : ''} data-beside={person && !small ? '' : undefined}>
       <h1 ref={title} tabIndex={-1}>Artifacts</h1>
       {!small && !person && both && <Choices sort={sort} inert={!!shown} onPick={(s) => setPath(s === 'all' ? [] : [s], 'replace')} />}
       <Wall all={all} pieces={pieces} sort={sort} small={small} made={read} hidden={shown?.id ?? null} inert={!!one} lit={lit} years={!person} onOpen={open} />

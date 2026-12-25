@@ -9,7 +9,7 @@ import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
 import { called, dated, gather, halves, hasBoth, named, only, piecesFor, saysMore, sideOf, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { closerOf, firstOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
-import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STANDS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
+import { COLUMNS, EDGE, INK, LIFT, LINES_TALL, LOOSE, PHONE, SIDEWAYS, STANDS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
@@ -30,8 +30,7 @@ function holds(rows: WallRow[], pieces: Piece[], room: number, gap: number) {
       const x = pieces[c.i]
       assert.ok(Math.abs(c.w / c.h - x.shape) < 1e-6 * x.shape + 1e-9, `${at}: a picture lost its shape`)
       assert.ok(c.w <= x.cap + 0.01, `${at}: bigger than it may be`)
-      assert.ok(c.w + 2 * (EDGE + (c.mat ?? 0)) <= c.room + 0.01 || r.slide, `${at}: a picture leaves its place`)
-      if (c.mat) assert.ok(c.w > x.cap - 0.01, `${at}: more white around one that could be bigger`)
+      assert.ok(c.w + 2 * EDGE <= c.room + 0.01 || r.slide, `${at}: a picture leaves its place`)
     }
   }
   assert.deepEqual(order(rows).sort((a, b) => a - b), pieces.map((_, i) => i), `${room}: every picture, once`)
@@ -44,7 +43,7 @@ function onPhone(pieces: Piece[], room: number, thinOk = 0) {
 }
 /** The years run down the wall: nothing in a row is more than a few years newer than anything over it. */
 const inTime = (rows: WallRow[], all: Shape[], at: string) => { let least = Infinity; for (const r of rows) { const y = r.cols.flat().map((c) => all[c.i].year!); assert.ok(Math.max(...y) <= least + COLUMNS.trade, `${at}: ${Math.max(...y)} under ${least}`); least = Math.min(least, ...y) } }
-/** A computer's wall, or a phone's held sideways: the rule in DESIGN.md. Gives how many rows stop short of the right edge, not counting the last. */
+/** A computer's wall, or a phone's held sideways: the rule in DESIGN.md. Gives how many rows stop short of the right edge, not counting the last. A few pixels more in each gap still reach it. */
 function onDesk(pieces: Piece[], room: number, sizes = COLUMNS) {
   const all = shapes(pieces, true), rows = layColumns(all, room, sizes); holds(rows, pieces, room, COLUMNS.gap)
   for (const [n, r] of rows.entries()) {
@@ -56,7 +55,7 @@ function onDesk(pieces: Piece[], room: number, sizes = COLUMNS) {
   // The first row has the newest few in any order, when there's a face to put first.
   const first = rows[0]?.cols.flat() ?? [], opens = !!first.length && !!all[first[0].i].face && first.every((c) => c.i < first.length)
   inTime(opens ? rows.slice(1) : rows, all, `${room}`)
-  return rows.slice(0, -1).filter((r) => !r.full).length
+  return rows.slice(0, -1).filter((r) => !r.full && room - total(r.cols, COLUMNS.gap) > LOOSE * (r.cols.length - 1) + 0.5).length
 }
 
 test('the wall holds for any mix of pictures at any width', () => {
@@ -82,7 +81,7 @@ test('with only photos or only records dated, the wall opens on those, and there
   assert.deepEqual([both, records, photos, none].map(hasBoth), [true, false, false, false])
   assert.deepEqual((['all', 'photos', 'records'] as const).map((s) => [both, records, photos, none].map((all) => sideOf(all, s))), [['all', 'all', 'all', 'all'], ['photos', 'records', 'photos', 'photos'], ['records', 'records', 'photos', 'records']])
 })
-test('small scans get more white around them instead of leaving a hole or going soft', () => {
+test('small scans hang beside others that fit, so there’s no hole and no print has more white than the rest', () => {
   const photo = (year: number, cap = 1600): Shape => ({ shape: 1.4, strip: false, cap, year }), strip = (year: number, cap: number): Shape => ({ shape: 7, strip: true, cap, year }), stone = (year: number): Shape => ({ shape: 0.62, strip: false, cap: 900, year })
   const all = Array.from({ length: 60 }, (_, i) => { const year = 2000 - i * 4; return [photo(year), strip(year, 520), stone(year), photo(year, 210), strip(year, 2400), photo(year)][i % 6] })
   for (const [sizes, rooms] of [[COLUMNS, [601, 841, 1076, 1211, 1615]], [SIDEWAYS, LOW]] as const) for (const room of rooms) {
@@ -119,7 +118,7 @@ test('only what has a year hangs, newest first, and a guessed year hangs in its 
 })
 test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and the widest size in the finds list always wins', () => {
   const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40), pic('clipping', 600, 125)])])
-  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), dense === 1 ? 400 : 260, 'a small scan goes a little soft before it goes tiny'); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * 17.5); assert.equal(cap('clipping'), dense === 1 ? 600 : 120 * 4.8, 'writing goes a little soft before it goes tiny') }
+  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), dense === 1 ? 400 : 300, 'a small scan goes a little soft before it goes tiny'); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * INK * 17.5); assert.equal(cap('clipping'), 600 * INK, 'writing goes a little soft before it goes tiny') }
   const row = layPhone([{ shape: 24, strip: true, cap: 4000 }], 358)
   assert.ok(row[0].cols[0][0].h >= THIN && row[0].cols[0][0].w > 358, 'too long for a phone, so it slides'); assert.ok(24 > STRIP)
 })
@@ -160,9 +159,16 @@ test('a record about somebody living is never shown, and their photos are', () =
 test('a census page from 1950 or later is never shown whole', () => {
   for (const year of [1950, 1951, 2009, null, undefined]) assert.equal(wholeIsOpen(year), false, `${year}`)
   for (const year of [1949, 1940, 1642]) assert.equal(wholeIsOpen(year), true, `${year}`)
-  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {}, together: [] }
+  const page = { width: 900, height: 1400, sizes: [{ w: 900, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {}, together: [] }
   const all = gather(family([person('p1', [pic('c50', 900, 200, { year: 1950 }), pic('c40', 900, 300, { year: 1940 })])]))
   assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
+})
+
+test('a picture that already shows nearly its whole page has no button for the rest', () => {
+  const page = (at: Page['at'], height = 1000): Page => ({ width: 1000, height, sizes: [{ w: 1000, src: 'a.webp' }], at, lines: [] })
+  const pages = { most: page([0.03, 0.02, 0.93, 0.96]), part: page([0.1, 0.1, 0.8, 0.9]), pieced: page(null), joined: page(null, 1200) }
+  const all = gather(family([person('p1', Object.keys(pages).map((id) => pic(id, 960, 940)))])), has = (id: string) => !!pageOf({ ...NONE, pages }, all[named(all, id)])
+  assert.deepEqual(Object.keys(pages).map(has), [false, true, false, true])
 })
 
 test('the line under a title says the year, and who, when the title leaves it out', () => {
@@ -218,6 +224,14 @@ test('a phone opens on the newest photo of somebody, alone and as wide as the ro
   for (const x of [photo(1.1), photo(1.5, { face: false }), photo(1.5, { cap: 200 })]) assert.ok(first([x, ...rest]).cols.length > 1)
   assert.ok(layPhone([photo(1.5), ...rest], 350).slice(1).some((r) => r.cols.length > 1), 'and the rest hang side by side')
   const stone = photo(0.6, { face: false, stone: true, year: 2011 }); assert.equal(first([stone, ...rest]).cols[0][0].i, 1)
+})
+test('on a phone a small picture at the edge of a batch still finds one to share its row', () => {
+  const page = (year: number, shape: number, cap = 1500): Shape => ({ shape, strip: false, cap, year }), strip = (year: number): Shape => ({ shape: 9, strip: true, cap: 2000, year })
+  for (let before = 8; before < 40; before++) for (const room of [320, 335, 350]) {
+    const all = [...Array.from({ length: before }, (_, i) => page(1900 - i * 0.5, 1.3)), page(1855, 1.14), page(1850, 1.69), page(1850, 0.75, 126), ...Array.from({ length: 12 }, (_, i) => strip(1848 - i)), ...Array.from({ length: 16 }, (_, i) => page(1831 - i * 4, 1.3))]
+    const row = layPhone(all, room).find((r) => r.cols.flat().some((c) => c.i === before + 2))!
+    assert.ok(row.cols.length > 1, `${before} before it, at ${room}`)
+  }
 })
 test('a phone’s records open on the ones picked for it, one to a row, and a tall one shows only a part', () => {
   const strip = (year: number): Shape => ({ shape: 5, strip: true, cap: 900, year }), all = [strip(2009), strip(1906), { ...strip(1900) }, { shape: 1.14, strip: false, cap: 877, year: 1841 }]

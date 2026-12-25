@@ -154,7 +154,7 @@ function twin(f: Family, stays: Stay[], p: Person): string | undefined {
 }
 const there = (a: Area) => inside(a.wide ? `somewhere in ${a.name}` : a.name)
 /** The family file's line, put after the name, so its first word loses its capital. */
-const wasBooked = (s: string) => s.replace(/^Booked/, 'was booked').replace(/^Sailed/, 'sailed')
+const wasBooked = (s: string) => s.replace(/^(Booked|Listed)/, (w) => `was ${w.toLowerCase()}`).replace(/^Sailed/, 'sailed')
 /** The first time a sentence names a place or a person with a page, the name opens it. */
 function Linked({ text, ways }: { text: string; ways: { name: string; /** to say instead */ say?: string; go(): void }[] }) {
   let rest = text; const out: ComponentChildren[] = []

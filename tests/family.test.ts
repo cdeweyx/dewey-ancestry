@@ -4,7 +4,7 @@ import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, siblingWord, spouseWord, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { doubtIn, picturesOf } from '../app/src/data/chapters.ts'
-import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
+import { fewDates, lifeInOrder, opening, shortLife, whereNot } from '../app/src/data/life.ts'
 import { apart, callThem, closestSay, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, madeUpSay, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, underName, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import { recordWeds } from '../app/src/data/wed.ts'
@@ -61,13 +61,17 @@ test('a relative who isn’t on the line has a page and no line', () => {
   assert.equal(f.line(aunt.id).length, 0)
   assert.ok(f.children('p1').includes(aunt))
 })
+/** Places for a birth and a death, for years that somebody has more than a year for */
+const PLACED = { places: ['born', 'died'].map((kind) => ({ kind, name: 'Ohio' })), lines: [] }
 test('years say how sure we are once, with the less certain of the two', () => {
-  const p = (b?: string, d?: string) => ({ born: { year: 1, about: false, text: '1876', label: b }, died: d === 'none' ? null : { year: 2, about: false, text: '1951', label: d } }) as unknown as Person
+  const p = (b?: string, d?: string) => ({ ...PLACED, born: { year: 1, about: false, text: '1876', label: b }, died: d === 'none' ? null : { year: 2, about: false, text: '1951', label: d } }) as unknown as Person
   assert.equal(sureOfYears(p()), null); assert.equal(sureOfYears(p('Probably')), 'Probably'); assert.equal(sureOfYears(p('Probably', 'Family story')), 'Family story')
-  assert.equal(sureOfYears(p('Family story', 'none')), 'Family story'); assert.equal(sureOfYears(p('On record', 'Probably')), 'Probably'); assert.equal(sureOfYears({ born: null, died: null } as Person), null)
+  assert.equal(sureOfYears(p('Family story', 'none')), 'Family story'); assert.equal(sureOfYears(p('On record', 'Probably')), 'Probably'); assert.equal(sureOfYears({ ...PLACED, born: null, died: null } as unknown as Person), null)
+  // A year with no place and no line is only in the family tree, and nowhere else on the page says so.
+  assert.equal(sureOfYears({ ...p(), places: [] }), 'In the family tree'); assert.equal(sayYears({ ...p(), places: [] }), '1876 to 1951\u2002Family story'); assert.equal(sureOfYears({ ...p(), places: [], lines: [{ text: 'Born in Ohio.' }, { text: 'Died in Ohio.' }] } as unknown as Person), null)
 })
 test('Probably goes before the years and any other label after them, for every view', () => {
-  const p = (b?: string, d?: string, about = '') => ({ living: false, born: { year: 1912, about: false, text: `${about}1912`, label: b }, died: { year: 2009, about: false, text: '2009', label: d } }) as unknown as Person
+  const p = (b?: string, d?: string, about = '') => ({ ...PLACED, living: false, born: { year: 1912, about: false, text: `${about}1912`, label: b }, died: { year: 2009, about: false, text: '2009', label: d } }) as unknown as Person
   assert.equal(sayYears(p()), '1912 to 2009'); assert.equal(sayYears(p('Probably')), 'Probably 1912 to 2009'); assert.equal(sayYears(p('Probably', undefined, 'about ')), 'Probably about 1912 to 2009')
   assert.equal(sayYears(p('Family story')), '1912 to 2009\u2002Family story'); assert.equal(sayYears(p('Probably', 'In the family tree')), '1912 to 2009\u2002Family story')
   assert.deepEqual(yearsOf(p('Family story')), { years: '1912 to 2009', label: 'Family story' }); assert.equal(sayYears({ ...p('Probably'), died: null }), 'Probably born 1912'); assert.equal(sayYears({ ...p(), born: null, died: null }), '')
@@ -247,6 +251,43 @@ test('a fact or two reads as a sentence, and no year gets lost', () => {
   assert.equal(shortLife(p([said(null, 'We don’t know when or where.')], { born: null, died: null }))?.length, 1)
 })
 
+test('a place nobody knows is said once, in a sentence, and only when the page has something else to say', () => {
+  const w = (text: string) => ({ year: +/\d{4}/.exec(text)![0], about: false, text }), line = (year: number | null, text: string) => ({ year, text, label: 'On record', source: 'A page' })
+  const p = (more = {}) => made('a', 'Amos', 'Quill', { relation: 'Grandfather', born: w('1801'), died: w('1870'), ...more }), lived = [line(1850, 'Living in Akron, Ohio.')], says = (x: Person) => whereNot(f, x), rows = (x: Person) => lifeInOrder(x).dated.map((m) => m.text)
+  // Two years are beside the name already, so there's nothing left to say.
+  assert.deepEqual(rows(p()), []); assert.equal(says(p()), '')
+  assert.deepEqual(rows(p({ lines: lived })), ['Living in Akron, Ohio.']); assert.equal(says(p({ lines: lived })), 'We don’t know where Amos was born or where he died.')
+  assert.equal(says(p({ lines: lived, relation: 'Ancestor' })), 'We don’t know where Amos was born or died.'); assert.equal(says(p({ lines: lived, died: null })), 'We don’t know where Amos was born.')
+  assert.equal(says(p({ lines: [...lived, line(1870, 'Died in Akron.')] })), 'We don’t know where Amos was born.')
+  assert.equal(says(p({ lines: [...lived, line(1801, 'Born in Ohio.')] })), 'We don’t know where Amos died.')
+  // A day is worth its own row. A year alone isn't, even with a source: How We Know has that.
+  assert.deepEqual(rows(p({ born: w('May 8, 1801'), died: null })), ['Born May 8.']); assert.deepEqual(rows(p({ born: { ...w('1801'), source: 'A stone' }, died: null })), []); assert.deepEqual(lifeInOrder(p({ born: { ...w('1801'), source: 'A stone' }, died: null })).quiet.map((m) => [m.when, m.source]), [['1801', 'A stone']])
+  // Not twice, never for somebody living, and somebody with no name isn't given one.
+  assert.equal(says(p({ died: null, lines: [...lived, line(null, 'We don’t know when or where he was born.')] })), ''); assert.equal(says(p({ died: null, lines: [...lived, line(null, 'We don’t know her birth name.')] })), 'We don’t know where Amos was born.')
+  assert.equal(says(p({ living: true, died: null, lines: lived })), ''); assert.equal(says({ ...p({ lines: lived }), name: { full: 'Name not known', short: 'Name not known', first: '', last: '', known: false } }), 'We don’t know where he was born or where he died.')
+  for (const x of [p(), p({ lines: lived }), p({ born: w('May 8, 1801') })]) assert.doesNotMatch(rows(x).join(' '), /We don’t know/)
+})
+test('a line that only repeats the year at the top is left out, and one with a day, a place or another year stays', () => {
+  const w = (text: string, about = false) => ({ year: +/\d{4}/.exec(text)![0], about, text }), line = (year: number | null, text: string) => ({ year, text, label: 'Probably', source: 'A school yearbook' })
+  const p = (lines: object[], more = {}) => made('a', 'Amos', 'Quill', { relation: 'Grandfather', born: w('1801'), died: w('before 1870', true), lines, ...more }), rows = (x: Person) => lifeInOrder(x).dated.concat(lifeInOrder(x).undated).map((m) => m.text)
+  const home = line(1850, 'Living in Akron, Ohio.')
+  for (const t of [line(1801, 'Born.'), line(1801, 'Born 1801.'), line(1801, 'Born in 1801.'), line(null, 'Born.'), line(1870, 'Died.'), line(1870, 'Died before 1870.')]) assert.deepEqual(rows(p([t, home])), [home.text], t.text)
+  for (const t of [line(1801, 'Born May 8.'), line(1801, 'Born in Ohio.'), line(1803, 'Born.'), line(1801, 'Born about 1801.'), line(1870, 'Died there.'), line(1870, 'Died there before 1870.'), line(1870, 'Died in 1870.')]) assert.ok(rows(p([t, home])).includes(t.text), t.text)
+  assert.deepEqual(rows(p([line(1801, 'Born.')], { born: null, died: null })), ['Born.'], 'nothing at the top has that year')
+  // How We Know keeps where the year came from, and the place nobody knows is still said.
+  const x = p([line(1801, 'Born.'), home]); assert.deepEqual(lifeInOrder(x).quiet.map((m) => [m.when, m.source]), [['1801', 'A school yearbook']]); assert.equal(whereNot(f, x), 'We don’t know where Amos was born or where he died.')
+  // The file's own "We don't know where" is said once, the same way as everybody else's.
+  const y = p([line(1801, 'Born. We don’t know where.'), home, line(1870, 'Died in Akron.')]); assert.deepEqual(rows(y), [home.text, 'Died in Akron.']); assert.equal(whereNot(f, y), 'We don’t know where Amos was born.')
+  // It doesn't hide a place the tree has.
+  assert.deepEqual(rows(p([line(1801, 'Born.')], { places: [{ kind: 'born', year: 1801, name: 'Akron, Ohio' }] })), ['Born in Akron, Ohio.'])
+})
+test('a son or a daughter on their own page is one on their parents’ pages, and nobody is guessed from a first name', () => {
+  const kid = (id: string, first: string, text: string) => made(id, first, 'Quill', { relation: 'First cousin', parents: [{ role: 'father', id: 'dad' }, { role: 'mother', id: 'mom' }], lines: text ? [{ text, label: 'Family story', year: null }] : [] })
+  const g = familyOf(made('dad', 'Amos', 'Quill', { children: ['a', 'b', 'c', 'd'] }), made('mom', 'Ada', 'Hale', { children: ['a', 'b', 'c', 'd'] }), kid('a', 'Tom', 'Son of Ada and Amos, and a grandson of Ruth Hale.'), kid('b', 'Ruth', 'Youngest daughter of Ada and Amos.'), kid('c', 'Mary', 'Child of Ada and Amos, and a grandchild of Ruth Hale.'), kid('d', 'Robert', 'Bought a farm with the son of a neighbor.'))
+  const role = (on: string, of: string) => (around(g, g.get(on)!).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person.id === of)!).role
+  for (const on of ['dad', 'mom']) assert.deepEqual(['a', 'b', 'c', 'd'].map((x) => role(on, x)), ['Son', 'Daughter', 'Child', 'Child'])
+  assert.deepEqual(['a', 'b', 'd'].map((x) => role('c', x)), ['Brother', 'Sister', 'Brother or sister'])
+})
 test('somebody living is only ever found by the name they were born with', () => {
   const she = f.shown.find((p) => p.name.known && otherNames(f, p).length)!
   assert.deepEqual(otherNames(f, { ...she, living: true }), [])
@@ -352,7 +393,13 @@ test('two people who had children are husband and wife only when a line says so 
   // They share a last name, and the line names only one of them, or somebody else who has it.
   for (const no of ['Amos Quill married in 1850.', 'Married Ruth Quill on May 8.', 'His sister Mary married Robert Finch.', 'Robert Finch married Mary Quill’s cousin.', 'Married Mary Finch on May 8.', '']) assert.ok(!pair(no), no)
   assert.ok(!pair('Married Ruth Hale on May 8.', 'Hale'), 'her sister isn’t her'); assert.ok(!pair('', 'Quill', 'Married to Ruth Quill'), 'nor is another wife')
-  for (const yes of ['Married Mary Quill on May 8.', 'Married Mary on May 8.', 'He married Mary Quell in Salem.', 'Married twice. Mary came first.', 'After his father died, he married Mary.']) assert.ok(pair(yes), yes)
+  for (const yes of ['Married Mary Quill on May 8.', 'Married Mary on May 8.', 'He married Mary Quell in Salem.', 'After his father died, he married Mary.']) assert.ok(pair(yes), yes)
+  // Only the clause that says it happened counts, and it has to name the other one.
+  for (const no of ['Amos never married Mary Quill.', 'Never married Mary.', 'Amos did not marry Mary Quill.', 'He didn’t get married to Mary.', 'Amos wasn’t married to Mary Quill.', 'Engaged to Mary Quill in 1850.', 'Engaged to be married to Mary Quill.', 'He was engaged to Mary and married in 1850.',
+    'Was to have married Mary Quill in May.', 'He may have married Mary.', 'There’s no record that he married Mary.', 'Nobody knows whether he married Mary Quill.', 'Mary never married Amos.', 'Amos and Mary never married.',
+    'Married twice. Mary came first.', 'Married Ruth Finch. Mary was a neighbor.', 'Married Ruth Finch, a friend of Mary Quill.', 'Mary Quill saw him married to Ruth Finch.', 'Married in Salem, where Mary lived.', 'Robert Finch was married to Mary.', 'Robert Finch was married to Amos’s daughter Mary.', 'Ruth came home and married Amos, and Mary moved away.']) assert.ok(!pair(no), no)
+  for (const yes of ['Amos never went to sea, and he married Mary in 1850.', 'He was engaged to Ruth Finch, but married Mary Quill.', 'Amos and Mary were married in Salem.', 'He and Mary married in 1850.', 'A minister married Amos and Mary.', 'Mary married Amos on May 8.', 'Married to Mary by November.', 'Married on May 8 in Salem to Mary Quill.', 'Married first to Mary.',
+    'Living in Salem, Massachusetts, married to Mary, with Tom.', 'Married a Miss Quill, the town history says.', 'Married Rev. Mary L. Quill in Salem.', 'Two books say this is the Amos who married Mary.']) assert.ok(pair(yes), yes)
   assert.ok(pair('', 'Hale', 'Married to Mary Hale')); assert.ok(pair('', 'Hale', 'Grandparent', 'Named in her mother’s will as married to Amos Quill.'))
 })
 /** Somebody made up, for a family of a few */
@@ -362,7 +409,7 @@ const rowsOf = (g: typeof f, id: string) => around(g, g.get(id)!).flat().map((r)
 test('a record or a gravestone that says wife or husband makes a couple married, only when it joins the two', () => {
   const amos = made('a', 'Amos', 'Quill').name, mary = { ...made('b', 'Mary', 'Tolliver').name, full: 'Mary Philura Tolliver' }
   for (const yes of ['Ada, daughter of Amos Quill & Mary his wife, was born 17th.', '"Amos Quill and his wife, Mary", with children.', '"Amos Quill, wife Mary", with children.', 'MARY wife of AMOS QUILL, died March 13, 1865', 'PHILURA T. Wife of AMOS QUILL', 'Mary was married to Amos and had the children Tom and Ada.', 'AMOS [Q]UILL MAY 2-, 1801 FEB 12, 1882 MARY HIS WIFE FEB 28, 1804']) { assert.ok(recordWeds(yes, amos, mary), yes); assert.ok(recordWeds(yes, mary, amos), yes) }
-  for (const no of ['Tom, son of Amos and Mary Quill.', 'Amos Quill. Mary, wife of Robert Finch.', 'Amos Quill, brother of Robert and his wife, Mary', 'Amos Quill and his wife, Ruth. Mary, daughter.', 'AMOS QUILL 1801 ROBERT FINCH 1802 MARY HIS WIFE', '']) assert.ok(!recordWeds(no, amos, mary), no)
+  for (const no of ['Tom, son of Amos and Mary Quill.', 'Amos Quill. Mary, wife of Robert Finch.', 'Amos Quill, brother of Robert and his wife, Mary', 'Amos Quill and his wife, Ruth. Mary, daughter.', 'AMOS QUILL 1801 ROBERT FINCH 1802 MARY HIS WIFE', 'Mary was never married to Amos.', 'Mary was not the wife of Amos.', 'Mary did not get married to Amos.', 'Mary was engaged to Amos.', 'Mary, sister of the wife of Amos Quill', '']) assert.ok(!recordWeds(no, amos, mary), no)
   // The record is on the child's link to the two of them.
   const couple = (says?: string) => { const g = familyOf(made('him', 'Amos', 'Quill', { spouses: ['her'], children: ['kid'] }), made('her', 'Mary', 'Tolliver', { spouses: ['him'], children: ['kid'] }), made('kid', 'Tom', 'Quill', { parents: [{ role: 'father', id: 'him', says }, { role: 'mother', id: 'her' }] })); return [spouseWord(g, g.get('him')!, g.get('her')!), spouseWord(g, g.get('her')!, g.get('him')!)] }
   assert.deepEqual(couple('Tom, son of Amos Quill & Mary his wife'), ['Wife', 'Husband']); assert.deepEqual(couple('Tom, son of Amos and Mary'), ['', '']); assert.deepEqual(couple(), ['', ''])
@@ -429,13 +476,13 @@ test('a son or a daughter is named by a parent, even when a brother has the fath
 })
 test('small words: where a record is kept, a date that’s already a guess, and one period', () => {
   assert.deepEqual(['Not held', 'Printed book, not opened', 'Printed book; no original named', undefined, 'Printed book', 'The town hall'].map(keptAt), ['', '', '', '', 'Printed book', 'Kept at: The town hall'])
-  const old = { ...f.people.find((p) => p.back === 4) ?? f.people.at(-1)!, living: false, near: false, born: { year: 1590, about: true, text: 'by about 1590', label: 'Probably' }, died: { year: 1665, about: true, text: 'about 1665' } } as Person
+  const old = { ...f.people.find((p) => p.back === 4) ?? f.people.at(-1)!, living: false, near: false, born: { year: 1590, about: true, text: 'by about 1590', label: 'Probably' }, died: { year: 1665, about: true, text: 'about 1665', label: 'On record' } } as Person
   assert.deepEqual(yearsOf(old), { years: 'About 1590 to about 1665', label: '' })
   assert.deepEqual(['He sold it', 'He sold it.', 'She said “no”', 'She said “no.”', 'Is it?'].map(oneStop), ['He sold it.', 'He sold it.', 'She said “no.”', 'She said “no.”', 'Is it?'])
 })
 test('a month and a year are never read as a day, and "before June" stays before', () => {
   const at = (text: string, year: number): any => ({ text, year, about: /about/.test(text), label: 'On record' })
-  const said = (born: any, died: any = null) => { const { dated } = lifeInOrder({ id: 'x', name: { full: 'Ann Merrow', short: 'Ann Merrow', first: 'Ann', last: 'Merrow', known: true }, born, died, lines: [], places: [], parents: [], spouses: [], children: [], pictures: [], living: false, relation: '' } as any); return dated.map((m) => `${m.when}: ${m.text.replace(' We don’t know where.', '')}`) }
+  const said = (born: any, died: any = null) => { const { dated } = lifeInOrder({ id: 'x', name: { full: 'Ann Merrow', short: 'Ann Merrow', first: 'Ann', last: 'Merrow', known: true }, born, died, lines: [], places: [], parents: [], spouses: [], children: [], pictures: [], living: false, relation: '' } as any); return dated.map((m) => `${m.when}: ${m.text}`) }
   assert.deepEqual(said(at('May 1902', 1902), at('November 1986', 1986)), ['1902: Born in May.', '1986: Died in November.'])
   assert.deepEqual(said(at('May 19, 1902', 1902), at('November 8, 1986', 1986)), ['1902: Born May 19.', '1986: Died November 8.'])
   assert.deepEqual(said(at('before June 1690', 1690), at('after July 1745', 1745)), ['before 1690: Born before June.', 'after 1745: Died after July.'])

@@ -38,8 +38,8 @@
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .18), inset 1.5px 2px .75px #fff, inset 0 0 0 2.5px rgb(255 255 255 / .3), inset -1.25px -1.75px .75px rgb(52 72 102 / .34), inset -3px -5px 6px rgb(52 72 102 / .22);
   --dw-glass-fall: 1px 2px 3px rgb(20 35 55 / .2), 4px 9px 18px -1px rgb(20 35 55 / .24);
   /* The chosen word stands on a darker piece of the same glass, in the ink's own color. A picker's is only a tint. */
-  --dw-lens: linear-gradient(rgb(46 60 88 / .82), rgb(24 38 64 / .76));
-  --dw-lens-edge: inset 0 0 0 .75px rgb(255 255 255 / .3), inset 1.25px 2px .75px rgb(255 255 255 / .72), inset -1px -1.25px .75px rgb(255 255 255 / .34), inset 0 0 9px rgb(176 194 226 / .3), 1px 2px 4px rgb(8 18 33 / .32);
+  --dw-lens: linear-gradient(160deg, rgb(22 34 60 / .86), rgb(44 60 94 / .8));
+  --dw-lens-edge: 0 0 0 .5px rgb(14 25 50 / .34), inset .75px 1px .75px rgb(255 255 255 / .9), inset -.75px -1px .75px rgb(206 212 250 / .5), inset 0 0 0 .75px rgb(196 207 240 / .3), inset 5px 6px 9px -3px rgb(186 203 240 / .4), inset -4px -6px 10px -4px rgb(170 186 230 / .34), 1.5px 3px 5px rgb(8 18 33 / .34);
   --dw-lens-soft: rgb(40 72 112 / .15);
 
   /* What the years down the right take from that edge: their 32px margin and their glass, which grows with the text. */
