@@ -109,8 +109,8 @@ try {
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
     await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200)
     // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
-    const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), x = Math.max(0, Math.ceil(r.left))
-      document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - x, height: innerHeight - y } })
+    const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), round = r.bottom > innerHeight ? 0 : 28, x = Math.max(0, Math.ceil(r.left)) + round // inside its round corners, where the view can be seen
+      document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - round - x, height: innerHeight - y } })
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
     await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-words">.view-in, .sheet-scroll { visibility: hidden !important }</style>')); await W(p, 200); const none = await shot()
     const off = await differs(all, none); await p.evaluate(() => { document.querySelector('#no-bar').remove(); document.querySelector('#no-words').remove() })
