@@ -51,4 +51,4 @@ The picture viewer shows each picture's source, linked to its page. A Creative C
 
 ## Cost
 
-Nothing, on Cloudflare's free plan. If that changes, it's Conor's decision before anything is bought.
+Nothing, on Cloudflare's free plan. If that changes, it's Conor's decision before anything is bought. To stay free, each request has to take under 10 ms of computing, so the password check is a fast keyed one and the server never unpacks, resizes or rewrites a file.
