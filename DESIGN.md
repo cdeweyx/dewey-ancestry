@@ -26,8 +26,8 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `--dw-red` | `#a82e1c` | The family line |
 | `--dw-told` | The same red, 5px on and 5px off | A step on the family line that's only Family story |
 | `--dw-mist` | `#e9eef2` | The page's own top and bottom edge, and the bars a phone's browser draws past them |
-| `--dw-lens` | Ink-blue glass, `rgb(44 58 84 / .86)` down to `rgb(25 40 66 / .82)`, white words | The view that's open |
-| `--dw-lens-soft` | `rgb(40 72 112 / .17)`, ink words | The choice you've made inside a view, on glass |
+| `--dw-lens` | Ink-blue glass, `rgb(46 60 88 / .82)` down to `rgb(24 38 64 / .76)`, white words | The view that's open |
+| `--dw-lens-soft` | `rgb(40 72 112 / .15)`, ink words | The choice you've made inside a view, on glass |
 | `--dw-lens-pale` | `#d6dfe7`, ink words | The same tint where there's no glass under it |
 | `--dw-deep` | `#1b322d` | The dark edge round words on the sea in Places |
 | `--dw-dot` | `#f2c14e`, rim `#7a4a12` | Somebody on a line with no picture |
@@ -80,14 +80,14 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 
 | | Fill | Shape |
 | --- | --- | --- |
-| A control | White at 70% at the top and 64% at the foot, over a 9px blur with colors at 1.4 | Fully round ends |
+| A control | White at 66% at the top and 62% at the foot, over a 9px blur with colors at 1.4. The left end is lighter, where the light lands | Fully round ends |
 | Something you read from: a panel, open search and its results | `rgb(252 253 251)`, solid. At .985, dark words behind it still show | 28px corners |
 
 - **You see through a control.** The map, a picture or the Fan's lines show softly behind the words. It's the same glass on every view, so a bar that stays put while the page changes doesn't change with it.
-- **Edge:** a hair of ink all round, white where the light lands from high left, and shade along the far edge. That shade is what gives it a thickness. No second bright line inside it: that looks like molded plastic.
-- **Shadow:** `1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18)`. Down and to the right only. All round, it turns into a gray outline.
+- **Edge:** a hair of ink all round, white where the light lands from high left, and shade along the far edge. That shade is what gives it a thickness. A soft pale band runs just inside the rim. Keep it soft: a second hard bright line looks like molded plastic.
+- **Shadow:** `1px 2px 3px rgb(20 35 55 / .2), 4px 9px 18px -1px rgb(20 35 55 / .24)`. Down and to the right only. All round, it turns into a gray outline.
 - **The dark lens** is a darker piece of the same glass, in the ink's own blue, with its own thin light edge. Green belongs to the name's cloth.
-- **Words:** ink on glass is over 6 to 1 on black, and white on the lens is over 7 to 1 on white. `tests/glass.test.ts` works both out from the colors.
+- **Words:** at worst, ink on glass is 5.5 to 1 over black, ink on a picker's chosen one is 4.7, and white on the lens is 6.4 over white. `tests/glass.test.ts` works both out from the colors.
 - **Solid white** when somebody has asked for less transparency or more contrast.
 - **The blur** is only on glass that stays still. Nothing that moves across the map has one.
 - **Pictures** go on under the bar, where the glass shows them, and are gone at the page's own edge. **Words** are gone by the bar's top edge and clear 72px above that, covered by the wall, or by the sheet's own color inside a sheet. At the top they're gone by 80px down, so none show beside the controls.

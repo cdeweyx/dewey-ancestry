@@ -19,13 +19,14 @@ const light = (c: Color) => { const [r, g, b] = c.slice(0, 3).map((v) => { const
 const contrast = (a: Color, b: Color) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05) }
 
 const black: Color = [0, 0, 0, 1], white: Color = [255, 255, 255, 1]
-const ink = colors(token('dw-ink'))[0], glass = colors(token('dw-glass')), lens = colors(token('dw-lens')), soft = colors(token('dw-lens-soft'))[0]
+const ink = colors(token('dw-ink'))[0], [shine, , shade, , ...glass] = colors(token('dw-glass')), lens = colors(token('dw-lens')), soft = colors(token('dw-lens-soft'))[0]
 
 test('words on glass are at least 4.5 to 1 over anything, and what’s behind still shows', () => {
   assert.equal(glass.length, 2); assert.equal(lens.length, 2)
+  assert.ok(light(shine) === 1 && shade[3] <= .1, 'the light only makes it paler, and the shade is slight')
   for (const g of glass) {
     assert.ok(g[3] <= .75, 'clear enough to see a picture through')
-    const worst = over(g, black)
+    const worst = over(shade, over(g, black))
     assert.ok(contrast(ink, worst) >= 4.5, `ink on glass over black: ${contrast(ink, worst)}`)
     assert.ok(contrast(ink, over(soft, worst)) >= 4.5, `ink on a picker’s chosen one: ${contrast(ink, over(soft, worst))}`)
     for (const l of lens) assert.ok(contrast(white, over(l, over(g, white))) >= 4.5, `white on the chosen word: ${contrast(white, over(l, over(g, white)))}`)
