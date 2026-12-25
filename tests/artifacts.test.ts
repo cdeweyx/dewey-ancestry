@@ -9,7 +9,7 @@ import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
 import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { closerOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
-import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
+import { COLUMNS, EDGE, LIFT, LINES_TALL, PHONE, SIDEWAYS, STANDS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
@@ -50,7 +50,7 @@ function onDesk(pieces: Piece[], room: number, sizes = COLUMNS) {
   for (const [n, r] of rows.entries()) {
     const at = `row ${n} at ${room}`
     assert.ok(r.cols.length <= 6 && r.cols.flat().length <= 8, at)
-    for (const c of r.cols) { assert.ok(c.length <= 3 && c[0].room >= sizes.narrow - 0.01, at); if (c.length > 1) assert.ok(c.every((x) => (all[x.i].shape >= sizes.stacks || all[x.i].cap / all[x.i].shape < sizes.small * 1.5) && x.room === c[0].room), `${at}: a tall one stands alone, unless it's small`) }
+    for (const c of r.cols) { assert.ok(c.length <= 3 && c[0].room >= sizes.narrow - 0.01, at); if (c.length > 1) assert.ok(c.every((x) => (all[x.i].shape >= sizes.stacks || all[x.i].cap / all[x.i].shape < STANDS + 1) && x.room === c[0].room), `${at}: a tall one stands alone, unless it's small`) }
   }
   // The first row has the newest few in any order, when there's a face to put first.
   const first = rows[0]?.cols.flat() ?? [], opens = !!first.length && !!all[first[0].i].face && first.every((c) => c.i < first.length)
@@ -89,7 +89,7 @@ test('the room for the words between two pictures is worked out from where their
   assert.equal(linesAt([], 4, 100), 0); assert.equal(linesAt([50, 40], 4, 100), 1); assert.equal(linesAt([50, 50], 4, 100), 2)
   assert.equal(linesAt([40], 4, 100, [30, 20]), 1); assert.equal(linesAt([60], 4, 100, [30, 20]), 2, 'a doubt goes down whole'); assert.equal(linesAt([60], 4, 100, [60, 60]), 3)
   const words = wordsOf('Walter and Ada in the garden by the old wall', 'About 1995', 'Probably Walter', TYPE)
-  assert.equal(words(1500), COLUMNS.words); for (let w = 122, last = Infinity; w < 900; w += 3) { const h = words(w); assert.ok(h <= last && h >= COLUMNS.words); last = h }
+  assert.equal(words(1500), COLUMNS.words); for (let w = COLUMNS.narrow, last = Infinity; w < 900; w += 3) { const h = words(w); assert.ok(h <= last && h >= COLUMNS.words); last = h }
 })
 test('a picture two people share is on the wall once, with both of them', () => {
   const same = { sizes: [{ w: 900, src: 'img/one.webp' }], width: 900, height: 600 }
@@ -112,7 +112,7 @@ test('only what has a year hangs, newest first, and a guessed year hangs in its 
 })
 test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and the widest size in the finds list always wins', () => {
   const f = family([person('p1', [pic('small', 400, 300), pic('marked', 3000, 200, { max: 500 }), pic('big', 3000, 2000), pic('thin', 700, 40), pic('clipping', 600, 125)])])
-  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), 400 / dense); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * 17.5); assert.equal(cap('clipping'), dense === 1 ? 600 : 120 * 4.8, 'writing goes a little soft before it goes tiny') }
+  for (const dense of [1, 2]) { const all = gather(f, dense), cap = (id: string) => all[named(all, id)].cap; assert.equal(cap('small'), dense === 1 ? 400 : 260, 'a small scan goes a little soft before it goes tiny'); assert.equal(cap('marked'), 500); assert.equal(cap('big'), 3000 / dense); assert.equal(cap('thin'), THIN * 17.5); assert.equal(cap('clipping'), dense === 1 ? 600 : 120 * 4.8, 'writing goes a little soft before it goes tiny') }
   const row = layPhone([{ shape: 24, strip: true, cap: 4000 }], 358)
   assert.ok(row[0].cols[0][0].h >= THIN && row[0].cols[0][0].w > 358, 'too long for a phone, so it slides'); assert.ok(24 > STRIP)
 })
@@ -300,7 +300,7 @@ for (const dense of [1, 2]) test(`the real wall, at every width, on a ${dense}x 
   let walls = 0, short = 0
   for (const sort of ['all', 'photos', 'records'] as const) for (let w = 590; w <= 1700; w += 37) { walls++; short += onDesk(only(all, sort), w) }
   for (let w = 280; w < 640; w += 9) { onPhone(only(all, 'records'), w, marked); for (const d of halves(only(all, 'photos'))) onPhone(d.pieces, w, marked) }
-  for (const w of [660, 724, 790]) for (const sort of ['photos', 'records'] as const) onPhone(only(all, sort), w, marked)
+  for (const w of LOW) { onDesk(only(all, 'records'), w, SIDEWAYS); for (const d of halves(only(all, 'photos'))) onDesk(d.pieces, w, SIDEWAYS) }
   assert.ok(short < walls, 'hardly any row stops short')
   console.log(`${all.length} pictures, ${all.filter((x) => x.strip).length} strips, ${marked} kept thinner by the finds list. ${short} rows stop short in ${walls} walls`)
 })

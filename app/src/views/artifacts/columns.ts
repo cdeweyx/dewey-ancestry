@@ -1,5 +1,5 @@
 import type { Cell, Row, Shape } from './layout.ts'
-import { COLUMNS, EDGE } from './look.ts'
+import { COLUMNS, EDGE, STANDS } from './look.ts'
 
 /** The sizes of the wall that's being laid out right now. */
 let C: typeof COLUMNS = COLUMNS
@@ -62,11 +62,11 @@ function cost({ cols, ws, full, sum }: Try, room: number): number {
   if (!full) k += C.short + 60 * (1 - sum / room)
   cols.forEach((c, i) => {
     // A small one that can't come up to the rest of its row.
-    const miss = (top - hs[i]) / top; if (miss > 0.04) k += 3 + 60 * miss * miss + (miss * top * ws[i] > 20000 ? 6 : 0)
+    const miss = (top - hs[i]) / top; if (miss > 0.015) k += 3 + 90 * miss * miss + (miss * top * ws[i] > 20000 ? 6 : 0)
     for (const { x, cap, per, strip } of c) {
       const inside = ws[i] - WHITE, w = Math.min(inside, cap), h = w * per, mat = (inside - w) / 2
       // A little more white around a small one looks meant. A lot of it is a hole with a border.
-      if (mat > 1) k += 0.1 + (mat / 26) ** 2 + (Math.max(0, mat - C.white) / 12) ** 2 + 2.5 * (1 - (w * h) / ((w + 2 * mat) * (h + 2 * mat))) ** 2
+      if (mat > 1) k += 0.1 + (mat / 26) ** 2 + Math.min(C.pale, (Math.max(0, mat - C.white) / 4) ** 2) + 16 * (1 - (w * h) / ((w + 2 * mat) * (h + 2 * mat))) ** 2
       if (strip) { const least = Math.min(C.thin, cap * per, (room - WHITE) * per); if (h < least - 0.5) k += 25 + 4 * (least - h); else if (h < 72) k += (72 - h) * 0.06; if (w / cap < 0.33 && h < 80) k += 0.3 }
       else { const least = Math.min(C.small, cap * per * 0.98); if (h < least) k += 2 + ((least - h) / 20) ** 2; if (x.face && h < C.face && cap * per > C.face) k += 1.5 }
       if (typeof x.year === 'number') { newest = Math.max(newest, x.year); oldest = Math.min(oldest, x.year) }
@@ -91,13 +91,14 @@ function best(all: Item[], room: number, limit: number): Try | null {
 }
 /** Every way to put these among those, with each of the two in its own order. */
 const mixed = <T,>(a: T[], b: T[]): T[][] => (!a.length || !b.length ? [[...a, ...b]] : [...mixed(a.slice(1), b).map((p) => [a[0], ...p]), ...mixed(a, b.slice(1)).map((p) => [b[0], ...p])])
-/** The first row is the newest two to five with a face first, and its stones and records last. Null when there's no face among them. */
+/** The first row is what everybody sees first, so it's the best one the newest few can make. With a face among them it's a face first, and stones and records last. Null when none of them makes a good one. */
 function opening(all: Item[], room: number): { t: Try; n: number } | null {
   let b: { t: Try; n: number; k: number } | null = null
-  for (let n = 2; n <= Math.min(5, all.length); n++) for (const p of mixed(all.slice(0, n).filter(({ x }) => x.face), all.slice(0, n).filter(({ x }) => !x.face))) {
-    if (!p[0].x.face) continue
-    const extra = p.reduce((s, { x }, i) => s + (x.face ? i * 0.15 : 0) - (x.stone ? i * 0.1 : 0), 0) + (p.filter(({ x }) => x.face).length < 2 ? 1 : 0)
-    const t = best(p, room, b ? b.k - extra : Infinity); if (!t?.full) continue
+  const faces = all.some(({ x }) => x.face), one = ({ x }: Item) => (faces ? !!x.face : x.shape < C.stacks)
+  for (let n = 2; n <= Math.min(faces ? 5 : 7, all.length); n++) for (const p of mixed(all.slice(0, n).filter(one), all.slice(0, n).filter((x) => !one(x)))) {
+    if (faces && !p[0].x.face) continue
+    const extra = !faces ? 0 : p.reduce((s, { x }, i) => s + (x.face ? i * 0.15 : 0) - (x.stone ? i * 0.1 : 0), 0) + (p.filter(({ x }) => x.face).length < 2 ? 1 : 0)
+    const t = best(p, room, b ? b.k - extra : faces ? Infinity : C.short); if (!t?.full) continue
     const k = t.k + extra + Math.abs(Math.log(t.h / C.first)) * 2; if (!b || k < b.k) b = { t, n, k }
   }
   return b
@@ -133,10 +134,10 @@ function trade(all: Item[], room: number): Try[] {
   let { rows } = rowsOf(all, ask)!
   const keyOf = (all: Try[]) => all.flatMap((t) => t.cols.flat().map((x) => x.i)).join(), tried = new Set<string>()
   for (let left = C.tries; left > 0;) {
-    // The worst row that hasn't been tried with these neighbors.
-    const around = (i: number) => rows.slice(Math.max(0, i - 1), i + 2)
-    let at = -1; rows.forEach((t, i) => { if (t.k > C.fine && (at < 0 || t.k > rows[at].k) && !tried.has(`${i} ${keyOf(around(i))}`)) at = i }); if (at < 0) break
-    const now = around(at), from = Math.max(0, at - 1), to = from + now.length, list = now.flatMap((t) => t.cols.flat()), k = now.reduce((n, t) => n + t.k, 0); tried.add(`${at} ${keyOf(now)}`)
+    // The worst row that hasn't been tried with these neighbors. A really bad one is tried again with two rows on each side.
+    const around = (i: number, by: number) => rows.slice(Math.max(0, i - by), i + by + 1), known = (i: number, by: number) => tried.has(`${i} ${by} ${keyOf(around(i, by))}`)
+    let at = -1, by = 1; rows.forEach((t, i) => { if (t.k > C.fine && (at < 0 || t.k > rows[at].k)) for (const n of t.k > C.awful ? [1, 2] : [1]) if (!known(i, n)) { at = i; by = n; break } }); if (at < 0) break
+    const now = around(at, by), from = Math.max(0, at - by), to = from + now.length, list = now.flatMap((t) => t.cols.flat()), k = now.reduce((n, t) => n + t.k, 0); tried.add(`${at} ${by} ${keyOf(now)}`)
     let win: { rows: Try[]; k: number } | null = null
     for (let a = 0; a < list.length && left > 0; a++) for (let b = Math.max(0, a - C.reach); b < Math.min(list.length, a + C.reach + 1) && left > 0; b++) {
       if (a === b || a === b + 1) continue
@@ -152,7 +153,7 @@ function trade(all: Item[], room: number): Try[] {
  *  bottom in a column. All the rows are chosen together, since a good one here can leave a bad one under it. */
 export function layColumns(shapes: Shape[], room: number, sizes = COLUMNS): Row[] {
   C = sizes
-  const items = shapes.map((x, i): Item => ({ i, x, cap: x.cap, per: 1 / x.shape, strip: x.strip, stacks: x.shape >= C.stacks || x.cap / x.shape < C.small * 1.5, words: x.words ?? (() => C.words) }))
+  const items = shapes.map((x, i): Item => ({ i, x, cap: x.cap, per: 1 / x.shape, strip: x.strip, stacks: x.shape >= C.stacks || x.cap / x.shape < STANDS + 1, words: x.words ?? (() => C.words) }))
   const first = opening(items, room), rest = first ? items.slice(first.n) : items, out = trade(rest, room)
   if (first) out.unshift(first.t)
   return out.map(({ cols, ws, full }): Row => {

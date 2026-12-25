@@ -6,19 +6,19 @@ export const EDGE = 5
 /** The wall on a computer, by the rule in DESIGN.md. */
 export const COLUMNS = {
   /** Space between columns */ gap: 20,
-  /** No column is narrower, or its words would break after every one */ narrow: 122,
+  /** No column is narrower, or its words would break after every one */ narrow: 108,
   /** Between two prints in a column: one line of title, the year, and the space around them. More lines take more. */ words: 68,
   /** How tall a row likes to be, or one of strips side by side, and how far it may go */ want: 300, strips: 115, low: 60, high: 470, /** and the first row */ first: 330,
-  /** A strip is never thinner than this, a picture hardly ever smaller, and a face a bit bigger, unless its own pixels say so */ thin: 59, small: 150, face: 170,
+  /** A strip is never thinner than this, a picture hardly ever smaller, and a face a bit bigger, unless its own pixels say so */ thin: 59, small: 120, face: 170,
   /** Only pictures at least this wide for their height share a column. A tall one stands alone. */ stacks: 1.15,
   /** The most pictures in a row */ most: 8,
-  /** What stopping short of the edge costs, more than anything else does */ short: 12,
-  /** Pictures this many years apart may trade places for a better row */ trade: 8, /** A row that costs less than this is fine as it is */ fine: 1.6, /** How many trades are tried, so a big wall is still quick */ tries: 1000, /** and how many places one may move */ reach: 7,
-  /** The most extra white around a small picture that still looks like its edge */ white: 20,
+  /** What stopping short of the edge costs, more than anything else does */ short: 18,
+  /** Pictures this many years apart may trade places for a better row */ trade: 8, /** A row that costs less than this is fine as it is */ fine: 1.2, /** and one that costs more than this is bad */ awful: 5, /** How many trades are tried, so a big wall is still quick */ tries: 2200, /** and how many places one may move */ reach: 9,
+  /** The most extra white around a small picture that still looks like its edge, */ white: 20, /** and the most that too much of it can cost */ pale: 22,
 }
 
 /** The same wall on a phone held sideways, where a row and its words have to fit on a low screen. */
-export const SIDEWAYS: typeof COLUMNS = { ...COLUMNS, narrow: 108, want: 185, strips: 90, high: 280, first: 200, thin: 44, small: 85, face: 125 }
+export const SIDEWAYS: typeof COLUMNS = { ...COLUMNS, want: 185, strips: 90, high: 280, first: 200, thin: 44, small: 85, face: 125 }
 
 /** An upright phone's wall. */
 export const PHONE = {
@@ -46,6 +46,8 @@ export const STRIP = 2
 export const THIN = 60
 /** A strip with few pixels may go a little soft to stand this tall. */
 export const READS = 120
+/** So may any other small scan, to stand this tall beside the rest, and by this much at most. */
+export const STANDS = 200, SOFT = 1.3
 /** On an upright phone the first photo of somebody hangs alone, from edge to edge, when it's at least this wide for its height. */
 export const ALONE = 1.2
 /** A window onto a strip hides at least this much of it. With less to hide, the whole strip shows, a little lower. */
