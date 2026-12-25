@@ -44,7 +44,7 @@ function Bar({ kind, label, inert, children, lit }: { kind: string; label: strin
 
 interface Props {
   route: Route; small: boolean; inert: boolean
-  /** Before the map is there, a phone has its row and nothing else */
+  /** The opening is still up: the ways between views are there, and the choices at the top come with the map */
   early: boolean
   /** A sheet is open on a phone: the choices dim with the page behind it */
   dim: boolean
@@ -63,7 +63,7 @@ interface Props {
  */
 export function Nav({ route, small, inert, early, dim, finding, picture, onStart }: Props) {
   const now = spotOf(route)
-  if (!switching || !now && route.at !== 'everyone' || (early && !small)) return null
+  if (!switching || !now && route.at !== 'everyone') return null
   const link = (label: string, lit: boolean, to: string) => (
     <a key={label} href={to} aria-current={lit ? 'page' : undefined} onClick={(e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return

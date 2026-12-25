@@ -1,13 +1,8 @@
 /* ---- the opening: the real first view, sharp, with only the words shaded */
-.sky.behind .flight { filter: none; scale: 1; }
 .first-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sky.behind .flight, .first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
+.first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
 @keyframes drift { from { transform: scale(1.001) } to { transform: scale(1.045) } }
 .sky .flight { opacity: 0; transition: opacity .26s ease; } .sky.drawn .flight { opacity: 1; }
-.opening { transition: opacity .2s cubic-bezier(.4, 0, 1, 1); } .opening.leaving { opacity: 0; z-index: 8; pointer-events: none; }
-.opening { background: none; align-content: end; padding-bottom: max(5.5vh, 2rem); }
-.opening::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 74%; background: linear-gradient(rgb(14 28 35 / 0), rgb(14 28 35 / .5) 34%, rgb(14 28 35 / .84) 68%, rgb(14 28 35 / .92)); pointer-events: none; }
-.opening p { text-shadow: 0 1px 12px rgb(14 28 35 / .5); }
 .load { transition: opacity .2s; } .load.done { opacity: 0; }
 
 .hint.again { animation: none; }
@@ -21,3 +16,5 @@
 .plate h1 button::after { content: ''; position: absolute; inset: 0; border-radius: 24px; transition: background .15s; } .plate h1 button:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -4px; }
 @media (hover: hover) and (pointer: fine) { .plate h1 button:hover::after { background: rgb(251 245 233 / .08); } } .plate h1 button:active::after { background: rgb(251 245 233 / .14); }
 .phone-page { position: fixed; inset: 0; margin: auto; width: min(32rem, calc(100vw - 1.5rem)); height: fit-content; max-height: calc(100dvh - 1.5rem); overflow: auto; padding: var(--s-6); }
+/* The map's own names wait until the opening has gone. */
+.sky .flight-labels { transition: opacity .3s; } .sky.under .flight-labels { opacity: 0; transition: none; }

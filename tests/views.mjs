@@ -26,7 +26,7 @@ try {
   const off = await fresh(); await off.goto(`${url}#/tree`); await W(off, 1500)
   if (!(await off.locator('.views, .row').count())) ok(!(await off.locator('.view').count()), 'with none ready, a view’s address leads to the map and there’s no switcher'); await off.context().close()
 
-  const p = await fresh(); await p.goto(on); await p.waitForSelector('.opening .btn.main:not([disabled])', { timeout: 60000 }); await p.click('.opening .btn.main'); await W(p, 3000)
+  const p = await fresh(); await p.goto(on); await p.waitForSelector('.op-start', { timeout: 60000 }); await p.click('.op-start'); await W(p, 3000)
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const code = () => p.got.filter((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.test(u)).length, first = code()
   await go(p, `#/person/${who.id}`, 6000); let before = await cam()
