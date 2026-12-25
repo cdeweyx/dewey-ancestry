@@ -1,6 +1,7 @@
 // The rows a phone lists moments and places in, the words in every bar, the years down the right, and a Timeline whose file doesn't come, on the made-up family: node tests/rows.mjs [chromium|webkit] [folder for pictures]. AT=http://localhost:4400 looks at a site that's already up
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
+import { lend, lendLand } from './lend.mjs'
 
 const [engine = 'chromium', shots] = process.argv.slice(2), port = Number(process.env.PORT ?? 4333), server = process.env.AT ? {} : await startServer({ root: 'build/sample', port, stay: true }), url = `${process.env.AT ?? `http://localhost:${port}`}/?views`
 const b = await (process.env.BROWSER_AT ? pw[engine].connect(process.env.BROWSER_AT) : pw[engine].launch()), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, W = (p, n) => p.waitForTimeout(n)
@@ -32,8 +33,11 @@ try {
     await p.context().close()
   }
   // The years down the right on a computer: one shape on every view, with the lens the same distance from the glass all round and room on each side of the word in it.
+  // The made-up family has too few dated pictures for a wall with years, and no drawn land, so those two are lent some.
   for (const [w, h, text] of [[1440, 900, 100], [1280, 720, 100], [1280, 720, 200]]) for (const [view, bar] of [['timeline', '.tl-years'], ['artifacts', '.ar-years'], ['summary', '.su-years ol'], ['places', '.pl-ages']]) {
-    const p = await fresh(w, h, false, text), at = `${w} by ${h}, ${text}% text, ${view}`; await p.goto(`${url}#/${view}`); await p.waitForSelector(bar); await W(p, 900)
+    const p = await fresh(w, h, false, text), at = `${w} by ${h}, ${text}% text, ${view}`; if (view === 'artifacts') await lend(p); if (view === 'places') await lendLand(p); await p.goto(`${url}#/${view}`)
+    if (!await p.waitForSelector(bar).then(() => true, () => false)) { ok(false, `${at}: no years down the right`); await p.context().close(); continue }
+    await W(p, 900)
     const ones = p.locator(`${bar} .dw-years-one`), said = [], n = await ones.count()
     for (const i of [0, n - 1]) {
       await ones.nth(i).click(); await W(p, 1500)

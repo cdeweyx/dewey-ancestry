@@ -119,7 +119,7 @@ export function stopAt(p: Person) {
   return { lat: s.lat, lon: s.lon, name: s.name, close: s.close ?? 'region', say: `${did ? did + ' ' : ''}${s.close === 'near' ? 'near' : 'in'} ${s.name}${when}` }
 }
 
-/** "Born in Reston, Virginia" or "Lived near Centralia, Oklahoma". The verb is always there, so a home never reads as a birthplace. */
+/** "Born in Merrow Harbor, Maine" or "Lived near Little Fen, Ohio". The verb is always there, so a home never reads as a birthplace. */
 export function sayPlace(s: Spot | null | undefined): string | null {
   if (!s) return null
   const did = ({ home: 'Lived', born: 'Born', baptized: 'Baptized', died: 'Died', buried: 'Buried' } as Record<string, string>)[s.kind]
