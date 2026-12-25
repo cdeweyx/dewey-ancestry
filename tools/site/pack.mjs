@@ -207,6 +207,7 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   // can use it as a cover, a face, a step of the showing or something to search for.
   const sections = (finds?.sections ?? []).filter((x) => x.people?.length && x.people.every((id) => ids.has(id)) && !off.includes(x.id))
   const heldBack = hosted ? sections.filter((x) => x.where !== HOSTED || x.hosting) : []
+  const inSections = [] // the pages inside them. Only the Summary's story may show one of these, with its own words
   for (const x of sections.filter((s) => !heldBack.includes(s))) {
     const scan = async (y, more) => ({ id: y.id, kind: 'Record', people: x.people, why: '', sure: '', missing: '', label: null, year: null, about: false, face: null, reads: '', calm: true, zoom: y.zoom ?? null, source: str(y.source ?? more.source), url: y.url ?? more.url ?? null, title: str(y.name ?? more.title), caption: str(y.says ?? more.caption), ...(await writeSizes(findFile(dirs, y.file, y.id), tmp, WIDTHS)) })
     const c = x.census
@@ -216,6 +217,8 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
       census: c ? { year: c.year, text: str(c.text), label: label(c.label), why: str(c.why), missing: str(c.missing), pages: await Promise.all((c.pages ?? []).map((g, i) => scan(g, { source: c.source, url: c.url, title: `The ${c.year} census${i ? ', the next page' : ''}`, caption: str(c.text || x.text) }))) } : null,
     }
     for (const p of [...people, ...relatives]) if (x.people.includes(p.id)) (p.sections ??= []).push(clean)
+    const files = new Map([...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => [y.id, y.file]))
+    for (const y of [...clean.named.map((n) => n.scan), ...(clean.census?.pages ?? [])]) if (y) inSections.push({ pic: y, from: findFile(dirs, files.get(y.id), y.id) })
   }
 
   const has = { flight: null, landing: null }
@@ -244,8 +247,8 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   // The Summary's story, made fresh for this copy, so the hosted one never has a private screen in it to leave out later.
   if (story) {
     if (views.summary || (own && existsSync(path.join(own, 'summary')))) throw new Error('The Summary has a story and a folder of its own files. Keep one')
-    const from = new Map(pictures.map((x) => [x.id, x.from]))
-    views.summary = await packStory({ story, looks, ready, from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp })
+    const from = new Map([...inSections.map((x) => [x.pic.id, x.from]), ...pictures.map((x) => [x.id, x.from])])
+    views.summary = await packStory({ story, looks, ready: [...inSections.map((x) => x.pic), ...ready], from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp })
   }
 
   // The first view as a still, on screen before the maps are. It has the family's faces in it, so a hosted build needs its folder marked.
@@ -307,7 +310,7 @@ if (import.meta.main) {
     const watch = Object.fromEntries(Object.entries(known).filter(([id]) => !looked.includes(id)))
     const family = read(path.join(DATA, 'family/family.json'))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
-    console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), story: maybe(path.join(DATA, 'stories/finished/summary.json'), null), looks: maybe(path.join(DATA, 'site-content/summary-looks.json'), {}), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views') }, dist, out, hosted, known: watch, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
+    console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), story: maybe(path.join(DATA, 'stories/finished/summary.json'), null), looks: maybe(path.join(DATA, 'stories/finished/summary-looks.json'), {}), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views') }, dist, out, hosted, known: watch, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!hosted && !next) { const { makeApp } = await import('./mac-app.mjs'); console.log(await makeApp(path.join(DATA, 'Dewey Ancestry.app'), out)) }

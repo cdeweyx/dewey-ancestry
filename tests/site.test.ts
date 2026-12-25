@@ -103,6 +103,7 @@ test('the hosted story never has a private screen’s words, picture or id, and 
   assert.match(mac.text, /secret porcupine/); assert.match(mac.text, /"id":"two"/)
   assert.doesNotMatch(words, /porcupine/i); assert.doesNotMatch(words, /"two"|two\.jpg/)
   assert.deepEqual(s.chapters[0].screens.map((x: any) => [x.kind, x.words, x.pic?.id ?? null]), [['place', 'The public sentence.', 'three'], ['words', 'Kept words.', null]])
+  const more = await told(tale(screen({ find: 'two', words: 'A start.', hosted: { find: null, file: null, words: 'A start. And more.' } })), { hosted: true }); assert.match(more.text, /A start\. And more/)
   const own = JSON.parse(mac.text).chapters[0].screens[0].pic.wide.sizes[0].src.slice(4, 20)
   assert.ok(cutsIn(mac.text).includes(own)); assert.ok(!all(up.out).some((f) => f.includes(own)), 'nor any size of the picture')
   assert.ok(existsSync(path.join(up.out, up.site.views.summary, 'hosted-ok'))); assert.notEqual(up.site.views.summary, mac.site.views.summary)
@@ -116,6 +117,14 @@ test('a picture that stays on this Mac stops the hosted copy, and so does a stri
   await assert.rejects(told(tale(screen({ find: 'two' })), { hosted: true }), /isn't going online/)
   await assert.rejects(told(tale(screen({ kind: 'ink', find: 'two' })), { hosted: true, looks: { two: { look: [0.1, 0.4, 0.8, 0.1] } } }), /isn't going online/)
   await assert.rejects(told({ ...tale(screen()), cover: { find: 'two' } }, { hosted: true }), /isn't going online/)
+})
+test('a page inside a section can be shown, one held back can’t, and two screens can show two parts of one page', async () => {
+  const section = (o: any = {}) => ({ id: 'sec', people: ['p1'], year: 1850, title: 'S', text: 'x', label: 'Probably', why: '', missing: '', source: '', where: 'hosted too', named: [{ id: 'sec-tom', name: 'Tom', year: 1850, age: '', text: 'x', file: 'ready/three.jpg', source: 'x', says: 'x' }], ...o })
+  const story = tale(screen({ kind: 'ink', find: 'sec-tom' })), withIt = (o?: any) => ({ finds: { ...three, sections: [section(o)] }, hosted: true })
+  assert.equal(JSON.parse((await told(story, withIt())).text).chapters[0].screens[0].pic.id, 'sec-tom')
+  await assert.rejects(told(story, withIt({ where: 'this Mac only' })), /isn't going online/); await assert.rejects(told(story), /isn't in the finds list/)
+  const both = tale(screen({ kind: 'ink' }), screen({ kind: 'ink, same picture held', words: 'The cook.' })), looks = { one: { look: [0, 0, 1, 0.2] }, 'one#2': { look: [0, 0.5, 1, 0.1] } }
+  assert.deepEqual(JSON.parse((await told(both, { looks })).text).chapters[0].screens.map((x: any) => [x.hold ?? false, x.pic?.wide.h]), [[false, 140], [false, 70]])
 })
 test('with no story, or a folder of its own files, the build is what it was', async () => {
   const { site } = await make({ finds: three }); assert.deepEqual(site.views, {})

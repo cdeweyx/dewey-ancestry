@@ -2,7 +2,7 @@
 @import '../../styles/system.css';
 .v-summary {
   --wide: 65rem;                                   /* the widest a picture's column gets */
-  --side: max(7.5rem, calc((100% - var(--wide)) / 2)); /* room for the years on the left, and the same on the right */
+  --side: max(7.5rem, calc((100vw - var(--wide)) / 2)); /* room for the years on the left, and the same on the right */
   --tall: min(66vh, 37rem);                        /* the tallest a picture gets */
   --between: clamp(5rem, 13vh, 8.5rem);            /* one screen to the next */
   --chapters: clamp(8rem, 22vh, 13rem);            /* one chapter to the next */

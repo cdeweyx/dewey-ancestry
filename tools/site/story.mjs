@@ -52,11 +52,11 @@ export function linkNames(words, ids, people, tell = () => {}) {
 }
 
 const inside = (r) => Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number') && r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 1.001 && r[1] + r[3] <= 1.001
-/** The part to show on a phone when nobody has picked one: a long strip gets taller around the same line, or shorter from its start. */
+/** The part to show on a phone when nobody has picked one: a long strip gets taller around the same line. A picture that's a strip itself has no more height to give, so it's cut to its start. */
 export function phonePart([x, y, w, h], W, H) {
   if ((w * W) / (h * H) <= 2.2) return [x, y, w, h]
   const tall = Math.min(1, (w * W) / 2 / H), top = Math.min(1 - tall, Math.max(0, y + h / 2 - tall / 2))
-  return [x, top, Math.min(w, (tall * H * 2.2) / W), tall]
+  return [x, top, Math.min(w, (tall * H * (tall < 1 ? 2.2 : 6)) / W), tall]
 }
 
 async function cut(img, [x, y, w, h], widths, write) {
@@ -83,29 +83,30 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     for (const [, id] of v.matchAll(/\]\(([^)\s]+)\)/g)) if (!byId.has(id)) throw new Error(`${where} links to somebody who isn't in the family file (${id})`)
     return v
   }
-  const picture = async (id, where, kind) => {
+  // `key` finds the crop: the picture's id, then "id#2" for the second screen that shows a different part of the same page.
+  const picture = async (id, where, kind, key = id) => {
     const x = pics.get(id)
-    if (!x) { if (hosted) throw new Error(`${where} names a picture that isn't going online`); warn(`${where} names a picture we don't have ready, so it's words alone`); return null }
-    if (made.has(id)) return made.get(id)
+    if (!x) throw new Error(hosted ? `${where} names a picture that isn't going online (it isn't in this copy)` : `${where} names a picture that isn't in the finds list (${id})`)
+    if (made.has(key)) return made.get(key)
     const file = readFileSync(from(id)), img = await sharp(file).rotate().toBuffer({ resolveWithObject: true }), W = img.info.width, H = img.info.height
     // A crop is picked by eye on one file. When that file has been replaced, the crop could be on the wrong line, so it isn't used.
-    const mark = createHash('sha256').update(file).digest('hex').slice(0, 12), said = looks[id] ?? {}, old = !!said.of && said.of !== mark
-    if (old) warn(`The picture for ${id} has changed since its crop was picked. Look again (it's ${mark} now)`)
+    const mark = createHash('sha256').update(file).digest('hex').slice(0, 12), said = looks[key] ?? {}, old = !!said.of && said.of !== mark
+    if (old) warn(`The picture for ${key} has changed since its crop was picked. Look again (it's ${mark} now)`)
     const at = old ? {} : said
-    for (const k of ['look', 'phone']) if (at[k] && !inside(at[k])) throw new Error(`The ${k} for ${id} isn't inside the picture`)
+    for (const k of ['look', 'phone']) if (at[k] && !inside(at[k])) throw new Error(`The ${k} for ${key} isn't inside the picture`)
     if (x.whole && (at.look || at.phone)) throw new Error(`${id} may only be shown whole`)
     const look = x.whole ? [0, 0, 1, 1] : at.look ?? (kind === 'ink' && x.zoom ? x.zoom : [0, 0, 1, 1])
     const all = (r) => r[0] === 0 && r[1] === 0 && r[2] === 1 && r[3] === 1
     const shape = async (r, widths) => { const c = all(r) && x.sizes ? { w: x.width, h: x.height, sizes: x.sizes } : await cut(img, r, widths, write); return { ...c, max: Math.min(c.w, x.max ? Math.round(x.max * r[2]) : Infinity) } }
     const p = { id, own: await ownColor(img), kind: x.kind, alt: str(at.alt) || str(x.alt) || [x.title, x.caption].map(str).filter(Boolean).join('. '), title: str(x.title), wide: await shape(look, WIDE), phone: await shape(x.whole ? look : at.phone ?? (at.look && kind !== 'ink' ? look : phonePart(look, W, H)), PHONE) }
-    made.set(id, p); return p
+    made.set(key, p); return p
   }
   const kindOf = (s) => { const k = /^(ink|face|place)\b/.exec(str(s.kind))?.[1]; return k ?? (s.find ? (pics.get(s.find)?.kind === 'Record' ? 'ink' : 'place') : 'words') }
   const caption = (s, p) => words(s.caption, 'A caption') || (p && p.title.length <= 80 ? p.title : '')
   const lines = (t, where) => words(t, where).split(/\s+\/\s+/).filter(Boolean)
 
   for (const s of (story.chapters ?? []).flatMap((c) => c.screens ?? [])) for (const id of [...(s.people ?? []), ...(s.hosted?.people ?? [])]) if (!byId.has(id)) throw new Error(`The story lists somebody who isn't in the family file (${id})`)
-  const chapters = [], used = new Map()
+  const chapters = [], used = new Map(), times = new Map()
   for (const c of story.chapters ?? []) {
     if (!Number.isInteger(c.year)) throw new Error('A chapter has no year')
     const again = used.get(c.year) ?? 0; used.set(c.year, again + 1)
@@ -114,12 +115,15 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     for (const [i, raw] of (c.screens ?? []).entries()) {
       const where = `Screen ${i + 1} of ${c.year}`
       const s = screenFor(raw, hosted, where), kind = kindOf(s)
-      const hold = !!last && (s.hold === true || /held/.test(str(s.kind)) || (!!s.find && s.find === last.find)) && (s.find ?? null) === (last.find ?? null)
-      const p = s.find && !hold ? await picture(s.find, where, kind) : null
+      const nth = s.find ? (times.get(s.find) ?? 0) + 1 : 0, key = nth > 1 ? `${s.find}#${nth}` : s.find
+      if (s.find) times.set(s.find, nth)
+      // The same page twice is one picture held, unless somebody picked another part of it for this screen.
+      const same = !!last && (s.hold === true || /held/.test(str(s.kind)) || (!!s.find && s.find === last.find)) && (s.find ?? null) === (last.find ?? null), hold = same && !(nth > 1 && looks[key])
+      const p = s.find && !hold ? await picture(s.find, where, kind, nth > 1 && looks[key] ? key : s.find) : null
       const label = str(s.label).replace('’', "'")
       if (label && !LABELS.includes(label)) throw new Error(`${where}: "${label}" isn't one of the four labels`)
       if (count(s.words) > MOST_WORDS) warn(`${where} has ${count(s.words)} words. ${MOST_WORDS} is the most`)
-      if (!hold && last && kind === 'ink' && last.kind === 'ink' && !str(s.why)) warn(`${where} is a second record in a row, with no reason given`)
+      if (!same && last && kind === 'ink' && last.kind === 'ink' && !str(s.why)) warn(`${where} is a second record in a row, with no reason given`)
       const text = linkNames(words(s.words, where), s.people, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`))
       // A record's own words go under its picture. Without the picture they'd have nothing to stand under.
       const ink = !hosted || s.find ? lines(s.ink_words, where) : []
@@ -129,7 +133,7 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
     if (screens.length) chapters.push({ id: again ? `${c.year}-${again + 1}` : `${c.year}`, year: c.year, title: words(c.title, `The title of ${c.year}`), screens })
   }
   const c = story.cover, front = c && hosted && c.hosted ? { ...c.hosted } : c
-  const shown = front?.find ? await picture(front.find, 'The cover', 'face') : null
+  const shown = front?.find ? await picture(front.find, 'The cover', 'face', looks.cover ? 'cover' : front.find) : null
   // What the cover's picture is and isn't goes wherever the picture goes.
   const cover = shown && { ...shown, ...(str(front.caption) ? { caption: words(front.caption, "The cover's caption") } : {}) }
   const done = { format: 1, title: words(story.title, 'The title'), opening: words(story.opening, 'The opening'), cover, chapters }
@@ -139,7 +143,8 @@ export async function packStory({ story, looks = {}, ready, from, write, people,
   if (hosted) for (const c of story.chapters ?? []) for (const s of c.screens ?? []) {
     if (!s.hosted) continue
     if (s.find && s.hosted.find !== s.find && !pics.has(s.find) && has(s.find)) throw new Error(`The hosted story still has a private picture from ${c.year}`)
-    if (s.hosted.words && str(s.words) && plain(s.words) !== plain(s.hosted.words) && plain(text).includes(JSON.stringify(plain(s.words)).slice(1, -1))) throw new Error(`The hosted story still has private words from ${c.year}`)
+    // The public words may repeat the private ones and say more, so only words the public version leaves out count.
+    if (s.hosted.words && str(s.words) && !plain(s.hosted.words).includes(plain(s.words)) && plain(text).includes(JSON.stringify(plain(s.words)).slice(1, -1))) throw new Error(`The hosted story still has private words from ${c.year}`)
   }
   // The folder's name comes from what's in it, so the same name always means the same words and the same cuts.
   const folder = `parts/view_summary-${createHash('sha256').update(text).digest('hex').slice(0, 10)}`

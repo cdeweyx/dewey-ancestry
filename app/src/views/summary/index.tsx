@@ -19,7 +19,7 @@ export default function Summary(props: ViewProps) {
     return () => { gone = true }
   }, [base, tryNo])
 
-  const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
+  const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of [...p.pictures, ...(p.sections ?? []).flatMap((s) => [...s.named.flatMap((n) => n.scan ?? []), ...(s.census?.pages ?? [])])]) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
   const open = (p: StoryPicture) => { const x = whole.get(p.id); return x ? () => openPicture([x], 0) : null }
   const showing = path[0] === 'show', chapter = story?.chapters.find((c) => c.id === path[0]) ?? null
   const at = `#/summary${chapter ? `/${chapter.id}` : ''}`
@@ -49,6 +49,7 @@ export default function Summary(props: ViewProps) {
   const title = story?.title || f.site.title
   return (
     <div class="page dw" ref={page} data-small={small}>
+      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
       <header class={`cover${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
         {story?.cover && <Shot key={`${small}`} pic={story.cover} small={small} first onOpen={open(story.cover)} />}
         {story?.cover?.caption && <p class="note of-cover dw-small">{tidy(story.cover.caption)}</p>}
@@ -60,7 +61,6 @@ export default function Summary(props: ViewProps) {
           {!base && <p>The story isn’t here yet.</p>}
         </div>
       </header>
-      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
       {story?.chapters.map((c) => (
         <section key={c.id} class="chapter" data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           {!small && <Head c={c} />}

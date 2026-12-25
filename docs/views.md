@@ -58,3 +58,12 @@ On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. 
 
 - `npm test` runs the rules above.
 - `node tests/views.mjs` opens every view in a real browser, on the made-up family. Give it an address, `webkit` and `390x844xt` for another build, engine or size.
+
+## The Summary's story
+
+The Summary has no folder of its own files. `tools/site/story.mjs` makes its words and pictures fresh each time a copy of the site is made.
+
+- **The words** come from `stories/finished/summary.json` in the data folder, and nowhere else. The Merrows' are in `samples/summary.json`.
+- **The crops** are in `stories/finished/summary-looks.json`, by find id: `look` for a computer and `phone` for a phone, as parts of the picture (left, top, width, height). `"id#2"` is the crop for the second screen that shows the same page. `of` is the start of the file's own hash, so a crop for a replaced file isn't used.
+- **`hosted` is on every screen.** `null` means it's fine online as it is. Otherwise it holds what goes online in its place. A screen without it stops the hosted copy, and so does a picture that stays on this Mac.
+- **Presenting** plays the same story at `#/summary/show`.
