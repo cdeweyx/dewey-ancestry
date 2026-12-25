@@ -32,8 +32,8 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
   const drawn = useMemo(() => { const scale = scaleFor(lives, w, undefined, [LINE.dots + 2, 2]); return { scale, ...pack(lives, scale, LINE) } }, [lives, w])
   const { scale, bars, rows } = drawn
   const scene = useMemo(() => {
-    const stripH = Math.min(STRIP.most, Math.max(STRIP.least, h * STRIP.share)), top = SCALE_TOP * (rem / 17), room = h - stripH - STRIP.gap - top
-    const kin = risen ? closeFamily(f, at, id) : [], fits = Math.max(1, Math.floor(room / (ROW.least * (rem / 17))) - 1)
+    const stripH = Math.min(STRIP.most, Math.max(STRIP.least, h * STRIP.share)), top = SCALE_TOP * (rem / 17), all = h - stripH - STRIP.gap - top, least = ROW.least * (rem / 17)
+    const kin = risen ? closeFamily(f, at, id) : [], room = (kin.length + 1) * least > all ? all - ROW.more * (rem / 17) : all, fits = Math.max(1, Math.floor(room / least) - 1)
     const close: Row[] = risen ? [{ life: me, word: '', near: 0 }, ...kin.slice(0, fits)].sort((a, b) => a.life.from - b.life.from || a.near - b.near) : []
     const pitch = Math.min(ROW.most * (rem / 17), room / Math.max(1, close.length)), rowOf = new Map(close.map((r, i) => [r.life.p.id, top + pitch * (i + 0.5)]))
     const from = risen ? h - stripH : top, step = Math.min(ROW_MOST, (h - from - 4) / Math.max(1, rows)), thick = Math.min(THICK.crowd, Math.max(0.75, step * 0.56))

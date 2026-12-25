@@ -2,7 +2,7 @@
 // It prints counts only, never a name, so it can run on the real file on this Mac.
 import { readFileSync } from 'node:fs'
 import { buildFamily } from '../app/src/data/family.ts'
-import { allLives, chain, closeFamily, opensOn, pack, scaleFor, together, RECENT, unsure } from '../app/src/views/timeline/lives.ts'
+import { allLives, chain, closeFamily, lineLabel, opensOn, pack, scaleFor, shared, together, RECENT, unsure } from '../app/src/views/timeline/lives.ts'
 
 const f = buildFamily(JSON.parse(readFileSync(process.argv[2] ?? 'build/sample/data/site.json', 'utf8')))
 const all = [...f.people, ...f.beside], now = new Date().getFullYear(), { lives, lost } = allLives(f, now), at = new Map(lives.map((l) => [l.p.id, l])), bad = []
@@ -33,7 +33,10 @@ if (process.argv[3]) {
   const d = JSON.parse(readFileSync(process.argv[3], 'utf8')), year = (v) => Number(/\d{4}/.exec(String(v))?.[0])
   const both = [['Probably', d.people], ['On record', d.on_record_chain.people]]
   const behind = [...new Set(both.flatMap(([, people]) => people).filter((p) => Math.abs((at.get(p.id)?.from ?? 0) - year(p.born)) > 1).map((p) => p.id))]
+  const ORDER = ['On record', 'Probably', 'In the family tree', 'Family story', "We don't know"], direct = new Set(f.people.map((p) => p.id))
   for (const [allow, people] of both) {
+    const apart = people.flatMap((p, i) => (i && !(at.has(p.id) && shared(at.get(people[i - 1].id), at.get(p.id)) > 0) ? [p.id] : [])), off = people.filter((p) => !direct.has(p.id) || ORDER.indexOf(lineLabel(f, p.id)) > ORDER.indexOf(allow)).map((p) => p.id)
+    ok(!apart.length && !off.length && !behind.length, `${allow}: the family file agrees with the written ${people.length}, each on the line and alive with the next${[...apart, ...off, ...behind].length ? `, but not ${[...apart, ...off, ...behind].join(', ')}` : ''}`)
     const same = chain(f, at, allow).map((x) => x.life.p.id).join() === people.map((p) => p.id).join()
     if (behind.length && !same) console.log(`wait  ${allow}: not the same lives yet, and the family file still has another birth year for ${behind.join(', ')}`)
     else ok(same, `${allow}: worked out and written down are the same ${people.length} lives`)

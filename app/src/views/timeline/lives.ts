@@ -167,11 +167,11 @@ export function lineLabel(f: Family, id: string): Label {
   }, 'On record')
 }
 /** From You to the earliest-born person on the line who was alive with you for at least `least` years, then the same again from them, until nobody is left.
- *  Only somebody with both years known counts, and only through links as good as `allow`. Works at any length. */
+ *  Only somebody whose birth year is known counts. Their death can be unsure, since only the years they were surely living are counted. The links have to be as good as `allow`. Works at any length. */
 export function chain(f: Family, at: Map<string, Life>, allow: Label = 'Probably', least = 5, from = 'you'): Link[] {
   const me = at.get(from)
   if (!me) return []
-  const sure = (l: Life) => l.start === 'known' && l.end !== 'dots'
+  const sure = (l: Life) => l.start === 'known' && !l.guess
   const pool = f.people.flatMap((p) => { const l = at.get(p.id); return l && p.id !== from && sure(l) && f.line(p.id).length > 1 ? [{ l, label: lineLabel(f, p.id) }] : [] }).filter((x) => WORSE.indexOf(x.label) <= WORSE.indexOf(allow))
   const out: Link[] = [{ life: me, shared: 0, label: 'On record' }]
   for (;;) {
