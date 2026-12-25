@@ -128,7 +128,7 @@ test('Lives makes room for a page: the person and every name first, then the las
   assert.equal(slideBy([dad, me, kid], me, free), 1102 + CLEAR - free, 'on until the last line is clear')
   assert.equal(slideBy([r(100, 400, 500)], undefined, free), 0, 'nothing in the way, nothing moves'); assert.equal(slideBy([], undefined, free), 0)
   assert.equal(slideBy([r(120, 600, 700), me, kid], me, free), 120 - EDGE, 'the first name stops it')
-  assert.equal(slideBy([r(40, 600, 700), me, kid], me, free), 940 + CLEAR - free, 'but the person is always clear')
+  const far = r(500, 960, 1100); assert.equal(slideBy([r(40, 600, 700), far], far, free), 940 + CLEAR - free, 'but the words of the person whose page it is are always clear')
   assert.ok(yearCut(900, 20, free) && yearCut(30, 20, free) && !yearCut(855, 20, free))
 })
 test('it opens on whoever was alive with you and with somebody born the longest ago', () => {

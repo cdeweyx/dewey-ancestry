@@ -84,11 +84,11 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
   useEffect(() => () => { run.current?.stop() }, [])
 
   const over = on >= 0 && on < bars.length && on !== mine ? on : -1
-  const pick = (who: string) => { setOn(-1); if (who === id && risen) openPerson(who); else setPath(livesPath(who, true)) }
+  const lost = useRef(false), inHead = () => !!head.current?.contains(document.activeElement)
+  const pick = (who: string) => { setOn(-1); if (!risen) lost.current ||= inHead(); if (who === id && risen) openPerson(who); else setPath(livesPath(who, true)) }
   const under = (e: MouseEvent) => { const r = canvas.current!.getBoundingClientRect(); return nearest(bars, scene.spots, e.clientX - r.left, e.clientY - r.top, REACH) }
-  const down = () => setPath(livesPath(id))
+  const down = () => { lost.current ||= inHead(); setPath(livesPath(id)) }
   // The list of everybody is only on the opening page, and so is the way back on the other, so the focus moves on when what had it goes.
-  const lost = useRef(false)
   useLayoutEffect(() => { if (lost.current) { lost.current = false; head.current?.querySelector<HTMLElement>('h2 button')?.focus({ preventScroll: true }) } }, [risen])
   useEffect(() => {
     if (!risen || person) return

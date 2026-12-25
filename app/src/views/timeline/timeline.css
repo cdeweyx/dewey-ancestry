@@ -137,7 +137,8 @@
 @media (max-height: 480px) and (min-width: 561px) {
   .v-timeline .tl-sheet { --panel-top: 10px; --tl-under: 0px; inset: var(--panel-top) var(--panel-side) var(--panel-foot) auto; width: var(--panel-wide); max-height: none; border-radius: 28px; }
   .v-timeline .tl-sheet .dw-year { font-size: min(2.59rem, 72px); }
-  .v-timeline .tl-inner { padding-block: 20px; }
+  .v-timeline .tl-inner { padding-block: 20px 28px; }
+  .v-timeline .tl-sheet:not([data-end]) .tl-inner { mask-image: linear-gradient(to top, transparent 4px, #000 52px); }
   .v-timeline .tl-sheet::after, .v-timeline .tl-grip { display: none; }
   .v-timeline .tl-dim, .v-timeline .tl-sheet > .dw-dim { background: none; }
 }
