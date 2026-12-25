@@ -7,6 +7,9 @@
 .v-tree .tree-host.is-tall { touch-action: pan-y; }
 /* A phone's rows go into the haze under the name and the choice, so no half a row shows between them. */
 .v-tree .tree-host.is-tall::before { content: ''; position: fixed; inset: 0 0 auto; z-index: 1; height: calc(76px + env(safe-area-inset-top)); background: linear-gradient(var(--dw-wall-light) 62%, transparent); pointer-events: none; }
+/* Away from Conor they go into it at the foot too, so the way back never lies over a face. */
+.v-tree .tree-host.is-tall::after { content: ''; position: fixed; inset: auto 0 0; z-index: 1; height: calc(var(--row, 0px) + 84px); background: linear-gradient(transparent, var(--dw-wall) 24px); opacity: 0; transition: opacity 200ms ease-out; pointer-events: none; }
+.v-tree .tree-host.is-away::after { opacity: 1; }
 .v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
 
@@ -47,6 +50,7 @@
 .v-tree .tree-back { position: fixed; left: 50%; bottom: calc(var(--row, 0px) + 12px); z-index: 2; translate: -50% 12px; opacity: 0; white-space: nowrap; transition: opacity 200ms ease-out, translate var(--dw-close) var(--dw-ease), scale var(--dw-press) ease-out; }
 .v-tree .tree-back.is-on { translate: -50% 0; opacity: 1; }
 .v-tree .tree-card { position: fixed; left: 16px; right: 16px; bottom: calc(var(--row, 0px) + 12px); z-index: 2; width: auto; color: var(--dw-ink); animation: tree-rise 260ms var(--dw-ease) both; }
+.v-tree .tree-card.is-beside { left: auto; width: var(--beside); }
 .v-tree .tree-card-words { display: grid; gap: 3px; }
 .v-tree .tree-card-words b { font: 400 25px/1.05 var(--dw-serif); }
 .v-tree .tree-card-words small { font: 450 15px/1.25 var(--dw-sans); color: var(--dw-ink-2); }

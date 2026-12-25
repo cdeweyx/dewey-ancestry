@@ -20,7 +20,7 @@ export interface Ask {
 
 interface Cell { node: Node; half: number; /** how far their branches reach to each side */ lo: number; hi: number }
 interface Home { parents: Cell[]; kids: Cell[]; row: number }
-interface Try { rows: number; q: number; /** say who they are under the name */ said: boolean; /** names beside a picture's middle go on one line */ single: boolean; /** how many brothers and sisters to a side before the rest fold */ few?: number; last?: boolean }
+interface Try { rows: number; q: number; /** say who they are under the name */ said: boolean; /** names beside a picture's middle go on one line */ single: boolean; /** how many brothers and sisters to a side before the rest fold */ few?: number; /** the bare branches give up some height first */ low?: boolean; last?: boolean }
 
 const faceFile = (p: Person) => p.pictures.find((x) => x.face)
 /** Whether all we have for this step up is a family story. */
@@ -53,7 +53,7 @@ export function treeLayout(kin: Kin, room: Room, ask: Ask = {}): Scene {
   }
   return best!
 }
-const homeTries: Try[] = [[1, true], [0.9, true], [0.8, true], [0.72, true], [0.8, false], [0.72, false], [look.least, false]].map(([q, said], i) => ({ rows: 3, q: q as number, said: said as boolean, single: true, last: i === 6 }))
+const homeTries: Try[] = [[1, true], [0.9, true], [0.8, true], [0.72, true], [0.8, true, true], [0.72, true, true], [0.8, false], [0.72, false], [look.least, false]].map(([q, said, low], i, all) => ({ rows: 3, q: q as number, said: said as boolean, low: !!low, single: true, last: i === all.length - 1 }))
 function upTries(focus: Slot): Try[] {
   let rows = 0; for (let g = ups(focus); g.length && g.length <= look.most && rows < look.upRows; g = g.flatMap(ups)) rows++
   const out: Try[] = []
@@ -182,7 +182,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
   // With rows of children under them, the way down starts below those
   const lowH = low.reduce((n, cells) => n + look.over + look.under + most(cells, over) + most(cells, under), 0), base = most(rows[0], under) + lowH
   const roots = rowsUp[top].filter((s) => ups(s).length), older = Math.max(0, ...roots.map(deep))
-  const wants = older ? Math.max(Math.min(older, 4) * 16, Math.min(H * (home ? 0.24 : 0.15), older * 24)) : 0
+  const wants = older ? Math.max(Math.min(older, 4) * 16, Math.min(H * (home ? (t.low ? 0.14 : 0.24) : 0.15), older * 24)) : 0
   let step: number = look.step[long ? 1 : 0], forestH = wants
   /** How far a row has to be above the one under it. A child can stand in the space between two parents, so it depends on who's really over whom. */
   const pitchOf = (i: number, placed: boolean) => {

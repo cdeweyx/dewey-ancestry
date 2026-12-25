@@ -8,8 +8,6 @@ export const look = {
   dot: '#f2c14e', rim: '#7a4a12',
   /** in the fan, system.css's --dw-fan-1, 2 and 3, one for each side we know, and --dw-fan-12 for a parent who holds two of them */
   sides: ['#b3c8d8', '#c3d3b5', '#e6d3ac', '#e6d0c2'], both: '#bccdc6',
-  /** a step we only have a family story for, on the lit way through the fan: how wide each red stripe is, and each space */
-  stripe: 5,
 
   // ---- the opening tree, from the bottom up. Conor is row 0
   faces: [45, 40, 34, 28], names: [24, 21, 21, 21], tight: 19, lead: 0.98, relation: 15, relationLead: 19,
@@ -34,11 +32,15 @@ export const look = {
   phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 118, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
   /** a computer's: the middle, then each ring, Conor's picture and name, and by how far back somebody is, their picture and name */
-  hole: 60, rings: [110, 104, 81, 75, 56, 37, 12, 11, 10, 9, 8, 7, 6, 5, 5, 4], conor: 53, conorName: 24, fanFaces: [31, 26], fanNames: [19, 21, 20, 17, 16], fanLeast: 15, fanGap: 7,
-  /** how much more room a bigger branch gets, by how far back it starts: hardly any while there are names to fit, and more where there are only pieces */
-  fanShare: [0.2, 0.2, 0.35, 0.5],
-  /** a phone's */
-  wheelHole: 106, wheel: [98, 87, 70, 54, 43, 31, 21, 16, 13, 12, 11, 10, 9, 9, 8, 8], gap: 1.5, faded: 0.45,
+  hole: 60, rings: [120, 104, 82, 90, 38, 31, 11, 10.2, 9.3, 8.5, 7.6, 6.8, 5.9, 5, 4.2, 3.4, 3.2], conor: 54, conorName: 24, fanFaces: [28, 26], fanNames: [21, 20, 19, 16.5], fanDeep: 16, fanLeast: 15, fanGap: 6,
+  /** how much of the room two parents share equally, by how far back their child is: nearly all of it while there are names to fit */
+  fanEven: [1, 0.92, 1, 0.6, 0.12],
+  /** a phone's: the middle, the parents, and the sides with their names in. Then the rest, which grow or shrink to fill the screen */
+  wheel: [34, 22, 70], wheelOut: [22, 16, 13, 11, 9, 8, 7, 6.2, 5.6, 5, 4.6, 4.2, 4, 3.8, 3.6, 3.4, 3.2], wheelName: 19, wheelEven: [1, 0.92, 0.8, 0.5, 0.12], wheelBroken: [3.5, 3],
+  /** past this ring, the pieces are slivers, and one line takes over from the edge around them: on a computer, and on a phone */
+  sliver: [7, 5] as const, gap: 1.5,
+  /** while somebody's picked: how far everybody else's color goes back, and how strongly their name and picture stay */
+  faded: 0.42, fadedName: 0.74, fadedFace: 0.5,
 
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
   move: { go: [0.55, 1], slide: [0.5, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,

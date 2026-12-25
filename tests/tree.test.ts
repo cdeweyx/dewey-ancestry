@@ -11,7 +11,7 @@ import { ups } from '../app/src/views/tree/forest.ts'
 import { buildKin, type Kin } from '../app/src/views/tree/kin.ts'
 import { faceSize, placeFor, treeLayout, type Room } from '../app/src/views/tree/layout.ts'
 import { wayDown } from '../app/src/views/tree/lines.ts'
-import { look } from '../app/src/views/tree/look.ts'
+import { look, wide as textWide } from '../app/src/views/tree/look.ts'
 import { phoneLayout } from '../app/src/views/tree/phone.ts'
 import type { Scene } from '../app/src/views/tree/scene.ts'
 import { Spring, tick } from '../app/src/views/tree/spring.ts'
@@ -127,8 +127,24 @@ test('in the fan every grandparent we know has the same share, and every name st
     if (parents.size === ups(kin.you).length) assert.ok(Math.max(...wide) - Math.min(...wide) < 0.001, who)
     for (const n of all) if (n.label && n.from <= 1) {
       assert.ok(!n.label.turn && n.label.size >= look.fanLeast); const x = n.x + n.label.dx!, y = n.y + n.label.dy!
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) assert.equal(pieceAt(d, x + (sx * n.label.w) / 2, y + (sy * n.label.h) / 2)?.key, n.key, `${n.key}'s name leaves its piece`)
+      // each line by its own width, as tall as its letters are
+      const L = n.label, one = (L.h * 0.86) / L.lines.length; L.lines.forEach((t, i) => { const w = textWide(t, L.size, L.face) / 2, top = y - (L.h * 0.86) / 2 + one * i; for (const sx of [-w, w]) for (const sy of [top, top + one]) assert.equal(pieceAt(d, x + sx, sy)?.key, n.key, `${n.key}'s name leaves its piece`) })
     }
+  }
+})
+test('in the fan nobody in the first four rings goes without a name, each ring is one size, and none is bigger than the ring inside it', () => {
+  for (const [who, , kin] of families) for (const [w, h] of SIZES) {
+    const near = (fanLayout(kin, room(w, h)).nodes as FanNode[]).filter((n) => n.slot && n.slot.back >= 1 && n.slot.back <= 4); let last = 99
+    for (const n of near) { assert.ok(n.label && n.label.lines[0], `${who}: ${n.key} at ${w}`); if (n.slot!.person.name.known) assert.equal(n.from, 1, `${who}: ${n.key} at ${w}`) }
+    for (const back of [1, 2, 3, 4]) { const sizes = [...new Set(near.filter((n) => n.slot!.back === back).map((n) => n.label!.size))]; if (!sizes.length) continue; assert.equal(sizes.length, 1, `${who}: ring ${back} at ${w}`); assert.ok(sizes[0] <= last); last = sizes[0] }
+  }
+})
+test('a phone’s wheel names only the sides, inside their own pieces, and nothing goes off the screen', () => {
+  for (const [who, , kin] of families) for (const r of [{ width: 360, height: 580, top: 72, bottom: 122, side: 8 }, { width: 390, height: 752, top: 72, bottom: 122, side: 8 }, { width: 430, height: 840, top: 72, bottom: 122, side: 8 }, { width: 544, height: 326, top: 8, bottom: 8, side: 8 }]) {
+    const d = fanLayout(kin, r, true), said = (d.nodes as FanNode[]).filter((n) => n.label?.lines.length)
+    assert.deepEqual(said.map((n) => n.key).sort(), kin.slots.filter((s) => s.back === 2).map((s) => s.key).sort(), `${who} at ${r.width}`)
+    for (const n of said) { assert.equal(n.from, 1, `${who} at ${r.width}`); assert.ok(n.label!.size >= look.fanLeast); assert.equal(pieceAt(d, n.x, n.y)?.key, n.key) }
+    for (const n of d.nodes as FanNode[]) if (n.slot?.back) for (const a of [n.wedge.a0, n.wedge.a1]) { const x = d.cx - Math.cos(a) * n.wedge.r1, y = d.cy - Math.sin(a) * n.wedge.r1; assert.ok(x > 0 && x < r.width && y > r.top - 3 && y < r.height - r.bottom + 3, `${who}: ${n.key} at ${r.width}`) }
   }
 })
 test('a step that’s only a family story is a broken line, on every size', () => {

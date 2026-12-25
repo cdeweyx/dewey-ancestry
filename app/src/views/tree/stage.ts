@@ -3,7 +3,7 @@
 import type { Person } from '../../data/types.ts'
 import { Pace, resist } from '../../motion.ts'
 import { nameBox, pressBox, type Box } from './box.ts'
-import { pieceAt, type FanScene } from './fan.ts'
+import { pieceAt, skyOver, type FanScene } from './fan.ts'
 import { drawFan } from './fan-paint.ts'
 import { route, shape, spotOf, strokes, wayDown, type Leg, type Pt, type Spot } from './lines.ts'
 import { look, nameSize } from './look.ts'
@@ -135,7 +135,7 @@ export class Stage {
     for (const w of this.ways) if (!legs.length || key(w) !== legs[0].from) w.run.to = 0
     const same = legs.length && this.ways.find((w) => key(w) === legs[0].from)
     if (same) { same.legs = legs; same.run.to = 1 } else if (legs.length) { const run = new Spring(0); run.to = 1; this.ways.push({ legs, run }) }
-    const lit = !!from && scene.mode === 'tree', picked = scene.mode === 'fan' && !opts.slide && this.onWay.size > 0
+    const lit = !!from && scene.mode === 'tree', picked = scene.mode === 'fan' && this.onWay.size > 0
     // Somebody a search finds up in the bare branches lights the way to them
     this.wanted = new Set(); if (opts.lit) for (const n of scene.nodes) if (n.id && opts.lit.has(n.id)) for (let q: Node | undefined = n; q && !this.wanted.has(q.key); q = q.kind === 'twig' && q.out ? now.get(q.out) : undefined) this.wanted.add(q.key)
     this.seek.to = opts.lit ? 1 : 0
@@ -259,10 +259,10 @@ export class Stage {
     return on
   }
   private place(b: Body) {
-    const el = b.el!, soft = b.leaving || !this.onWay.has(b.key) ? 1 - (1 - look.dimmed) * this.soft.x : 1, found = this.wanted.has(b.key) ? 1 : 1 - 0.62 * this.seek.x
+    const el = b.el!, soft = b.leaving || !this.onWay.has(b.key) ? 1 - (1 - (this.scene?.mode === 'fan' ? look.fadedName : look.dimmed)) * this.soft.x : 1, found = this.wanted.has(b.key) ? 1 : 1 - 0.62 * this.seek.x
     el.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px)`; el.style.setProperty('--a', (b.a.x * soft * found).toFixed(3))
     if (b.leaving) el.inert = true
-    if (b.face) { const k = b.node.r ? b.r / b.node.r : 1; b.face.style.transform = Math.abs(k - 1) < 0.002 ? '' : `scale(${k.toFixed(4)})` }
+    if (b.face) { b.face.style.opacity = this.scene?.mode === 'fan' && !this.onWay.has(b.key) && this.soft.x ? (1 - (1 - look.fadedFace / look.fadedName) * this.soft.x).toFixed(3) : ''; const k = b.node.r ? b.r / b.node.r : 1; b.face.style.transform = Math.abs(k - 1) < 0.002 ? '' : `scale(${k.toFixed(4)})` }
   }
 
   // ---- the canvas
@@ -327,13 +327,17 @@ export class Stage {
   private held = 0
   private pointed: string | null = null
   private point(n: Node | null) { const k = n?.slot?.back ? n.key : null; if (k === this.pointed) return; this.pointed = k; this.host.style.cursor = k ? 'pointer' : ''; this.hooks.point(k ? n : null) }
-  /** The card beside whoever's pointed at in the fan. It keeps to the end of their way, and off the edges. */
+  /** The card for whoever's pointed at in the fan. It hangs in the open sky, as near them as it can without covering any of the family. */
   tip: HTMLElement | null = null
+  private hung = ''
   private hang() {
-    const el = this.tip, s = this.scene as FanScene | null, n = el && this.opts.dot && s?.mode === 'fan' ? this.bodies.get(this.opts.dot)?.node : null; if (!el || !n?.wedge) return
-    const { a0, a1, r1 } = n.wedge, a = (a0 + a1) / 2, z = this.cam.z.x, x = (s!.cx - Math.cos(a) * r1) * z + this.cam.x.x, y = (s!.cy - Math.sin(a) * r1) * z + this.cam.y.x, w = el.offsetWidth, h = el.offsetHeight, W = this.host.clientWidth - this.opts.inset.right
-    const right = x < W / 2 ? x - 20 - w < 20 : x + 20 + w < W - 20, left = right ? x + 20 : x - 20 - w
-    el.style.transform = `translate(${Math.round(Math.min(W - 20 - w, Math.max(20, left)))}px,${Math.round(Math.min(this.host.clientHeight - 100 - h, Math.max(88, y - h)))}px)`
+    const el = this.tip, s = this.scene as FanScene | null, n = el && this.opts.dot && s?.mode === 'fan' ? this.bodies.get(this.opts.dot)?.node : null; if (!el || !n?.wedge) { this.hung = ''; return }
+    const { a0, a1, r1 } = n.wedge, a = (a0 + a1) / 2, c = this.cam, z = c.z.x, cx = s!.cx * z + c.x.x, cy = s!.cy * z + c.y.x, x = cx - Math.cos(a) * r1 * z, y = cy - Math.sin(a) * r1 * z, key = `${n.key} ${x.toFixed(0)} ${y.toFixed(0)}`; if (key === this.hung) return; this.hung = key
+    const w = el.offsetWidth, h = el.offsetHeight, x1 = this.host.clientWidth - this.opts.inset.right - 32 - w, y1 = this.host.clientHeight - 110 - h, fit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+    let to = [fit(x < cx ? x - 20 - w : x + 20, 32, x1), fit(y - h, 88, y1)]
+    if (!this.zoomed) { const free = skyOver(s!), clear = (l: number, t: number) => { for (let i = 0; i <= 6; i++) for (const v of [t - 14, t + h / 2, t + h + 14]) { const dx = l - 14 + ((w + 28) * i) / 6 - cx, dy = v - cy; if (Math.hypot(dx, dy) < free(Math.atan2(-dy, -dx)) * z) return false } return true }
+      let least = Infinity; for (let t = 88; t <= y1; t += 12) for (let l = 32; l <= x1; l += 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t)) { least = far; to = [l, t] } } }
+    el.style.transform = `translate(${Math.round(to[0])}px,${Math.round(to[1])}px)`
   }
   private sliding = false
   private listen(on: { signal: AbortSignal }) {
