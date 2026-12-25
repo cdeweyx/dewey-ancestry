@@ -53,6 +53,8 @@ try {
   // Nothing in the frame lies on anything else in it.
   const crossed = () => p.evaluate(() => { const all = [...document.querySelectorAll('.name, .pair, .views, .views-find, .row > *')].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => [e.className || e.tagName, e.getBoundingClientRect()]), hit = []; for (const [i, [n, a]] of all.entries()) for (const [m, c] of all.slice(i + 1)) if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) hit.push(`${n} on ${m}`); return hit })
   for (const at of ['#/', '#/tree', '#/artifacts', '#/places']) { await go(p, at, 700); const hit = await crossed(); if (hit.length) ok(false, `${at}: ${hit}`) }
+  // What scrolls under the bar can't be read through it.
+  await go(p, '#/tree'); ok(await p.evaluate(() => { const v = document.querySelector('.view'), a = getComputedStyle(v, '::after'), bar = [...document.querySelectorAll('.views, .row')].find((x) => x.checkVisibility()).getBoundingClientRect(); const solid = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--edge-of-bar')) || innerHeight - bar.top; return a.opacity === '1' && a.maskImage !== 'none' && Math.abs(innerHeight - bar.top - solid) < 3 }), 'a page is gone by the time it reaches the bar')
   await go(p, '#/summary'); await p.locator('.name').click(); await W(p, 1500); ok(await hash(p) === '#/' && await p.locator('.sky').isVisible(), 'the name goes home from a view')
   // Closer without a wheel: the map pressed twice, and plus and minus from anywhere.
   if (!touch) {

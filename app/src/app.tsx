@@ -235,6 +235,7 @@ export function App({ f: family }: { f: Family }) {
   const [starts, setStarts] = useState(0)
   // On a phone a sheet dims what's behind it, the name and the choices too. The row stays bright, over the sheet.
   const [sheet, setSheet] = useState(false), dim = small && (sheet || !!pageOn(route))
+  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && small && !!pageOn(route)) }, [small, route])
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i })
   // The title fades away instead of vanishing.
@@ -341,12 +342,12 @@ export function App({ f: family }: { f: Family }) {
         {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           {!switching && <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>}
-          {!(switching && small) && <nav class="dock" aria-label="Main">
-            {!switching && <button class="btn" onClick={() => setOver({ is: 'find' })} aria-keyshortcuts="/"><Icon name="find" />Find someone</button>}
-            {!switching && <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />Everyone</button>}
+          {!switching && <nav class="dock" aria-label="Main">
+            <button class="btn" onClick={() => setOver({ is: 'find' })} aria-keyshortcuts="/"><Icon name="find" />Find someone</button>
+            <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />Everyone</button>
             {steps.length > 0 && !small && <button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button>}
           </nav>}
-          {state === 'ok' && !(person && (small || switching)) && !(switching && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright || switching} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
+          {state === 'ok' && !(person && (small || switching)) && !(switching && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright || switching} even={switching} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
           {state === 'ok' && !(person && small) && !upright && !switching && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
           {state === 'ok' && !switching && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
@@ -381,7 +382,7 @@ function useView(views: Views, part: (v: FlightView) => string | number) {
   useEffect(() => { const tell = () => again(part(views.get())); tell(); return views.on(tell) }, [])
   return views.get()
 }
-function Years({ views, fixed, ...rest }: { views: Views; fixed?: number; first: number; upright: boolean; onYear(y: number, live: boolean): void }) {
+function Years({ views, fixed, ...rest }: { views: Views; fixed?: number; first: number; upright: boolean; even: boolean; onYear(y: number, live: boolean): void }) {
   const v = useView(views, (x) => Math.round(x.year))
   return <YearBar {...rest} year={fixed ?? v.year} />
 }
