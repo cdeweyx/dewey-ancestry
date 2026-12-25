@@ -139,9 +139,10 @@ export function Wall({ all, pieces, sort, small, made, hidden, inert, lit, years
 /** The years down the right edge. It runs the way the wall runs, so today is at the top. */
 function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; stops: string[]; inert: boolean }) {
   const [now, setNow] = useState(stops[0])
-  const first = (stop: string) => [...wall.current!.querySelectorAll<HTMLElement>('.ar-line')].find((r) => r.dataset.year && centuryOf(+r.dataset.year) === stop)
+  const first = (stop: string) => [...(wall.current?.querySelectorAll<HTMLElement>('.ar-line') ?? [])].find((r) => r.dataset.year && centuryOf(+r.dataset.year) === stop)
   useEffect(() => {
-    const box = wall.current!.closest<HTMLElement>('.view-in')!; let frame = 0
+    const box = wall.current?.closest<HTMLElement>('.view-in'); if (!box) return // this can run a moment after somebody has left, and then there's no wall
+    let frame = 0
     const look = () => { frame = 0; const top = box.getBoundingClientRect().top + box.clientHeight * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
     const on = () => { frame ||= requestAnimationFrame(look) }
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
