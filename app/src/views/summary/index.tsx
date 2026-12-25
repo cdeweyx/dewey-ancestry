@@ -36,11 +36,12 @@ export default function Summary(props: ViewProps) {
     return () => { d.stop(); run.current = null }
   }, [story, still, full])
   // A link to a step opens there, and the lit word goes back to the first. The frame puts a page back where it was scrolled to, and this has the last word.
-  const seen = useRef<{ story: unknown; start: number }>({ story: null, start })
+  // Another address for the step it's on (its old number) counts too, since the frame has just put the page back to its top.
+  const seen = useRef<{ story: unknown; start: number }>({ story: null, start }), word = path.join('/')
   useLayoutEffect(() => {
-    if (!story || (asked === own.current && seen.current.story === story && seen.current.start === start)) return
+    if (!story || (asked === own.current && word === pathOf(steps, asked).join('/') && seen.current.story === story && seen.current.start === start)) return
     seen.current = { story, start }; own.current = asked; setAt(asked); queueMicrotask(() => run.current?.jump(asked))
-  }, [story, asked, start])
+  }, [story, asked, start, word])
 
   // Somebody's page, or a search, takes the right side of a computer, and the step fits itself to what's left.
   useLayoutEffect(() => { const b = box(); b.style.setProperty('--su-aside', `${small ? 0 : inset.right}px`); return () => { b.style.removeProperty('--su-aside') } }, [inset.right, small])
