@@ -287,6 +287,7 @@ test('Conor has a first and last name like everybody else, and a middle one stil
   assert.deepEqual([nameFor(g, me), callThem(me), firstName(me), middleName(g)], ['Robin Merrow', 'Robin Merrow', 'Robin', 'Robin'])
   assert.equal(nameFor(g, { ...me, ownName: 'Robin Merrow' }), 'Robin Merrow')
   assert.equal(search(buildIndex(g), 'robin amos')[0].person.id, 'you')
+})
 test('a picture that isn’t the family’s says so, and every other kind keeps its own word', () => {
   assert.deepEqual(['From the time', 'Photo', 'Record', 'Drawing', 'Probably'].map(kindWord), ['Not from the family', 'Photo', 'Record', 'Drawing', 'Probably'])
 })
