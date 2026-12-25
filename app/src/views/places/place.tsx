@@ -3,56 +3,61 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { closeness, type Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
 import { kin, nameFor } from '../../data/words.ts'
-import { altFor, faceOf, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
-import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs } from './count.ts'
+import type { Label } from '../../data/types.ts'
+import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
+import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, unplaced } from './count.ts'
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Shown } from './shown.tsx'
-import { byPart, inside, leaving, lookOf, pictureById, nextSay, shipLine, stayYears, yearsSay } from './say.ts'
+import { byPart, cantPlace, inside, leaving, lookOf, pictureById, nextSay, shipLine, shotSay, stayYears, underSay } from './say.ts'
 
-interface Common { f: Family; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; small: boolean; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
+interface Common { f: Family; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
-/** How sure we are, after the words it's about. The space keeps the two apart when they're read aloud. */
-const Told = ({ children }: { children: ComponentChildren }) => <>{' '}<span class="pl-told">{children}</span></>
+/** How sure we are, after the words it's about. Pressed, it says what that means, the same as on a person's page. The space keeps the two apart when they're read aloud. */
+function Told({ children: label }: { children: Label }) {
+  const [on, set] = useState(false)
+  return <>{' '}<button class="pl-told" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button>{on && <span class="pl-means">{tidy(MEANS[label])}</span>}</>
+}
 
-/** One place, or one town in it: its picture, its years, a sentence, everybody in order, and where the ones who left went. */
+/** One place, or one town in it: its picture, the nearest people, its story, and where the ones who left went. A phone and a computer have the same page. */
 export function PlacePage({ area, part, ...c }: Common & { area: Area; part: Part | null }) {
-  const { f, places, files, small } = c, at = part ?? area, stays = at.stays, name = area.wide ? `Somewhere in ${area.name}` : at.name
-  const look = lookOf(f, files, area.id, part?.id, small ? 360 : 700), words = files.words.places[part ? `${area.id}/${part.id}` : area.id]
-  const says = words ?? (look.pic?.caption ? { text: look.pic.caption, label: look.pic.label } : null), told = toldAs(stays), runs = part ? runsOf(stays) : area.runs
+  const { f, places, files } = c, at = part ?? area, stays = at.stays, name = area.wide ? `Somewhere in ${area.name}` : at.name
+  const look = lookOf(f, files, area.id, part?.id), words = files.words.places[part ? `${area.id}/${part.id}` : area.id], told = toldAs(stays), under = shotSay(look), wide = '(max-width: 760px) 100vw, 500px'
   const groups = useMemo(() => (part ? [{ part: null, stays }] : byPart(area)), [area, part])
   const next = useMemo(() => { const all = inTurn(places), i = all.indexOf(area); return all[(i + 1) % all.length] }, [area, places])
-  const picture = (look.pic || look.land) && <figure class="pl-top">{look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width="(max-width: 760px) 100vw, 60vw" /></button> : <Shown look={look} name={name} width="(max-width: 760px) 100vw, 60vw" />}</figure>
-  const says1 = says && <p class="dw-story">{tidy(says.text)}{(says.label && says.label !== told) && <Told>{says.label}</Told>}</p>
-  const time = look.pic?.kind === 'From the time' && !words && <p class="dw-small">From the time</p>
-  const back = (!small || part) && <button class="dw-link pl-back" onClick={() => c.onPlace(part ? [area.id] : [])}>{part ? area.name : 'All Places'}</button>
-  const top = <>
-    <h1 class="dw-person" ref={c.heading} tabIndex={-1}>{part?.around ? `Around ${inside(name)}` : name}</h1>
-    <p class="dw-fact">{[part ? area.name : area.wide || area.country === area.name ? '' : area.country, yearsSay(runs)].filter(Boolean).join(', ')}{told && <Told>{told}</Told>}</p>
-  </>
   const all = groups.map((g) => <People key={g.part?.id ?? 'rest'} {...c} area={area} part={g.part} stays={g.stays} title={g.part ? `${g.part.around ? 'Around ' : ''}${g.part.name}` : groups.length > 1 ? `Elsewhere in ${inside(area.name)}` : 'The Family Here'} />)
-  const chapter = words?.chapter && <Story {...c} chapter={words.chapter} />, left = <Left {...c} area={area} part={part} stays={stays} />
-  const then = next && next !== area && <nav class="pl-next" aria-labelledby="pl-next"><p class="dw-small dw-quiet" id="pl-next">Next</p><PlaceRow f={f} files={files} a={next} onPlace={(id) => c.onPlace([id])} /></nav>
-  if (small) return (
-    <article class="pl-place">
-      <header class="pl-head">{back}{top}</header>
-      {picture}
-      <Nearest {...c} stays={stays}>{all}</Nearest>
-      {(says1 || time) && <div>{says1}{time}</div>}
-      {chapter}{left}{then}
-    </article>
-  )
   return (
     <article class="pl-place">
-      {picture}
-      <header class="pl-head">{back}{top}{says1}{time}</header>
-      {chapter}{all}{left}{then}
+      <header class="pl-head">
+        {part && <button class="dw-link pl-back" onClick={() => c.onPlace([area.id])}>{area.name}</button>}
+        <h1 class="dw-person" ref={c.heading} tabIndex={-1}>{part?.around ? `Around ${inside(name)}` : name}</h1>
+        <p class="dw-fact">{underSay(area, part ? runsOf(stays) : area.runs)}{told && <Told>{told}</Told>}</p>
+      </header>
+      {(look.pic || look.land) && <figure class="pl-top">
+        {look.pic ? <button aria-label={`Open the picture: ${picName(look.pic)}`} onClick={() => c.onPicture([look.pic!], 0)}><Shown look={look} name={name} width={wide} /></button> : <Shown look={look} name={name} width={wide} />}
+        {under && <figcaption class="dw-small">{tidy(under)}</figcaption>}
+      </figure>}
+      <Nearest {...c} stays={stays}>{all}</Nearest>
+      {words && !words.chapter && <div><p class="dw-story">{tidy(words.text)}{words.label && words.label !== told && <Told>{words.label}</Told>}</p></div>}
+      {words?.chapter && <Story {...c} chapter={words.chapter} />}
+      <Left {...c} area={area} part={part} stays={stays} />
+      {next && next !== area && <nav class="pl-next" aria-labelledby="pl-next"><p class="dw-small dw-quiet" id="pl-next">Next</p><PlaceRow f={f} files={files} a={next} onPlace={(id) => c.onPlace([id])} /></nav>}
+    </article>
+  )
+}
+/** Whoever we can't put on the map, by country. */
+export function Somewhere(c: Common) {
+  const lost = unplaced(c.places)
+  return (
+    <article class="pl-place">
+      <header class="pl-head"><h1 class="dw-person" ref={c.heading} tabIndex={-1}>{cantPlace(lost.reduce((n, a) => n + a.stays.length, 0))}</h1><p class="dw-fact">Their records give a country, and nothing closer.</p></header>
+      {lost.map((a) => <section class="pl-people" key={a.id}><h2 class="dw-part">{a.name}</h2><Rows {...c} stays={a.stays} when /></section>)}
     </article>
   )
 }
 
 const FEW = 4
-/** On a phone, the four nearest to Conor, and everybody else one press away. */
+/** The four nearest to Conor, and everybody else one press away. */
 function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: ComponentChildren }) {
   const [all, setAll] = useState(false), box = useRef<HTMLDivElement>(null)
   const near = useMemo(() => [...stays].sort((a, b) => closeness(c.f, a.person) - closeness(c.f, b.person)).slice(0, FEW), [stays])
@@ -85,17 +90,16 @@ function Story({ f, chapter, plain, onPicture }: Common & { chapter: Chapter; /*
   )
 }
 
-/** People, one to a row. A phone leaves out their years here, which their own page has. */
-function Rows({ f, stays, small, person, lit, onPerson, from = -1 }: Pick<Common, 'f' | 'small' | 'person' | 'lit' | 'onPerson'> & { stays: Stay[]; /** the row that takes the focus, once more are showing */ from?: number }) {
+/** People, one to a row. When the round picture might not be them, that's said beside the picture, since it's the picture that's in doubt. */
+function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common, 'f' | 'person' | 'lit' | 'onPerson'> & { stays: Stay[]; /** the row that takes the focus, once more are showing */ from?: number; /** with their years here */ when?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, when = !small && stayYears(s)
+      const p = s.person, pic = faceOf(p), face = pic?.face, name = nameFor(f, p), who = kin(f, p), sure = pic?.label && pic.label !== 'On record' ? pic.label : null, says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
-        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{who && who !== name && <span class="dw-small">{tidy(who)}</span>}{small && sure && <Told>{sure}</Told>}</span>{' '}
-        {!small && <span class="dw-small pl-when">{when}{sure && <Told>{sure}</Told>}</span>}
-        {face ? <span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span> : <span />}
+        <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
+        {face && <span class="pl-face">{sure && <span class="dw-small"><span class="pl-quiet">Their picture: </span>{sure}</span>}<span class="dw-round is-small"><img alt="" src={face[0].src} loading="lazy" decoding="async" draggable={false} /></span></span>}
       </button></li>
     })}</ul>
   )
@@ -103,11 +107,11 @@ function Rows({ f, stays, small, person, lit, onPerson, from = -1 }: Pick<Common
 
 const FIRST = 8
 function People({ area, part, stays, title, ...c }: Common & { area: Area; part: Part | null; stays: Stay[]; title: string }) {
-  const [all, setAll] = useState(false), long = !c.small && stays.length > FIRST + 4, show = useMemo(() => (long && !all && title !== 'The Family Here' ? stays.slice(0, FIRST) : stays), [stays, all, long])
+  const [all, setAll] = useState(false), long = stays.length > FIRST + 4 && title !== 'The Family Here', show = useMemo(() => (long && !all ? stays.slice(0, FIRST) : stays), [stays, all, long])
   return (
     <section class="pl-people">
       <h2 class="dw-part">{title}</h2>
-      <Rows {...c} stays={show} from={all ? FIRST : -1} />
+      <Rows {...c} stays={show} from={all ? FIRST : -1} when />
       {show.length < stays.length && <button class="dw-link pl-more" onClick={() => (part ? c.onPlace([area.id, part.id]) : setAll(true))}>See All {stays.length}</button>}
     </section>
   )
@@ -121,27 +125,36 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
     <section class="pl-left">
       <h2 class="dw-part">Where They Went</h2>
       <ul role="list">{left.map(({ who, move, to }) => {
-        const s = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(s.person.id)), line = ship && shipLine(s.person, ship.ship)
-        const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((x) => x.id === p[1]) : a; return t && t.stays.length > 1 ? [{ path: p, name: t.name }] : [] })
-        return <li key={s.person.id}>
-          <div class="pl-whos">{who.map((w) => <button key={w.person.id} class="pl-who dw-name" onClick={() => onPerson(w.person.id)}><span class="dw-link">{nameFor(f, w.person)}</span></button>)}</div>
-          <p class="dw-fact">{move ? tidy(move.words) : <>{line && `${tidy(line.text)} `}{end && upper(nextSay(s, inside(end.wide ? `somewhere in ${end.name}` : end.name)))}.</>}{(move?.label ?? line?.label) && <Told>{move?.label ?? line!.label}</Told>}</p>
-          {ways.length > 0 && <div class="pl-tos">{ways.map((w) => <button key={w.path.join('/')} class="pl-to dw-small" onClick={() => onPlace(w.path)}><span class="dw-link">{w.name}</span></button>)}</div>}
+        const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
+        const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t && t.stays.length > 1 ? [{ path: p, name: t.name }] : [] })
+        return <li key={x.person.id} class="dw-story">
+          {move ? <Linked text={tidy(move.words)} ways={ways} onPlace={onPlace} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? `. ${tidy(line.text)} ` : ', '}{end && <Linked text={`${line ? upper(nextSay(x, inside(end.wide ? `somewhere in ${end.name}` : end.name))) : nextSay(x, inside(end.wide ? `somewhere in ${end.name}` : end.name))}.`} ways={ways} onPlace={onPlace} />}</>}
+          {(move?.label ?? line?.label) && <Told>{(move?.label ?? line!.label) as Label}</Told>}
         </li>
       })}</ul>
     </section>
   )
 }
+/** The first time a sentence names a place that has a page, the name opens it. */
+function Linked({ text, ways, onPlace }: { text: string; ways: { path: string[]; name: string }[]; onPlace(path: string[]): void }) {
+  let rest = text; const out: ComponentChildren[] = []
+  for (;;) {
+    const hit = ways.map((w) => ({ w, name: inside(w.name), i: rest.indexOf(inside(w.name)) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0]
+    if (!hit) break
+    out.push(rest.slice(0, hit.i), <button key={hit.name} class="pl-in dw-link" onClick={() => onPlace(hit.w.path)}>{hit.name}</button>)
+    rest = rest.slice(hit.i + hit.name.length); ways = ways.filter((w) => w !== hit.w)
+  }
+  return <>{out}{rest}</>
+}
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** The ships we know. The chapter tells it. Until there is one, each ship has the family file's own lines, and no word that they were the only ones who crossed. */
 export function Crossings(c: Common) {
-  const { f, files, heading, small, onPlace, onPerson } = c, { voyages, ships = [] } = files.atlas, says = files.words.crossings
+  const { f, files, heading, onPerson } = c, { voyages, ships = [] } = files.atlas, says = files.words.crossings
   const lines = (ids: string[], ship: string) => ids.flatMap((id) => { const p = f.get(id), l = shipLine(p, ship); return p && l ? [{ p, l }] : [] })
   return (
     <article class="pl-place pl-crossings">
       <header class="pl-head">
-        {!small && <button class="dw-link pl-back" onClick={() => onPlace([])}>All Places</button>}
         <h1 class="dw-person" ref={heading} tabIndex={-1}>The Crossings</h1>
         <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>
       </header>

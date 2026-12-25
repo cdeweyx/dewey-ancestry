@@ -1,9 +1,10 @@
 import type { Label } from '../../data/types.ts'
 import { type Atlas, NO_ATLAS } from './count.ts'
 
-/** A picture of the land, and where it sits on the plane. */
-export interface Land { piece: string; x: number; y: number; w: number; h: number; sizes: { w: number; src: string }[] }
-export interface Lands { base: Record<string, Land>; map: Record<string, Land>; land: Record<string, Land>; borders: number[][] }
+/** A picture of the land, and where it sits on the paper. */
+export interface Land { x: number; y: number; w: number; h: number; sizes: { w: number; src: string }[] }
+export interface Close extends Land { /** what has to be seen: its middle, then its size */ focus: [number, number, number, number] }
+export interface Lands { /** the one the whole map is */ map: Land; /** what the map moves in to */ close: Record<string, Close>; /** a place's own, a round one, and a small one for a list */ land: Record<string, Land>; round: Record<string, Land>; row: Record<string, Land> }
 /** Written and checked lines for a place, and for a move from one to another. */
 export interface Move { from: string; to: string; words: string; label: Label; people: string[] }
 /** A longer piece about a place. A picture comes after the paragraph it belongs to, counting from 1. */
@@ -32,15 +33,16 @@ export function filesAt(base: string | null): Promise<Files> {
   if (!p) {
     p = Promise.all([
       get<Atlas>(`${base}atlas.json`, NO_ATLAS, (x) => x?.areas && x.parts && x.voyages),
-      get<Lands | null>(`${base}land.json`, null, (x) => x?.base && x.map && x.land && x.borders),
+      get<Lands | null>(`${base}land.json`, null, (x) => x?.map?.sizes && x.close && x.land),
       get<Words>(`${base}words.json`, NO_WORDS, (x) => x?.places && x.moves),
     ]).then(([atlas, lands, words]) => {
       if (atlas.failed || lands.failed || words.failed) had.delete(base)
       const l = lands.got
-      return { atlas: atlas.got, words: words.got, lands: l && { ...l, base: at(l.base, base), map: at(l.map, base), land: at(l.land, base) } }
+      return { atlas: atlas.got, words: words.got, lands: l && { map: under(l.map, base), close: at(l.close, base), land: at(l.land, base), round: at(l.round ?? {}, base), row: at(l.row ?? {}, base) } }
     })
     had.set(base, p)
   }
   return p
 }
-const at = (all: Record<string, Land>, base: string) => Object.fromEntries(Object.entries(all).map(([id, l]) => [id, { ...l, sizes: l.sizes.map((s) => ({ ...s, src: base + s.src })) }]))
+const under = <L extends Land>(l: L, base: string): L => ({ ...l, sizes: l.sizes.map((s) => ({ ...s, src: base + s.src })) })
+const at = <L extends Land>(all: Record<string, L>, base: string) => Object.fromEntries(Object.entries(all).map(([id, l]) => [id, under(l, base)]))

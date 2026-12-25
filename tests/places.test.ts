@@ -93,6 +93,18 @@ test('the places that lead never split a tie', () => {
   assert.deepEqual(leaders(got, 2).map((a) => a.name), ['Ohio'])
   assert.deepEqual(leaders(got).map((a) => a.name), ['Ohio', 'Iowa', 'Utah'], 'one person isn’t a place that leads')
 })
+test('a place with a picture leads before a bigger one without, and the one to read first opens the list', () => {
+  const at = (n: number, state: string) => Array.from({ length: n }, (_, i) => person(`${state}${i}`, spot('born', 1800, `Ada, ${state}`)))
+  const rule = (state: string) => ({ id: state.toLowerCase(), name: state, country: 'America', ends: [state], pictures: [{ id: 'a' }] })
+  const got = count({ ...NO_ATLAS, areas: [rule('Iowa'), rule('Utah')], first: 'utah' }, ...at(5, 'Ohio'), ...at(3, 'Iowa'), ...at(2, 'Utah'))
+  assert.deepEqual(leaders(got, 2).map((a) => a.name), ['Iowa', 'Utah'])
+  assert.deepEqual(leaders(got, 3).map((a) => a.name), ['Ohio', 'Iowa', 'Utah'])
+  assert.equal(inTurn(got)[0].name, 'Utah')
+})
+test('a county is never drawn as a town, even when the file says it’s one', () => {
+  const got = count(NO_ATLAS, person('a', spot('home', 1800, 'Stark County, Ohio')), person('b', spot('home', 1800, 'Ada, Ohio', 'town', 40, -83)))
+  assert.deepEqual(got.areas[0].parts.map((p) => [p.name, p.around]), [['Ada', false], ['Stark County', true]])
+})
 test('the biggest place comes first, and the rest from the oldest', () => {
   const at = (n: number, state: string, year: number | null) => Array.from({ length: n }, (_, i) => person(`${state}${i}`, spot('born', year, `Ada, ${state}`)))
   const got = count(NO_ATLAS, ...at(5, 'Ohio', 1850), ...at(4, 'Iowa', 1900), ...at(3, 'Utah', null), ...at(2, 'Maine', 1650))

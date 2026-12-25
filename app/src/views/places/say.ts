@@ -1,7 +1,7 @@
 import type { Family } from '../../data/family.ts'
 import { nameFor } from '../../data/words.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { type Area, areaFor, type Atlas, type Places, slug, type Stay } from './count.ts'
+import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Stay } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
 
 /** "1474 to 1891", or two runs of years with a gap between them. Never that somebody lived there all that time. */
@@ -24,7 +24,7 @@ export const inside = (name: string) => name.replace(/^The /, 'the ')
 /** What a screen reader says for a place on the map. The size of its dot shows how many people, so the words say it too. One person is said by name, since a press opens them. */
 export function markSay(f: Family, name: string, around: boolean, now: Stay[], all: Stay[]): string {
   const place = around ? `Around ${inside(name)}` : name
-  return `${place}, ${all.length === 1 ? nameFor(f, all[0].person) : `${now.length} ${now.length === 1 ? 'person' : 'people'}`}`
+  return `${place}, ${all.length === 1 ? nameFor(f, all[0].person) : people(now.length)}`
 }
 
 /** Finds a picture anywhere in the family by its id. One that was left out of this copy of the site just isn't here. */
@@ -34,13 +34,20 @@ export function pictureById(f: Pick<Family, 'site' | 'people' | 'beside'>, id: s
   if (!b) books.set(f.site, (b = new Map([...f.people, ...f.beside].flatMap((p) => p.pictures.map((x): [string, Picture] => [x.id, x])))))
   return b.get(id)
 }
-export interface Look { pic: Picture | null; land: Land | null }
-/** What a place looks like: its own picture first, then the shape of its land. A record says nothing about a place, so it's never used. */
-export function lookOf(f: Family, files: Files, area: string, part?: string, wide = 0): Look {
+export interface Look { pic: Picture | null; /** how the picture is cut */ shot: Shot | null; land: Land | null }
+/** What a place looks like: its own picture first, then its land. */
+export function lookOf(f: Family, files: Files, area: string, part?: string, circle?: boolean): Look {
   const rule = part ? files.atlas.parts.find((p) => p.area === area && p.id === part) : files.atlas.areas.find((a) => a.id === area)
-  const pic = (rule?.pictures ?? []).map((id) => pictureById(f, id)).find((x) => x && x.kind !== 'Record' && (!x.max || x.max >= wide)) ?? null
-  return { pic, land: files.lands?.land[area] ?? null }
+  for (const shot of [...(circle && rule?.circle ? [rule.circle] : []), ...(rule?.pictures ?? [])]) { const pic = pictureById(f, shot.id); if (pic) return { pic, shot, land: files.lands?.land[area] ?? null } }
+  return { pic: null, shot: null, land: files.lands?.land[area] ?? null }
 }
+/** The few words under a picture. The whole caption is with the picture when it's opened. */
+export const shotSay = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title, pic.label && pic.label !== 'On record' ? pic.label : pic.kind === 'From the time' ? pic.kind : ''].filter(Boolean).join(', ') : '')
+/** The country, where it says something the name doesn't, and the years. */
+export const underSay = (a: Area, runs = a.runs) => [a.country === a.name || a.country === AMERICA ? '' : a.country, yearsSay(runs)].filter(Boolean).join(', ')
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
+export const cantPlace = (n: number) => `${COUNT[n] ?? n} ${n === 1 ? 'person' : 'people'} we can’t place`
+export const people = (n: number) => (n === 1 ? '1 person' : `${n} people`)
 
 /** Which district and town a place's full name belongs to, going by the people who were there. */
 const named = new WeakMap<Places, Map<string, string[]>>()

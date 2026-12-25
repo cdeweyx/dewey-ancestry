@@ -1,132 +1,74 @@
-// Makes the pictures of the land for the Places view, from two public-domain sources: NOAA's ETOPO 2022 heights and Natural Earth's rivers,
-// lakes and borders. Both are downloaded as whole files, so no request says where the family lived. The site only ever loads the results.
-//   node tools/places/land.mjs --heights <folder of ETOPO 15s surface tiles> --shapes <folder of Natural Earth .shp and .dbf> [--only id,id] [--to folder]
-// atlas.json says what to draw: "map" is what the map shows up close, "land" is a place's own picture. Each has a middle and a width in kilometers.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Makes the pictures of the land for the Places view, from two public-domain sources: NOAA's ETOPO 2022 heights and Natural Earth's shores,
+// rivers and lakes. Both are downloaded as whole files, so no request says where the family lived. The site only ever loads the results.
+//   node tools/places/land.mjs --heights <folder of ETOPO 15s surface tiles> --shapes <folder of Natural Earth .shp and .dbf> [--only id,kind] [--to folder]
+// "map" is the one picture the computer's map is. For each place in atlas.json, "close" is what the map moves in to, from its `map`, "land" is the
+// place's own picture and "round" is the one in a circle.
+// outlines.mjs draws the small ones in the list.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import sharp from 'sharp'
-import { PIECES, toEarth, toPlane } from '../../app/src/views/places/plane.ts'
+import { PIECES, toPlane } from '../../app/src/views/places/plane.ts'
 import { DATA } from '../site/data-folder.mjs'
+import { paint, smooth, sources } from './paint.mjs'
 
 const { values: v } = parseArgs({ options: { heights: { type: 'string' }, shapes: { type: 'string' }, only: { type: 'string' }, to: { type: 'string' } } })
-const home = path.join(DATA, 'parts/views/places'), out = path.resolve(v.to ?? home), only = v.only?.split(',')
+const home = path.join(DATA, 'parts/views/places'), out = path.resolve(v.to ?? home), only = v.only?.split(','), from = sources(v.heights, v.shapes)
 const atlas = JSON.parse(readFileSync(path.join(home, 'atlas.json'), 'utf8'))
 mkdirSync(out, { recursive: true })
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-
-// ---- heights: a grid over any box, averaged down when the picture doesn't need every cell
-const N = 240, SIDE = 3600, tiles = new Map()
-const tileName = (top, left) => `${top < 0 ? 'S' : 'N'}${String(Math.abs(top)).padStart(2, '0')}${left < 0 ? 'W' : 'E'}${String(Math.abs(left)).padStart(3, '0')}`
-async function part(top, left, box) {
-  const file = path.join(v.heights, `${tileName(top, left)}.tif`)
-  if (!existsSync(file)) return null
-  const { data, info } = await sharp(file, { limitInputPixels: false }).extract(box).raw({ depth: 'float' }).toBuffer({ resolveWithObject: true })
-  const a = new Float32Array(data.buffer, data.byteOffset, data.length / 4)
-  return info.channels === 1 ? a : a.filter((_, i) => i % info.channels === 0)
-}
-async function heights([w, s, e, n], m) {
-  const x0 = Math.floor(w * N / m) - 3, x1 = Math.ceil(e * N / m) + 3, y0 = Math.floor(-n * N / m) - 3, y1 = Math.ceil(-s * N / m) + 3, W = x1 - x0, H = y1 - y0
-  const sum = new Float32Array(W * H), many = new Uint16Array(W * H)
-  for (let top = Math.ceil(n / 15) * 15; top > s; top -= 15) for (let left = Math.floor(w / 15) * 15; left < e; left += 15) {
-    const ox = left * N, oy = -top * N, l = Math.max(0, x0 * m - ox), t = Math.max(0, y0 * m - oy), r = Math.min(SIDE, x1 * m - ox), b = Math.min(SIDE, y1 * m - oy)
-    if (r <= l || b <= t) continue
-    const a = await part(top, left, { left: l, top: t, width: r - l, height: b - t })
-    if (!a) { console.warn(`No heights for ${tileName(top, left)}`); continue }
-    for (let j = t, i = 0; j < b; j++) for (let k = l; k < r; k++, i++) { const at = (Math.floor((j + oy) / m) - y0) * W + Math.floor((k + ox) / m) - x0; sum[at] += a[i]; many[at]++ }
-  }
-  for (let i = 0; i < sum.length; i++) sum[i] = many[i] ? sum[i] / many[i] : -50
-  return { g: sum, W, H, x0, y0, per: N / m }
-}
-const bicubic = (t) => [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (-t * t + t * t * t) / 2]
-function reader({ g, W, H, x0, y0, per }) {
-  return (lat, lon) => {
-    const x = lon * per - x0 - 0.5, y = -lat * per - y0 - 0.5, i = Math.floor(x), j = Math.floor(y), a = bicubic(x - i), b = bicubic(y - j)
-    let s = 0
-    for (let q = 0; q < 4; q++) { const row = clamp(j + q - 1, 0, H - 1) * W; for (let p = 0; p < 4; p++) s += a[p] * b[q] * g[row + clamp(i + p - 1, 0, W - 1)] }
-    return s
-  }
-}
-/** The shore is where the height crosses zero. Cliffs and depths are cut off first, so a steep wall doesn't push it sideways, and one light blur takes off the steps. */
-function shoreOf(h) {
-  const { g, W, H } = h, c = g.map((x) => clamp(x, -25, 25)), o = new Float32Array(c.length), k = [0.2, 0.6, 0.2]
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) s += k[p + 1] * k[q + 1] * c[clamp(y + q, 0, H - 1) * W + clamp(x + p, 0, W - 1)]; o[y * W + x] = s }
-  return { ...h, g: o }
+const round2 = (n) => Math.round(n * 100) / 100
+/** The picture in every size it's needed, and where it sits on the paper. */
+async function keep(id, art, box, widths, quality) {
+  const sizes = []
+  for (const w of widths) { const src = `${id}-${w}.webp`; await art.clone().resize({ width: w }).webp({ quality, effort: 5 }).toFile(path.join(out, src)); sizes.push({ w, src }) }
+  console.log(id, sizes.map((s) => s.src).join(' '))
+  return { x: round2(box.x), y: round2(box.y), w: round2(box.w), h: round2(box.h), sizes }
 }
 
-// ---- Natural Earth
-const shapes = new Map()
-function shape(name) {
-  if (shapes.has(name)) return shapes.get(name)
-  const b = readFileSync(path.join(v.shapes, `${name}.shp`)), db = readFileSync(path.join(v.shapes, `${name}.dbf`)), list = []
-  const head = db.readUInt16LE(8), size = db.readUInt16LE(10), cols = []
-  for (let o = 32, at = 1; db[o] !== 13; o += 32) { const nm = db.toString('latin1', o, o + 11).replace(/\0.*/s, '').toLowerCase(); cols.push([nm, at, db[o + 16]]); at += db[o + 16] }
-  for (let o = 100, i = 0; o < b.length; i++) {
-    const len = b.readInt32BE(o + 4) * 2, p = o + 8, kind = b.readInt32LE(p), lines = []
-    if (kind % 10 === 5 || kind % 10 === 3) {
-      const np = b.readInt32LE(p + 36), nv = b.readInt32LE(p + 40), from = p + 44 + np * 4
-      for (let j = 0; j < np; j++) { const s = b.readInt32LE(p + 44 + j * 4), e = j + 1 < np ? b.readInt32LE(p + 48 + j * 4) : nv, r = []; for (let q = s; q < e; q++) r.push([b.readDoubleLE(from + q * 16 + 8), b.readDoubleLE(from + q * 16)]); lines.push(r) }
-    }
-    const row = head + i * size, is = (n) => { const c = cols.find((x) => x[0] === n); return c ? db.toString('utf8', row + c[1], row + c[1] + c[2]).replace(/\0/g, '').trim() : '' }
-    list.push({ lines, rank: Number(is('scalerank') || 5), kind: is('featurecla'), country: is('adm0_a3') || is('sov_a3') })
-    o = p + len
-  }
-  shapes.set(name, list); return list
+// ---- the whole map. It runs on past every edge of the paper, so any window is full of it.
+const ALL = { x: -360, y: -230, w: 2160, h: 1360 }
+/** Where the two pieces meet, from the top: how far down, and how far across. A smooth line through these. */
+const MEET = [[-240, 1010], [-40, 990], [100, 978], [210, 962], [330, 916], [450, 816], [550, 760], [650, 728], [760, 706], [940, 690], [1140, 676]]
+const meet = (y) => {
+  let i = 0; while (i < MEET.length - 2 && y > MEET[i + 1][0]) i++
+  const g = (j) => { const a = MEET[Math.max(0, j - 1)], b = MEET[Math.min(MEET.length - 1, j + 1)]; return (b[1] - a[1]) / (b[0] - a[0]) }
+  const [a, b] = [MEET[i], MEET[i + 1]], h = b[0] - a[0], t = (y - a[0]) / h, t2 = t * t, t3 = t2 * t
+  return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * h * g(i) + (-2 * t3 + 3 * t2) * b[1] + (t3 - t2) * h * g(i + 1)
 }
-const near = (r, [w, s, e, n]) => r.some(([a, o]) => o > w && o < e && a > s && a < n)
+const moved = (p, dx, dy, k = 1) => ({ ...p, scale: p.scale * k, x: (p.x - dx) * k, y: (p.y - dy) * k })
+async function whole() {
+  const S = 2, art = await paint({
+    from, W: ALL.w, H: ALL.h, S, pieces: [moved(PIECES.america, ALL.x, ALL.y), moved(PIECES.europe, ALL.x, ALL.y)], side: (x, y) => (x + ALL.x < meet(y + ALL.y) ? 0 : 1),
+    // Nobody lived north of the lakes or east of Norway. The ocean between the pieces is a wide, dim haze that's gone by the open water, where the map says it's shortened.
+    haze: (x, y, lat, lon, q) => { const far = q ? Math.max(smooth(9.5, 14.6, lon), smooth(65, 70, lat) * 0.92) : smooth(47.5, 53, lat) * 0.92, d = (x + ALL.x - meet(y + ALL.y)) / 36; return 1 - (1 - far) * (1 - 0.6 * Math.exp(-d * d) * (1 - smooth(560, 700, y + ALL.y))) },
+  })
+  return keep('map', art, ALL, [1440, 2160, 3240, 4320], 72)
+}
 
-// ---- one picture
-async function draw({ id, piece, x0, y0, wide, tall, px, fade }) {
-  const W = px, H = Math.round((px * tall) / wide), unit = wide / px, P = PIECES[piece]
-  let box = [180, 90, -180, -90]
-  for (let i = 0; i <= 20; i++) for (const [x, y] of [[x0 + (wide * i) / 20, y0], [x0 + (wide * i) / 20, y0 + tall], [x0, y0 + (tall * i) / 20], [x0 + wide, y0 + (tall * i) / 20]]) { const [a, o] = toEarth(x, y, P); box = [Math.min(box[0], o), Math.min(box[1], a), Math.max(box[2], o), Math.max(box[3], a)] }
-  box = [box[0] - 0.1, box[1] - 0.1, box[2] + 0.1, box[3] + 0.1]
-  const kmPx = unit / P.scale, m = clamp(Math.floor(kmPx / 0.46), 1, 6), high = await heights(box, m), read = reader(high), shore = reader(shoreOf(high))
-  // Flat shapes, in this picture's own pixels
-  const at = ([a, o]) => { const [x, y] = toPlane(a, o, P); return `${((x - x0) / unit).toFixed(1)} ${((y - y0) / unit).toFixed(1)}` }
-  const d = (list) => list.flatMap((s) => s.lines).filter((r) => near(r, box)).map((r) => `M${r.map(at).join('L')}`).join('')
-  const paint = async (inside) => (await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%"/>${inside}</svg>`)).extractChannel(0).raw().toBuffer())
-  const deep = kmPx > 1.2 ? 4 : kmPx > 0.5 ? 6 : 12, rivers = [...shape('ne_10m_rivers_lake_centerlines'), ...(piece === 'america' ? shape('ne_10m_rivers_north_america') : [])].filter((r) => r.rank <= deep)
-  const by = (lo, hi, w) => `<path d="${d(rivers.filter((r) => r.rank > lo && r.rank <= hi))}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
-  const big = clamp(1.4 / kmPx, 1.2, 8) * (W / 1600) * (fade ? 0.8 : 1)
-  const lakes = d(shape('ne_10m_lakes').filter((r) => r.rank <= deep + 1 && !/reservoir/i.test(r.kind))) // a dam came after the family, so its river is drawn instead. The bigger American list doesn't say which are dammed
-  const fresh = await paint(`<path d="${lakes}" fill="#fff" fill-rule="evenodd"/>${by(-1, 3, big * 1.25)}${by(3, 6, big * 0.8)}${by(6, 12, big * 0.5)}`)
-  const dry = await paint(`<path d="${d(shape('ne_10m_land'))}Z" fill="#fff" fill-rule="evenodd"/>`)
-  const h = new Float32Array(W * H), z = new Float32Array(W * H), lats = new Float32Array(W * H), lons = new Float32Array(W * H)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, [a, o] = toEarth(x0 + (x + 0.5) * unit, y0 + (y + 0.5) * unit, P); lats[i] = a; lons[i] = o; h[i] = read(a, o); z[i] = shore(a, o) }
-  // One light, high on the left, like everything else on the site. Flat country gets more of it, up to a point.
-  const slope = new Float32Array(W * H), step = 2 * kmPx * 1000, pick = []
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, l = h[y * W + Math.max(0, x - 1)], r = h[y * W + Math.min(W - 1, x + 1)], t = h[Math.max(0, y - 1) * W + x], b = h[Math.min(H - 1, y + 1) * W + x]; slope[i] = ((r - l) * 0.55 + (b - t) * 0.84) / step; if (z[i] > 0 && i % 7 === 0) pick.push(Math.abs(slope[i])) }
-  pick.sort((a, b) => a - b)
-  const full = Math.max(pick[Math.floor(pick.length * 0.97)] ?? 1, 0.012), rgba = Buffer.alloc(W * H * 4)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, q = i * 4, s = clamp(slope[i] / full, -1.2, 1.2)
-    const gx = (z[y * W + Math.min(W - 1, x + 1)] - z[y * W + Math.max(0, x - 1)]) / 2, gy = (z[Math.min(H - 1, y + 1) * W + x] - z[Math.max(0, y - 1) * W + x]) / 2
-    let a = clamp(0.5 + z[i] / Math.max(0.6, Math.hypot(gx, gy)), 0, 1)
-    if (lats[i] < 54 && h[i] > -12 && dry[i] > 200) a = 1 // the low country behind the dikes is land
-    a *= 1 - fresh[i] / 255
-    if (fade) a *= smooth(fade.s[0], fade.s[1], lats[i]) * smooth(fade.n[0], fade.n[1], lats[i]) * smooth(fade.e[0], fade.e[1], lons[i])
-    const shade = s > 0 ? [-46 * s, -38 * s, -32 * s] : [-10 * s, -9 * s, -9 * s]
-    rgba[q] = clamp(242 + shade[0], 0, 255); rgba[q + 1] = clamp(245 + shade[1], 0, 255); rgba[q + 2] = clamp(245 + shade[2], 0, 255); rgba[q + 3] = Math.round(a * 255)
-  }
-  const made = sharp(rgba, { raw: { width: W, height: H, channels: 4 } }), files = []
-  for (const w of px > 1200 && !fade ? [480, px] : [px]) { const src = `${id}-${w}.webp`; await made.clone().resize(w).webp({ quality: 82, alphaQuality: 90 }).toFile(path.join(out, src)); files.push({ w, src }) }
-  console.log(id, W, H, `${kmPx.toFixed(2)} km a pixel`)
-  return { piece, x: x0, y: y0, w: wide, h: tall, sizes: files }
+// ---- a place up close. `km` is how much of it has to fit beside its page, and the picture runs on well past that.
+const spot = (at) => ({ p: at[1] < -35 ? PIECES.america : PIECES.europe, at: toPlane(...at) })
+async function close(id, { at, km }) {
+  const { p, at: [x, y] } = spot(at), unit = (km * p.scale) / 870, box = { x: x - 652 * unit, y: y - 582 * unit, w: 1840 * unit, h: 1160 * unit }, S = 2880 / 1840, px = p.scale / unit
+  const made = await keep(`close-${id}`, await paint({ from, W: 1840, H: 1160, S, pieces: [moved(p, box.x, box.y, 1 / unit)], rank: 12, river: 2.2, relief: 1.5, soft: Math.min(4, Math.round(px * 0.5)), lift: p.id === 'america' ? (km < 300 ? 2.4 : 1.4) : 1 }), box, [1440, 2880], 70)
+  return { ...made, focus: [x, y, 870 * unit, 626 * unit].map(round2) }
 }
-const around = ({ at, km }, px = 1600) => { const p = at[1] < -35 ? 'america' : 'europe', [x, y] = toPlane(...at), wide = km * PIECES[p].scale, tall = wide * 0.625; return { piece: p, x0: x - wide / 2, y0: y - tall / 2, wide, tall, px } }
-
-const file = path.join(out, 'land.json'), was = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { base: {}, map: {}, land: {} }
-const jobs = []
-const frame = (piece, w, s, e, n) => { let b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i <= 20; i++) for (const q of [[s, w + ((e - w) * i) / 20], [n, w + ((e - w) * i) / 20], [s + ((n - s) * i) / 20, w], [s + ((n - s) * i) / 20, e]]) { const [x, y] = toPlane(...q, PIECES[piece]); b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] } return { piece, x0: b[0], y0: b[1], wide: b[2] - b[0], tall: b[3] - b[1] } }
-// Where the family never lived, the land pales into the page: from the first number, where there's none of it, to the second, where it's all there.
-jobs.push(['base', 'america', { ...frame('america', -127, 24.5, -62, 53), px: 2800, fade: { s: [24.5, 27], n: [52.5, 48.5], e: [-62, -64] } }], ['base', 'europe', { ...frame('europe', -11.5, 49, 14, 65), px: 1500, fade: { s: [49.2, 50.9], n: [65, 63.9], e: [14.6, 12.4] } }])
-for (const a of atlas.areas) { if (a.map) jobs.push(['map', a.id, around(a.map)]); if (a.land) jobs.push(['land', a.id, around(a.land)]) }
-for (const [kind, id, spec] of jobs) if (!only || only.includes(id)) was[kind][id] = await draw({ id: `${kind}-${id}`, ...spec })
-if (!only || only.includes('borders')) {
-  // Borders are lines, so they stay thin however close the map is.
-  const path2 = (list, piece, box) => list.flatMap((s) => s.lines).filter((r) => near(r, box)).map((r) => { const q = r.map(([a, o]) => toPlane(a, o, PIECES[piece])), keep = [q[0]]; for (const p of q) if (Math.hypot(p[0] - keep.at(-1)[0], p[1] - keep.at(-1)[1]) > 1.5) keep.push(p); if (keep.at(-1) !== q.at(-1)) keep.push(q.at(-1)); return keep.flat().map((x) => Math.round(x * 10) / 10) })
-  was.borders = [...path2(shape('ne_10m_admin_1_states_provinces_lines').filter((s) => s.country === 'USA'), 'america', [-126, 24, -64, 50]), ...path2(shape('ne_10m_admin_0_boundary_lines_land'), 'america', [-126, 24, -64, 50])]
+/** One place's own picture, cut to a shape. */
+async function cut(kind, id, { at, km }, w, h, widths) {
+  const { p, at: [x, y] } = spot(at), unit = (km * p.scale) / w, box = { x: x - (w / 2) * unit, y: y - (h / 2) * unit, w: w * unit, h: h * unit }, px = w / km
+  const art = await paint({ from, W: w, H: h, S: 1, pieces: [moved(p, box.x, box.y, 1 / unit)], quiet: 0, rank: 12, river: w / 300, relief: 1.4, soft: Math.max(1, Math.round(px * 0.35)), lift: p.id === 'america' ? (km < 100 ? 3 : km < 200 ? 2.2 : 1.6) : km < 70 ? 2.2 : 1 })
+  return keep(`${kind}-${id}`, art.modulate({ saturation: 1.3, brightness: 0.95 }).linear(1.1, -12), box, widths, 80)
 }
-writeFileSync(file, JSON.stringify(was))
-console.log(`${jobs.length} pictures listed in ${file}`)
+const file = path.join(out, 'land.json'), was = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}, land = { map: was.map?.sizes ? was.map : null, close: was.close ?? {}, land: was.round ? was.land : {}, round: was.round ?? {} }
+const wanted = (kind, id) => !only || only.includes(kind) || only.includes(id)
+if (wanted('map')) land.map = await whole()
+for (const a of atlas.areas) {
+  if (a.map && wanted('close', a.id)) land.close[a.id] = await close(a.id, a.map)
+  if (a.land && wanted('land', a.id)) land.land[a.id] = await cut('land', a.id, a.land, 1200, 750, [480, 1200])
+  if (a.round && wanted('round', a.id)) land.round[a.id] = await cut('round', a.id, a.round, 360, 360, [160, 360])
+}
+// Two runs can share the work, so the list is made from what's there now with this run's own on top.
+const now = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+if (now.round) for (const kind of ['close', 'land', 'round']) land[kind] = { ...now[kind], ...Object.fromEntries(Object.entries(land[kind]).filter(([id]) => wanted(kind, id))) }
+if (!wanted('map') && now.map?.sizes) land.map = now.map
+land.row = now.row ?? {}
+writeFileSync(file, JSON.stringify(land))
+if (!only) { const used = new Set([land.map, ...['close', 'land', 'round', 'row'].flatMap((k) => Object.values(land[k]))].flatMap((l) => l.sizes.map((s) => s.src))); for (const f of readdirSync(out)) if (/^(map|base|close|land|round|row)-.*\.webp$/.test(f) && !used.has(f)) rmSync(path.join(out, f)) }

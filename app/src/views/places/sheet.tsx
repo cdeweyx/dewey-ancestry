@@ -4,18 +4,18 @@ import { Pace, resist } from '../../motion.ts'
 import { Icon } from '../../ui/icons.tsx'
 
 /** How far down, or how fast, a pull has to go to close it. */
-const FAR = 120, FAST = 450, AWAY = 260
+const FAR = 120, FAST = 450, AWAY = 260, PAST = 70
 
-/** On a phone a place opens as a sheet over the list, which stays where it was. `id` is what's open, or nothing. It's kept a moment after it closes, so it can be seen leaving. */
-export function PlaceSheet({ id, name, still, onClose, children }: { id: string; name: string; still: boolean; onClose(): void; children: ComponentChildren }) {
-  const last = useRef<{ id: string; name: string; children: ComponentChildren } | null>(null), [, again] = useState(0)
+/** What a place opens in. On a phone it's a sheet over the list, which stays where it was. On a computer it's glass at the side, with the map beside it. `id` is what's open, or nothing. It's kept a moment after it closes, so it can be seen leaving. */
+export function PlaceSheet({ id, name, small, still, onClose, children }: { id: string; name: string; small: boolean; still: boolean; onClose(): void; children: ComponentChildren }) {
+  const last = useRef<{ id: string; name: string; children: ComponentChildren } | null>(null), [, again] = useState(0), [past, setPast] = useState(false)
   if (id) last.current = { id, name, children }
   useEffect(() => { if (id || !last.current) return; const t = setTimeout(() => { last.current = null; again((n) => n + 1) }, AWAY); return () => clearTimeout(t) }, [id])
   const box = useRef<HTMLElement>(null), now = last.current, leaving = !id
 
-  // The top of it follows a finger down, and closes it or goes back.
+  // On a phone the top of it follows a finger down, and closes it or goes back.
   const g = useRef<{ id: number; y: number; moved: boolean; pace: Pace } | null>(null), put = (y: number) => { if (box.current) box.current.style.transform = y ? `translateY(${y}px)` : '' }
-  const down = (e: PointerEvent) => { if (e.button || g.current || leaving || !(e.target as Element).closest('.pl-grip, .pl-place:not(.pl-crossings) > .pl-head') || (e.target as Element).closest('button')) return; g.current = { id: e.pointerId, y: e.clientY, moved: false, pace: new Pace() }; g.current.pace.add(e) }
+  const down = (e: PointerEvent) => { if (!small || e.button || g.current || leaving || !(e.target as Element).closest('.pl-grip, .pl-place:not(.pl-crossings) > .pl-head') || (e.target as Element).closest('button')) return; g.current = { id: e.pointerId, y: e.clientY, moved: false, pace: new Pace() }; g.current.pace.add(e) }
   const move = (e: PointerEvent) => {
     const s = g.current; if (!s || e.pointerId !== s.id) return
     s.pace.add(e); const y = e.clientY - s.y
@@ -30,15 +30,16 @@ export function PlaceSheet({ id, name, still, onClose, children }: { id: string;
     const from = box.current!.style.transform; put(0)
     if (!still) box.current!.animate({ transform: [from, 'none'] }, { duration: AWAY, easing: 'cubic-bezier(.22, 1, .36, 1)' })
   }
-  // Opened again while it was leaving: back to its place.
-  useLayoutEffect(() => { if (id) put(0) }, [id])
+  // Opened again while it was leaving: back to its place. A new page starts at its top.
+  useLayoutEffect(() => { if (id) { put(0); setPast(false) } }, [id])
   if (!now) return null
   return (
     <>
-      <div class={`dw-dim pl-dim${leaving ? ' is-leaving' : ''}`} onClick={leaving ? undefined : onClose} />
-      <section ref={box} class={`dw-sheet pl-sheet${leaving ? ' is-leaving' : ''}`} aria-label={now.name} inert={leaving || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {small && <div class={`dw-dim pl-dim${leaving ? ' is-leaving' : ''}`} onClick={leaving ? undefined : onClose} />}
+      <section ref={box} class={`${small ? 'dw-sheet' : 'dw-glass is-read'} pl-sheet${leaving ? ' is-leaving' : ''}${past ? ' is-past' : ''}`} aria-label={now.name} inert={leaving || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <p class="pl-past dw-part" aria-hidden="true">{now.name}</p>
         <button class="dw-glass dw-tap pl-close" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
-        <div class="pl-sheet-in" key={now.id}><i class="pl-grip" aria-hidden="true" />{now.children}</div>
+        <div class="pl-sheet-in" key={now.id} onScroll={(e) => setPast(e.currentTarget.scrollTop > PAST)}>{small && <i class="pl-grip" aria-hidden="true" />}{now.children}</div>
       </section>
     </>
   )

@@ -1,160 +1,211 @@
 /* Places. Every size and color comes from the shared system. The few this view adds are here, once. */
-.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; position: relative; }
+.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); --deep: color-mix(in srgb, var(--dw-lens) 45%, var(--dw-ink-2)); position: relative; }
 .v-places .pl { min-height: 100%; background: var(--dw-wall); }
 .v-places :where(.pl button:not(.dw-glass, .dw-print, .dw-pic-row)) { border: 0; background: none; padding: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
-.v-places .pl ul { margin: 0; padding: 0; list-style: none; }
-.v-places .pl :is(h1, h2, p, figure) { margin: 0; }
+.v-places :where(.pl) :where(ul, h1, h2, p, figure) { margin: 0; }
+.v-places :where(.pl) :where(ul) { padding: 0; list-style: none; }
 .v-places .pl :is(h1, .pl-story > p):focus { outline: none; box-shadow: none; }
 .v-places .pl-quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.v-places .pl-land, .v-places .pl-none { background: var(--sea); }
-.v-places .pl-none { display: block; }
-/* How sure we are, once and quietly, after the words it's about. */
-.v-places .pl-told { margin-left: .35em; color: var(--dw-ink-3); font: 400 var(--dw-t-small)/1.4 var(--dw-sans); white-space: nowrap; }
+/* A picture in its frame. `--trim` cuts along the bottom, where some photographers wrote. */
+.v-places .pl-shot { display: block; overflow: hidden; background: var(--sea); }
+.v-places .pl-shot > .pl-pic { display: block; width: 100%; height: calc(100% / (1 - var(--trim, 0))); object-fit: cover; object-position: var(--at, 50% 50%); }
+.v-places .pl-shot.is-whole > .pl-pic { height: 100%; object-fit: contain; }
+/* How sure we are, once and quietly, after the words it's about. Pressed, it says what that means. */
+.v-places .pl .pl-told { position: relative; margin-left: .5em; color: var(--dw-ink); font: 550 var(--dw-t-small)/1.4 var(--dw-sans); white-space: nowrap; }
+.v-places .pl .pl-told::before, .v-places .pl .pl-in::before { content: ''; position: absolute; inset: -12px -6px; }
+.v-places .pl-means { display: block; margin-top: var(--dw-2); color: var(--dw-ink-2); font: 400 var(--dw-t-small)/1.45 var(--dw-sans); }
 
-/* ---- the map */
-.v-places .has-map:not(.has-page) { height: 100%; }
-.v-places .pl-map { position: absolute; inset: 0; overflow: clip; background: var(--sea); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
-.v-places .pl-map:active { cursor: grabbing; }
-.v-places .pl-map:focus-visible { outline-offset: -5px; box-shadow: none; }
-.v-places .pl-map.is-covered { visibility: hidden; }
-.v-places .pl-map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* The button is a point on the land. What you can press around it is never under 44px. */
-.v-places .pl .pl-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; --r: 8; color: var(--dw-ink); }
-.v-places .pl-mark::before { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; }
-.v-places .pl-mark > i { position: absolute; left: calc(var(--r) * -1px); top: calc(var(--r) * -1px); width: calc(var(--r) * 2px); height: calc(var(--r) * 2px); border-radius: 50%; background: var(--dw-ink); box-shadow: 0 0 0 1.5px var(--dw-wall-light); }
-.v-places .pl-mark.is-around > i { background: color-mix(in srgb, var(--dw-ink) 26%, transparent); box-shadow: inset 0 0 0 1.5px var(--dw-ink); }
-.v-places .pl-name { position: absolute; white-space: nowrap; line-height: 1; text-shadow: 0 0 3px var(--dw-wall-light), 0 0 3px var(--dw-wall-light), 0 0 7px var(--dw-wall-light), 0 0 7px var(--dw-wall-light); }
-.v-places .pl-mark[data-side='r'] .pl-name { left: calc(var(--r) * 1px + 7px); translate: 0 -50%; }
-.v-places .pl-mark[data-side='l'] .pl-name { right: calc(var(--r) * 1px + 7px); translate: 0 -50%; }
-.v-places .pl-mark[data-side='b'] .pl-name { top: calc(var(--r) * 1px + 5px); translate: -50% 0; }
-.v-places .pl-mark[data-side='t'] .pl-name { bottom: calc(var(--r) * 1px + 5px); translate: -50% 0; }
-.v-places .pl-mark[data-side='c'] .pl-name { padding: 14px 6px; translate: -50% -50%; }
-.v-places .pl-mark[data-side='none'] .pl-name { visibility: hidden; }
-.v-places .pl-mark[data-side='off'] { visibility: hidden; pointer-events: none; }
-/* Out of sight, and still found by Tab and by a screen reader. */
-.v-places .pl-mark[data-side='away'] { opacity: 0; pointer-events: none; }
-.v-places .pl-mark.is-ship[data-side='none'] { pointer-events: none; }
-.v-places .pl-mark:is(:focus-visible, :hover)[data-side='none'] { z-index: 2; }
-.v-places .pl-mark:is(:focus-visible, :hover)[data-side='none'] .pl-name { visibility: visible; left: calc(var(--r) * 1px + 7px); translate: 0 -50%; }
-.v-places .pl .pl-mark:focus-visible { outline: none; box-shadow: none; }
-.v-places .pl .pl-mark:focus-visible .pl-name { outline: 2px solid var(--dw-ink); outline-offset: 4px; background: var(--dw-wall-light); }
-.v-places .pl-ages { position: absolute; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 3.65rem; max-height: calc(100% - 200px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; margin: 0; padding: 8px 0; box-sizing: border-box; cursor: default; }
+/* ---- the map: one painted picture, with everything on it in real words */
+.v-places .has-map { height: 100%; }
+.v-places .pl-map { position: absolute; inset: 0; overflow: clip; background: var(--dw-wall-mid); user-select: none; -webkit-user-select: none; }
+.v-places .pl-land { position: absolute; inset: 0; overflow: clip; }
+.v-places .pl-land > img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+.v-places .pl-land > .is-behind { visibility: hidden; transition: visibility 0s .4s; }
+.v-places .pl-land > .pl-near { opacity: 0; mask: linear-gradient(to right, transparent, black var(--soft), black calc(100% - var(--soft)), transparent), linear-gradient(transparent, black var(--soft), black calc(100% - var(--soft)), transparent); mask-composite: intersect; transition: opacity 240ms 60ms; }
+.v-places .pl-land > .pl-near.is-ready { opacity: 1; }
+/* The far north goes into haze, behind the name and Find Someone. */
+.v-places .pl-land::after { content: ''; position: absolute; inset: 0 0 auto; height: 215px; background: linear-gradient(var(--dw-wall-mid) 18%, color-mix(in srgb, var(--dw-wall-mid) 50%, transparent) 60%, transparent); pointer-events: none; }
+.v-places .pl-map.is-near > .pl-land::after { height: 170px; }
+.v-places .pl-marks { position: absolute; inset: 0; animation: places-in 150ms both; }
+.v-places .pl-marks.is-leaving { animation: places-out 150ms both; pointer-events: none; }
+
+/* A mark is a spot on the land. What you can press around it is never under 44px, and its name is part of it. */
+.v-places .pl .pl-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; color: var(--dw-ink); }
+.v-places .pl-mark::before { content: ''; position: absolute; left: calc(-1 * max(22px, var(--r))); top: calc(-1 * max(22px, var(--r))); width: calc(2 * max(22px, var(--r))); height: calc(2 * max(22px, var(--r))); border-radius: 50%; }
+.v-places .pl-mark > i { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); box-sizing: border-box; border-radius: 50%; border: 1.6px solid var(--dw-dot-rim); background: var(--dw-dot); }
+/* We know the parish and not the spot, so it's a soft patch and never a pin. */
+.v-places .pl-mark.is-around > i { border: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--dw-dot) 92%, var(--dw-dot-rim)) 20%, transparent); }
+.v-places .pl-round { position: absolute; left: calc(var(--d) / -2); top: calc(var(--d) / -2); }
+.v-places .pl-round > span { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--sea); }
+.v-places .pl-round > span > img { position: absolute; max-width: none; }
+.v-places .pl-name { position: absolute; display: grid; white-space: nowrap; text-align: center; font: 400 var(--px)/1 var(--dw-serif); text-shadow: 0 0 2px var(--cream), 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream), 0 0 8px var(--cream), 0 0 13px var(--cream); }
+.v-places .pl-name > b { font-weight: 400; }
+.v-places .pl-name > small { white-space: nowrap; font: 550 var(--dw-t-small)/19px var(--dw-sans); }
+.v-places .pl-mark.is-dot > .pl-name { color: var(--dw-ink-2); }
+.v-places .pl-mark:is([data-side='r'], [data-side='none'], [data-side='under']) > .pl-name { left: calc(var(--r) + var(--gap)); translate: 0 -50%; text-align: left; }
+.v-places .pl-mark[data-side='l'] > .pl-name { right: calc(var(--r) + var(--gap)); translate: 0 -50%; text-align: right; }
+.v-places .pl-mark[data-side='b'] > .pl-name { top: calc(var(--r) + var(--gap)); left: var(--lean); translate: -50% 0; }
+.v-places .pl-mark[data-side='t'] > .pl-name { bottom: calc(var(--r) + var(--gap)); left: var(--lean); translate: -50% 0; }
+/* No room for its name, or behind a bigger place's picture: it shows when it's pointed at, or when Tab gets there. */
+.v-places .pl-mark:is([data-side='none'], [data-side='under']):not(:hover, :focus-visible) > .pl-name, .v-places .pl-mark[data-side='under']:not(:focus-visible) > i { opacity: 0; }
+.v-places .pl-mark[data-side='under']:not(:focus-visible) { pointer-events: none; }
+.v-places .pl-mark:is([data-side='none'], [data-side='under']):is(:hover, :focus-visible) { z-index: 3; }
+.v-places .pl-mark:is([data-side='none'], [data-side='under']) > .pl-name { pointer-events: none; }
+.v-places .pl .pl-mark:focus-visible { outline: none; box-shadow: none; z-index: 2; }
+.v-places .pl .pl-mark:focus-visible > .pl-name { outline: 2px solid var(--dw-ink); outline-offset: 4px; background: var(--dw-wall-light); }
+.v-places .pl-mark[aria-current] > .pl-name > b { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+.v-places .pl-mark[aria-current] > i { box-shadow: 0 0 0 4px var(--dw-wall-light); }
+
+/* The crossings, over open water. A line fades out where the record only says where they were bound. */
+.v-places .pl-ways { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.v-places .pl-ways path { fill: none; stroke: var(--dw-red); stroke-width: 3; stroke-linecap: round; }
+.v-places .pl-ways .pl-way-edge { stroke: var(--cream); stroke-width: 5.6; stroke-opacity: .8; }
+.v-places .pl-ways .is-probably path { stroke-dasharray: 9 7; }
+.v-places .pl-ways circle { fill: var(--dw-red); stroke: var(--cream); stroke-width: 1.6; }
+.v-places .pl .pl-ship { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.v-places .pl-ship > span { position: absolute; translate: -50% 0; top: calc(var(--dy) - 29px); padding: 12px 6px; }
+.v-places .pl-ship > span, .v-places .pl-sea { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep); }
+.v-places .pl-ship small { margin-left: 4px; white-space: nowrap; font: 550 var(--dw-t-small)/20px var(--dw-sans); }
+.v-places .pl .pl-ship:focus-visible { outline: none; box-shadow: none; }
+.v-places .pl .pl-ship:focus-visible > span { outline: 2px solid var(--dw-wall-light); background: var(--dw-ink); }
+.v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
+.v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
+
+.v-places .pl-ages { position: absolute; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 62px; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; margin: 0; padding: 4px 0; box-sizing: border-box; background: color-mix(in srgb, var(--dw-glass-read) 60%, var(--dw-glass)); animation: places-in 150ms both; }
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .v-places .pl-ages > label { position: relative; display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 .v-places .pl-ages input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.v-places .pl-ages span { display: grid; place-items: center; width: 3.18rem; height: 2rem; border-radius: 999px; font: 400 1rem/1 var(--dw-serif); color: var(--dw-ink); }
+.v-places .pl-ages span { display: grid; place-items: center; width: 52px; height: 40px; border-radius: 999px; font: 400 1.118rem/1 var(--dw-serif); color: var(--dw-ink); }
 .v-places .pl-ages input:checked + span { background: var(--dw-lens-pale); }
 .v-places .pl-ages input:focus-visible + span { outline: 2px solid var(--dw-ink); outline-offset: 1px; }
-.v-places .pl-zoom { position: absolute; z-index: 3; left: var(--side); bottom: 26px; display: flex; gap: 10px; }
-.v-places .pl-zoom svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.v-places .pl .pl-lost { position: absolute; z-index: 3; left: var(--side); bottom: 30px; min-height: 44px; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); text-shadow: 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 8px var(--cream), 0 0 13px var(--cream); }
+
+/* WebKit draws an underline far below words that glow, so words on the map get a line of their own. */
+.v-places .pl-lost > span { padding-bottom: 1px; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
 
 /* Somebody is being looked for, and nobody here matches. */
-.v-places .is-dim:not([data-side='away']) { opacity: .45; }
+.v-places .is-dim { opacity: .45; }
 
 /* ---- the phone's list */
-.v-places .pl-list { padding-bottom: var(--dw-6); }
+.v-places .pl-list { padding-bottom: calc(var(--dw-6) + 24px); }
 .v-places .pl .pl-empty { margin: 104px 20px 0; }
 .v-places .pl-list > :is(.pl-rows, section) { margin-inline: 20px; }
 .v-places .pl .pl-first { position: relative; display: block; width: 100%; }
-.v-places .pl-first > .pl-pic { display: block; width: 100%; height: 356px; object-fit: cover; }
-.v-places .pl-first > .pl-pic.is-whole { object-fit: contain; }
-.v-places .pl-first::before { content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(var(--dw-wall), transparent); }
-.v-places .pl-first-say { display: grid; gap: 4px; padding: 14px 20px 0; }
-.v-places .pl-first-say > .dw-person { font-size: 2rem; }
-.v-places .pl-rows { margin-top: var(--dw-5); }
+.v-places .pl-first > .pl-shot { height: 356px; }
+.v-places .pl-first::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 104px; background: linear-gradient(color-mix(in srgb, var(--dw-wall) 72%, transparent), transparent); }
+.v-places .pl-first-say { display: grid; gap: 4px; padding: 9px 20px 0; }
+.v-places .pl-first-say > .dw-person { margin-top: 10px; font-size: 2rem; }
+.v-places .pl-list > .pl-rows { display: grid; gap: 18px; margin-top: 28px; }
+.v-places .pl-rows .dw-pic-row { margin-bottom: 0; }
 .v-places .pl .is-land .dw-print > img { background: var(--sea); }
 .v-places .pl-list > section { margin-top: var(--dw-7); }
+.v-places .pl-list > section > .dw-part { font-size: 1.75rem; }
 .v-places .pl-list .pl-lines { margin-top: var(--dw-2); }
 .v-places .pl .pl-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; width: 100%; min-height: 44px; padding-block: 9px; box-sizing: border-box; }
 
-/* ---- one place */
-.v-places .pl-place { position: relative; box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: 104px var(--side) 140px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--dw-7) var(--dw-7); }
-.v-places .pl-place > * { grid-column: 1 / -1; }
-.v-places .pl-place > .pl-top { grid-column: 1; }
-.v-places .pl-place > .pl-top + .pl-head { grid-column: 2; align-self: center; }
+/* ---- one place: the same page in a phone's sheet and in the glass beside the map */
+.v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: clip; }
+.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: 88px; right: 32px; bottom: 96px; width: var(--panel); border-radius: 28px; }
+.v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
+.v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { mask: linear-gradient(black calc(100% - 60px), transparent); }
+.v-places .pl .pl-close { position: absolute; z-index: 2; top: 16px; right: 10px; }
+.v-places .pl-close > svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+/* Partway down, the name stays at the top. */
+.v-places .pl .pl-past { position: absolute; z-index: 1; inset: 0 0 auto; padding: 24px 72px 24px 36px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 27px 27px 0 0; background: linear-gradient(var(--panel-fill) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity 150ms; }
+.v-places .pl-sheet { --panel-fill: color-mix(in srgb, var(--dw-wall-light) 35%, white); }
+.v-places .pl-sheet.is-past > .pl-past { opacity: 1; }
+.v-places .pl-place { padding: 0 36px; }
+.v-places .pl-place > * + * { margin-top: 40px; }
+.v-places .pl-head { display: grid; justify-items: start; gap: 4px; padding-right: 48px; }
+.v-places .pl .pl-back { display: inline-grid; align-items: center; min-height: 44px; margin-block: -12px -4px; font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
+.v-places .pl-place > .pl-top { margin: 24px -36px 0; }
 .v-places .pl .pl-top > button { display: block; width: 100%; }
-.v-places .pl-top .pl-pic { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; }
-.v-places .pl-top .pl-pic.is-whole { object-fit: contain; }
-.v-places .pl-head { display: grid; justify-items: start; gap: var(--dw-3); }
-.v-places .pl .pl-back { display: inline-grid; align-items: center; min-height: 44px; font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
-.v-places .pl-head .dw-story { margin-top: var(--dw-2); }
+.v-places .pl-top .pl-shot { height: 224px; }
+.v-places .pl .pl-top > button:focus-visible { outline-offset: -4px; box-shadow: none; }
+.v-places .pl-top > figcaption { padding: 9px 36px 0; }
+.v-places .pl-place > .pl-top + * { margin-top: 18px; }
 .v-places .pl :is(.pl-people, .pl-left, .pl-story, .pl-ships) > .dw-part { margin-bottom: var(--dw-3); }
-.v-places .pl-people > ul { columns: 2; column-gap: var(--dw-7); }
-.v-places .pl-people li { break-inside: avoid; }
-.v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; gap: 0 14px; align-items: center; width: 100%; min-height: 44px; padding-block: 6px; box-sizing: border-box; }
+.v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
 .v-places .pl .pl-person[aria-current] { background: var(--dw-lens-pale); box-shadow: -10px 0 0 var(--dw-lens-pale), 10px 0 0 var(--dw-lens-pale); }
+.v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
+.v-places .pl-face { display: flex; align-items: center; gap: 10px; }
+.v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
-.v-places .pl-person > span { min-width: 0; }
-.v-places .pl-when { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
-.v-places .pl .pl-more { min-height: 44px; font-size: var(--dw-t-fact); }
-.v-places .pl-left > ul, .v-places .pl-ships > li > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--dw-5) var(--dw-7); }
-.v-places .pl .pl-who, .v-places .pl .pl-to { display: inline-grid; align-items: center; min-height: 44px; }
-.v-places :is(.pl-whos, .pl-tos) { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.v-places .pl .pl-to { color: var(--dw-ink-2); }
+.v-places .pl .pl-more { min-height: 44px; font: 550 var(--dw-t-fact)/1.4 var(--dw-sans); }
+.v-places .pl-everyone > * + * { margin-top: var(--dw-6); }
+.v-places .pl-left > ul, .v-places .pl-ships > li > ul { display: grid; gap: var(--dw-4); }
+.v-places .pl-left li { font-size: var(--dw-t-caption); line-height: 1.35; }
+.v-places .pl .pl-in { position: relative; font: inherit; }
+.v-places .pl .pl-who { display: inline-grid; align-items: center; min-height: 44px; }
 .v-places .pl-ships { display: grid; gap: var(--dw-7); }
-.v-places .pl-ships > li > ul { margin-top: var(--dw-3); }
-.v-places .pl-story { max-width: 42rem; }
+.v-places .pl-ships > li > ul { margin-top: var(--dw-3); gap: 0; }
 .v-places .pl-story > .dw-story + .dw-story { margin-top: var(--dw-4); }
 .v-places .pl-story > figure { margin-block: var(--dw-5); }
 .v-places .pl-story > figure > button { display: block; max-width: 100%; }
 .v-places .pl-story > figure .pl-pic { display: block; max-width: 100%; height: auto; max-height: 420px; width: auto; }
 .v-places .pl-story > figure > figcaption { margin-top: var(--dw-2); }
-
 .v-places .pl-next > p { margin-bottom: var(--dw-3); }
 
-/* A phone: a place is a sheet over the list, which stays where it was. */
+/* A phone: a sheet over the list, which stays where it was. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   .v-places { --side: 20px; isolation: isolate; }
   .v-places .pl-dim { z-index: 1; touch-action: none; }
-  .v-places .pl .pl-sheet { z-index: 2; display: flex; flex-direction: column; max-height: calc(100dvh - 64px - env(safe-area-inset-top)); padding: 0; overflow: clip; }
-  .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 34px 0 calc(var(--row, 0px) + 36px); scroll-padding-bottom: calc(var(--row, 0px) + 12px); }
+  .v-places .pl .pl-sheet { z-index: 2; max-height: calc(100dvh - 64px - env(safe-area-inset-top)); background: var(--panel-fill); }
+  .v-places .pl-sheet-in { padding: 31px 0 calc(var(--row, 0px) + 36px); scroll-padding-bottom: calc(var(--row, 0px) + 12px); }
   .v-places .pl-grip { position: absolute; top: 0; left: 0; right: 0; height: 34px; touch-action: none; }
   .v-places .pl-grip::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
-  .v-places .pl .pl-close { position: absolute; z-index: 1; top: 14px; right: 16px; }
-  .v-places .pl-close > svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-  .v-places .pl-place { display: block; padding: 0 var(--side); }
-  .v-places .pl-place > * + * { margin-top: var(--dw-7); }
-  .v-places .pl-head { gap: 2px; padding-right: 56px; touch-action: none; }
+  .v-places .pl .pl-close { top: 14px; right: 16px; }
+  .v-places .pl .pl-past { padding: 20px 72px 20px 20px; }
+  .v-places .pl-place { padding: 0 20px; }
+  .v-places .pl-head { gap: 2px; padding-right: 52px; touch-action: none; }
   .v-places .pl-crossings > .pl-head { touch-action: auto; }
-  .v-places .pl-place > .pl-top { margin: 16px calc(-1 * var(--side)) 0; }
-  .v-places .pl-top .pl-pic { aspect-ratio: auto; height: 220px; }
-  .v-places .pl-place > .pl-top + * { margin-top: var(--dw-5); }
-  .v-places .pl-people > ul { columns: 1; }
-  .v-places .pl .pl-person { grid-template-columns: minmax(0, 1fr) 34px; padding-block: 4px; }
-  .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
-  .v-places .pl-who-is > .pl-told { margin-left: 0; }
-  .v-places .pl-told { white-space: normal; }
-  .v-places .pl-everyone > * + * { margin-top: var(--dw-6); }
+  .v-places .pl-place > .pl-top { margin: 13px -20px 0; }
+  .v-places .pl-top .pl-shot { height: auto; aspect-ratio: 5 / 3; }
+  .v-places .pl-top > figcaption { padding-inline: 20px; }
+  /* A name and who they are share a line when they fit, and a name on its own line keeps its second line close. */
+  .v-places .pl .pl-person { min-height: 44px; padding-block: 8px; }
+  .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  /* With a word about the picture, the name has the first line to itself and the word sits on the second. */
+  .v-places .pl-person:has(.pl-face > .dw-small) { position: relative; }
+  .v-places .pl-person:has(.pl-face > .dw-small) > .pl-who-is { display: grid; }
+  .v-places .pl-face > .dw-small { position: absolute; right: 46px; bottom: 8px; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
-  .v-places .pl-first > .pl-pic { height: 78vh; }
+  .v-places .pl-first > .pl-shot { height: 78vh; }
   .v-places .pl .pl-sheet { max-height: calc(100dvh - 24px); }
 }
 @keyframes places-up { from { translate: 0 100%; } }
 @keyframes places-down { to { translate: 0 100%; } }
+@keyframes places-beside { from { opacity: 0; translate: 28px 0; } }
+@keyframes places-away { to { opacity: 0; translate: 16px 0; } }
 @keyframes places-in { from { opacity: 0; } }
 @keyframes places-out { to { opacity: 0; } }
-.v-places .pl-dim { animation: places-in 150ms both; }
-.v-places .pl-sheet { animation: places-in 150ms both; }
+.v-places :is(.pl-dim, .pl-sheet) { animation: places-in 150ms both; }
 .v-places :is(.pl-dim, .pl-sheet).is-leaving { pointer-events: none; animation: places-out 150ms both; }
 @media (prefers-reduced-motion: no-preference) {
-  .v-places .pl-dim { animation-duration: var(--dw-close); }
-  .v-places .pl-sheet { animation: places-up var(--dw-open) var(--dw-ease) both; }
-  .v-places .pl-dim.is-leaving { animation-duration: var(--dw-close); }
-  .v-places .pl-sheet.is-leaving { animation: places-down var(--dw-close) cubic-bezier(.4, 0, .5, 1) both; }
+  .v-places .pl-dim, .v-places .pl-dim.is-leaving { animation-duration: var(--dw-close); }
+  .v-places .pl-sheet { animation: places-beside var(--dw-open) var(--dw-ease) both; }
+  .v-places .pl-sheet.is-leaving { animation: places-away 200ms cubic-bezier(.4, 0, .5, 1) both; }
+  .v-places .pl-sheet.dw-sheet { animation: places-up var(--dw-open) var(--dw-ease) both; }
+  .v-places .pl-sheet.dw-sheet.is-leaving { animation: places-down var(--dw-close) cubic-bezier(.4, 0, .5, 1) both; }
+  /* New names wait until the map is nearly there. */
+  .v-places .is-near > .pl-marks:not(.is-leaving) { animation: places-in 220ms 340ms both; }
+  .v-places .pl-round { transition: scale 150ms ease-out; }
 }
 @media (hover: hover) {
-  .v-places .pl-person:hover .dw-name, .v-places .pl-line:hover .dw-name, .v-places .pl-row:hover .dw-part { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
-  .v-places .pl-mark:hover .pl-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .v-places .pl-mark > i { transition: width var(--dw-close) var(--dw-ease), height var(--dw-close) var(--dw-ease), left var(--dw-close) var(--dw-ease), top var(--dw-close) var(--dw-ease); }
+  .v-places .pl-person:hover .dw-name, .v-places .pl-line:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .v-places .pl-mark:hover .pl-name > b { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+  .v-places .pl-ship:hover > span { background: linear-gradient(currentColor, currentColor) 50% calc(100% - 11px) / calc(100% - 12px) 1px no-repeat; }
+  .v-places .pl-mark:hover > .pl-round { scale: 1.04; }
 }
 @media (forced-colors: active) {
   .v-places .pl-mark > i { background: CanvasText; }
+  .v-places :is(.pl-name, .pl-ship > span, .pl-sea, .pl-lost) { background: Canvas; color: CanvasText; text-shadow: none; }
   .v-places .pl-ages input:checked + span { outline: 2px solid Highlight; }
 }
-/* A computer with no map to show gets the list, in one column. */
+/* A computer with no room for the map gets the list, in one column. */
 @media (min-width: 761px) and (min-height: 481px) {
-  .v-places .pl-list { max-width: 720px; margin-inline: auto; padding-top: 104px; }
+  .v-places .pl-list { max-width: 720px; margin-inline: auto; padding: 104px 0 140px; }
 }
+/* Goudy's own 1 looks like a capital I, and `font:` above resets the kind of number. */
+.v-places .pl.dw * { font-variant-numeric: lining-nums; }

@@ -21,10 +21,29 @@ export interface AreaRule {
   close?: NonNullable<Spot['close']>[]
   /** Fits a place the family file puts at exactly one of these, which is where it puts farms it knows only by their parish */
   same?: [number, number][]
-  /** Its own pictures, by id, best first */
-  pictures?: string[]
+  /** Its own pictures, best first */
+  pictures?: Shot[]
+  /** The one in its circle on the map, when that's better as something else */
+  circle?: Shot
+  /** Where its picture goes on the computer's map: a spot on the paper beside the true one, and the side its name goes. `wrap` puts the name on two lines. */
+  spot?: { x: number; y: number; side: 'r' | 'l' | 'b' | 't'; wrap?: boolean; /** how far its name sits off center in a smaller window */ lean?: number }
   /** Too wide to be a place of its own, like a whole country. It holds only people with nowhere better inside it. */
   wide?: boolean
+}
+/** A picture of a place, and how it's cut. Whole, it opens with its full caption. */
+export interface Shot {
+  id: string
+  /** A few words under it. Without them it's the picture's own title. */
+  say?: string
+  /** Its whole caption goes under it on the page, since the picture could be taken for something it isn't */
+  full?: boolean
+  /** How much to lose along the bottom, as a part of its height, where the photographer wrote on it */
+  trim?: number
+  /** Which part shows on its page and at the top of a phone's list, in percent */
+  at?: [number, number]
+  list?: [number, number]
+  /** The circle on the map: its middle, and its size as a part of the shorter side */
+  round?: [number, number, number]
 }
 /** A town, parish or valley inside a district, for places the family file spreads over several names. Same rules, first fit wins. */
 export interface PartRule extends Omit<AreaRule, 'country' | 'wide'> {
@@ -34,11 +53,21 @@ export interface PartRule extends Omit<AreaRule, 'country' | 'wide'> {
   around?: boolean
 }
 /** A crossing with a named ship. `landed` is false when the record says only where they were bound. */
-export interface Voyage { pictures?: string[]; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[] }
+/** `line` is the way it's drawn on the paper, over water. `t` is how far along its name goes, and `dy` how far off the line. `narrow` is for a smaller window. */
+export interface Way { way: [number, number][]; t: number; dy: number }
+export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[] }
 /** A ship somebody was on where the record isn't about the crossing. It gets the record's own sentence, and never a line on the map. */
 export interface Ship { id: string; ship: string; year: number; label: Label; people: string[] }
 export interface Port { name: string; at: [number, number] }
-export interface Atlas { areas: AreaRule[]; parts: PartRule[]; voyages: Voyage[]; ships?: Ship[] }
+export interface Atlas {
+  areas: AreaRule[]; parts: PartRule[]; voyages: Voyage[]; ships?: Ship[]
+  /** The place whose page to read first */
+  first?: string
+  /** The side a smaller place's name goes, when it can */
+  sides?: Record<string, 'r' | 'l' | 'b' | 't'>
+  /** What the open water says, on lines of its own */
+  sea?: { name: string[]; x: number; y: number }
+}
 export const NO_ATLAS: Atlas = { areas: [], parts: [], voyages: [] }
 
 /** One person in one place: what the file says happened there, in order. */
@@ -55,6 +84,10 @@ interface Pin { id: string; name: string; lat: number | null; lon: number | null
 export interface Part extends Pin { stays: Stay[]; from: number | null; to: number | null }
 export interface Area {
   id: string; name: string; country: string; wide: boolean
+  /** It has a picture of its own */
+  pictured: boolean
+  /** The one to read first */
+  first: boolean
   /** One for each person, oldest first */
   stays: Stay[]
   from: number | null
@@ -83,7 +116,7 @@ function fits(r: Omit<AreaRule, 'country' | 'id' | 'name'>, s: Spot): boolean {
   return !!r.within && s.lat != null && s.lon != null && (s.close === 'town' || s.close === 'near') && km(r.within[0], r.within[1], s.lat, s.lon) <= r.within[2]
 }
 /** The district a place belongs to. Without an entry of its own it's the state, or the country. */
-export function areaFor(atlas: Atlas, s: Spot): Pick<AreaRule, 'id' | 'name' | 'country' | 'wide'> {
+export function areaFor(atlas: Atlas, s: Spot): Pick<AreaRule, 'id' | 'name' | 'country' | 'wide' | 'pictures'> {
   const known = atlas.areas.find((r) => fits(r, s))
   if (known) return known
   const last = s.name.split(', ').at(-1)!
@@ -115,21 +148,21 @@ function partsOf(atlas: Atlas, id: string, stays: Stay[]): Part[] {
   const rules = atlas.parts.filter((r) => r.area === id), all = stays.flatMap((s) => s.spots)
   const spotKey = (s: Spot) => `${s.lat},${s.lon}`
   // Several farms can share one town's spot. The town gives it its name.
-  const towns = new Map<string, string>()
-  for (const s of all) if (s.close === 'town' && s.lat != null && !towns.has(spotKey(s))) towns.set(spotKey(s), s.name)
+  const towns = new Map<string, string>(), town = (s: Spot) => s.close === 'town' && !/ County(,|$)/.test(s.name)
+  for (const s of all) if (town(s) && s.lat != null && !towns.has(spotKey(s))) towns.set(spotKey(s), s.name)
   const out = new Map<string, Part>()
   for (const stay of stays) for (const s of stay.spots) {
     const r = rules.find((x) => fits(x, s))
     let made: Pin
-    if (r) made = { id: r.id, name: r.name, lat: r.at?.[0] ?? s.lat, lon: r.at?.[1] ?? s.lon, around: r.around ?? !(s.close === 'town') }
+    if (r) made = { id: r.id, name: r.name, lat: r.at?.[0] ?? s.lat, lon: r.at?.[1] ?? s.lon, around: r.around ?? !town(s) }
     else if (s.lat == null || s.lon == null || !s.close || s.close === 'region') continue // only the district is known
     else {
-      const town = towns.get(spotKey(s)), name = (town ?? s.name).split(', ')[0]
-      made = { id: slug(town ?? s.name), name, lat: s.lat, lon: s.lon, around: !town }
+      const known = towns.get(spotKey(s)), name = (known ?? s.name).split(', ')[0]
+      made = { id: slug(known ?? s.name), name, lat: s.lat, lon: s.lon, around: !known }
     }
     let p = out.get(made.id)
     if (!p) out.set(made.id, (p = { ...made, stays: [], from: null, to: null }))
-    if (!r?.around && s.close === 'town') p.around = false
+    if (!r?.around && town(s)) p.around = false
     const had = p.stays.find((x) => x.person === stay.person)
     if (had) had.spots.push(s)
     else p.stays.push({ ...stay, spots: [s] })
@@ -155,7 +188,7 @@ export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_
     for (const id of new Set(person.places.filter(keep).map((s) => at.get(s)!.id))) {
       const spots = person.places.filter((s) => keep(s) && at.get(s)!.id === id), rule = at.get(spots[0])!
       let area = areas.get(id)
-      if (!area) areas.set(id, (area = { id, name: rule.name, country: rule.country, wide: !!rule.wide, stays: [], from: null, to: null, runs: [], parts: [] }))
+      if (!area) areas.set(id, (area = { id, name: rule.name, country: rule.country, wide: !!rule.wide, pictured: !!rule.pictures?.length, first: atlas.first === id, stays: [], from: null, to: null, runs: [], parts: [] }))
       const last = order.findLastIndex((s) => at.get(s)!.id === id), then = last < 0 ? undefined : order[last + 1]
       const [from, to] = ends(yearsOf(spots))
       area.stays.push({ person, spots, from, to, next: then ? { area: at.get(then)!.id, year: then.year, kind: then.kind } : null })
@@ -171,14 +204,16 @@ export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_
   return { areas: list, byId: areas, placed: everyone.length - nowhere.length, nowhere }
 }
 
-/** The places that lead: the biggest ones, stopping before a tie that would take it past `most`. */
+/** Whoever we can't put on a map, since their records say a country and nothing closer. */
+export const unplaced = (p: Places): Area[] => p.areas.filter((a) => a.wide || (a.name === a.country && !a.stays.some((s) => s.spots.some((q) => q.lat != null && q.close !== 'region'))))
+/** The places that lead: the ones with a picture of their own, then the biggest of the rest, stopping before a tie that would take it past `most`. Biggest first. */
 export function leaders(p: Places, most = 12): Area[] {
-  const real = p.areas.filter((a) => !a.wide && a.stays.length > 1), next = real[most]
-  return real.slice(0, most).filter((a) => !next || a.stays.length > next.stays.length)
+  const real = p.areas.filter((a) => !a.wide && a.stays.length > 1), all = [...real.filter((a) => a.pictured), ...real.filter((a) => !a.pictured)], next = all[most]
+  return all.slice(0, most).filter((a) => !next || a.pictured !== next.pictured || a.stays.length > next.stays.length).sort((a, b) => b.stays.length - a.stays.length)
 }
-/** The order they're shown in: the biggest first, then the rest from the oldest. */
+/** The order they're shown in: the one to read first, or the biggest, then the rest from the oldest. */
 export function inTurn(p: Places): Area[] {
-  const [first, ...rest] = leaders(p)
+  const all = leaders(p), first = all.find((a) => a.first) ?? all[0], rest = all.filter((a) => a !== first)
   return first ? [first, ...rest.sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999) || b.stays.length - a.stays.length)] : []
 }
 /** How well we know a place. When fewer than half of its people have a source at every step, it's a family story, and the page says so once. */

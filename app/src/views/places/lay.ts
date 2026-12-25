@@ -1,34 +1,90 @@
-/** What a mark on the map stands for: 0 a place that leads, 1 another place, 2 a town inside one, 3 a crossing. */
-export type Level = 0 | 1 | 2 | 3
-export interface Dot { id: string; area: string; level: Level; /** people in the years that are chosen */ n: number; /** it's meant to show this close in */ on: boolean; x: number; y: number; /** its size, and the width of its name */ r: number; w: number }
-/** Where a mark's name goes. `none` has no room for it, so it shows on focus. `away` is off the screen or needs a closer look: it can't be seen,
- *  but Tab and a screen reader still find it, and the map goes to it. `off` is gone. */
-export type Side = 'r' | 'l' | 'b' | 't' | 'c' | 'none' | 'away' | 'off'
+import type { Land } from './files.ts'
+import { PAPER } from './plane.ts'
+
+/** Where the paper sits on the screen: a spot on it lands at `x + spot * k`. */
+export interface Cam { k: number; x: number; y: number }
 /** Left, top, right, bottom */
 export type Box = [number, number, number, number]
+type Sheet = Pick<Land, 'x' | 'y' | 'w' | 'h'>
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
-/** Decides what shows and where each name goes, so that no two names touch and none runs off the screen. The bigger place goes first. */
-export function lay(dots: Dot[], W: number, H: number, blocked: Box[]): Map<string, Side> {
-  const out = new Map<string, Side>(), taken = [...blocked]
-  const hits = (b: Box) => b[0] < 8 || b[2] > W - 8 || taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])
-  const up = dots.filter((q) => q.on && q.n > 0 && q.x > -q.r && q.x < W + q.r && q.y > -q.r && q.y < H + q.r)
-  for (const q of up) if (q.level !== 3) taken.push([q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r])
-  for (const q of [...up].sort((a, b) => Number(a.level === 3) - Number(b.level === 3) || b.n - a.n)) {
-    const { x, y, w } = q, h = q.level === 0 ? 15 : 12, gap = q.r + 7
-    const tries: [Side, Box][] = q.level === 3 ? [['c', [x - w / 2, y - h, x + w / 2, y + h]]] : [['r', [x + gap, y - h, x + gap + w, y + h]], ['l', [x - gap - w, y - h, x - gap, y + h]], ['b', [x - w / 2, y + q.r + 3, x + w / 2, y + q.r + 3 + 2 * h]], ['t', [x - w / 2, y - q.r - 3 - 2 * h, x + w / 2, y - q.r - 3]]]
-    const fit = tries.find(([, b]) => !hits(b))
-    if (fit) taken.push(fit[1])
-    out.set(q.id, fit?.[0] ?? 'none')
+/** The names don't shrink with the map, so any smaller than this and they'd run into each other. */
+export const LEAST = 0.8
+/** The whole map: all of the paper that matters fits, and the picture runs off every edge of the window. A short window loses a little of the top and bottom instead of getting a tiny map. */
+export function whole(W: number, H: number, map: Sheet): Cam {
+  const k = Math.max(Math.min(W / PAPER.w, H / PAPER.h, 1.5), Math.min(W / PAPER.w, LEAST), W / map.w, H / map.h)
+  return { k, x: clamp(W / 2 - (PAPER.w / 2) * k, W - (map.x + map.w) * k, -map.x * k), y: clamp(H / 2 - (PAPER.h / 2) * k, H - (map.y + map.h) * k, -map.y * k) }
+}
+/** A close picture's edges are soft, so this much of it can't be on the screen. */
+export const SOFT = 0.04
+/** In close, with the place in the middle of the room its page leaves, and no edge of the picture showing. */
+export function close(W: number, H: number, pic: Sheet & { focus: Box }, room: Box): Cam {
+  const [fx, fy, fw, fh] = pic.focus, x = (room[0] + room[2]) / 2, y = (room[1] + room[3]) / 2, sx = pic.w * SOFT, sy = pic.h * SOFT
+  const fit = Math.min((room[2] - room[0]) / fw, (room[3] - room[1]) / fh), full = Math.max(x / (fx - pic.x - sx), (W - x) / (pic.x + pic.w - sx - fx), y / (fy - pic.y - sy), (H - y) / (pic.y + pic.h - sy - fy))
+  const k = Math.max(fit, full)
+  return { k, x: x - fx * k, y: y - fy * k }
+}
+/** Partway from one to the other. It zooms about the one spot that stays put, so it goes straight there. */
+export function between(a: Cam, b: Cam, t: number): Cam {
+  if (Math.abs(a.k - b.k) < a.k * 0.001) return { k: b.k, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+  const k = a.k * (b.k / a.k) ** t, u = (k - a.k) / (b.k - a.k)
+  return { k, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }
+}
+
+/** Which side of its mark a name goes. `none` has no room, so its name shows when it's pointed at. `under` is hidden by a bigger place's picture. Tab and a screen reader still find both. */
+export type Side = 'r' | 'l' | 'b' | 't' | 'none' | 'under'
+export interface Dot {
+  id: string
+  /** has a round picture, and goes before any that don't */
+  lead: boolean
+  /** how many people */
+  n: number
+  x: number; y: number
+  /** how much of the map it covers */
+  r: number
+  /** the room its name takes, with how much of that is the narrower line of people under it */
+  w: number; h: number; under?: { w: number; h: number }
+  /** where the name goes when it can, and how far a name above or below sits off center */
+  side?: Side; lean?: number
+}
+export const GAP = 6
+export const roomFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, side: Side): Box => {
+  const { x, y, w, h } = q, g = q.r + GAP, m = x + (q.lean ?? 0)
+  return side === 'r' ? [x + g, y - h / 2, x + g + w, y + h / 2] : side === 'l' ? [x - g - w, y - h / 2, x - g, y + h / 2] : side === 'b' ? [m - w / 2, y + g, m + w / 2, y + g + h] : [m - w / 2, y - g - h, m + w / 2, y - g]
+}
+/** The same room as two boxes, since the number of people is a short line and a dot can sit beside it. */
+export const linesOf = (q: Dot, side: Side): Box[] => {
+  const [x0, y0, x1, y1] = roomFor(q, side), u = q.under; if (!u) return [[x0, y0, x1, y1]]
+  const a = side === 'r' ? x0 : side === 'l' ? x1 - u.w : (x0 + x1 - u.w) / 2
+  return [[x0, y0, x1, y1 - u.h], [a, y1 - u.h, a + u.w, y1]]
+}
+export const cross = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
+/** A round picture is only in the way inside its circle, so a name can sit close by its shoulder. */
+const roundOf = (q: Pick<Dot, 'x' | 'y' | 'r'>): Box[] => [[q.x - q.r, q.y - q.r * 0.6, q.x + q.r, q.y + q.r * 0.6], [q.x - q.r * 0.7, q.y - q.r, q.x + q.r * 0.7, q.y + q.r]]
+/** Decides where each name goes, so that no two touch and none runs off the screen or under a control. The places that lead go first, then the bigger ones, and a smaller place that would touch one of those waits. `lines` are words already on the map, which only the smaller names keep off. */
+export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Box[] = []): Map<string, Side> {
+  const out = new Map<string, Side>(), taken = [...blocked], big = (a: Dot, b: Dot) => b.n - a.n, pics = dots.filter((q) => q.lead).sort(big)
+  const clear = (all: Box[]) => all.every((b) => b[0] >= 6 && b[2] <= W - 6 && b[1] >= 6 && b[3] <= H - 6 && !taken.some((t) => cross(b, t)))
+  const name = (q: Dot) => {
+    const side = [...new Set<Side>([q.side ?? (q.lead ? 'b' : 'r'), ...(q.lead ? ['b', 't', 'l', 'r'] as const : ['r', 'l', 'b', 't'] as const)])].find((s) => clear(linesOf(q, s)))
+    if (side) taken.push(...linesOf(q, side)); out.set(q.id, side ?? 'none')
   }
-  // A place whose towns are showing has handed over to them. Any other place that has somebody in these years can still be reached.
-  const split = new Set(up.filter((q) => q.level === 2).map((q) => q.area))
-  for (const q of dots) if (!out.has(q.id)) out.set(q.id, q.n > 0 && q.level !== 2 && !(q.level < 2 && split.has(q.area)) ? 'away' : 'off')
+  for (const q of pics) taken.push(...roundOf(q))
+  for (const q of pics) name(q)
+  const kept = taken.length; taken.push(...lines)
+  for (const q of dots.filter((d) => !d.lead).sort(big)) {
+    const mark: Box = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]
+    if (taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else { name(q); taken.push(mark) }
+  }
   return out
 }
 
-/** Where the focus goes when the mark that had it is gone: the biggest one showing in the same place, or nowhere. */
-export function heir(id: string, dots: Dot[], sides: Map<string, Side>): string | null {
-  const was = dots.find((q) => q.id === id)
-  if (!was?.area) return null
-  return dots.filter((q) => q.area === was.area && !['off', 'away'].includes(sides.get(q.id)!)).sort((a, b) => b.n - a.n)[0]?.id ?? null
+/** A smooth line through every point, as the pieces of a curve. */
+export type Bend = [number, number][]
+export function bends(p: [number, number][]): Bend[] {
+  return p.slice(0, -1).map((b, i) => { const a = p[Math.max(0, i - 1)], d = p[i + 1], e = p[Math.min(p.length - 1, i + 2)]; return [b, [b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6], [d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6], d] })
+}
+export function along(all: Bend[], t: number): [number, number] {
+  const q = Math.min(all.length - 1, Math.floor(t * all.length)), u = t * all.length - q, g = all[q], f = (i: 0 | 1) => (1 - u) ** 3 * g[0][i] + 3 * u * (1 - u) ** 2 * g[1][i] + 3 * u * u * (1 - u) * g[2][i] + u ** 3 * g[3][i]
+  return [f(0), f(1)]
 }

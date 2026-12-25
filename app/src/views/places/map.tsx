@@ -1,244 +1,192 @@
+import type { CSSProperties } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { Pace, spring } from '../../motion.ts'
 import type { Family } from '../../data/family.ts'
-import { type Area, during, leaders, type Part, type Places, type Stay, type Voyage } from './count.ts'
-import type { Files, Land } from './files.ts'
-import { type Box, type Dot, heir, lay, type Level, type Side } from './lay.ts'
-import { dims, markSay } from './say.ts'
+import { during, leaders, type Places, type Stay, unplaced, type Voyage, type Way } from './count.ts'
+import type { Close, Files, Land } from './files.ts'
+import { along, bends, between, type Box, type Cam, close, cross, type Dot, GAP, lay, linesOf, type Side, SOFT, whole } from './lay.ts'
 import { toPlane } from './plane.ts'
+import { Circle } from './shown.tsx'
+import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
 
-interface Cam { x: number; y: number; k: number }
-interface Mark { id: string; name: string; path: string[]; x: number; y: number; stays: Stay[]; around: boolean; level: Level; area: string; year?: number }
-
-/** Everything about how the map moves and what shows when, in one place. */
-const LOOK = { pad: 92, most: 12, others: 1.5, ships: 2.4, towns: 5, plate: 0.62, plateIn: 420, dot: 4, grow: 1.15, spring: 13, wheel: 0.0016, step: 1.9, glide: 0.0045, half: 22 }
+/** Everything about sizes and how the map moves, in one place. */
+const LOOK = { dot: 4.4, least: 26, grow: 6.1, most: 78, few: 5, nearer: 2.4, move: 620, fade: 180, bar: 96, top: 88 }
 const AGE = 100
 
-const mid = (stays: Stay[]): [number, number] | null => {
-  // A state's middle only counts when there's nothing closer, or it would pull the place off its towns.
-  const all = stays.flatMap((s) => s.spots).filter((s) => s.lat != null && s.lon != null), good = all.filter((s) => s.close !== 'region'), use = good.length ? good : all
-  if (!use.length) return null
-  const p = use.map((s) => toPlane(s.lat!, s.lon!))
-  return [p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length]
+/** The middle of where a place's people were. A state's own middle only counts when there's nothing closer. */
+const middle = (stays: Stay[]): [number, number] | null => {
+  const all = stays.flatMap((s) => s.spots).filter((s) => s.lat != null && s.lon != null), good = all.filter((s) => s.close !== 'region'), p = (good.length ? good : all).map((s) => toPlane(s.lat!, s.lon!))
+  return p.length ? [p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length] : null
 }
-const pull = (a: number[], b: number[], i: number) => { const dx = b[0] - a[0], dy = b[1] - a[1]; return [(a[0] + b[0]) / 2 - dy * (0.1 + i * 0.05), (a[1] + b[1]) / 2 + dx * (0.1 + i * 0.05)] }
+/** How wide some words are, so a name's room is known before it's drawn. */
+let pen: CanvasRenderingContext2D | null | undefined
+const wide = (text: string, px: number, face: 'Goudy' | 'Hanken') => {
+  if (pen === undefined) pen = document.createElement('canvas').getContext?.('2d') ?? null
+  if (!pen) return text.length * px * (face === 'Goudy' ? 0.48 : 0.52)
+  pen.font = `${face === 'Goudy' ? 400 : 550} ${px}px ${face}`; return pen.measureText(text).width
+}
 
-interface Route { ships: Voyage[]; a: number[]; b: number[]; c: number[] }
+interface Mark { id: string; path: string[]; name: string[]; count: string; say: string; px: number; /** how many people */ n: number; x: number; y: number; d: number; kind: 'lead' | 'dot' | 'town' | 'around'; look: Look | null; round?: Land; under?: { w: number; h: number }; w: number; h: number; side: Side; /** how far its name sits off center */ lean?: number; /** too few people to show while every year is on */ waits?: boolean; dim: boolean }
+interface Ship { id: string; name: string; say: string; probably: boolean; landed: boolean; d: string; from: [number, number]; to: [number, number]; x: number; y: number; turn: number; dy: number; /** the same ship with its name further along */ at(more: number): Ship }
+interface Scene { id: string; cam: Cam; marks: Mark[]; ships: Ship[]; sea: { name: string[]; x: number; y: number } | null }
+interface Route { ships: Voyage[]; line: Way & { narrow?: Way } }
 /** Two ships on the same way in the same year share a line. */
 function routesOf(voyages: Voyage[]): Route[] {
   const by = new Map<string, Voyage[]>()
   for (const v of voyages) { const k = [v.year, v.from.name, v.to.name].join(); by.set(k, [...(by.get(k) ?? []), v]) }
-  return [...by.values()].map((ships, i) => { const a = toPlane(...ships[0].from.at), b = toPlane(...ships[0].to.at); return { ships, a, b, c: pull(a, b, i) } })
+  return [...by.values()].map((ships) => { const a = toPlane(...ships[0].from.at), b = toPlane(...ships[0].to.at); return { ships, line: ships.find((v) => v.line)?.line ?? { way: [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + Math.hypot(a[0] - b[0], a[1] - b[1]) * 0.12], b], t: 0.5, dy: -10 } } })
 }
+const srcs = (l: Land) => l.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')
+/** Fetches a close picture as soon as somebody looks like they'll want it. */
+const warmed = new Set<string>()
+const warm = (l: Land | undefined, width: number) => { if (!l || warmed.has(l.sizes[0].src)) return; warmed.add(l.sizes[0].src); const i = new Image(); i.sizes = `${Math.round(width)}px`; i.srcset = srcs(l) }
 
-export function PlacesMap({ f, lit, places, files, covered, still, start, right, onPlace }: { f: Family; lit: ReadonlySet<string> | null; places: Places; files: Files; /** a place's page is open over it */ covered: boolean; still: boolean; start: number; /** the room a person's page takes */ right: number; onPlace(path: string[]): void }) {
-  const box = useRef<HTMLDivElement>(null), paper = useRef<HTMLCanvasElement>(null), [age, setAge] = useState<number | null>(null)
-  const lands = files.lands!, routes = useMemo(() => routesOf(files.atlas.voyages), [files])
-  const marks = useMemo(() => {
-    const lead = new Set(leaders(places)), out: Mark[] = []
-    const add = (a: Area, level: 0 | 1) => { const m = mid(a.stays); if (m && !a.wide) out.push({ id: a.id, name: a.name, path: [a.id], x: m[0], y: m[1], stays: a.stays, around: false, level, area: a.id }) }
-    const town = (a: Area, p: Part) => { if (p.lat != null && p.lon != null) { const [x, y] = toPlane(p.lat, p.lon); out.push({ id: `${a.id}/${p.id}`, name: p.name, path: [a.id, p.id], x, y, stays: p.stays, around: p.around, level: 2, area: a.id }) } }
-    for (const a of lead) add(a, 0)
-    routes.forEach((r, i) => out.push({ id: `ship-${i}`, name: `${r.ships.map((v) => v.ship).join(' and ')}, ${r.ships[0].year}`, path: ['crossings'], x: (r.a[0] + 2 * r.c[0] + r.b[0]) / 4, y: (r.a[1] + 2 * r.c[1] + r.b[1]) / 4, stays: [], around: false, level: 3, area: '', year: r.ships[0].year }))
-    for (const a of places.areas) if (!lead.has(a)) add(a, 1)
-    for (const a of places.areas) for (const p of a.parts) town(a, p)
-    return out
-  }, [places, routes])
+interface Props { f: Family; lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void }
+/** The computer's map: one painted picture, held still while the years run. A place opens by moving in close, and the browser does all the moving by itself. */
+export function PlacesMap({ f, lit, places, files, open, part, still, start, right, side, onPlace }: Props) {
+  const lands = files.lands!, box = useRef<HTMLDivElement>(null), [size, setSize] = useState<[number, number] | null>(null), [age, setAge] = useState<number | null>(null), [, fonts] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current!, fit = () => { const w = el.clientWidth, h = el.clientHeight; if (w && h) setSize((s) => (s?.[0] === w && s[1] === h ? s : [w, h])) }
+    fit(); const watch = new ResizeObserver(fit); watch.observe(el)
+    let on = true; document.fonts?.ready.then(() => { if (on) fonts((n) => n + 1) })
+    return () => { on = false; watch.disconnect() }
+  }, [])
+  const began = useRef(start)
+  useEffect(() => { if (began.current !== start) { began.current = start; setAge(null) } }, [start])
+
+  const routes = useMemo(() => routesOf(files.atlas.voyages), [files]), lost = useMemo(() => unplaced(places), [places]), lead = useMemo(() => new Set(leaders(places)), [places])
+  const spots = useMemo(() => places.areas.filter((a) => !lost.includes(a)).flatMap((a) => { const m = middle(a.stays), at = files.atlas.areas.find((r) => r.id === a.id)?.spot; return m ? [{ a, m, at }] : [] }), [places, files])
   const ages = useMemo(() => {
-    const ys = places.areas.flatMap((a) => (a.from === null ? [] : [a.from, a.to!])); if (!ys.length) return []
-    const out: number[] = []; for (let y = Math.floor(Math.min(...ys) / AGE) * AGE; y <= Math.max(...ys); y += AGE) if (places.areas.some((a) => during(a.stays, y, y + AGE - 1).length)) out.push(y)
+    const ys = places.areas.flatMap((a) => (a.from === null ? [] : [a.from, a.to!])), out: number[] = []
+    if (ys.length) for (let y = Math.floor(Math.min(...ys) / AGE) * AGE; y <= Math.max(...ys); y += AGE) if (places.areas.some((a) => during(a.stays, y, y + AGE - 1).length)) out.push(y)
     return out
   }, [places])
-  const live = useRef({ age, still, covered }); live.current = { age, still, covered }
-  const api = useRef<{ home(quick?: boolean): void; zoom(by: number): void; show(m: Mark): void; pan(dx: number, dy: number): void; clear(m: string, right: number): void; tell(): void } | null>(null)
   const pressed = useRef<string | null>(null)
 
-  useLayoutEffect(() => {
-    const el = box.current!, cv = paper.current!, g = cv.getContext('2d')!, style = getComputedStyle(el), color = (n: string) => style.getPropertyValue(n).trim()
-    const ink = color('--dw-ink-2'), rule = color('--dw-line')
-    let W = 0, H = 0, ratio = 1, cam: Cam = { x: 0, y: 0, k: 0.2 }, base = 0.2, moved = false, frame = 0, gone = false
-    const nodes = new Map(marks.map((m) => [m.id, el.querySelector<HTMLElement>(`[data-mark="${m.id}"]`)!]))
-    const size = new Map<string, number>(), measure = () => { for (const [id, n] of nodes) size.set(id, n.querySelector<HTMLElement>('.pl-name')!.offsetWidth) }
-
-    // ---- pictures of the land, each fetched when it's first needed
-    const art = new Map<string, { img: ImageBitmap | HTMLImageElement | HTMLCanvasElement; since: number } | null>()
-    const tried = new Set<string>()
-    let soft: HTMLCanvasElement | null = null
-    /** A close-up's edges fade, so it has no seam where it meets the wider map under it. */
-    const feather = () => {
-      if (soft) return soft
-      soft = document.createElement('canvas'); soft.width = 320; soft.height = 200
-      const c = soft.getContext('2d')!, d = c.createImageData(320, 200)
-      for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) { const e = Math.min(1, Math.min(x, 319 - x, y, 199 - y) / 26); d.data[(y * 320 + x) * 4 + 3] = 255 * e * e * (3 - 2 * e) }
-      c.putImageData(d, 0, 0); return soft
-    }
-    const need = (id: string, l: Land, plate: boolean) => {
-      const has = art.get(id); if (has !== undefined) return has
-      art.set(id, null)
-      const img = new Image(); img.decoding = 'async'; img.src = l.sizes.at(-1)!.src
-      img.decode().then(() => {
-        if (gone) return
-        let use: HTMLImageElement | HTMLCanvasElement = img
-        if (plate) { use = document.createElement('canvas'); use.width = img.naturalWidth; use.height = img.naturalHeight; const c = use.getContext('2d')!; c.drawImage(img, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(feather(), 0, 0, use.width, use.height) }
-        art.set(id, { img: use, since: performance.now() }); draw()
-      }, () => { if (!tried.has(id)) { tried.add(id); setTimeout(() => { if (!gone) { art.delete(id); draw() } }, 3000) } }) // once more, and then the wider map stays, and the names are all there
-      return null
-    }
-    const lines = new Path2D()
-    for (const b of lands.borders) { lines.moveTo(b[0], b[1]); for (let i = 2; i < b.length; i += 2) lines.lineTo(b[i], b[i + 1]) }
-
-    // ---- drawing: only when something changed
-    const X = (x: number) => (x - cam.x) * cam.k + W / 2, Y = (y: number) => (y - cam.y) * cam.k + H / 2
-    const seen = (l: Land) => X(l.x) < W && X(l.x + l.w) > 0 && Y(l.y) < H && Y(l.y + l.h) > 0
-    let again = false
-    const land = (now: number) => {
-      g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, W, H)
-      for (const [id, l] of Object.entries(lands.base)) if (seen(l)) { const a = need(`base-${id}`, l, false); if (a) g.drawImage(a.img, X(l.x), Y(l.y), l.w * cam.k, l.h * cam.k) }
-      for (const [id, l] of Object.entries(lands.map)) {
-        const wide = l.w * cam.k, a = wide > LOOK.plateIn && seen(l) ? need(`map-${id}`, l, true) : null
-        if (!a) continue
-        const t = live.current.still ? 1 : Math.min(1, (now - a.since) / 260), o = Math.min(1, (wide - LOOK.plateIn) / 160) * t; if (t < 1) again = true
-        g.globalAlpha = o; g.globalCompositeOperation = 'destination-out'; g.drawImage(feather(), X(l.x), Y(l.y), wide, l.h * cam.k)
-        g.globalCompositeOperation = 'source-over'; g.drawImage(a.img, X(l.x), Y(l.y), wide, l.h * cam.k); g.globalAlpha = 1
+  const area = places.byId.get(open), near: Close | undefined = area && lands.close[area.id], [W, H] = size ?? [0, 0]
+  const scene = !size ? null : sceneOf()
+  function sceneOf(): Scene {
+    const home = whole(W, H, lands.map), room: Box = [24, LOOK.top, W - side - 32, H - LOOK.bar], small = home.k < 0.95, scale = Math.max(0.72, Math.min(1.3, home.k ** 0.6)), mx = (room[0] + room[2]) / 2, my = (room[1] + room[3]) / 2
+    if (area && !lost.includes(area)) {
+      const at = spots.find((s) => s.a === area)?.m ?? [720, 450], cam = near ? close(W, H, near, room) : { k: home.k * LOOK.nearer, x: mx - at[0] * home.k * LOOK.nearer, y: my - at[1] * home.k * LOOK.nearer }
+      const towns = area.parts.filter((p) => p.lat != null && p.lon != null), many = towns.length > 20, marks: Mark[] = []
+      const add = (id: string, path: string[], name: string, around: boolean, stays: Stay[], x: number, y: number) => {
+        const n = stays.length, r = 4 + 1.3 * Math.sqrt(n), px = n > 6 ? 26 : many ? 20 : 22, say = `${around ? 'Around ' : ''}${around ? name.replace(/^The /, 'the ') : name}`
+        marks.push({ id, path, name: [say], count: '', n, say: markSay(f, name, around, stays, stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * (around ? r * 1.7 : r), kind: around ? 'around' : 'town', look: null, w: wide(say, px, 'Goudy') + 2, h: px, side: 'r', dim: dims(lit, stays) })
       }
-      g.setTransform(ratio * cam.k, 0, 0, ratio * cam.k, ratio * (W / 2 - cam.x * cam.k), ratio * (H / 2 - cam.y * cam.k))
-      g.strokeStyle = rule; g.globalAlpha = 0.45; g.lineWidth = 0.8 / cam.k; g.stroke(lines); g.globalAlpha = 1
-      for (const r of routes) {
-        const { age } = live.current; if (age !== null && !r.ships.some((v) => v.year >= age && v.year < age + AGE)) continue
-        const v = r.ships[0]
-        // The line stops short when the record only says where they were bound.
-        const way = g.createLinearGradient(r.a[0], r.a[1], r.b[0], r.b[1]); way.addColorStop(0, ink); way.addColorStop(v.landed ? 1 : 0.66, ink); if (!v.landed) way.addColorStop(0.9, 'transparent')
-        g.strokeStyle = way; g.lineWidth = 1.3 / cam.k; g.globalAlpha = 0.75; g.setLineDash(v.label === 'On record' ? [] : [5 / cam.k, 5 / cam.k])
-        g.beginPath(); g.moveTo(r.a[0], r.a[1]); g.quadraticCurveTo(r.c[0], r.c[1], r.b[0], r.b[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1
+      for (const p of towns) add(`${area.id}/${p.id}`, [area.id, p.id], p.name, p.around, p.stays, ...toPlane(p.lat!, p.lon!))
+      if (!towns.length) add(area.id, [area.id], area.name, true, area.stays, at[0], at[1])
+      return place({ id: area.id, cam, marks, ships: [], sea: null }, [room[2], 0, W, H])
+    }
+    const cam = { ...home }
+    if (open === 'crossings' && routes.length) { const p = routes.flatMap((r) => r.line.way), mid = (i: 0 | 1) => (Math.min(...p.map((q) => q[i])) + Math.max(...p.map((q) => q[i]))) / 2; cam.x = mx - mid(0) * cam.k }
+    const marks: Mark[] = []
+    for (const { a, m, at } of spots) {
+      const now = age === null ? a.stays : during(a.stays, age, age + AGE - 1), n = now.length; if (!n) continue
+      const big = lead.has(a), r = big ? scale * Math.min(LOOK.most, Math.max(LOOK.least, LOOK.grow * Math.sqrt(n))) : LOOK.dot
+      const px = !big ? 17 : a.first && age === null ? 32 : r > 45 * scale ? 28 : 23, name = big && at?.wrap ? a.name.split(/ (?=\S+$)/) : [a.name], [x, y] = at ? [at.x, at.y] : m
+      // A name beside its circle in the whole map goes under it once the circle is small.
+      const want = big && at?.side === 'l' && r < 50 ? 'b' : at?.side ?? files.atlas.sides?.[a.id]
+      marks.push({ id: a.id, path: [a.id], name, count: big ? people(n) : '', n, say: markSay(f, a.name, false, now, a.stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * r, kind: big ? 'lead' : 'dot', look: big ? lookOf(f, files, a.id, undefined, true) : null, round: big ? lands.round[a.id] : undefined, w: Math.max(...name.map((t) => wide(t, px, 'Goudy')), big ? wide(people(n), 15, 'Hanken') : 0) + 2, h: big ? px * name.length + 19 : 18, under: big ? { w: wide(people(n), 15, 'Hanken'), h: 19 } : undefined, side: want ?? 'r', lean: (small && at?.lean) || 0, waits: !big && age === null && n < LOOK.few, dim: dims(lit, a.stays) })
+    }
+    // A person's page covers the right of the map, so the place that opened it slides clear.
+    const held = right && !open ? marks.find((m) => m.id === pressed.current) : undefined, by = held ? Math.max(0, held.x + held.d / 2 + 60 - (W - right)) : 0
+    if (by) { cam.x -= by; for (const m of marks) m.x -= by }
+    const ships = routes.flatMap((r, i): Ship[] => {
+      const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
+      const l = (small && r.line.narrow) || r.line, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
+      const named = (t: number): Ship => {
+        const p = along(way, t), q = along(way, t + 0.03); let turn = (Math.atan2(p[1] - q[1], p[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
+        return { id: `${i}`, name, say: `${name}, a crossing${probably ? `. ${v.label}` : ''}`, probably, landed: v.landed, d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, from: at(l.way.at(-4) ?? l.way[0]), to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy: l.dy, at: (more) => named(l.t + more) }
       }
-    }
-    /** The century strip and the two buttons, which no name goes under. */
-    let blocked: Box[] = []
-    const plateTo = (area: string) => (lands.map[area] ? (W * LOOK.plate) / lands.map[area].w : base * LOOK.towns)
-    const names = () => {
-      const { age } = live.current, near = cam.k / base
-      const dots = marks.map((m): Dot => {
-        const towns = m.level !== 3 && cam.k > plateTo(m.area), n = m.level === 3 ? Number(age === null || (m.year! >= age && m.year! < age + AGE)) : age === null ? m.stays.length : during(m.stays, age, age + AGE - 1).length
-        const on = m.level === 3 ? near < LOOK.ships : m.level === 2 ? towns : !(towns && places.byId.get(m.area)!.parts.length) && (m.level === 0 || near > LOOK.others || age !== null)
-        return { id: m.id, area: m.area, level: m.level, n, on, x: X(m.x), y: Y(m.y), r: m.level === 3 ? 0 : LOOK.dot + LOOK.grow * Math.sqrt(n), w: size.get(m.id) ?? 80 }
-      })
-      sides = lay(dots, W, H, blocked)
-      for (const q of dots) {
-        const n = nodes.get(q.id)!, now = sides.get(q.id)!; if (n.dataset.side !== now) n.dataset.side = now
-        if (now === 'off') continue
-        const [x, y] = now === 'away' ? [Math.max(22, Math.min(W - 22, q.x)), Math.max(22, Math.min(H - 22, q.y))] : [q.x, q.y]
-        n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const r = q.r.toFixed(1); if (n.dataset.r !== r) { n.dataset.r = r; n.style.setProperty('--r', r) }
-      }
-      // Zooming in turns a place into its towns. If it had the focus, the biggest town showing takes it, so the keyboard never loses its place.
-      const had = focused(); if (had && sides.get(had.id) === 'off') { const to = heir(had.id, dots, sides); handing = true; (to ? nodes.get(to)! : el).focus({ preventScroll: true }); handing = false }
-    }
-    let sides = new Map<string, Side>(), handing = false
-    const focused = () => { const id = (document.activeElement as HTMLElement | null)?.dataset?.mark; return id && nodes.get(id) === document.activeElement ? marks.find((m) => m.id === id) : undefined }
-    /** Brings a mark into sight, at a distance where it shows. */
-    const show = (m: Mark) => {
-      if (handing) return
-      const side = sides.get(m.id), x = X(m.x), y = Y(m.y), w = side === 'none' ? (size.get(m.id) ?? 80) + 30 : 40
-      if (side !== 'away' && x > 40 && x < W - w && y > 90 && y < H - 90) return
-      const most = m.level === 3 ? base * LOOK.ships : m.level === 2 ? LOOK.most : plateTo(m.area), least = m.level === 1 && live.current.age === null ? base * LOOK.others * 1.05 : 0
-      to({ k: Math.max(least, Math.min(most * 0.95, (goal ?? cam).k)), x: m.x, y: m.y })
-    }
-    // ---- moving
-    let goal: Cam | null = null, from: number[] = [], speed = [0, 0, 0], began = 0, coast: [number, number] | null = null, last = 0
-    const hold = () => {
-      const [x0, y0, x1, y1] = world; cam.k = Math.max(base * 0.85, Math.min(LOOK.most, cam.k)); cam.x = Math.max(x0, Math.min(x1, cam.x)); cam.y = Math.max(y0, Math.min(y1, cam.y))
-    }
-    const tick = (now: number) => {
-      frame = 0; again = false
-      if (gone || live.current.covered) return
-      if (live.current.still) { if (goal) { cam = goal; goal = null } coast = null }
-      if (goal) {
-        const t = (now - began) / 1000, s = from.map((o, i) => spring(o, speed[i], t, LOOK.spring))
-        // Zoom and place move together, so a town that's in the middle at the end comes there in a straight line.
-        cam = { k: goal.k * Math.exp(s[0][0]), x: goal.x + s[1][0] / (goal.k * Math.exp(s[0][0])), y: goal.y + s[2][0] / (goal.k * Math.exp(s[0][0])) }
-        if (Math.abs(s[0][0]) < 0.001 && Math.hypot(s[1][0], s[2][0]) < 0.3) { cam = goal; goal = null } else again = true
-      } else if (coast) {
-        const dt = Math.min(40, now - last), k = Math.exp(-LOOK.glide * dt); cam.x -= (coast[0] * dt) / 1000 / cam.k; cam.y -= (coast[1] * dt) / 1000 / cam.k; coast = [coast[0] * k, coast[1] * k]; hold()
-        if (Math.hypot(...coast) < 12) coast = null; else again = true
-      }
-      last = now; land(now); names(); if (again) draw()
-    }
-    const draw = () => { if (!frame && !gone) { frame = requestAnimationFrame(tick) } }
-    const stop = () => { goal = null; coast = null }
-    const to = (c: Cam, quick = live.current.still) => {
-      moved = true; coast = null; const was = { ...cam }; cam = { ...c }; hold(); const end = { ...cam }
-      if (quick) { goal = null; draw(); return }
-      cam = was; goal = end; from = [Math.log(was.k / end.k), (was.x - end.x) * was.k, (was.y - end.y) * was.k]; speed = [0, 0, 0]; began = performance.now(); draw()
-    }
-    const about = (px: number, py: number, k: number): Cam => { const nk = Math.max(base * 0.85, Math.min(LOOK.most, k)), x = cam.x + (px - W / 2) / cam.k, y = cam.y + (py - H / 2) / cam.k; return { k: nk, x: x - (px - W / 2) / nk, y: y - (py - H / 2) / nk } }
-
-    // The opening frame holds every place that leads, and nothing of the empty north.
-    const lead = marks.filter((m) => m.level === 0), all = marks.filter((m) => m.level < 2), use = lead.length ? lead : all
-    const span = (l: Mark[]) => [Math.min(...l.map((m) => m.x)), Math.min(...l.map((m) => m.y)), Math.max(...l.map((m) => m.x)), Math.max(...l.map((m) => m.y))]
-    const world = all.length ? span(all).map((v, i) => v + (i < 2 ? -300 : 300)) : [0, 0, 1, 1]
-    const home = (): Cam => { if (!use.length) return cam; const [x0, y0, x1, y1] = span(use), side = Math.min(190, W * 0.13), k = Math.min((W - 2 * side) / Math.max(200, x1 - x0), (H - 2 * LOOK.pad - 60) / Math.max(120, y1 - y0)); return { k, x: (x0 + x1) / 2, y: (y0 + y1) / 2 } }
-    const fit = () => {
-      const w = el.clientWidth, h = el.clientHeight; if (!w || !h || (w === W && h === H)) return
-      W = w; H = h; ratio = Math.min(2, devicePixelRatio || 1); cv.width = W * ratio; cv.height = H * ratio
-      const o = el.getBoundingClientRect(); blocked = [[0, 0, 240, 84], [W - 230, 0, W, 84], ...[...el.querySelectorAll('.pl-ages, .pl-zoom')].map((n): Box => { const r = n.getBoundingClientRect(); return [r.left - o.left - 6, r.top - o.top - 6, r.right - o.left + 6, r.bottom - o.top + 6] })]
-      const c = home(); base = c.k; if (!moved) cam = { ...c }
-      hold(); if (frame) cancelAnimationFrame(frame); tick(performance.now())
-    }
-    measure(); fit(); document.fonts?.ready.then(() => { if (!gone) { measure(); draw() } })
-    const watch = new ResizeObserver(fit); watch.observe(el)
-
-    api.current = {
-      home: (quick) => { to(home(), quick); moved = false }, zoom: (by) => { const m = focused(), seen = m && sides.get(m.id) !== 'away'; to(about(seen ? X(m.x) : W / 2, seen ? Y(m.y) : H / 2, (goal ?? cam).k * by)) },
-      pan: (dx, dy) => { const c = goal ?? cam; to({ k: c.k, x: c.x + dx / c.k, y: c.y + dy / c.k }) },
-      show,
-      clear: (id, r) => { const m = marks.find((q) => q.id === id); if (m && X(m.x) > W - r - 60) to({ ...cam, x: m.x + r / 2 / cam.k }) }, tell: draw,
-    }
-
-    // ---- hands: a drag, two fingers, a wheel or a trackpad
-    const down = new Map<number, PointerEvent>(); let pace = new Pace(), dragged = false, gap = 0
-    const local = (e: { clientX: number; clientY: number }) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-    const press = (e: PointerEvent) => { if (e.button || (e.target as Element).closest('.pl-ages, .pl-zoom')) return; stop(); down.set(e.pointerId, e); pace = new Pace(); pace.add(e); if (down.size === 1) dragged = false; if (down.size === 2) { const [a, b] = [...down.values()]; gap = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) } }
-    const drag = (e: PointerEvent) => {
-      const was = down.get(e.pointerId); if (!was) return
-      const first = !dragged && down.size === 1 && Math.hypot(e.clientX - was.clientX, e.clientY - was.clientY) < 5; if (first) return
-      if (!dragged) { dragged = true; try { el.setPointerCapture(e.pointerId) } catch { /* it already let go */ } }
-      down.set(e.pointerId, e); moved = true
-      if (down.size === 2) { const [a, b] = [...down.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), [mx, my] = local({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }); cam = about(mx, my, (cam.k * d) / (gap || d)); gap = d }
-      cam.x -= (e.clientX - was.clientX) / cam.k / down.size; cam.y -= (e.clientY - was.clientY) / cam.k / down.size; pace.add(e); hold(); draw()
-    }
-    const lift = (e: PointerEvent) => { if (!down.delete(e.pointerId)) return; setTimeout(() => { if (!down.size) dragged = false }); if (!down.size && dragged && !live.current.still && e.type === 'pointerup') { const v = pace.speed(e); if (Math.hypot(...v) > 80) { coast = v; last = performance.now(); draw() } } }
-    const click = (e: MouseEvent) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false } }
-    const wheel = (e: WheelEvent) => { if (!e.ctrlKey && (e.target as Element).closest('.pl-ages')) return; e.preventDefault(); stop(); moved = true; const [x, y] = local(e), d = e.deltaMode ? e.deltaY * 18 : e.deltaY; cam = about(x, y, cam.k * Math.exp(-Math.max(-160, Math.min(160, d)) * (e.ctrlKey ? 0.009 : LOOK.wheel))); hold(); draw() }
-    const twice = (e: MouseEvent) => { if ((e.target as Element).closest('button, label')) return; const [x, y] = local(e); to(about(x, y, cam.k * LOOK.step)) }
-    el.addEventListener('pointerdown', press); el.addEventListener('pointermove', drag); el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift); el.addEventListener('click', click, true); el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('dblclick', twice)
-    return () => { gone = true; cancelAnimationFrame(frame); watch.disconnect(); art.clear(); api.current = null; el.removeEventListener('pointerdown', press); el.removeEventListener('pointermove', drag); el.removeEventListener('pointerup', lift); el.removeEventListener('pointercancel', lift); el.removeEventListener('click', click, true); el.removeEventListener('wheel', wheel); el.removeEventListener('dblclick', twice) }
-  }, [marks, lands])
-
-  useEffect(() => { api.current?.tell() }, [age, covered, still])
-  useEffect(() => { if (right && pressed.current) api.current?.clear(pressed.current, right) }, [right])
-  const began = useRef(start)
-  useEffect(() => { if (began.current !== start) { began.current = start; setAge(null); api.current?.home() } }, [start])
-
-  const keys = (e: KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest('.pl-ages')) return
-    const move = ({ ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] } as Record<string, [number, number]>)[e.key]
-    if (move) api.current?.pan(...move); else if (e.key === '+' || e.key === '=') api.current?.zoom(LOOK.step); else if (e.key === '-') api.current?.zoom(1 / LOOK.step); else return
-    e.preventDefault()
+      return [named(l.t)]
+    })
+    const sea = files.atlas.sea
+    return place({ id: open === 'crossings' ? open : 'all', cam, marks, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : null)
   }
-  const now = age === null ? 0 : places.areas.filter((a) => during(a.stays, age, age + AGE - 1).length).length
+  /** Where every name goes, clear of the frame's own controls and of the words on the water. */
+  function place(s: Scene, taken: Box | null): Scene {
+    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 82], [W / 2 - 350, H - 86, W / 2 + 350, H], ...(s.id === 'all' ? [[W - 92, H / 2 - ages.length * 22 - 40, W, H / 2 + ages.length * 22 + 40], [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
+    const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2 + (q.probably ? 40 : 0), a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5, y - 13, x + w / 5, y + 11] }) }, sea: Box[] = [...(s.sea ? [[s.sea.x - 60, s.sea.y - 18, s.sea.x + 60, s.sea.y + 26]] as Box[] : [])]
+    const dots = s.marks.filter((m) => !m.waits).map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean }))
+    // A ship's name slides along its line until it's clear of the places that lead.
+    const first = lay(dots.filter((q) => q.lead), W, H, blocked), pics = dots.filter((q) => q.lead), firm = pics.flatMap((q) => linesOf(q, first.get(q.id)!))
+    const meets = (q: Ship) => said(q).some((a) => firm.some((b) => cross(a, b)) || pics.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r))
+    s.ships = s.ships.map((q) => (meets(q) ? [0.06, -0.06, 0.12, -0.12, 0.18, 0.24, 0.3].map((t) => q.at(t)).find((x) => !meets(x)) ?? q : q))
+    const sides = lay(dots, W, H, blocked, [...s.ships.flatMap(said), ...sea])
+    for (const m of s.marks) m.side = sides.get(m.id) ?? 'under'
+    return s
+  }
+
+  // ---- moving: the whole path is worked out up front and handed to the browser, so nothing here runs while it plays.
+  const map = useRef<HTMLImageElement>(null), pic = useRef<HTMLImageElement>(null), run = useRef<{ a: Cam; b: Cam; began: number; plays: Animation[] } | null>(null), was = useRef<{ id: string; cam: Cam; W: number; H: number; right: number } | null>(null)
+  const [held, setHeld] = useState<{ id: string; l: Close; k: number } | null>(null), [ready, setReady] = useState(''), cam = scene?.cam
+  const nearNow = near && cam ? { id: area!.id, l: near, k: cam.k } : null, shown = nearNow ?? held
+  const put = (l: Land, k: number, c: Cam) => `translate(${(c.x + l.x * c.k).toFixed(2)}px,${(c.y + l.y * c.k).toFixed(2)}px) scale(${(c.k / k).toFixed(5)})`
+  useLayoutEffect(() => {
+    if (!scene || !cam) return
+    const old = was.current; was.current = { id: scene.id, cam, W, H, right }
+    if (nearNow) setHeld(nearNow)
+    if (!old || (old.id === scene.id && old.right === right) || old.W !== W || old.H !== H) { if (old && (old.W !== W || old.H !== H)) { run.current?.plays.forEach((p) => p.cancel()); run.current = null; if (!nearNow) setHeld(null) } return }
+    const now = performance.now(), r = run.current, ease = (t: number) => 1 - (1 - t) ** 3, from = r ? between(r.a, r.b, ease(Math.min(1, (now - r.began) / LOOK.move))) : old.cam
+    r?.plays.forEach((p) => { p.onfinish = null; p.cancel() }); run.current = null
+    const done = () => { run.current = null; if (!nearNow) setHeld(null) }
+    // From one close place to another there's nothing to see on the way, so the new one just comes up.
+    if (still || (nearNow && held && held.id !== nearNow.id)) return done()
+    const steps = Array.from({ length: 31 }, (_, i) => between(from, cam, ease(i / 30))), go = (el: HTMLElement | null, l: Land, k: number) => (el ? [el.animate(steps.map((c) => ({ transform: put(l, k, c) })), { duration: LOOK.move })] : [])
+    const plays = [...go(map.current, lands.map, 1), ...(shown ? go(pic.current, shown.l, shown.k) : [])]
+    run.current = { a: from, b: cam, began: now, plays }
+    if (plays[0]) plays[0].onfinish = done; else done()
+  }, [scene?.id, W, H, right])
+  useEffect(() => () => run.current?.plays.forEach((p) => p.cancel()), [])
+
+  // The names that were showing fade as the map starts to move, and the new ones come up where it lands.
+  const last = useRef<Scene | null>(null), [gone, setGone] = useState<Scene | null>(null)
+  useLayoutEffect(() => { const old = last.current; last.current = scene; if (old && scene && old.id !== scene.id && !still) { setGone(old); const t = setTimeout(() => setGone(null), LOOK.fade); return () => { clearTimeout(t); setGone(null) } } }, [scene?.id])
+  useLayoutEffect(() => { last.current = scene })
+
+  const n = age === null ? 0 : places.areas.filter((a) => during(a.stays, age, age + AGE - 1).length).length, nobody = lost.reduce((s, a) => s + a.stays.length, 0), homeK = size ? whole(W, H, lands.map).k : 1
+  const go = (m: Mark) => { pressed.current = m.id; onPlace(m.path) }, look = (m: Mark) => { if (m.kind === 'lead') { const l = lands.close[m.id]; if (l) warm(l, l.w * close(W, H, l, [24, LOOK.top, W - side - 32, H - LOOK.bar]).k) } }
   return (
-    <div class={`pl-map${covered ? ' is-covered' : ''}`} ref={box} onKeyDown={keys} role="group" aria-label="Map of the family’s places" tabIndex={-1}>
-      <canvas ref={paper} aria-hidden="true" />
-      {ages.length > 1 && <fieldset class="pl-ages dw-glass"><legend>Years</legend>
+    <div class={`pl-map${scene?.id === 'all' ? '' : ' is-near'}`} ref={box} role="group" aria-label="Map of the family’s places">
+      {scene && cam && <>
+        <div class="pl-land" aria-hidden="true">
+          <img ref={map} class={shown && nearNow && ready === shown.id ? 'is-behind' : ''} alt="" src={lands.map.sizes[0].src} srcset={srcs(lands.map)} sizes={`${Math.round(lands.map.w * homeK)}px`} fetchpriority="high" decoding="async" draggable={false} style={{ width: `${lands.map.w}px`, height: `${lands.map.h}px`, transform: put(lands.map, 1, cam) }} />
+          {shown && <img key={shown.id} ref={pic} class={`pl-near${ready === shown.id ? ' is-ready' : ''}`} alt="" srcset={srcs(shown.l)} sizes={`${Math.round(shown.l.w * shown.k)}px`} decoding="async" draggable={false} onLoad={() => setReady(shown.id)} style={{ '--soft': `${SOFT * 100}%`, width: `${shown.l.w * shown.k}px`, height: `${shown.l.h * shown.k}px`, transform: put(shown.l, shown.k, cam) } as CSSProperties} />}
+        </div>
+        <Marks key={scene.id} s={scene} chosen={part && `${open}/${part}`} onPlace={onPlace} go={go} look={look} still={still} />
+        {gone && gone.id !== scene.id && <Marks key={`${gone.id}-gone`} s={gone} chosen={null} onPlace={onPlace} go={go} look={look} still leaving />}
+      </>}
+      {!open && ages.length > 1 && <fieldset class="pl-ages dw-glass"><legend>Years</legend>
         {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All years' : `${y} to ${y + AGE - 1}`} /><span>{y ?? 'All'}</span></label>)}
       </fieldset>}
-      <p class="pl-quiet" role="status">{age === null ? '' : `${now} ${now === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
-      <div class="pl-zoom"><button class="dw-glass dw-tap" aria-label="Closer" onClick={() => api.current?.zoom(LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg></button><button class="dw-glass dw-tap" aria-label="Farther" onClick={() => api.current?.zoom(1 / LOOK.step)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg></button></div>
-      {marks.map((m) => (
-        <button key={m.id} class={`pl-mark is-${['lead', 'other', 'town', 'ship'][m.level]}${m.around ? ' is-around' : ''}${m.level !== 3 && dims(lit, m.stays) ? ' is-dim' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side="off" aria-label={m.level === 3 ? `${m.name}, a crossing` : markSay(f, m.name, m.around, age === null ? m.stays : during(m.stays, age, age + AGE - 1), m.stays)}
-          onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) api.current?.show(m) }} onClick={() => { pressed.current = m.id; onPlace(m.path) }}>
-          {m.level !== 3 && <i />}<span class={`pl-name ${m.level === 0 ? 'dw-part' : m.level === 3 ? 'dw-small' : 'dw-name'}`}>{m.name}</span>
+      <p class="pl-quiet" role="status">{age === null || open ? '' : `${n} ${n === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
+      {!open && age === null && nobody > 0 && <button class="pl-lost" data-place="somewhere" onClick={() => onPlace(['somewhere'])}><span class="dw-link">{cantPlace(nobody)}</span></button>}
+    </div>
+  )
+}
+
+function Marks({ s, chosen, onPlace, go, look, still, leaving }: { s: Scene; chosen: string | null; still: boolean; leaving?: boolean; onPlace(p: string[]): void; go(m: Mark): void; look(m: Mark): void }) {
+  // When the years change, each circle grows or shrinks to its new size from the one it had.
+  const box = useRef<HTMLDivElement>(null), sizes = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const was = sizes.current; sizes.current = new Map(s.marks.map((m) => [m.id, m.d])); if (still || leaving || !was.size) return
+    for (const m of s.marks) { if (m.kind !== 'lead') continue; const d = was.get(m.id), el = box.current?.querySelector<HTMLElement>(`[data-mark="${CSS.escape(m.id)}"] > .pl-round`); if (el && d !== m.d) el.animate(d ? { scale: [`${d / m.d}`, '1'] } : { scale: ['.6', '1'], opacity: [0, 1] }, { duration: 320, easing: 'cubic-bezier(.22, 1, .36, 1)' }) }
+  })
+  return (
+    <div class={`pl-marks${leaving ? ' is-leaving' : ''}`} ref={box} inert={leaving || undefined}>
+      {s.ships.length > 0 && <svg class="pl-ways" aria-hidden="true">{s.ships.map((r) => <g key={r.id} mask={r.landed ? undefined : `url(#pl-fade-${r.id})`} class={r.probably ? 'is-probably' : ''}>
+        {!r.landed && <defs><linearGradient id={`pl-way-${r.id}`} gradientUnits="userSpaceOnUse" x1={r.from[0]} y1={r.from[1]} x2={r.to[0]} y2={r.to[1]}><stop offset=".25" stop-color="white" /><stop offset="1" stop-color="white" stop-opacity="0" /></linearGradient><mask id={`pl-fade-${r.id}`} maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="9000" height="9000"><rect x="-4000" y="-4000" width="9000" height="9000" fill={`url(#pl-way-${r.id})`} /></mask></defs>}
+        <path class="pl-way-edge" d={r.d} /><path d={r.d} />{r.landed && <circle cx={r.to[0]} cy={r.to[1]} r="4.8" />}
+      </g>)}</svg>}
+      {s.sea && <p class="pl-sea" style={{ transform: `translate(${s.sea.x}px,${s.sea.y}px)` }}>{s.sea.name.map((t, i) => <span key={i}>{t} </span>)}</p>}
+      {s.marks.map((m) => (
+        <button key={m.id} class={`pl-mark is-${m.kind}${m.dim ? ' is-dim' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side={m.side} aria-label={m.say} aria-current={chosen === m.id || undefined} style={{ transform: `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px)`, '--r': `${(m.d / 2).toFixed(1)}px`, '--gap': `${GAP}px`, '--lean': `${m.lean ?? 0}px`, '--px': `${m.px}px` } as CSSProperties}
+          onPointerEnter={() => look(m)} onFocus={() => look(m)} onClick={() => go(m)}>
+          {m.look ? <Circle look={m.look} round={m.round} d={m.d} /> : <i />}
+          <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
         </button>
       ))}
+      {s.ships.map((r) => <button key={r.id} class="pl-ship" data-place="crossings" aria-label={r.say} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg)`, '--dy': `${r.dy}px` } as CSSProperties} onClick={() => onPlace(['crossings'])}><span>{r.name}{r.probably && <small> Probably</small>}</span></button>)}
     </div>
   )
 }
