@@ -73,8 +73,10 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     ]
     Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b, back) / 10}%)`
   }
-  /** Where the picture sits on the sheet, or will once the sheet has come up. */
-  const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.ar-held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.ar-leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
+  /** Where the picture is on the sheet now. */
+  const spot = () => (slides ? ink.current! : root.current!.querySelector('.ar-held')!).getBoundingClientRect()
+  /** Where it will be once the sheet has come up. The stage says so itself, since on the first draw what's on it hasn't got its size yet. */
+  const landing = () => { const r = slides ? spot() : stage.current!.rest(), leaf = root.current!.querySelector<HTMLElement>('.ar-leaf')!, up = leaf.getBoundingClientRect().top - leaf.offsetTop; return 'w' in r ? new DOMRect(r.x, r.y - up, r.w, r.h) : new DOMRect(r.x, r.y - up, r.width, r.height) }
   const showIt = (on: boolean) => { root.current!.querySelector<HTMLElement>('.ar-shown')!.style.visibility = on ? '' : 'hidden' }
   const scroller = () => root.current!.querySelector<HTMLElement>('.ar-scroll') ?? root.current!
   const wall = (y: Piece) => root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(y.id)}"]`) ?? null
@@ -91,7 +93,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       first.current = false
       dim.current?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })
       if (still) { root.current!.querySelector('.ar-shown')?.animate({ opacity: [0, 1] }, STILL); return }
-      if (small) { const a = origin.glass(x); if (a) { showIt(false); fly(a, spot(true), false, () => showIt(true)) } } else stage.current?.comeFrom(origin.place(x, false))
+      if (small) { const a = origin.glass(x); if (a) { showIt(false); fly(a, landing(), false, () => showIt(true)) } } else stage.current?.comeFrom(origin.place(x, false))
       return
     }
     const w = way.current; way.current = null

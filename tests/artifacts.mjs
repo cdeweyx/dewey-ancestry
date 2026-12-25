@@ -108,6 +108,31 @@ try {
     await r.locator('[data-id="lent-20"]').click(); await r.waitForSelector('.ar-open h2'); await W(r, 700); ok(await big(r), 'one that showed only a part opens whole'); await r.locator('.ar-open .ar-close').click(); ok(await shut(r), 'and closes'); await r.context().close()
     const s = await fresh({ viewport: { width: 844, height: 390 }, isMobile: engine === 'chromium' || undefined }); await s.goto(`${on}/${encodeURIComponent(id)}`); await s.waitForSelector('.ar-open h2'); await W(s, 800); if (await s.evaluate(() => matchMedia('(pointer: coarse)').matches)) { const e = await s.evaluate(() => ({ row: getComputedStyle(document.querySelector('.row')).visibility, stage: document.querySelector('.ar-stage')?.clientHeight })); ok(e.row === 'hidden' && e.stage === 366, `held sideways a photo has the whole screen (${JSON.stringify(e)})`) } await s.context().close()
   }
+  if (touch) { // Every frame of an opening, from the wall to its place: it's never gone, never smaller than where it began or ends, and it lands where it stays.
+    const t = await fresh(); await t.goto(on)
+    for (const end of ['/photos', '/records']) {
+      await t.goto(on + end); await t.reload(); await t.waitForSelector('.ar-hung'); await W(t, 600)
+      const all = await t.evaluate(() => [...document.querySelectorAll('.ar-hung button')].filter((e) => !e.matches('[data-part]') && !e.querySelector('[data-part]')).slice(0, 4).map((e) => e.dataset.id ?? e.closest('[data-id]').dataset.id))
+      for (const [n, one] of all.entries()) {
+        const film = await t.evaluate((one) => new Promise((done) => {
+          const it = document.querySelector(`.ar-wall [data-id="${CSS.escape(one)}"]`), press = it.matches('button') ? it : it.querySelector('button') ?? it; it.scrollIntoView({ block: 'center' })
+          const from = it.querySelector('.ar-glass-in').getBoundingClientRect(), shots = []; let t0 = 0
+          const box = (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.left, r.top].map(Math.round) }
+          const look = (at) => {
+            t0 ||= at; const fly = document.querySelector('.ar-flying'), e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink')
+            shots.push(fly && getComputedStyle(fly).display !== 'none' ? ['flies', ...box(fly)] : e && getComputedStyle(e).visibility === 'visible' ? ['there', ...box(e)] : ['gone', 0, 0, 0, 0])
+            if (at - t0 < 1300) requestAnimationFrame(look); else done({ from: [from.width, from.height].map(Math.round), shots })
+          }
+          press.click(); requestAnimationFrame(look)
+        }), one)
+        const { from, shots } = film, flown = shots.filter((x) => x[0] === 'flies'), last = shots.at(-1), first = shots.findIndex((x) => x[0] !== 'gone'), lands = flown.at(-1) ?? [], least = [0, 1].map((k) => Math.min(from[k], last[k + 1]) * 0.94 - 2)
+        const small = shots.slice(first).filter((x) => x[0] === 'gone' || x[1] < least[0] || x[2] < least[1]).length, near = [1, 2, 3, 4].every((k) => Math.abs(lands[k] - last[k]) <= 6)
+        ok(first <= 2 && flown.length > 3 && !small && near && last[0] === 'there', `${end.slice(1)} ${n + 1} grows from the wall into its place (${flown.length} frames in the air, ${small} too small or gone, from ${from} to ${last.slice(1)}, landing at ${lands.slice(1)})`)
+        await t.evaluate(() => document.querySelector('.ar-open .ar-close').click()); await shut(t); await W(t, 300)
+      }
+    }
+    ok(!t.said.length, `opening made no errors ${t.said.join(' | ')}`); await t.context().close()
+  }
   if (touch) { // The phone turns while a picture is on its way. It's there at its new size at once, or gone, and never lands where its place used to be.
     const t = await fresh(), put = () => t.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(), fly = document.querySelector('.ar-flying'); return { flies: !!fly && getComputedStyle(fly).display !== 'none', shown: !!e && getComputedStyle(e).visibility === 'visible', moving: document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.matches?.('.ar-flying, .ar-flying img, .ar-win, .ar-held')).length, w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), l: Math.round(r?.left ?? 0), t: Math.round(r?.top ?? 0) } })
     const sizes = [{ width: height, height: width }, { width, height }], frames = () => t.evaluate(() => new Promise((ok) => { let n = 4; const f = () => (n-- ? requestAnimationFrame(f) : ok()); f() }))
