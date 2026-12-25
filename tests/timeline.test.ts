@@ -7,17 +7,17 @@ import test, { after } from 'node:test'
 import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
-import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, inOrder, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
+import { overlap, allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, inOrder, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, staysWhole, windowOn } from '../app/src/ui/fit.ts'
 import { CLEAR, EDGE, floorFor, slideBy, yearCut } from '../app/src/views/timeline/slide.ts'
-import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
+import { frameFor, hadMoments, lastWord, loadMoments, readMoments, type Lived } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
 
 const NOW = 2026
-const w = (text: string): When => ({ year: Number(/\d+/.exec(text)![0]), about: /about|before|after/.test(text), text })
+const w = (text: string): When => ({ year: Number(/\d{4}/.exec(text)![0]), about: /about|before|after/.test(text), text })
 type Bit = { born?: string; died?: string; living?: boolean; from?: [string, 'father' | 'mother', Person['parents'][0]['label']?][]; spouses?: string[]; home?: number; back?: number }
 const make = (id: string, b: Bit): Person => ({
   id, name: { full: `${id} Merrow`, short: `${id} Merrow`, first: id, last: 'Merrow', known: true }, living: !!b.living, back: b.back ?? 1, relation: '', spouses: b.spouses ?? [], children: [],
@@ -25,6 +25,49 @@ const make = (id: string, b: Bit): Person => ({
   places: b.home ? [{ kind: 'home', year: b.home, until: null, about: false, name: 'Akron, Ohio', lat: null, lon: null, close: null }] : [], proof: null, story: null, lines: [], pictures: [],
 })
 const family = (all: Record<string, Bit>) => { const f = buildFamily({ format: 1, people: Object.entries(all).map(([id, b]) => make(id, b)), relatives: [] } as unknown as Site), { lives, lost } = allLives(f, NOW); return { f, lives, lost, at: new Map(lives.map((l) => [l.p.id, l])) } }
+
+const aLife = (p: Person, from: number, to: number, shared = 0): Lived => ({ p, from, to, shared, open: [false, false], years: '', why: '', records: [] })
+/** What each of somebody's close family says beside their name. */
+const kinSays = (all: Record<string, Bit>, id: string) => { const { f, at } = family(all); return Object.fromEntries(closeFamily(f, at, id).map((k) => [k.life.p.id, apart(f, k, f.get(id)!, id)])) }
+test('a file of moments that doesn’t come is a failure to try again, and is never kept as an empty list', async () => {
+  const { f, at } = three(), real = globalThis.fetch, one = { id: 'mill', year: 1788, title: 'The mill burns', text: 'It burned.' }
+  const say = (body: string, status = 200) => { globalThis.fetch = async () => new Response(body, { status }) }
+  try {
+    for (const [body, status] of [['', 404], ['', 500], ['<!doctype html><title>x</title>', 200], ['{}', 200], ['null', 200], ['{"moments": [', 200]] as const) { say(body, status); await assert.rejects(loadMoments(f, 'a/', at), `${status} ${body}`); assert.equal(hadMoments(f, 'a/'), null) }
+    say('{"moments": []}'); assert.deepEqual(await loadMoments(f, 'a/', at), []); assert.equal(hadMoments(f, 'a/'), null, 'an empty one is asked for again')
+    say(JSON.stringify({ moments: [one] })); assert.equal((await loadMoments(f, 'a/', at)).length, 1); assert.equal(hadMoments(f, 'a/')?.[0].id, 'mill'); assert.equal(hadMoments(f, 'b/'), null)
+  } finally { globalThis.fetch = real }
+})
+test('an age is counted from both dates, and with only the years to go by it says "about"', () => {
+  const born = (ma: string, kit: string) => kinSays({ Kit: { born: kit, died: '1950', from: [['Ma', 'mother']] }, Ma: { born: ma, died: '1940' } }, 'Kit').Ma
+  assert.equal(born('December 31, 1870', 'January 1, 1900'), '29 when Kit was born'); assert.equal(born('January 1, 1870', 'January 1, 1900'), '30 when Kit was born'); assert.equal(born('June 5, 1870', 'June 4, 1900'), '29 when Kit was born')
+  for (const [ma, kit] of [['1870', '1900'], ['1870', 'January 1, 1900'], ['December 31, 1870', '1900'], ['December 1870', 'January 1, 1900'], ['about 1870', 'January 1, 1900'], ['December 32, 1870', 'January 1, 1900']]) assert.equal(born(ma, kit), 'About 30 when Kit was born', `${ma} and ${kit}`)
+  assert.equal(born('January 5, 1690', 'January 1, 1720'), 'About 30 when Kit was born', 'a day before March 25 could be in either of two years back then'); assert.equal(born('June 5, 1690', 'June 1, 1720'), '29 when Kit was born')
+  const ma = kinSays({ Kit: { born: 'January 1, 1900', died: '1950', from: [['Ma', 'mother']] }, Ma: { born: 'December 31, 1870', died: '1940' } }, 'Ma'); assert.equal(ma.Kit, 'Born when Ma was 29')
+})
+test('nobody can work out a living person’s birthday: their years are all that’s counted, whatever the file has', () => {
+  const all = (living: boolean): Record<string, Bit> => ({ you: { born: 'January 1, 2000', living: true, back: 0, from: [['Ma', 'mother'], ['Pa', 'father']] }, Pa: { born: 'May 1, 1960', died: 'November 1, 1999' }, Sib: { born: 'May 3, 1996', living: true, from: [['Ma', 'mother']] }, Ma: { born: 'December 31, 1970', died: living ? undefined : 'March 1, 2020', living, from: [['Gran', 'mother']] }, Gran: { born: 'June 9, 1940', died: 'May 1, 2001' } })
+  for (const living of [true, false]) {
+    assert.deepEqual(kinSays(all(living), 'you'), { Ma: 'About 30 when you was born', Pa: 'Died the year before you was born', Sib: 'About 4 years older', Gran: 'About 60 when you was born' })
+    assert.equal(kinSays(all(living), 'Ma').you, 'Born when Ma was about 30'); assert.equal(kinSays(all(living), 'Gran').you, 'Born when Gran was about 60')
+  }
+  assert.equal(kinSays(all(true), 'Ma').Gran, 'About 30 when Ma was born'); assert.equal(kinSays(all(false), 'Ma').Gran, '30 when Ma was born', 'two people who’ve died, both dates known')
+  const { f, at } = family({ you: { born: 'May 3, 1996', living: true, back: 0, from: [['Pa', 'father', 'On record']] }, Pa: { born: 'March 4, 1950', died: '2020', from: [['Old', 'father', 'On record']] }, Old: { born: '1900', died: '1990', back: 2, from: [['Far', 'father', 'On record']] }, Far: { born: '1830', died: '1920', back: 3 } })
+  const told = readMoments(f, { moments: [{ id: 'chain', year: 1996, title: 'x', text: 'x', chain: 'On record' }] }, at)[0].chain!; assert.equal(told[0].years, 'born 1996'); assert.ok(told.every((l) => !/May|March/.test(l.years)))
+  assert.equal(overlap(aLife(family(all(true)).f.get('Gran')!, 1940, 2001, 5), aLife(family(all(true)).f.get('Sib')!, 1996, NOW)), 'about 5 years')
+})
+test('years older, and years before a birth, are counted the same way', () => {
+  const pair = (kit: string, sib: string) => kinSays({ Kit: { born: kit, died: '1990', from: [['Pa', 'father']] }, Sib: { born: sib, died: '1980', from: [['Pa', 'father']] }, Pa: { born: '1860', died: '1950' } }, 'Kit').Sib
+  assert.deepEqual([['May 1, 1900', 'June 1, 1896'], ['May 1, 1900', 'April 1, 1896'], ['1900', '1896'], ['1900', '1899'], ['January 9, 1900', 'March 1, 1899'], ['1900', '1901'], ['1900', '1900'], ['1900', 'about 1900']].map(([a, b]) => pair(a, b)), ['3 years older', '4 years older', 'About 4 years older', 'About a year older', 'Less than a year older', 'About a year younger', 'Born the same year', 'About the same age'])
+  const pa = (kit: string, died: string) => kinSays({ Kit: { born: kit, died: '1990', from: [['Pa', 'father']] }, Pa: { born: 'May 1, 1860', died } }, 'Kit').Pa
+  assert.deepEqual([['May 1, 1900', 'June 1, 1899'], ['May 1, 1900', 'January 1, 1900'], ['1900', '1899'], ['1900', 'about 1899'], ['1900', '1897'], ['May 1, 1900', 'March 1, 1897'], ['May 1, 1900', 'May 1, 1900']].map(([a, b]) => pa(a, b)), ['Died less than a year before Kit was born', 'Died less than a year before Kit was born', 'Died the year before Kit was born', 'Died about a year before Kit was born', 'Died about 3 years before Kit was born', 'Died 3 years before Kit was born', '40 when Kit was born'])
+})
+test('a whole date draws a line as solid as a plain year does, and two lives in a chain say how long they overlapped', () => {
+  const { f, at } = family({ Ann: { born: 'March 4, 1850', died: 'May 1920' }, Bo: { born: '1850 or 1851', died: 'before May 1920' }, Cy: { born: 'June 1, 1910', died: '1990' }, Di: { born: '1800', died: 'May 1, 1920' } })
+  const ends = (id: string) => [at.get(id)!.start, at.get(id)!.end]; assert.deepEqual(ends('Ann'), ['known', 'known']); assert.deepEqual(ends('Bo'), ['dots', 'dots'])
+  const l = (id: string, shared = 0) => aLife(f.get(id)!, at.get(id)!.from, at.get(id)!.to, shared)
+  assert.equal(overlap(l('Di', 10), l('Cy')), '9 years'); assert.equal(overlap(l('Ann', 10), l('Cy')), 'about 10 years'); assert.equal(overlap(l('Ann', 1), l('Cy')), 'about a year')
+})
 
 test('a line is solid only between years somebody was surely living, and every other end is marked', () => {
   const { at, lost } = family({
@@ -35,11 +78,11 @@ test('a line is solid only between years somebody was surely living, and every o
   assert.deepEqual(line('Bo'), [1850, 1880, 'dots', 'dots']); assert.deepEqual(line('Cy'), [1800, 1800, 'known', 'dots'])
   assert.deepEqual(line('Di'), [1702, 1702, 'dots', 'dots']); assert.deepEqual(line('Ed'), [1640, 1640, 'dots', 'dots']); assert.equal(lost.length, 0)
 })
-test('a year only the family tree gives is drawn like any other, and doesn’t turn an age into a guess', () => {
+test('a year only the family tree gives is drawn like any other, and its age reads like any other', () => {
   const { f } = family({ Kit: { born: '1830', died: '1900', from: [['Ma', 'mother']] }, Ma: { born: '1800', died: '1870' } }), ma = f.get('Ma')!, kit = f.get('Kit')!
   ma.born!.label = 'Family story'; ma.died!.label = 'Probably'; kit.born!.label = 'Probably'
   const { lives } = allLives(f, NOW), at = new Map(lives.map((l) => [l.p.id, l])), l = at.get('Ma')!
-  assert.deepEqual([l.from, l.to, l.start, l.end], [1800, 1870, 'known', 'known']); assert.equal(apart(f, closeFamily(f, at, 'Kit')[0], kit, 'Kit'), '30 when Kit was born')
+  assert.deepEqual([l.from, l.to, l.start, l.end], [1800, 1870, 'known', 'known']); assert.equal(apart(f, closeFamily(f, at, 'Kit')[0], kit, 'Kit'), 'About 30 when Kit was born')
   ma.born!.label = "We don't know"; assert.equal(allLives(f, NOW).lives[0].start, 'dots')
 })
 test('a living person’s line is always solid, and their age carries no doubt from a label', () => {
@@ -47,7 +90,7 @@ test('a living person’s line is always solid, and their age carries no doubt f
   for (const l of at.values()) assert.deepEqual([l.start, l.end, l.guess], ['known', 'today', false], l.p.id)
   assert.equal(at.get('Sib')!.from, NOW, 'with no birth year, only the year we’re sure of')
   f.get('you')!.born!.label = 'Family story'; const ma = f.get('Ma')!; ma.born = { ...ma.born!, about: false, text: '1960', label: 'Family story' }
-  assert.equal(apart(f, closeFamily(f, at, 'you').find((k) => k.life.p === ma)!, f.get('you')!, 'Kit'), '30 when Kit was born')
+  assert.equal(apart(f, closeFamily(f, at, 'you').find((k) => k.life.p === ma)!, f.get('you')!, 'Kit'), 'About 30 when Kit was born')
 })
 test('no line runs past today: a death we aren’t sure of, but this recent, ends at its year', () => {
   const { at } = family({ Gran: { born: '1939', died: `about ${NOW}` }, Old: { born: '1880', died: 'about 1950' } })
@@ -84,7 +127,7 @@ test('lives that reach back go as far as the links allow, and each says how sure
 test('close family comes nearest first, with how far apart they were in plain words', () => {
   const { f, at } = three(), kin = closeFamily(f, at, 'Gran'), me = f.get('Gran')!
   assert.deepEqual(kin.map((k) => [k.life.p.id, k.word]), [['Old', 'Father'], ['Ma', 'Daughter'], ['you', 'Grandson']])
-  assert.deepEqual(kin.map((k) => apart(f, k, me, 'Gran')), ['80 when Gran was born', 'Born when Gran was 50', 'Born when Gran was 80'])
+  assert.deepEqual(kin.map((k) => apart(f, k, me, 'Gran')), ['About 80 when Gran was born', 'Born when Gran was about 50', 'Born when Gran was about 80'])
   assert.ok(together(at.get('Gran')!, at.get('you')!) && !together(at.get('Old')!, at.get('Ma')!))
 })
 test('the few beside somebody are the first born and the last born, then whoever is furthest from them, and only on the family line', () => {
@@ -92,12 +135,12 @@ test('the few beside somebody are the first born and the last born, then whoever
   assert.deepEqual(say('Gran'), ['Old', 'you', 'Ma']); assert.deepEqual(say('Gran', 2), ['Old', 'you']); assert.deepEqual(say('Gran', 1), ['Old'])
   const g = family({ Kit: { born: '1900', died: '1980' }, Sam: { born: '1870', died: '1940' }, Lee: { born: '1950', living: true }, Brief: { born: '1978', living: true }, Lost: {} }), few = company(g.lives, g.at.get('Kit')!)
   assert.deepEqual(few.map((k) => k.life.p.id), ['Sam', 'Lee'], 'two years together is too few to name')
-  assert.deepEqual(few.map((k) => apart(g.f, k, g.f.get('Kit')!, 'Kit')), ['30 when Kit was born', 'Born when Kit was 50'])
+  assert.deepEqual(few.map((k) => apart(g.f, k, g.f.get('Kit')!, 'Kit')), ['About 30 when Kit was born', 'Born when Kit was about 50'])
 })
 test('a row says who somebody is: to the picked person in a family, and to Conor among people alive at the same time', () => {
   const { f, lives, at } = three(), gran = f.get('Gran')!, say = (k: any) => rowWords(f, k, gran, 'Gran', apartFrom('1910 to 2000', 'Family story'))
-  assert.deepEqual(closeFamily(f, at, 'Gran').map((k) => say(k)[0]), ['Father, 80 when Gran was born', 'Daughter, born when Gran was 50', 'Grandson, born when Gran was 80'])
-  const [old, you] = company(lives, at.get('Gran')!).map(say); assert.match(old[0], /’s .*, 80 when Gran was born$/); assert.equal(old[1], '80 when Gran was born', 'with no room it gives up who they are'); assert.equal(you[0], 'Born when Gran was 80')
+  assert.deepEqual(closeFamily(f, at, 'Gran').map((k) => say(k)[0]), ['Father, about 80 when Gran was born', 'Daughter, born when Gran was about 50', 'Grandson, born when Gran was about 80'])
+  const [old, you] = company(lives, at.get('Gran')!).map(say); assert.match(old[0], /’s .*, about 80 when Gran was born$/); assert.equal(old[1], 'About 80 when Gran was born', 'with no room it gives up who they are'); assert.equal(you[0], 'Born when Gran was about 80')
   const me = { life: at.get('Gran')!, word: '', near: 0 }; assert.equal(say(me)[0], '1910 to 2000\u2002Family story'); assert.equal(say(closeFamily(f, at, 'Gran')[0])[1], 'Father'); assert.match(say({ ...me, only: true })[0], /’s .*, 1910 to 2000\u2002Family story$/)
   // How sure we are never follows a comma on the page. A screen reader still gets the pause.
   const sure = { ...me, only: true }; assert.match(rowWords(f, sure, gran, 'Gran', 'Probably 1910 to 2000')[0], /[^,]\u2002Probably 1910 to 2000$/); assert.match(beside(f, sure, gran, apartFrom('1910 to 2000', 'Family story'), { a: 900, z: 950 }, 1000, 20, 'before').whole, /1910 to 2000, Family story$/)

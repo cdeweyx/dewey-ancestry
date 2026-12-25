@@ -1,7 +1,7 @@
 import type { Family } from '../../data/family.ts'
 import { picName, tidy } from '../../ui/bits.tsx'
 import type { ViewProps } from '../view.ts'
-import { called } from './lives.ts'
+import { called, overlap } from './lives.ts'
 import { spanOf, type Lived } from './moments.ts'
 
 /** Lives that reach back, one overlapping the next, on one scale of years with the oldest on top. The band between two lines is the time both were alive.
@@ -17,7 +17,7 @@ export function Chain({ f, lives, openPerson }: { f: Family; lives: Lived[]; ope
           <i class={`tl-life${l.open[0] ? ' tl-early' : ''}${l.open[1] ? ' tl-after' : ''}`} aria-hidden="true" />
           <button onClick={() => openPerson(l.p.id)}>
             <b class="dw-name">{called(f, l.p)}</b> <small>{l.years}</small>
-            {younger && <span class="sr">. Alive at the same time as {called(f, younger.p)} for {l.shared} {l.shared === 1 ? 'year' : 'years'}</span>}
+            {younger && <span class="sr">. Alive at the same time as {called(f, younger.p)} for {overlap(l, younger)}</span>}
           </button>
         </li>
       ))}
