@@ -10,7 +10,7 @@ export interface Move { from: string; to: string; words: string; label: Label; p
 /** A longer piece about a place. A picture comes after the paragraph it belongs to, counting from 1. */
 export interface Chapter { title: string; paragraphs: string[]; pictures: { find: string; caption: string; after: number }[] }
 export interface Words { places: Record<string, { text: string; label: Label | null; chapter?: Chapter }>; moves: Move[]; crossings: { text: string; label: Label | null; chapter?: Chapter } | null }
-export interface Files { atlas: Atlas; lands: Lands | null; words: Words }
+export interface Files { atlas: Atlas; lands: Lands | null; words: Words; /** the map is there, and it didn't come */ failed?: boolean }
 
 const NO_WORDS: Words = { places: {}, moves: [], crossings: null }
 const had = new Map<string, Promise<Files>>()
@@ -38,7 +38,7 @@ export function filesAt(base: string | null): Promise<Files> {
     ]).then(([atlas, lands, words]) => {
       if (atlas.failed || lands.failed || words.failed) had.delete(base)
       const l = lands.got
-      return { atlas: atlas.got, words: words.got, lands: l && { map: under(l.map, base), close: at(l.close, base), land: at(l.land, base), round: at(l.round ?? {}, base), row: at(l.row ?? {}, base) } }
+      return { atlas: atlas.got, words: words.got, failed: lands.failed, lands: l && { map: under(l.map, base), close: at(l.close, base), land: at(l.land, base), round: at(l.round ?? {}, base), row: at(l.row ?? {}, base) } }
     })
     had.set(base, p)
   }
