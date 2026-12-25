@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Design sheet</title>
+<link rel="stylesheet" href="./src/styles/base.css"><link rel="stylesheet" href="./src/styles/design.css">
+<style>
+html, body { height: auto; overflow: auto; } body { background: #fafbfa; }
+.sheet { display: grid; grid-template-columns: 1fr 1fr; } @media (max-width: 800px) { .sheet { grid-template-columns: 1fr; } }
+.side { padding: var(--s-7) clamp(1.25rem, 4vw, 3.5rem) var(--s-8); display: grid; gap: var(--s-7); align-content: start; }
+.d-dark.side { background: rgb(22 33 38); }
+.d-row { grid-template-columns: 1fr 5.2rem 5.2rem; }
+.go { display: flex; gap: var(--s-5); align-items: center; flex-wrap: wrap; } .set { display: grid; gap: var(--s-3); justify-items: start; } .set > ul, .set > .d-field { width: 100%; }
+.map { background: linear-gradient(120deg, #a8c8c4, #7fa8ad); color: #16211f; padding: 2.5rem clamp(1.25rem, 4vw, 3.5rem); display: flex; gap: 3rem; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="map"><div id="large" style="width:min(560px,100%)"></div><div id="small" class="d-dark d-panel" style="width:180px;padding:16px 24px"></div></div>
+<div class="sheet" id="sheet"></div>
+<template id="t">
+  <div class="set"><h1 class="d-title">Walter Merrow</h1><p class="d-small">Great-grandfather. 1871 to 1944</p><p class="d-read">Walter ran the mill at Alder Crossing for thirty years, and four of his children were born in the house behind it.</p></div>
+  <div class="set"><h2 class="d-head">Great-grandparents</h2>
+    <ul>
+      <li><button class="d-row"><span class="d-name">Walter Merrow</span><span class="d-year">1871</span><span class="d-year">1944</span></button></li>
+      <li><button class="d-row" data-hover><span class="d-name">Ada Quill</span><span class="d-year"><span class="d-quiet">about</span> 1874</span><span class="d-year">1951</span></button></li>
+      <li><button class="d-row" aria-current="true"><span class="d-name">Ingeborg Torsteinsdatter Øvre Fagerli</span><span class="d-year">1869</span><span class="d-year"></span></button></li>
+      <li><button class="d-row"><span class="d-name">Name not known</span><span class="d-year"></span><span class="d-year"></span></button></li>
+    </ul></div>
+  <div class="set"><h3 class="d-sub">Children</h3><p class="d-small">Counted in the 1900 census with <a class="d-link" href="#">his parents</a>. <span class="d-quiet">On record</span></p></div>
+  <div class="go"><button class="d-btn">Start here</button><button class="d-text"><span>Find someone</span></button><button class="d-btn" disabled>Not ready</button></div>
+  <div class="set"><input class="d-field" placeholder="Name, place or year" aria-label="Find someone"></div>
+</template>
+<style>[data-hover] { background: var(--tone); }</style>
+<script type="module">
+import large from './src/art/the-deweys.svg?raw'
+import small from './src/art/the-deweys-small.svg?raw'
+document.getElementById('large').innerHTML = large; document.getElementById('small').innerHTML = small
+for (const g of ['d-paper', 'd-dark']) { const s = document.createElement('section'); s.className = `${g} side`; s.append(document.getElementById('t').content.cloneNode(true)); document.getElementById('sheet').append(s) }
+</script>
+</body></html>

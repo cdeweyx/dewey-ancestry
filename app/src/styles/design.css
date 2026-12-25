@@ -1,0 +1,87 @@
+/* The shared styles DESIGN.md describes. Everything here is new and named d-, so a screen only changes when somebody moves it over. */
+@font-face { font-family: 'Bodoni Head'; font-weight: 540; font-display: swap; src: url('/fonts/bodoni-head.woff2') format('woff2'); }
+@font-face { font-family: Besley; font-weight: 400 600; font-display: swap; src: url('/fonts/besley.woff2') format('woff2'); }
+
+:root {
+  --head: 'Bodoni Head', Bodoni, Didot, serif;
+  --name: Besley, 'Clarendon Text Pro', Georgia, serif;
+  --plain: Hanken, system-ui, sans-serif;
+
+  /* Six sizes. 1rem is 17px. */
+  --f-title: clamp(2.35rem, 1.6rem + 3vw, 3.5rem);
+  --f-head: 1.85rem;
+  --f-sub: 1.35rem;
+  --f-read: 1.15rem;
+  --f-name: 1rem;
+  --f-small: .89rem;
+
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2.25rem; --s-7: 3rem; --s-8: 5rem;
+
+  --r-row: 6px; --r-btn: 8px; --r-panel: 14px;
+  --d-ease: cubic-bezier(.2, .8, .2, 1);
+  --d-quick: 140ms;
+}
+
+/* Two grounds, one set of names. Put one of these on the outermost element and use only the names below it. */
+.d-paper, .d-dark { color: var(--text); font: 450 var(--f-small)/1.45 var(--plain); }
+.d-paper {
+  --ground: #fafbfa;
+  --text: #16211f; --text-2: #4b5653; --text-3: #626c69;
+  --tone: #eef2f0; --tone-2: #e3e9e6;
+  --rule: rgb(22 33 31 / .16);
+  --mark: #a82e1c;
+  --fill: #16211f; --fill-hover: #2b3835; --fill-press: #000; --on-fill: #fafbfa;
+  --ring: #16211f;
+  background: var(--ground); color-scheme: light;
+}
+.d-dark {
+  --ground: rgb(22 33 38 / .92);
+  --text: #f6f9f8; --text-2: #c3cdca; --text-3: #a3b0ad;
+  --tone: rgb(246 249 248 / .08); --tone-2: rgb(246 249 248 / .14);
+  --rule: rgb(246 249 248 / .16);
+  --mark: #ff8a70;
+  --fill: #f6f9f8; --fill-hover: #fff; --fill-press: #d9e0de; --on-fill: #16211f;
+  --ring: #f6f9f8;
+  background: var(--ground); color-scheme: dark;
+}
+/* Only something that floats over the map gets a shadow. */
+.d-panel { border-radius: var(--r-panel); box-shadow: 0 1px 2px rgb(6 14 18 / .2), 4px 14px 36px -12px rgb(6 14 18 / .5); }
+@media (prefers-reduced-transparency: reduce) { .d-dark { --ground: rgb(22 33 38); } }
+
+.d-title, .d-head, .d-sub { font-family: var(--head); font-weight: 540; font-optical-sizing: none; color: var(--text); text-wrap: balance; }
+.d-title { font-size: var(--f-title); line-height: 1.04; letter-spacing: -.012em; font-variation-settings: 'opsz' 11; }
+.d-head { font-size: var(--f-head); line-height: 1.15; letter-spacing: -.006em; font-variation-settings: 'opsz' 11; }
+.d-sub { font-size: var(--f-sub); line-height: 1.2; font-variation-settings: 'opsz' 6; }
+.d-read { font: 420 var(--f-read)/1.5 var(--name); letter-spacing: -.008em; color: var(--text); max-width: 34em; text-wrap: pretty; }
+.d-name { font: 500 var(--f-name)/1.3 var(--name); letter-spacing: -.008em; color: var(--text); }
+.d-small { font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-2); }
+.d-quiet { color: var(--text-3); }
+.d-year { font: 450 var(--f-small)/1.45 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text-2); text-align: right; white-space: nowrap; }
+
+.d-btn, .d-text { display: inline-flex; align-items: center; min-height: 2.6rem; font: 600 var(--f-name)/1.2 var(--plain); cursor: pointer; text-decoration: none; }
+.d-btn { justify-content: center; padding: .5rem 1.15rem; border-radius: var(--r-btn); background: var(--fill); color: var(--on-fill); transition: background-color var(--d-quick), scale var(--d-quick) var(--d-ease); }
+.d-text { color: var(--text); }
+.d-text > span, .d-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 38%, transparent); transition: text-decoration-color var(--d-quick); }
+.d-link { color: inherit; }
+.d-row { display: grid; align-items: baseline; width: calc(100% + 2 * var(--s-3)); margin-inline: calc(-1 * var(--s-3)); padding: .5rem var(--s-3); border-radius: var(--r-row); color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.d-field { width: 100%; min-height: 3rem; padding: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--text); font: 450 var(--f-read)/1.3 var(--plain); appearance: none; }
+.d-field::placeholder { color: var(--text-3); opacity: 1; }
+.d-field:focus { outline: none; border-color: var(--text); box-shadow: 0 1px 0 var(--text); }
+
+@media (hover: hover) and (pointer: fine) {
+  .d-btn:hover { background: var(--fill-hover); }
+  .d-row:hover { background: var(--tone); }
+  .d-text:hover > span, .d-link:hover { text-decoration-color: currentColor; }
+}
+.d-btn:active { background: var(--fill-press); scale: .98; }
+.d-row:active, .d-row[aria-selected='true'], .d-row[aria-current='true'] { background: var(--tone-2); }
+.d-text:active { color: var(--text-2); }
+.d-btn:disabled, .d-text:disabled { opacity: .5; cursor: default; scale: none; }
+:is(.d-btn, .d-text, .d-link, .d-row):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--r-row); }
+.d-btn:focus-visible { border-radius: var(--r-btn); }
+.d-row:focus-visible { outline-offset: -2px; }
+/* A control straight on the map has no ground of its own, so its ring carries both a light and a dark line. */
+.d-onmap:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(22 33 38 / .85); }
+
+.d-wordmark { display: block; width: 100%; height: auto; fill: currentColor; overflow: visible; }
+@media (pointer: coarse) { .d-row { padding-block: .66rem; } }
