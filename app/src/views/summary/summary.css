@@ -173,5 +173,5 @@
 /* Colors somebody picked for themselves show the real names only, and nothing slides. */
 @media (forced-colors: active) { .v-summary .su-flyer { display: none; } }
 @media (hover: hover) { .v-summary a.su-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .12em; } }
-.v-summary .is-empty { gap: 1rem; } .v-summary .is-empty .su-title { position: static; margin: 0; text-align: left; }
+.v-summary [data-empty] { gap: 1rem; } .v-summary [data-empty] .su-title { position: static; margin: 0; text-align: left; }
 @media (prefers-reduced-motion: no-preference) { .v-summary .su-next { transition: scale 150ms ease-out; } .v-summary .su-next:active { scale: .96; } }

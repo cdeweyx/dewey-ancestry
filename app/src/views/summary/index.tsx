@@ -78,7 +78,7 @@ export default function Summary(props: ViewProps) {
   const title = <h1 class="su-title dw-story" ref={heading} tabIndex={-1}>{tidy(story?.title || f.site.title)}</h1>
 
   if (!story) return (
-    <div class="su-page dw" ref={page} data-small={small}><section class="su-step is-empty">{title}
+    <div class="su-page dw" ref={page} data-small={small}><section class="su-step" data-empty>{title}
       {bad && <div class="su-said" role="alert"><p class="su-small">The story didn’t load.</p><button class="su-present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try Again</button></div>}
       {!base && <p class="su-small">The story isn’t here yet.</p>}
     </section></div>

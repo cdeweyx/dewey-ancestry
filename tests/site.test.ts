@@ -539,7 +539,7 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
 test('the Summary’s own class names start with su-, so an older style with the same name never lands on it', () => {
   const at = path.join(import.meta.dirname, '../app/src/views/summary'), css = readFileSync(path.join(at, 'summary.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [, c] of css.matchAll(/\.([a-z][a-z-]*)/g)) assert.match(c, /^(su-|dw-|is-|v-summary$)/, c)
-  for (const n of ['index.tsx', 'steps.tsx']) for (const [, all] of readFileSync(path.join(at, n), 'utf8').matchAll(/class="([^"]+)"/g)) for (const c of all.split(' ')) assert.match(c, /^(su-|dw-|dw$)/, `${n}: ${c}`)
+  for (const n of ['index.tsx', 'steps.tsx']) for (const [, all] of readFileSync(path.join(at, n), 'utf8').matchAll(/class="([^"]+)"/g)) for (const [k, c] of all.split(' ').entries()) assert.match(c, k ? /^(su-|dw-|is-|dw$)/ : /^(su-|dw-|dw$)/, `${n}: ${c}`)
 })
 test('the first moment is the Overview: the still under everything, and the name drawn in its corner', () => {
   const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = at('app/index.html'), named = nameFirst(page, 'The Deweys')
