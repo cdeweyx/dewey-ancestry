@@ -1,6 +1,6 @@
 // The Summary stays on the step somebody is on: node tests/same-step.mjs [site folder] [chromium|webkit]
 // Out of Full Screen by Escape and by its button, a phone turned on its side and back, and the text made larger and smaller again.
-// And by keyboard: Tab after the page is loaded again, Next pressed twice, and Next in Full Screen with large text. Then a story whose pictures don't load.
+// And by keyboard: Tab after the page is loaded again, Next pressed twice, and Next in Full Screen with large text. Then pictures that don't load, Full Screen from any step, and somebody pressed while their step is still sliding in.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -110,10 +110,34 @@ soon('Next in Full Screen', async () => {
   const r = await p.evaluate(async () => { const v = document.querySelector('.v-summary'), next = document.querySelector('.su-keys [aria-label="Next"]'), far = []; let at = v.scrollTop; for (let i = 0; i < 400; i++) { next.click(); await new Promise((y) => setTimeout(y, 30)); if (v.scrollTop === at) break; far.push(v.scrollTop - at); at = v.scrollTop } const rooms = [...document.querySelectorAll('.su-room')].map((e) => e.offsetHeight); return { most: Math.max(...far), presses: far.length, tall: rooms.filter((x) => x > v.clientHeight + 2).length, end: v.scrollHeight - v.clientHeight - at, high: v.clientHeight } })
   ok(r.tall > 0 && r.presses > last && r.most <= r.high + 2 && r.end < 3, `Next in Full Screen with large text reads on: ${r.presses} presses, ${r.tall} tall steps, never more than ${Math.round(r.most)} of ${r.high}`)
 })
-soon('no pictures', async () => {
-  const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await p.route(/\.(avif|webp|jpe?g|png)(\?|$)/, (r) => r.abort()); await p.goto(`${url}?views${all.at(-1)}`); await p.waitForSelector('.su-step h2', { state: 'attached' }); await p.waitForTimeout(2200)
-  const r = await p.evaluate(() => { const shown = (e) => e.checkVisibility({ visibilityProperty: true }); return { empty: [...document.querySelectorAll('.su-step .su-round, .su-step .dw-print')].filter((e) => shown(e) && e.querySelector('img')).length, all: document.querySelectorAll('.su-step img').length, words: shown(document.querySelector('.su-photo figcaption')) } })
-  ok(r.all > 0 && !r.empty && r.words, `with no pictures: ${r.empty} of ${r.all} empty frames, and the words under the photo ${r.words ? 'stay' : 'are gone'}`)
+for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`pictures, ${w}x${h}`, async () => {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch }), p = await c.newPage(); let off = true; p.setDefaultTimeout(9000)
+  await p.route('**/visit', (r) => r.fulfill({ status: 204 })); await p.route(/\.(avif|webp|jpe?g|png)(\?|$)/, (r) => (off ? r.abort() : r.fallback()))
+  const go = async () => { await p.goto('about:blank'); await p.goto(`${url}?views${all.at(-1)}`); await p.waitForSelector('.su-step h2', { state: 'attached' }); await p.waitForTimeout(2000); await p.evaluate(() => { window.same = true }) }
+  const look = () => p.evaluate(() => { const shown = (e) => !!e?.checkVisibility({ visibilityProperty: true }), all = [...document.querySelectorAll('.su-step .su-round, .su-step .dw-print')], says = all.filter((e) => shown(e) && e.textContent.trim() === 'The picture didn’t open.'); return { all: all.length, says: says.length, out: says.filter((e) => { const r = e.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(e.querySelector('.su-lost')); return r.width < 40 || r.height < 14 || [...t.getClientRects()].some((x) => x.left < r.left || x.right > r.right || x.top < r.top || x.bottom > r.bottom) }).length, drawn: all.filter((e) => { const i = e.querySelector('img'); return shown(i) && i.naturalWidth > 0 }).length, words: shown(document.querySelector('.su-photo figcaption')), same: window.same === true } })
+  await go(); const a = await look(); ok(a.all > 0 && a.says === a.all && !a.drawn && !a.out && a.words, `pictures that don't come say so in their frames, ${w}x${h}: ${JSON.stringify(a)}`)
+  await c.setOffline(true); await p.waitForTimeout(200); off = false; await c.setOffline(false); await p.waitForTimeout(4500); const z = await look(); ok(z.drawn === z.all && !z.says && z.same, `and come by themselves when the connection is back, ${w}x${h}: ${JSON.stringify(z)}`)
+  // The connection never said it was gone: then coming to the step asks again.
+  off = true; await go(); off = false; await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(1500); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(2200)
+  ok(await p.evaluate(() => { const i = document.querySelector('.su-photo img'); return i.naturalWidth > 0 && !document.querySelector('.su-photo .su-lost') }), `or when somebody comes back to the step, ${w}x${h}`)
+})
+for (const [w, h] of [[1440, 900], [900, 700]]) soon(`Full Screen from any step, ${w}x${h}`, async () => {
+  const p = await open(w, h), spots = new Set(), off = []
+  for (let i = 1; i <= last; i++) { await p.evaluate((x) => { location.hash = x }, all[i - 1]); await p.waitForTimeout(250); spots.add(JSON.stringify(await p.locator('.su-present').boundingBox())) }
+  for (const i of [1, 6, middle, last]) {
+    await p.evaluate((x) => { location.hash = x }, all[i - 1]); await p.waitForTimeout(400); await p.locator('.su-present').click(); await p.waitForSelector('.su-keys'); await p.waitForTimeout(700)
+    const inside = `${await step(p)}, ${(await p.locator('.su-count').textContent())}`; await p.keyboard.press('Escape'); await p.waitForSelector('.su-keys', { state: 'detached' }); await p.waitForTimeout(700); const after = await step(p); if (inside !== `${i}, ${i} of ${last}` || after !== i) off.push(`${i}: ${inside}, then ${after}`)
+  }
+  ok(spots.size === 1 && !off.length, `Full Screen is in one place on every step, and opens on the step it's pressed on, ${w}x${h}: ${[...spots].join(' ')} ${off.join('; ')}`)
+})
+for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`pressed on the way, ${w}x${h}`, async () => {
+  const p = await open(w, h, touch), off = []; let n = 0
+  for (let i = 1; i < last; i++) for (const wait of [250, 700]) {
+    await p.evaluate((x) => { location.hash = x }, all[i - 1]); await p.waitForTimeout(400); if (!await p.locator(`[data-step="${i + 1}"] a[href]`).count()) continue; n++
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(wait); await p.evaluate(([k, touch]) => { const e = document.querySelector(`[data-step="${k}"] a[href]`); if (touch) { e.dispatchEvent(new Event('touchstart', { bubbles: true })); e.dispatchEvent(new Event('touchend', { bubbles: true })) } e.click() }, [i + 1, touch])
+    await p.waitForFunction(() => /person=/.test(location.hash)); await p.waitForTimeout(500); await p.goBack(); await p.waitForTimeout(900); const now = await step(p); if (now !== i + 1 || await said(p) !== all[i]) off.push(`${i + 1} became ${now}`)
+  }
+  ok(n > 8 && !off.length, `somebody pressed while their step slides in, and Back, ${w}x${h}: ${off.join(', ') || `${n} times, always on that step`}`)
 })
 // A few at a time in the one browser.
 await Promise.all([0, 1, 2, 3].map(async () => { for (let run; (run = later.shift());) await run() }))

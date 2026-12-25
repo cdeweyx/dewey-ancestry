@@ -32,6 +32,10 @@
 /* Out of the way while the names move, and still the button a keyboard is on. */
 .v-summary [data-flying] .su-next { opacity: 0; pointer-events: none; }
 .v-summary [data-lost] { visibility: hidden; }
+/* A picture that didn't come keeps its frame and its shape, and says so in it. */
+.v-summary :is(.su-round, .su-line, .su-whole):has(> .su-lost) { position: relative; background: var(--dw-wall-edge); }
+.v-summary .su-lost { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; padding: 0 9%; color: var(--dw-ink-2); font: 400 var(--dw-t-fact)/1.25 var(--dw-sans); text-align: center; text-wrap: balance; }
+.v-summary .su-round > .su-lost { font-size: min(var(--dw-t-fact), var(--d) * .13); }
 
 /* The two steps with nothing but words stay where they are and fade, so they never go under the name, the bar, or anybody else's name. */
 .v-summary .su-room { position: relative; }
@@ -56,6 +60,14 @@
 .v-summary .su-note { margin-top: .6rem; font: 400 .8824rem/1.3 var(--dw-sans); color: var(--dw-ink-3); }
 .v-summary .su-said { padding-top: 26px; }
 .v-summary .su-present { margin-top: 1.5rem; min-height: 46px; padding: .2em 22px 0; color: var(--dw-ink); cursor: pointer; }
+/* Full Screen is in the top row on every step, next to Find Someone. */
+.v-summary .su-present.is-top { position: absolute; top: var(--find-top); right: calc(var(--panel-side) + var(--find-rest) + 10px); display: flex; align-items: center; gap: 9px; height: var(--find-high); min-height: 0; margin: 0; padding: 0 20px 0 17px; font: 450 var(--dw-t-fact)/1 var(--dw-sans); white-space: nowrap; }
+.v-summary .su-present.is-top[hidden] { display: none; }
+.v-summary .su-present svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* In a narrow window the names start under the top row, since they reach the buttons in it. */
+@container su (max-width: 60em) and (min-height: 481px) { .v-summary[class] .su-page[data-small='false'][data-fits]:not([data-cover]) .su-step:not(.is-apart, .is-plain) { padding-top: 92px; } }
+/* Only its picture where there's less room, or the words are larger. */
+@container su (max-width: 60em) { .v-summary .su-present.is-top { width: var(--find-high); padding: 0; justify-content: center; } .v-summary .su-present.is-top span { display: none; } }
 
 /* waiting at the edges */
 .v-summary .su-top { display: flex; justify-content: space-between; }
@@ -186,7 +198,7 @@
   .v-summary .is-apart .su-town .su-name { --z: min(9.7cqw, 15.6cqh); }
   .v-summary[class] .is-apart .su-town { margin: 0; order: 0; } .v-summary .is-apart .su-town:nth-child(1) { grid-area: 1 / 2; margin-top: 5cqh; } .v-summary[class] .is-apart .su-town:nth-child(2) { grid-area: 1 / 1; margin-top: 5cqh; }
   .v-summary .is-apart .su-town:nth-child(3) { grid-area: 3 / 2; align-self: end; } .v-summary .is-apart .su-town:nth-child(4) { grid-area: 3 / 1; align-self: end; } .v-summary .is-apart .su-town:nth-child(4) .su-name { --z: min(6.4cqw, 10.2cqh); width: min-content; line-height: .88; white-space: normal; }
-  .v-summary[class] .su-page .is-apart .su-said { grid-area: 2 / 1 / 3 / 3; place-self: center; max-width: 47cqw; padding: 1cqh 0; text-align: center; } .v-summary .is-apart .su-present { margin-top: 1.1rem; }
+  .v-summary[class] .su-page .is-apart .su-said { grid-area: 2 / 1 / 3 / 3; place-self: center; max-width: 47cqw; padding: 1cqh 0; text-align: center; } 
 
   .v-summary .is-west { grid-template: repeat(5, auto) 1fr / minmax(0, 1fr) 44cqw; padding-top: max(86px, 12.4cqh); column-gap: 4cqw; }
   .v-summary .is-west .su-town { grid-column: 1 / 3; --in: calc(var(--more) * 14cqw + 7cqw); } .v-summary .is-west .su-town:first-child { --in: 0px; margin-right: 10cqw; }
@@ -271,7 +283,6 @@
   .v-summary[class] .su-page .su-step .su-said { grid-area: 1 / 2; align-self: center; width: auto; max-width: none; margin: 0; padding: 0; text-align: left; }
   .v-summary .su-page .su-bold, .v-summary .su-page:not([data-tight]) .is-places .su-bold { font-size: 1.3rem; line-height: 1.14; } .v-summary .su-page .su-small { font-size: 1rem; line-height: 1.26; margin-top: .4rem; } .v-summary .su-page .su-note { font-size: .8824rem; line-height: 1.25; margin-top: .4rem; }
   .v-summary[class] [data-tight='2'] .su-bold { font-size: 1.18rem; } .v-summary[class] [data-tight='2'] .su-small { font-size: .9412rem; line-height: 1.24; margin-top: .3rem; } .v-summary[class] [data-tight='2'] .su-note { margin-top: .3rem; }
-  .v-summary .su-page .su-present { margin-top: .8rem; }
   .v-summary[class] .su-page .su-title { position: absolute; inset-inline: 0; top: 30px; margin: 0; font-size: 1.3rem; text-align: center; pointer-events: none; } .v-summary[class] .su-page[data-cover] .su-title { top: 12px; }
   /* With no room between the name and the two words up there, the title goes under them. */
   .v-summary[class] .su-page[data-fits='false'][data-cover] .su-step:has(.su-title) { --top: calc(26px + 1.6rem); }
