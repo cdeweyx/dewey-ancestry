@@ -155,7 +155,7 @@ On a computer it's a panel 500px wide, 32px from the right, starting 88px down s
 
 ## Everyone
 
-The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them. Whoever married in comes right after the person they married. `app/src/data/generations.ts` does the sorting.
+The whole family in columns, in the same frame as every view. It starts with Conor and any brothers and sisters, then parents, then grandparents, and so on back. Each generation has its own line first, then the people beside them, under "Their Families". Headings are in title case, like every other ("2nd Great-Grandparents"). Whoever married in comes right after the person they married. `app/src/data/generations.ts` does the sorting.
 
 On a computer:
 

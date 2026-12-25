@@ -87,9 +87,9 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
         <button class="find-x dw-tap" onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}><Icon name="close" /></button>
       </div>
       {here && <div class="find-results">
-        <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nobody found' : ''}</p>
+        <p class="sr" role="status">{typed ? hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'}` : 'Nothing found' : ''}</p>
         {!typed && <ul class="find-near">{near.map((p) => <li key={p.id}><button onClick={() => onPick(p.id)} aria-label={[nameFor(f, p), kinWord(f, p)].filter(Boolean).join(', ')}><Near p={p} /><span class="dw-name">{firstName(p) || callThem(p)}</span></button></li>)}</ul>}
-        {typed && !hits.length && <p class="find-none dw-name">{/\d/.test(typed) ? `Nobody from ${typed}.` : `Nobody called ${typed}.`}</p>}
+        {typed && !hits.length && <p class="find-none dw-name">Nothing found for “{typed}”.</p>}
         {rows.length > 0 && <ul class="found" id="found" role="listbox" aria-label="People" ref={list}>{rows.map((h, i) => {
           const p = h.person, name = tidy(names[i]), say = about(f, h, names.filter((n) => n === names[i]).length > 1)
           return (

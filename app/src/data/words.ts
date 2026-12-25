@@ -120,3 +120,5 @@ export function nameFor(f: Family, p: Person): string {
   const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
   return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : relationOf(f, p)
 }
+/** A photo kept with somebody that's of somebody else, where the caption says so first: "This isn't Walter". */
+export const notThem = (x: { caption?: string }) => /^This isn['’]t /.test(x.caption ?? '')

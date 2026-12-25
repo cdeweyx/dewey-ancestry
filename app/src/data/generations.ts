@@ -1,9 +1,11 @@
 import { type Family, closeness, firstName, namedIn } from './family.ts'
 import type { Person } from './types.ts'
-import { cap, middleName, relationWord } from './words.ts'
+import { middleName, relationWord } from './words.ts'
 
 export interface Group { say: string; people: Person[] }
-const BESIDE = ['', 'Nieces and nephews', 'Aunts, uncles and cousins']
+const BESIDE = ['', 'Nieces and Nephews', 'Aunts, Uncles and Cousins']
+/** A relation as a heading: "2nd Great-Grandparent". */
+const heading = (t: string) => t.replace(/(^|[ -])\p{Ll}/gu, (x) => x.toUpperCase())
 const and = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 
 /** The whole family by generation, closest first: Conor with any brothers and sisters, then whoever leads to them, then everybody beside the line. Whoever married in comes right after the person they married. */
@@ -18,14 +20,14 @@ export function generations(f: Family): Group[] {
   const put = (say: string, people: Person[]) => { if (people.length) out.push({ say, people: people.flatMap((p) => [p, ...(wed.get(p) ?? [])]) }) }
   const beside = (n: number, on: (at: number) => boolean) => [...near].filter(([, at]) => Math.floor(at) === n && on(at)).sort(([a, x], [b, y]) => x - y || (a.born?.year ?? 9999) - (b.born?.year ?? 9999)).map(([p]) => p)
   const own = beside(1, (at) => at < 1.5)
-  if (me) put(own.length > 3 ? `${middleName(f)}, brothers and sisters` : and([middleName(f), ...own.map((p) => firstName(p) || p.name.short)]), [me, ...own])
+  if (me) put(own.length > 3 ? `${middleName(f)}, Brothers and Sisters` : and([middleName(f), ...own.map((p) => firstName(p) || p.name.short)]), [me, ...own])
   // In each generation his father's side comes first, and couples stay together.
   let level = me ? [me] : []; const seen = new Set<Person>()
   for (let n = 1; n <= last; n++) {
     level = level.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p) => p.back === n && !seen.has(p) && seen.add(p))
-    put(`${cap(relationWord(n, 'parent'))}s`, [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)))
-    put(BESIDE[n] ?? 'Their families', beside(n, (at) => n > 1 || at >= 1.5))
+    put(`${heading(relationWord(n, 'parent'))}s`, [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)))
+    put(BESIDE[n] ?? 'Their Families', beside(n, (at) => n > 1 || at >= 1.5))
   }
-  const there = new Set(out.flatMap((g) => g.people)); put('More of the family', [...near.keys()].filter((p) => !there.has(p)))
+  const there = new Set(out.flatMap((g) => g.people)); put('More of the Family', [...near.keys()].filter((p) => !there.has(p)))
   return out
 }
