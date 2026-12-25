@@ -6,6 +6,7 @@ import '../../ui/columns.tsx'
 import { Down, Ink, Note, shapeOf, Shot, Words } from './parts.tsx'
 import { Present } from './present.tsx'
 import { isBeside, slideFor, useRoom, type Room } from './room.ts'
+import { renew } from '../../news.ts'
 import { hasAny, linesOf, loadStory, stepsOf, storyHere, type Chapter, type Screen, type StoryPicture } from './story.ts'
 import './summary.css'
 
@@ -17,7 +18,7 @@ export default function Summary(props: ViewProps) {
   useEffect(() => {
     if (!base || story) return
     let gone = false
-    setBad(false); loadStory(base).then((s) => { if (!gone) setStory(s) }, (e) => { console.warn('The story did not load:', e); if (!gone) setBad(true) })
+    setBad(false); loadStory(base).then((s) => { if (!gone) setStory(s) }, async (e) => { console.warn('The story did not load:', e); if (await renew()) return; if (!gone) setBad(true) })
     return () => { gone = true }
   }, [base, tryNo])
 
