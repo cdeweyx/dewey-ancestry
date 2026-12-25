@@ -31,7 +31,7 @@ const looks = (p) => p.evaluate(() => {
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
     const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
     if (!name) out.push('a button with no name')
-    if (!e.closest('.sheet-scroll, .rows, .finder, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
+    if (!e.closest('.sheet-scroll, .rows, .find, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
     if (e.tagName === 'BUTTON' && r.height < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
   }
@@ -43,13 +43,13 @@ try {
   const p = await fresh()
   await p.goto(url); await ready(p); await tidy(p, 'the opening'); await start(p); await p.waitForTimeout(2500); await tidy(p, 'the first view')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.finder'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
-  ok(await p.locator('.finder [role=option], .finder li, .finder .hit').count(), 'finding someone by first name')
+  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
+  ok(await p.locator('.find [role=option]').count(), 'finding someone by first name')
   await p.keyboard.press('Enter'); await p.waitForTimeout(3500); ok(/person/.test(await hash(p)), 'Enter opens them'); await tidy(p, 'a person')
   await p.goBack(); await p.waitForTimeout(1500); ok(!/person/.test(await hash(p)), 'Back closes the person')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.finder'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.finder').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-  ok(!(await p.locator('.finder').count()), 'Escape closes the finder')
+  await p.keyboard.press('/'); await p.waitForSelector('.find'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.find').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  ok(!(await p.locator('.find').count()), 'Escape closes the finder')
 
   const by = (f) => P.find(f), odd = {
     'the longest name': [...P].sort((a, c) => c.name.full.length - a.name.full.length)[0],
@@ -97,5 +97,36 @@ try {
   const f = await fresh(); await f.route(/parts\/(flight|landing)[^/]*\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
   if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
   await f.context().close()
+
+  // A map that starts and never draws. It tries again by itself, then lets people into everything else, from the front and from somebody's own link.
+  const blank = `export const createFlight = async () => new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}) })`
+  const sick = { ...site, parts: { ...site.parts, flight: 'parts/blank/flight.js' } }, who = P.find((x) => x.name.known && x.lines.length)
+  for (const at of ['', `#/person/${who.id}`]) {
+    const n = await fresh(); let tries = 0
+    await n.route(/data\/site\.json/, (r) => r.fulfill({ json: sick })); await n.route(/parts\/blank\//, (r) => { tries++; return r.fulfill({ contentType: 'text/javascript', body: blank }) })
+    await n.goto(url + at); await n.waitForSelector('[role=alert]', { timeout: 60000 }).catch(() => {})
+    const from = at ? 'a person’s link' : 'the opening'
+    ok(tries === 3, `a map that draws nothing gets three tries, from ${from} (${tries})`); await tidy(n, `no map, from ${from}`)
+    if (at) ok(await n.locator('h2', { hasText: who.name.short.split(' ')[0] }).first().isVisible(), 'their page reads without the map')
+    await n.locator('[role=alert] button', { hasText: /list/i }).first().click(); await n.waitForTimeout(700); ok(/list/.test(await hash(n)), `the list opens without the map, from ${from}`)
+    await n.context().close()
+  }
+
+  // The graphics connection dies while the map is opening, the way it did on a busy Mac. A new canvas brings it back with nobody pressing anything.
+  if (site.parts.flight) for (const at of ['', `#/person/${who.id}`]) {
+    const g = await fresh(); await g.addInitScript(() => {
+      let left = 1; const real = HTMLCanvasElement.prototype.getContext; window.__asked = 0
+      HTMLCanvasElement.prototype.getContext = function (t, ...a) { const c = real.call(this, t, ...a); if (t === 'webgl2' && c) { window.__asked++; if (left-- > 0) c.getExtension('WEBGL_lose_context').loseContext() } return c }
+    })
+    await g.goto(url + at); if (!at) await start(g)
+    const back = await g.waitForFunction(() => window.__asked > 1 && window.__flight?.check?.() === true, null, { timeout: 45000 }).then(() => true, () => false)
+    ok(back, `the map comes back after losing its graphics, from ${at ? 'a person’s link' : 'the opening'}`); await g.context().close()
+  }
+
+  // On the hosted copy a visit ends. The next thing it asks for brings the password page, once.
+  const d = await fresh(); let shut = false, loads = 0; d.on('framenavigated', (x) => { if (x === d.mainFrame()) loads++ })
+  await d.route('**/*', (r) => (!shut ? r.continue() : r.fulfill({ status: 401, contentType: 'text/html', body: '<title>Password</title>' })))
+  await d.goto(url); await start(d); loads = 0; shut = true; await d.evaluate(() => fetch('data/site.json').catch(() => {})); await d.waitForTimeout(2500)
+  ok(await d.title() === 'Password' && loads === 1, `an ended visit goes to the password page, once (${loads})`); await d.context().close()
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)

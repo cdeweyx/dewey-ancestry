@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
@@ -9,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { listPictures, pack, sizeNote } from '../tools/site/pack.mjs'
+import { credit, licenseOf, listPictures, pack, sizeNote } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
@@ -53,6 +54,44 @@ test('a hosted build leaves out everything marked this Mac only', async () => {
   const { site, r } = await make({ finds: { items }, hosted: true })
   assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => x.id), ['three'])
   assert.ok(r.leftOut >= 2)
+})
+test('the hosted copy shows a first view only when every face in it may go up', async () => {
+  const opener = path.join(box, 'opener'); mkdirSync(opener)
+  const still = (n: string, c: string) => sharp({ create: { width: 60, height: 40, channels: 3, background: c } }).webp().toFile(path.join(opener, n))
+  for (const k of ['wide', 'tall']) { await still(`opening-${k}.webp`, '#a33'); await still(`opening-hosted-${k}.webp`, '#3a3') }
+  // The family's own faces, all marked as fine to host, except one parent's found portrait.
+  const family = sample(); for (const p of family.people) if (p.photo) p.photo.where = 'hosted too'
+  const near = family.people.filter((p: any) => (p.back ?? 9) <= 2).map((p: any) => p.id), who = near.at(-1)
+  const go = (where: string) => make({ family, opener, hosted: true, finds: { items: [item('one', { people: [who], where })] } })
+  assert.equal((await go('hosted too')).site.opening, null, 'nothing goes up without the mark')
+  writeFileSync(path.join(opener, 'hosted-ok'), '')
+  const hash = (n: string) => createHash('sha256').update(readFileSync(path.join(opener, n))).digest('hex').slice(0, 16)
+  assert.ok((await go('hosted too')).site.opening.wide.includes(hash('opening-wide.webp')))
+  delete family.people.find((p: any) => p.id === who).photo
+  const held = await go('this Mac only')
+  assert.equal(held.site.opening, null, 'a held-back face keeps the Mac still at home')
+  const faces = Object.fromEntries(near.map((id: string) => [id, held.site.people.find((p: any) => p.id === id).pictures.find((x: any) => x.face)?.id ?? null]))
+  writeFileSync(path.join(opener, 'opening-hosted.json'), JSON.stringify(faces))
+  assert.ok((await go('this Mac only')).site.opening.wide.includes(hash('opening-hosted-wide.webp')))
+  writeFileSync(path.join(opener, 'opening-hosted.json'), JSON.stringify({ ...faces, [who]: 'one' }))
+  assert.equal((await go('this Mac only')).site.opening, null, 'a still taken with other faces is out of date')
+})
+test('a small print cut from a held-back picture stays home with it', async () => {
+  const records = path.join(box, 'prints'); mkdirSync(records); writeFileSync(path.join(records, 'hosted-ok'), '')
+  for (const [n, c] of [['1', '#123'], ['2', '#321']]) await sharp({ create: { width: 40, height: 30, channels: 3, background: c } }).jpeg().toFile(path.join(records, `${n}.jpg`))
+  writeFileSync(path.join(records, 'index.json'), JSON.stringify({ p2: { file: '1.jpg', w: 40, h: 30, find: 'one' }, p3: { file: '2.jpg', w: 40, h: 30, find: 'two' } }))
+  const items = [item('one', { kind: 'Record', face: undefined, where: 'hosted too' }), item('two', { kind: 'Record', face: undefined, people: ['p3'], where: 'this Mac only' })]
+  const { out, site } = await make({ parts: { records }, hosted: true, finds: { items } })
+  assert.deepEqual(Object.keys(site.records), ['p2'])
+  assert.ok(!all(out).some((f) => path.basename(f) === '2.jpg'))
+})
+test('a picture’s license is named, linked, and kept to', () => {
+  assert.deepEqual(licenseOf('CC BY-NC-ND 4.0: free with credit, no changes'), { license: { name: 'CC BY-NC-ND 4.0', url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/deed.en' }, whole: true })
+  assert.equal(licenseOf('CC BY-SA 3.0').whole, undefined)
+  assert.deepEqual(licenseOf('Public domain'), {})
+  const rights = 'Out of copyright: a public record this old. Credit Nasjonalarkivet / Digitalarkivet'
+  assert.equal(credit({ source: 'National Archives of Norway, page 9', rights }), 'National Archives of Norway, page 9, through Digitalarkivet')
+  assert.equal(credit({ source: 'Digitalarkivet, page 9', rights }), 'Digitalarkivet, page 9')
 })
 test('a picture outside the ready folder stops the build', async () => {
   await assert.rejects(make({ finds: { items: [item('one', { file: '../secret.jpg' })] } }), /ready folder/)

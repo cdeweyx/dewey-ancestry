@@ -188,5 +188,24 @@ export function siblingWord(f: Family, p: Person): string {
   if (fathers.has(p.id) || /^(half-)?brother\b|^(great-)*uncle\b/i.test(p.relation)) return 'Brother'
   return 'Brother or sister'
 }
-/** How near a relative beside the line is, so a sister comes before a parent's cousin. */
-export const nearness = (p: Person) => { const i = [/^(half-)?(sister|brother)\b/i, /^(aunt|uncle)\b/i, /^first cousin\b/i, /^married/i, /^great-(aunt|uncle)\b/i].findIndex((r) => r.test(p.relation)); return i < 0 ? 9 : i }
+
+/** "2nd great-grandmother": the relation on its own, for a list where everybody is yours. */
+export const kinWord = (f: Pick<Family, 'relation'>, p: Person) => { const r = f.relation(p).replace(/^Your /, ''); return cap(r) }
+/** What to print where a name goes. When nobody knows the name, it's the relation: "Grandfather". */
+export const nameFor = (f: Pick<Family, 'relation'>, p: Person) => (p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.short : kinWord(f, p))
+
+/** How near somebody is to You, for putting close family first: 1 for a parent, then a brother or sister, a grandparent, an aunt, a cousin.
+ *  Aunts and cousins farther out keep pace with the ancestors they come from, and a husband or wife sits right after whoever they married. */
+export function closeness(f: Pick<Family, 'get'>, p: Person, deep = true): number {
+  if (p.id === 'you') return 0
+  if (p.back !== null) return p.back
+  const r = p.relation.toLowerCase().replace(/^your /, ''), n = Number(/^(\d+)/.exec(r)?.[1] ?? 1)
+  if (/^married to/.test(r) || !r) return deep ? Math.min(9, ...p.spouses.flatMap((id) => { const s = f.get(id); return s ? [closeness(f, s, false)] : [] })) + 0.05 : 9
+  if (/husband|wife|partner/.test(r)) return 0.1
+  if (/\b(son|daughter|child)\b/.test(r)) return 0.2
+  if (/niece|nephew/.test(r)) return 1.5
+  if (/aunt|uncle/.test(r)) return (/great|grand/.test(r) ? n + 2 : 2) + 0.2
+  if (/cousin/.test(r)) return n + 1.6
+  if (/sister|brother|sibling/.test(r)) return 1.2
+  return 9
+}

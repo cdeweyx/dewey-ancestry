@@ -1,5 +1,5 @@
 import type { Family } from './family.ts'
-import { mainSpot, otherNames, sayPlace } from './family.ts'
+import { closeness, mainSpot, otherNames, sayPlace } from './family.ts'
 import type { Person } from './types.ts'
 
 const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l' }
@@ -7,18 +7,20 @@ export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßł]/g, 
 const words = (s: string) => fold(s).split(/[^a-z0-9×]+/).filter(Boolean)
 
 /** `also` is the married name that matched, in words. */
-export interface Hit { person: Person; score: number; why: string; also: string }
-interface Entry { person: Person; name: string[]; other: { words: string[]; say: string }[]; place: string[]; relation: string[]; years: string }
+export interface Hit { person: Person; score: number; why: string; also: string; /** It matched a name the short form leaves out, so show the whole name. */ whole: boolean }
+interface Entry { person: Person; name: string[]; /** The words that show in a list. A match anywhere else brings up the whole name. */ short: string[]; other: { words: string[]; say: string }[]; place: string[]; relation: string[]; years: string; near: number }
 export type Index = Entry[]
 
 export function buildIndex(f: Family): Index {
   const you = f.get('you')
-  return [...(you ? [you] : []), ...f.shown].filter((p) => p.name.known).map((p) => ({
+  return [...(you ? [you] : []), ...f.shown].map((p) => ({
     person: p,
-    name: words(p.id === 'you' ? `${p.ownName ?? ''} you me myself` : p.name.full + ' ' + p.name.short),
+    name: p.name.known ? words(p.id === 'you' ? `${p.ownName ?? ''} you me myself` : p.name.full + ' ' + p.name.short) : [],
+    short: words(p.id === 'you' ? `${p.ownName ?? ''} you me myself` : p.name.known ? p.name.short : ''),
     other: otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })),
     place: words(p.places.map((s) => s.name).join(' ')),
     relation: words(f.relation(p).replace('Your ', '')),
+    near: closeness(f, p),
     years: [p.born?.text, p.died?.text].filter(Boolean).join(' '),
   }))
 }
@@ -39,8 +41,9 @@ const HOME: Record<string, string> = { mom: 'mother', mum: 'mother', mommy: 'mot
 
 function word(q: string, e: Entry): [number, string] {
   if (HOME[q] && !e.name.includes(q)) return e.relation.includes(HOME[q]) ? [8, 'relation'] : [0, '']
-  if (e.name.includes(q)) return [10, 'name']
-  if (e.name.some((w) => w.startsWith(q))) return [7, 'name']
+  if (e.short.includes(q)) return [10, 'name']
+  if (e.name.includes(q)) return [10, 'middle']
+  if (e.name.some((w) => w.startsWith(q))) return e.short.some((w) => w.startsWith(q)) ? [10, 'name'] : [10, 'middle'] // the start of a name counts as much as all of it, so the order stays closest first
   const other = e.other.find((o) => o.words.includes(q)) ?? (q.length > 1 ? e.other.find((o) => o.words.some((w) => w.startsWith(q))) : undefined)
   if (other) return [6.5, `also ${other.say}`]
   if (q.length > 3 && e.relation.includes(q)) return [6, 'relation']
@@ -55,19 +58,35 @@ function word(q: string, e: Entry): [number, string] {
 export function search(index: Index, query: string, limit = 40): Hit[] {
   const qs = words(query)
   if (!qs.length) return []
-  const hits: Hit[] = []
+  const hits: (Hit & { near: number })[] = []
   for (const e of index) {
     let score = 0
-    let why = 'name', also = ''
+    let why = 'name', also = '', whole = false
     for (const q of qs) {
       const [s, w] = word(q, e)
       if (!s) { score = 0; break }
       score += s
-      if (w.startsWith('also ')) also = w.slice(5)
+      if (w === 'middle') whole = true
+      else if (w.startsWith('also ')) also = w.slice(5)
       else if (w === 'place') why = sayPlace(e.person.places.find((x) => words(x.name).some((t) => t.startsWith(q))) ?? mainSpot(e.person)) ?? ''
       else if (w === 'relation' && why === 'name') why = ''
     }
-    if (score) hits.push({ person: e.person, score: score / qs.length, why: why === 'name' ? '' : why, also })
+    if (score) hits.push({ person: e.person, score: score / qs.length, why: why === 'name' ? '' : why, also, whole, near: e.near })
   }
-  return hits.sort((a, b) => b.score - a.score || (a.person.back ?? 3) - (b.person.back ?? 3) || (b.person.born?.year ?? 0) - (a.person.born?.year ?? 0)).slice(0, limit)
+  return hits.sort((a, b) => b.score - a.score || a.near - b.near || (b.person.born?.year ?? 0) - (a.person.born?.year ?? 0)).slice(0, limit)
+}
+
+/** Cuts a name where the typed words start, so the list can show what matched. Every other piece is a match. */
+export function matched(name: string, query: string): string[] {
+  const qs = words(query), out: string[] = []
+  for (const w of name.split(/([\s\-“”"()]+)/)) {
+    const q = qs.filter((x) => fold(w).startsWith(x)).sort((a, b) => b.length - a.length)[0]
+    // Folding can change how long a word is (æ is two letters), so count letters until they cover what was typed.
+    let n = 0
+    if (q) while (n < w.length && fold(w.slice(0, n)).length < q.length) n++
+    const [no, yes] = q ? ['', w.slice(0, n)] : [w, '']
+    if (out.length % 2) out[out.length - 1] += no; else out.push(no)
+    if (yes) { out.push(yes); if (n < w.length) out.push(w.slice(n)) }
+  }
+  return out
 }

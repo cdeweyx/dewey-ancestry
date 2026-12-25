@@ -84,9 +84,15 @@ export function App({ f }: { f: Family }) {
   }, [])
   useEffect(tellInset, [learn, started, person?.id, state])
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
-  // Maps that fail to load or draw get one more try by themselves. After that the page says so, and everything but the map still works.
-  const failed = useRef(0)
-  const again = () => { if (failed.current++ < 1) setTry((n) => n + 1); else setState('bad') }
+  // Maps that fail to load, lose the graphics chip or draw nothing get two more tries by themselves, each on a new canvas, since a lost
+  // connection stays with the old one. After that the page says so, and everything but the map still works.
+  const failed = useRef(0), pause = useRef(0)
+  const retry = () => { failed.current = 0; setTry((n) => n + 1) }
+  const again = (why = '') => {
+    if (why === 'no-webgl' || failed.current >= 2) return setState('bad')
+    setState('loading'); clearTimeout(pause.current); pause.current = window.setTimeout(() => setTry((n) => n + 1), [400, 2000][failed.current++])
+  }
+  useEffect(() => () => clearTimeout(pause.current), [])
   useEffect(() => {
     if (list && !flight.current) return // the list never waits for the maps, or loads them
     if (flight.current) return
@@ -117,7 +123,7 @@ export function App({ f }: { f: Family }) {
       fl.on('lost', () => { fl.destroy(); flight.current = null; again() })
       tellInset(); setState('ok')
     }
-    start().catch((e) => { console.warn('The flight did not start:', e); if (url) fetch(url, { method: 'HEAD' }).catch(() => {}); if (!gone) again() }).finally(() => clearTimeout(t))
+    start().catch((e) => { console.warn('The flight did not start:', e); if (url) fetch(url, { method: 'HEAD' }).catch(() => {}); if (!gone) again(e?.reason) }).finally(() => clearTimeout(t))
     return () => { gone = true; clearTimeout(t) }
   }, [tryNo, list])
   // The still of the first view stays up until the land is really on screen, so there's never a blank sky between them. Start waits
@@ -280,22 +286,22 @@ export function App({ f }: { f: Family }) {
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!list && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={() => setTry(tryNo + 1)} />}
+      {!list && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={retry} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
         {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
-        {state === 'bad' && <Broken onRetry={() => { failed.current = 0; setTry(tryNo + 1) }} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
+        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>
           <nav class="dock" aria-label="Main">
             <button class="btn" onClick={() => setOver({ is: 'find' })} aria-keyshortcuts="/"><Icon name="find" />Find someone</button>
-            <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />List</button>
+            <button class="btn" onClick={() => go({ at: 'list', id: null })}><Icon name="list" />Everyone</button>
             {steps.length > 0 && !small && <button class="btn" onClick={startShow} disabled={state !== 'ok'}><Icon name="screen" />Present</button>}
           </nav>
           {state === 'ok' && !(person && small) && <Years views={views} first={f.first} fixed={person ? person.born?.year ?? person.died?.year : undefined} upright={upright} onYear={(y, fast) => { if (person) go({ at: 'above' }); flight.current?.goYear(y, { instant: fast }) }} />}
           {state === 'ok' && !(person && small) && !upright && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
-          {state === 'ok' && learn < 3 && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
+          {state === 'ok' && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
         {(page || route.at === 'person' && !showing) && (page
           ? <Sheet id={page.id} leaving={!onPage} way={way.current} small={small} swap={!!down} label={callThem(page)} closeText="Close and go back to the family" onClose={() => go({ at: 'above' })} onInset={(i) => { insets.current = i; tellInset() }} head={<PersonHead f={f} p={page} heading={head} onPicture={picture} />}>

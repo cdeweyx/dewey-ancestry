@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, isSolid, lifespan, mainPlace, mainSpot, nearness, sayPlace } from '../data/family.ts'
+import { callThem, closeness, isSolid, lifespan, mainPlace, mainSpot, sayPlace } from '../data/family.ts'
 import { fold } from '../data/search.ts'
 import type { Person, Picture } from '../data/types.ts'
 import { FaceSlot, tidy, useFocusHere } from './bits.tsx'
@@ -53,7 +53,7 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
     const m = new Map<string, Person[]>()
     const add = (k: string, p: Person) => m.set(k, [...(m.get(k) ?? []), p])
     const byName = (a: Person, b: Person) => fold(a.name.last || a.name.full).localeCompare(fold(b.name.last || b.name.full)) || fold(a.name.first).localeCompare(fold(b.name.first)) || (b.born?.year ?? 0) - (a.born?.year ?? 0)
-    if (sort === 'close') for (const p of [...f.shown].sort((a, b) => (a.back ?? 1.5) - (b.back ?? 1.5) || (a.back === null ? nearness(a) - nearness(b) : 0) || (b.born?.year ?? -1) - (a.born?.year ?? -1))) add(groupName(p.back), p)
+    if (sort === 'close') for (const p of [...f.shown].sort((a, b) => (a.back ?? 1.5) - (b.back ?? 1.5) || (a.back === null ? closeness(f, a) - closeness(f, b) : 0) || (b.born?.year ?? -1) - (a.born?.year ?? -1))) add(groupName(p.back), p)
     else if (sort === 'name') for (const p of [...f.shown].filter((x) => x.name.known).sort(byName)) add(fold(p.name.last || p.name.full).charAt(0).toUpperCase(), p)
     else {
       for (const p of [...f.shown].sort(byName)) add(mainPlace(p)?.split(', ').at(-1) ?? 'Place not known', p)

@@ -32,6 +32,12 @@ export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
   return f?.face ? <span class={`face${big ? ' big' : ''}`}><img alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={big ? '160px' : '56px'} loading="lazy" decoding="async" draggable={false} /></span> : null
 }
 
+/** A small square print of somebody's face, only when there is one. */
+export const Print = ({ p }: { p: Person }) => {
+  const f = faceOf(p)
+  return f?.face ? <img class="print" alt="" src={f.face[0].src} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes="40px" loading="lazy" decoding="async" draggable={false} /> : <span class="print none" />
+}
+
 /** Two letters at most, and none at all when we don't have the name. */
 export const initials = (p: Person) => {
   if (!p.name.known) return ''
