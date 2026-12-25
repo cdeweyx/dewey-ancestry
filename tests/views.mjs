@@ -61,8 +61,13 @@ try {
     const d = () => p.evaluate(() => window.__flight.cam.d), d0 = await d(); await p.mouse.dblclick(width * .72, height * .6); await W(p, 1600); const d1 = await d(); ok(d1 < d0 * .8, `pressing the map twice goes closer (${d0.toFixed(1)} to ${d1.toFixed(1)})`)
     await p.locator('.name').focus(); await p.keyboard.press('-'); await W(p, 1500); const d2 = await d(); await p.keyboard.press('+'); await W(p, 1500); ok(d2 > d1 * 1.2 && await d() < d2 * .85, 'and so do plus and minus, wherever the focus is')
   }
+  // The room the map keeps for the frame, in pixels, with 76 more under the first tip.
+  const pad = () => p.evaluate(() => { const i = window.__flight.inset?.(); return i && [i.top, i.right, i.bottom - (document.querySelector('.hint') ? 76 : 0), i.left].join() }); await go(p, '#/', 1200)
+  if (await pad()) {
+    const at = await pad(); ok(at === (small ? '0,0,98,0' : '76,0,104,0'), `the map keeps room for the frame and nothing else (${at})`)
+    if (small) { await p.setViewportSize({ width: height, height: width }); await W(p, 700); const over = await pad(); await p.setViewportSize({ width, height }); await W(p, 700); ok(over === '54,0,68,0' && await pad() === at, `and only what the name and the row take when it's held sideways (${over})`) }
+  }
   if (small) {
-    await go(p, '#/', 1200); const pad = await p.evaluate(() => window.__flight.inset?.()); if (pad) ok(pad.top === 0 && pad.right === 0 && pad.left === 0 && [98, 174].includes(pad.bottom), `on a phone the map keeps room for the row and nothing else (${JSON.stringify(pad)})`)
     await go(p, `#/tree?person=${who.id}`, 900); ok(await p.locator('.name.is-dim').count() === 1 && await p.evaluate(() => document.querySelector('.pair').inert && document.querySelector('.name').inert && !document.querySelector('.row .dw-bar').inert), 'an open page dims the name and the choices, and the row still works')
     ok(await p.evaluate(() => { const a = getComputedStyle(document.querySelector('.view'), '::after'), s = getComputedStyle(document.querySelector('.view .sheet')); return a.opacity === '1' && a.zIndex > s.zIndex && a.backgroundColor === s.backgroundColor }), 'the open page ends before the row, in its own color')
     const top = await p.evaluate(() => { const r = document.querySelector('.row').getBoundingClientRect(); return !!document.elementFromPoint(r.left + 60, r.top + 20)?.closest('.row') }); ok(top, 'the row is on top of the open page'); await go(p, '#/person/' + who.id, 2000)

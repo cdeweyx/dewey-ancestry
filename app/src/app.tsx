@@ -90,9 +90,11 @@ export function App({ f: family }: { f: Family }) {
   // ---- the flight
   const tellInset = useCallback(() => {
     if (live.current.away) return // the map stays as it was left
-    const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: live.current.route.at === 'person' ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: switching ? 90 : 0, bottom: 104, left: 0 }
-    // With the frame, nothing stands at the sides of a phone: only the row, below. An open page takes most of the height, and there a face would slide under the name.
-    if (switching && document.querySelector('.row')) Object.assign(base, { top: live.current.route.at === 'person' && innerHeight > innerWidth ? 64 : 0, right: 0, bottom: 98 })
+    const upright = innerHeight > innerWidth, phone = document.documentElement.clientWidth <= 760 && upright, onPerson = live.current.route.at === 'person'
+    const base = phone ? { top: onPerson ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
+    // With the frame, nothing stands at the sides of a phone: only the row, below. An open page takes most of the height, and there a
+    // face would slide under the name. Held sideways it's as little as the name and the row take.
+    if (switching && document.querySelector('.row')) Object.assign(base, upright ? { top: onPerson ? 64 : 0, right: 0, bottom: 98 } : { top: 54, right: 0, bottom: 68 })
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the family stands above it.
@@ -100,7 +102,7 @@ export function App({ f: family }: { f: Family }) {
     const i = insets.current
     flight.current?.setInset(live.current.showAt !== null ? { top: 30, right: 0, bottom: bandHeight() + 16, left: 0 } : { top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
-  useEffect(tellInset, [learn, started, person?.id, state])
+  useEffect(tellInset, [learn, started, person?.id, state, away]) // a page can close while another view covers the map
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
   // Maps that fail to load, lose the graphics chip or draw nothing get two more tries by themselves, each on a new canvas, since a lost
   // connection stays with the old one. After that the page says so, and everything but the map still works.
