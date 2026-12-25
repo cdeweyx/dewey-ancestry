@@ -10,9 +10,12 @@ import type { ViewProps } from '../view.ts'
 import { frameFor, lastWord, type Moment } from './moments.ts'
 import { Years } from './years.tsx'
 import { MomentSheet } from './sheet.tsx'
+import { slideFor, useHold } from './room.ts'
 
 type Props = Pick<ViewProps, 'f' | 'openPerson' | 'openPicture' | 'still' | 'person' | 'setPath' | 'lit' | 'inset'> & { moments: Moment[]; /** a moment's id or a year, from the address */ at: string | null }
 const boxOf = (el: Element) => el.closest<HTMLElement>('.view-in')!
+/** The one of these at the middle of the screen, or the last one above it. */
+const atMiddle = (all: Iterable<Element>, box: HTMLElement) => { const y = box.getBoundingClientRect().top + box.clientHeight / 2; let last: Element | null = null; for (const el of all) { if (last && el.getBoundingClientRect().top > y) break; last = el } return last }
 /** The moment an address means: its own id, or the first one from that year on. */
 export const findMoment = (moments: Moment[], at: string | null) => {
   const own = moments.findIndex((m) => m.id === at)
@@ -41,11 +44,26 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
     if (behavior === 'smooth' && Math.abs(far) > near * 2) box.scrollTo({ top: box.scrollTop + far - Math.sign(far) * near, behavior: 'instant' })
     el.scrollIntoView({ behavior, block: 'start' })
   }
+  // Somebody's page, or a search, takes the right side, and the stories make room for it.
+  const hold = useHold(), pressed = useRef<Element | null>(null)
+  useLayoutEffect(() => {
+    const e = list.current!, box = boxOf(e)
+    const seen = (li: Element | null) => { const r = li?.isConnected ? li.getBoundingClientRect() : null; return !!r && r.bottom > 0 && r.top < innerHeight }
+    const spot = () => { const li = seen(pressed.current) ? pressed.current : atMiddle(e.children, box); return li && li.getBoundingClientRect().top < box.getBoundingClientRect().top ? li.querySelector('.tl-more') : li } // a tall one is held by its words, since its picture may get smaller
+    const make = () => hold(box, spot, () => {
+      e.style.removeProperty('--dw-columns-wide')
+      const both = e.querySelector<HTMLElement>('.dw-columns')!, [names, story] = both.children as unknown as HTMLElement[], from = both.offsetLeft + names.offsetWidth, rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const { by, whole, wide } = slideFor({ edge: both.offsetLeft, from, to: from + story.offsetWidth }, inset.right ? innerWidth - inset.right - 24 : Infinity, 8 * rem)
+      if (wide) e.style.setProperty('--dw-columns-wide', `${wide}px`)
+      e.style.setProperty('--tl-slide', `${-by}px`); e.dataset.aside = by ? (whole ? 'whole' : 'story') : ''
+    })
+    make(); addEventListener('resize', make); return () => removeEventListener('resize', make)
+  }, [inset.right, moments])
   // An address with a moment in it opens there, and coming back returns to the last one, unless this page was already scrolled somewhere.
   useEffect(() => { const i = findMoment(moments, at ?? seen); if (i >= 0 && boxOf(list.current!).scrollTop < 1) to(i, 'instant') }, [])
   return (
     <>
-      <ol class="tl-stories dw-columns-room" ref={list}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
+      <ol class="tl-stories dw-columns-room" ref={list} onClickCapture={(e) => { pressed.current = (e.target as Element).closest('li[data-i]') }}>{moments.map((m, i) => <li key={m.id} data-i={i} class={faded(m, lit)}><One m={m} f={f} moments={moments} person={person} openPerson={openPerson} openPicture={openPicture} /></li>)}</ol>
       <Years years={hundreds} now={moments[now] ? Math.floor(moments[now].year / 100) * 100 : null} onJump={(y) => { setPath([String(y)], 'replace'); to(findMoment(moments, String(y)), still ? 'instant' : 'smooth') }} away={!!person || inset.right > 0} />
     </>
   )
@@ -54,10 +72,16 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
 /** Whether the rows have been opened in this visit. The first time they open at the latest end, since up is back in time. After that the frame finds the spot. */
 let opened = false
 /** On a phone: a row for each moment, and a press opens it in a sheet over them. */
-export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit, setSheet }: Props & Pick<ViewProps, 'start' | 'setSheet'>) {
+export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit, inset, setSheet }: Props & Pick<ViewProps, 'start' | 'setSheet'>) {
   const list = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), m = moments[findMoment(moments, at)] ?? null
   const stepped = useRef(false), was = useRef<Moment | null>(null), fresh = useRef(true), [leaving, setLeaving] = useState<Moment | null>(null)
   const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)
+  // Held sideways, a moment or somebody's page stands beside the rows, so they get narrower. The styles do that only there.
+  const hold = useHold(), beside = !!m || inset.right > 0
+  useLayoutEffect(() => {
+    const e = list.current!, box = boxOf(e)
+    hold(box, () => (m && rowOf(m.id)?.closest('li')) || atMiddle(e.querySelectorAll('li'), box), () => e.toggleAttribute('data-beside', beside))
+  }, [beside])
   // The frame puts the scroll back first, for Back and Forward. This runs right after it, before anything is drawn.
   useLayoutEffect(() => {
     const old = was.current, first = fresh.current; was.current = m; fresh.current = false
