@@ -1,6 +1,6 @@
 # The plan
 
-**Approved by Conor on 2026-12-24, then changed the same day:** the view from above is now about time first and place second, and it covers everywhere the family lived. Conor has approved the direction too: daytime, over old maps, with the real family. The build is on, and it runs from Conor's Mac only. Hosting behind a password comes later.
+**Approved by Conor on 2026-12-24, then changed the same day:** the view from above is now about time first and place second, and it covers everywhere the family lived. Conor has approved the direction too: daytime, over old maps, with the real family. The build is on, and the site is hosted at `ancestry.conordewey.com`, behind a password.
 
 ## The idea
 
@@ -11,6 +11,13 @@ You fly back through your family's years. Everyone who led to you is out there, 
 Pick somebody and you drop to their home, open their things, and keep going until you're looking at the ink of their name. It's one flight with no cuts, and you're steering.
 
 **Already settled:** your dad has to love it first. Relatives explore it now and add to it later. It can ask a visitor's birth year, and that never leaves their device.
+
+## The views
+
+- **Overview** is the main view: the live map you fly over, described below as the view from above.
+- **The others** are Tree, Artifacts, Timeline, Places and Summary.
+- **Find someone** is a glass search control.
+- **The plain list goes away** once the Tree and Find someone work fully by keyboard and screen reader. It stays until then.
 
 ## The flight, step by step
 
@@ -60,9 +67,9 @@ Press **Same age** and pick ten. Every glass changes to the picture or page clos
 - **A parent link that can't be right** puts the parent in their own era, marked "Place unknown", until somebody checks it.
 - **A country with only a few people** gets a small piece of ground of its own, wherever that keeps west to east true.
 - **Families that aren't simple** get shown as they were, once the closest living relative is fine with it. Somebody can have more than one set of parents, and each is named for what they were: birth, adoptive, step. Half-brothers and half-sisters go with the household each record puts them in. Second marriages both show.
-- **Living people** show nothing until they say yes. After that it's a first name, how they're related, and a photo only if they pick one. Never a current address, birthday or workplace.
-- **Living people hide in old pages too.** A 1950 census or a class photo can have them in it. We check every page and group photo first, and cover them.
-- **Anyone with no recorded death** counts as living if they were born in the last 110 years, or married or had a child in the last 95. If there are no dates and we can't tell from their relatives, they count as living.
+- **Living people** show the same as everyone else, on the hosted site too, behind the password. The one limit is that nobody searches for them online. What we show comes from the family's own tree and what the family tells us.
+- **People outside the family** can be in old pages too. A 1950 census or a class photo can have strangers in it who are still living. We check every page and group photo first, and crop to our own people.
+- **To know who not to search for,** anyone with no recorded death counts as living if they were born in the last 110 years, or married or had a child in the last 95. If there are no dates and we can't tell from their relatives, they count as living.
 
 ## What the flight needs from the family's real places
 
@@ -108,9 +115,9 @@ The scripts in `tools/stock` run on this Mac, and the results stay out of git.
 
 1. **The tree owner's export comes first.** Only the owner can make it. It's free, and it holds the people, dates and places. No photos. Streets need a second pass, because addresses mostly sit on the record pages.
 2. **RootsMagic Essentials gets the photos,** for anyone with the Editor role on the tree. It's free. Some people with Macs like yours had downloads freeze this summer, and a later update says that's fixed.
-3. **If it freezes:** save the photos of the first few people by hand from the tree's gallery. If you want all of them, Family Tree Maker costs about $80.
+3. **If it freezes:** save the photos of the first few people by hand from the tree's gallery.
 
-**Record pages are a separate question.** Census pages probably need a paid Ancestry month to download, and some sites don't allow their images to be shown again, even on a private site. So each page we show needs a source that allows it, like the National Archives or something your family owns. From Ancestry it'd be a few pages at most. If there isn't one, we show the typed line and a link.
+**Record pages are a separate question.** We use free sources only, since Conor said no to paying for records. Some sites don't allow their images to be shown again, even on a private site. So each page we show needs a source that allows it, like the National Archives or something your family owns. If there isn't one, we show the typed line and a link.
 
 Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`, outside git. The clicks are in [the export notes](research/02-ancestry-export.md).
 
@@ -144,8 +151,8 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 2. **Take stock.** Check the parent links, count the eras and places, and prove one ancestor from the original pages. *Gate: you pick the first person.*
 3. **The flight with one real person.** This is the first thing we build. It's all eight steps: their years, their place, their things, their name in ink. *Gate: the test below.*
 4. **Three more people who differ on purpose:** one with no photo, one from another country, and one in a full house of brothers and sisters. *Gate: if they feel like one template, we stop and rethink.*
-5. **The whole family from above,** with cousins, Same age and living people. *Gate: your oldest relatives correct it before anyone else sees it.*
-6. **Private links for the family.** *Gate: your yes on hosting, and on who gets a link.*
+5. **The whole family from above,** with cousins, Same age and living people.
+6. **Online for the family.** The site is at `ancestry.conordewey.com`, behind a password. Conor said yes to hosting it, and decides who gets the password.
 7. **Later:** relatives add a name or a story, and we save the flight as a film that'll still play in twenty years.
 
 **The best first person** is somebody your dad knew, with a known home, a map good enough to land on, and one page we're allowed to show, ideally with their own signature. Every link between you and them has a record behind it. A photo helps but isn't required.
@@ -173,9 +180,8 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 
 ## Cost
 
-- **Step 3 costs nothing or about $25.** The $25 is one month of Ancestry, if that's the only way to get the record page. The maps should be free. Some 1700s and 1800s maps are for non-commercial use with a credit.
-- **Maybe later:** Family Tree Maker (about $80), and one Civil War pension file (about $80) if there's a soldier.
-- **Hosting** should be free or close to it at this size. I'd ask before any of it.
+- **Nothing so far, and nothing planned.** Conor said no to paying for records, so we use the pages already in the family's tree and free sources. The maps are free too. Some 1700s and 1800s maps are for non-commercial use with a credit.
+- **Hosting** costs $0. Anything that would cost money still needs Conor's yes.
 - **The real cost is work for each landing.** Scripts download the maps, and can line up the government surveys with today's photo, since both carry real coordinates. Choosing the maps, cropping them, tracing the river and placing each person was done by hand in the study. That's why there's a limit of four.
 
 ## Decisions
@@ -186,8 +192,11 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 | 2 | We draw rooftops and trees from the old maps and label them Drawing | The landing | Yes. Without it, you land on flat paper |
 | 3 | Time comes first in the view from above, and place second. This replaces the choice between one town, several towns and the fanlight | The view from above | Yes, Conor's call |
 | 4 | We can look up old maps by town or county and year on library and government sites, and never send a person's name | The maps | Yes |
-| 5 | Living people show nothing until they say yes, then a first name, how they're related, and a photo only if they pick one | Everywhere | Yes |
+| 5 | Living people show the same as everyone else. The one limit is that nobody searches for them online. This replaces asking each person first | Everywhere, the hosted site too, behind the password | Yes, Conor's call |
 | 6 | Solid needs a source at every step, and the card says how strong the weakest link is. Everyone else is faint, says Family story, and has no landing | The view from above and each person's card | The Lead's call, for Conor to change |
+| 7 | The live map is the main view, called Overview. The others are Tree, Artifacts, Timeline, Places and Summary | The whole site | Yes |
+| 8 | Find someone is a glass search control. The plain list goes away once the Tree and Find someone work fully by keyboard and screen reader | Every view | Yes |
+| 9 | The site is hosted at `ancestry.conordewey.com`, behind a password, at $0 | Hosting | Yes |
 
 ## Where this came from
 
