@@ -41,18 +41,18 @@ function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Ne
     e.decode().then(() => { if (!gone) { clearTimeout(t); setBad(false); setSrc(sharp) } }, () => { if (!gone) setSrc((was) => was ?? small) })
     return () => { gone = true; clearTimeout(t) }
   }, [near, sharp])
-  if (bad) return <span class="no-shot">The picture didn’t load</span>
+  if (bad) return <span class="ar-no-shot">The picture didn’t load</span>
   return src ? <img src={src} alt="" style={style} draggable={false} decoding="async" onError={() => { if (src !== sharp) setSrc(sharp); else setBad(true) }} /> : null
 }
 
 function Hung({ x, c, tall, slide, start, near, hidden, dim, onOpen }: { x: Piece; c: Cell; tall: number; slide: boolean; start: number; near: Near; hidden: boolean; /** Somebody else is being looked for */ dim: boolean; onOpen(): void }) {
   const wide = c.room - 2 * EDGE, off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0
   return (
-    <div role="listitem" class={`hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px` }}>
+    <div role="listitem" class={`ar-hung${dim ? ' is-dim' : ''}`} style={{ width: `${c.room}px` }}>
       <button data-id={x.id} onClick={onOpen}>
-        <span class="shelf" style={{ height: `${tall + 2 * EDGE}px` }}>
+        <span class="ar-shelf" style={{ height: `${tall + 2 * EDGE}px` }}>
           <span class="dw-print" data-off={off} style={{ width: `${(slide ? wide : c.w) + 2 * EDGE}px`, height: `${c.h + 2 * EDGE}px`, visibility: hidden ? 'hidden' : undefined }}>
-            <span class="glass-in"><Shot pic={x.pic} wide={c.w} near={near} style={{ width: `${c.w}px`, height: `${c.h}px`, marginLeft: off ? `${-off}px` : undefined }} /></span>
+            <span class="ar-glass-in"><Shot pic={x.pic} wide={c.w} near={near} style={{ width: `${c.w}px`, height: `${c.h}px`, marginLeft: off ? `${-off}px` : undefined }} /></span>
           </span>
         </span>
         <span class="dw-caption">{tidy(x.title)}</span>
@@ -68,11 +68,11 @@ function Line({ row, pieces, room, made, hidden, lit, onOpen }: { row: Row; piec
   const hang = (c: Cell, tall: number) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={leadOf(made, x)} near={near} hidden={hidden === x.id} dim={!!lit && !x.people.some((id) => lit.has(id))} onOpen={() => onOpen(x.id)} /> }
   const gap = sizesFor(room).gap, tall = Math.max(...row.cells.map(tallOf)), wide = total(row.cells, gap)
   return (
-    <div class="line" role="presentation" ref={el} data-year={row.year ?? ''} style={{ gap: `${gap}px`, justifyContent: !row.full && room - wide <= LOOSE * (row.cells.length - 1) ? 'space-between' : undefined }}>
+    <div class="ar-line" role="presentation" ref={el} data-year={row.year ?? ''} style={{ gap: `${gap}px`, justifyContent: !row.full && room - wide <= LOOSE * (row.cells.length - 1) ? 'space-between' : undefined }}>
       {row.cells.map((c) => {
         if (!c.under) return hang(c, tall)
         // Two strips in one column. The lower one stands on the same line as the pictures beside it.
-        return <div key={pieces[c.i].id} class="stack" role="presentation" style={{ width: `${c.room}px` }}><div class="stack-top" role="presentation" style={{ minHeight: `${tall - c.under.h}px` }}>{hang(c, c.h)}</div>{hang({ ...c.under, room: c.room }, c.under.h)}</div>
+        return <div key={pieces[c.i].id} class="ar-stack" role="presentation" style={{ width: `${c.room}px` }}><div class="ar-stack-top" role="presentation" style={{ minHeight: `${tall - c.under.h}px` }}>{hang(c, c.h)}</div>{hang({ ...c.under, room: c.room }, c.under.h)}</div>
       })}
     </div>
   )
@@ -91,7 +91,7 @@ export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, 
     <>
       {/* Before the wall, so the keyboard comes to it without going past every picture. */}
       {years && !phone && stops.length > 1 && <Years wall={el} stops={stops} inert={inert} />}
-      <div class="wall" ref={el} inert={inert || undefined}>
+      <div class="ar-wall" ref={el} inert={inert || undefined}>
         <Watch.Provider value={watch}>
           {parts.map((p) => (
             <section key={p.label} aria-label={p.label || undefined}>
@@ -110,7 +110,7 @@ export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, 
 /** The years down the right edge. It runs the way the wall runs, so today is at the top. */
 function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; stops: string[]; inert: boolean }) {
   const [now, setNow] = useState(stops[0])
-  const first = (stop: string) => [...wall.current!.querySelectorAll<HTMLElement>('.line')].find((r) => r.dataset.year && centuryOf(+r.dataset.year) === stop)
+  const first = (stop: string) => [...wall.current!.querySelectorAll<HTMLElement>('.ar-line')].find((r) => r.dataset.year && centuryOf(+r.dataset.year) === stop)
   useEffect(() => {
     const box = wall.current!.closest<HTMLElement>('.view-in')!; let frame = 0
     const look = () => { frame = 0; const top = box.getBoundingClientRect().top + box.clientHeight * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }
@@ -118,5 +118,5 @@ function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; 
     look(); box.addEventListener('scroll', on, { passive: true }); return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(frame) }
   }, [stops])
   const go = (s: string, byKey: boolean) => { const r = first(s); r?.scrollIntoView(); /* its scroll margin stops it clear of the fade under the controls */ setNow(s); if (byKey) r?.querySelector('button')?.focus({ preventScroll: true }) }
-  return <nav class="years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={(e) => go(s, !e.detail)}>{s}</button>)}</nav>
+  return <nav class="ar-years dw-glass" aria-label="Years" inert={inert || undefined}>{stops.map((s) => <button key={s} class={s.length > 4 ? 'is-word' : undefined} aria-current={s === now || undefined} onClick={(e) => go(s, !e.detail)}>{s}</button>)}</nav>
 }

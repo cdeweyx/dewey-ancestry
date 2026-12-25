@@ -192,15 +192,15 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
 
   const can = most > fit * 1.15
   return (
-    <div class="stage" ref={box} style={small ? { '--tall': `${Math.min((size.w || innerWidth - 30) - 2 * EDGE, sheet ? sheet.width / dense : x.cap) / shape + 2 * EDGE}px` } : undefined} data-near={near || undefined} data-can={can || undefined}>
-      <div class="was" ref={old} aria-hidden="true" />
-      {swiping && small && <div class="sides" ref={sides} aria-hidden="true">{beside.map((y, n) => y && <img key={y.id} class="dw-print" src={sharpest(y.pic, Math.min(y.cap, size.w))} alt="" style={(() => { const w = fitOf(y.shape, y.cap), W = size.w; return { width: `${w + 2 * EDGE}px`, height: `${w / y.shape + 2 * EDGE}px`, left: `${(W - w) / 2 - EDGE + (n ? 1 : -1) * (W + GAP)}px`, top: 0 } })()} />)}</div>}
-      <div class="win" ref={win} key={x.id}>
-        <span class="edge dw-print" />
-        <div class="look">
-          <div class="held" ref={held} style={{ width: `${fit}px`, height: `${fit / shape}px` }}>
-            {sheet && <img class="whole" src={sharp ?? pageSrc!} alt={whole ? 'The whole page' : altFor(x.pic)} draggable={false} onLoad={() => setThere(sheet)} onError={() => setNoPage(sheet)} />}
-            {(!sheet || spot) && <div class="cut" ref={cut} aria-hidden={sheet ? 'true' : undefined} style={spot ? { left: `${spot[0] * 100}%`, top: `${spot[1] * 100}%`, width: `${spot[2] * 100}%`, height: `${spot[3] * 100}%` } : undefined}><Pic pic={x.pic} src={sheet ? sharpest(x.pic, fit * spot![2]) : sharp ?? usual!} /></div>}
+    <div class="ar-stage" ref={box} style={small ? { '--tall': `${Math.min((size.w || innerWidth - 30) - 2 * EDGE, sheet ? sheet.width / dense : x.cap) / shape + 2 * EDGE}px` } : undefined} data-near={near || undefined} data-can={can || undefined}>
+      <div class="ar-was" ref={old} aria-hidden="true" />
+      {swiping && small && <div class="ar-sides" ref={sides} aria-hidden="true">{beside.map((y, n) => y && <img key={y.id} class="dw-print" src={sharpest(y.pic, Math.min(y.cap, size.w))} alt="" style={(() => { const w = fitOf(y.shape, y.cap), W = size.w; return { width: `${w + 2 * EDGE}px`, height: `${w / y.shape + 2 * EDGE}px`, left: `${(W - w) / 2 - EDGE + (n ? 1 : -1) * (W + GAP)}px`, top: 0 } })()} />)}</div>}
+      <div class="ar-win" ref={win} key={x.id}>
+        <span class="ar-edge dw-print" />
+        <div class="ar-look">
+          <div class="ar-held" ref={held} style={{ width: `${fit}px`, height: `${fit / shape}px` }}>
+            {sheet && <img class="ar-whole" src={sharp ?? pageSrc!} alt={whole ? 'The whole page' : altFor(x.pic)} draggable={false} onLoad={() => setThere(sheet)} onError={() => setNoPage(sheet)} />}
+            {(!sheet || spot) && <div class="ar-cut" ref={cut} aria-hidden={sheet ? 'true' : undefined} style={spot ? { left: `${spot[0] * 100}%`, top: `${spot[1] * 100}%`, width: `${spot[2] * 100}%`, height: `${spot[3] * 100}%` } : undefined}><Pic pic={x.pic} src={sheet ? sharpest(x.pic, fit * spot![2]) : sharp ?? usual!} /></div>}
             {(sheet ? gold : row ? [row] : []).map((g, n) => <Band key={n} row={g} shape={shape} />)}
           </div>
         </div>
@@ -210,12 +210,12 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
 }
 
 /** Pale gold on the row the title is about. It leans the way the row does. */
-export const Band = ({ row: [x, y, w, h, drop], shape }: { row: Row; shape: number }) => <span class="band dw-mark" aria-hidden="true" style={{ left: `${x * 100}%`, top: `${(y + drop * x) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, transform: drop ? `skewY(${Math.atan(drop / shape)}rad)` : undefined }} />
+export const Band = ({ row: [x, y, w, h, drop], shape }: { row: Row; shape: number }) => <span class="ar-band dw-mark" aria-hidden="true" style={{ left: `${x * 100}%`, top: `${(y + drop * x) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, transform: drop ? `skewY(${Math.atan(drop / shape)}rad)` : undefined }} />
 
 /** Its small copy is already here from the wall, so it shows at once and the sharp one lands on top. */
 function Pic({ pic, src }: { pic: Picture; src: string }) {
   const [bad, setBad] = useState(false), [ready, setReady] = useState(pic.sizes[0].src)
   useEffect(() => { let gone = false; const e = new Image(); e.src = src; e.decode().then(() => { if (!gone) { setBad(false); setReady(src) } }, () => { if (!gone) setBad(true) }); return () => { gone = true } }, [src])
-  if (bad && ready !== src) return <span class="no-shot">The picture didn’t load</span>
-  return <img class="pic" src={ready} alt={altFor(pic)} draggable={false} />
+  if (bad && ready !== src) return <span class="ar-no-shot">The picture didn’t load</span>
+  return <img class="ar-pic" src={ready} alt={altFor(pic)} draggable={false} />
 }

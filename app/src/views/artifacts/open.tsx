@@ -23,7 +23,7 @@ interface Props {
 }
 /** Where a picture hangs on the wall now: the whole picture's place on the screen, even when only a part of it shows. */
 function onWall(root: Element, x: Piece, bring = false): Box | null {
-  const at = root.closest('.v-artifacts')?.querySelector<HTMLElement>(`.wall [data-id="${CSS.escape(x.id)}"] .dw-print`); if (!at) return null
+  const at = root.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(x.id)}"] .dw-print`); if (!at) return null
   let r = at.getBoundingClientRect()
   if (bring && (r.bottom < 80 || r.top > innerHeight - 80)) { at.scrollIntoView({ block: 'center' }); r = at.getBoundingClientRect() }
   if (r.bottom < 0 || r.top > innerHeight || !r.width) return null
@@ -50,7 +50,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const flight = useRef<Moving[]>([])
   const fly = (a: DOMRect | null, b: DOMRect | null, back: boolean, end: () => void) => {
     flight.current.forEach((m) => m.stop()); flight.current = []
-    const win = root.current?.querySelector<HTMLElement>('.flying'), pic = win?.querySelector('img')
+    const win = root.current?.querySelector<HTMLElement>('.ar-flying'), pic = win?.querySelector('img')
     if (!a || !b || !win || !pic) return end()
     const share = (r: DOMRect, wall: boolean) => { const w = r.height * x.shape; return Math.min(Math.max(0, (wall ? leadOf : startOf)(made, x) * w - 8), Math.max(0, w - r.width)) / w * 1000 }
     win.style.display = 'block'
@@ -61,10 +61,10 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b, back) / 10}%)`
   }
   /** Where the picture sits on the sheet, or will once the sheet has come up. */
-  const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
-  const showIt = (on: boolean) => { root.current!.querySelector<HTMLElement>('.shown')!.style.visibility = on ? '' : 'hidden' }
-  const scroller = () => root.current!.querySelector<HTMLElement>('.sheet-scroll') ?? root.current!
-  const windowOnWall = (bring = false) => { const b = onWall(root.current!, x, bring), at = b && root.current!.closest('.v-artifacts')!.querySelector(`.wall [data-id="${CSS.escape(x.id)}"] .glass-in`); return at?.getBoundingClientRect() ?? null }
+  const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.ar-held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.ar-leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
+  const showIt = (on: boolean) => { root.current!.querySelector<HTMLElement>('.ar-shown')!.style.visibility = on ? '' : 'hidden' }
+  const scroller = () => root.current!.querySelector<HTMLElement>('.ar-scroll') ?? root.current!
+  const windowOnWall = (bring = false) => { const b = onWall(root.current!, x, bring), at = b && root.current!.closest('.v-artifacts')!.querySelector(`.ar-wall [data-id="${CSS.escape(x.id)}"] .ar-glass-in`); return at?.getBoundingClientRect() ?? null }
 
   const first = useRef(true)
   useLayoutEffect(() => {
@@ -72,33 +72,33 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     if (first.current) {
       first.current = false
       dim.current?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })
-      if (still) { root.current!.querySelector('.shown')?.animate({ opacity: [0, 1] }, STILL); return }
+      if (still) { root.current!.querySelector('.ar-shown')?.animate({ opacity: [0, 1] }, STILL); return }
       if (small) { const a = windowOnWall(); if (a) { showIt(false); fly(a, spot(true), false, () => showIt(true)) } } else stage.current?.comeFrom(onWall(root.current!, x))
       return
     }
     const w = way.current; way.current = null
     if (from.current) { const b = from.current; from.current = null; if (small) scroller().scrollTop = 0; /* what was pressed is far under the page */ if (!still && !slides) stage.current?.comeFrom(b); return }
     scroller().scrollTop = 0
-    if (!w || still) root.current!.querySelector('.shown')?.animate({ opacity: [0, 1] }, STILL)
+    if (!w || still) root.current!.querySelector('.ar-shown')?.animate({ opacity: [0, 1] }, STILL)
     else if (slides) ink.current!.animate({ opacity: [0, 1], transform: [`translateX(${w.dir * 28}px)`, 'none'] }, { duration: CALM, easing: ARRIVE })
     else stage.current?.arrive(w.dir, w.at)
   }, [x, whole])
   // The words change with the picture, and are there a moment after it.
-  useLayoutEffect(() => { if (!leaving) root.current!.querySelectorAll('.words').forEach((e) => e.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })) }, [x])
+  useLayoutEffect(() => { if (!leaving) root.current!.querySelectorAll('.ar-words').forEach((e) => e.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })) }, [x])
 
   // Back to its own place, wherever the wall has it now.
   useLayoutEffect(() => {
-    if (!leaving) { root.current!.querySelectorAll('.fades').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); return }
+    if (!leaving) { root.current!.querySelectorAll('.ar-fades').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); return }
     let gone = false; const done = () => { if (!gone) { gone = true; onGone() } }
     const inside = root.current!.contains(document.activeElement) || document.activeElement === document.body
     const t = setTimeout(done, 900), frame = requestAnimationFrame(() => { // after the frame has scrolled the wall back
       const there = onWall(root.current!, x, true), to = still || whole ? null : small ? windowOnWall() : there
-      const button = root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.wall [data-id="${CSS.escape(x.id)}"]`)
+      const button = root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(x.id)}"]`)
       if (inside) (button ?? root.current!.closest('.v-artifacts')?.querySelector('h1'))?.focus({ preventScroll: true })
       const ms = still ? STILL : 200
-      root.current!.querySelectorAll('.fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
+      root.current!.querySelectorAll('.ar-fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
       if (!to && small) { setTimeout(done, still ? STILL : 300); return } // the sheet takes it down
-      if (!to) { root.current!.querySelector('.shown')?.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }).finished.then(done, () => {}); return }
+      if (!to) { root.current!.querySelector('.ar-shown')?.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }).finished.then(done, () => {}); return }
       if (small) { fly(spot(), to as DOMRect, true, done); showIt(false) } else stage.current?.goTo(to as Box, done)
     })
     return () => { gone = true; clearTimeout(t); cancelAnimationFrame(frame) }
@@ -141,27 +141,27 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   useEffect(() => { const t = setTimeout(() => { for (const y of [next, prev]) if (y) new Image().src = sharpest(y.pic, small ? innerWidth : Math.min(y.pic.width, innerWidth * 0.6)) }, 400); return () => clearTimeout(t) }, [x])
 
   const look = (z: NonNullable<Picture['zoom']>) => { if (small) scroller().scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' }); stage.current?.look(z) }
-  const show = <div class="shown">{slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={page} gold={gold} ledger={isLedger(x)} whole={whole} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}</div>
+  const show = <div class="ar-shown">{slides ? <Ink key={x.id} x={x} at={startOf(made, x)} row={row} box={ink} /> : <Stage key="stage" handle={stage} x={x} row={row} page={page} gold={gold} ledger={isLedger(x)} whole={whole} base={base} small={small} still={still} beside={[prev, next]} onSwipe={go} onEmpty={onClose} />}</div>
   const turns = (
-    <nav class="turns fades" aria-label="Pictures">
+    <nav class="ar-turns ar-fades" aria-label="Pictures">
       <button class="dw-glass dw-tap" aria-label="Previous" aria-disabled={!prev || undefined} onClick={() => go(-1)}><Icon name="back" /></button>
       <button class="dw-glass dw-tap" aria-label="Next" aria-disabled={!next || undefined} onClick={() => go(1)}><Icon name="next" /></button>
     </nav>
   )
-  const close = <button class={`x dw-tap fades${small ? ' dw-glass' : ''}`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+  const close = <button class={`ar-close dw-tap ar-fades${small ? ' dw-glass' : ''}`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
   const about = { f, x, page: !!page, whole, small, place: small ? '' : placeOf(made, x), onWhole: () => turn(!whole), onLook: slides || page ? null : look, openPerson }
   return (
-    <div ref={root} class={`open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (under && covered) || undefined}>
-      <div class={`fades ${small ? 'dw-dim' : 'dw-over'}`} ref={dim} onClick={onClose} />
+    <div ref={root} class={`ar-open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (under && covered) || undefined}>
+      <div class={`ar-fades ${small ? 'dw-dim' : 'dw-over'}`} ref={dim} onClick={onClose} />
       {small ? (
         <Leaf leaving={leaving} onClose={onClose} close={close}>
-          <header class="words"><Title x={x} title={title} /></header>
+          <header class="ar-words"><Title x={x} title={title} /></header>
           {show}
-          <section class="words" aria-label="About it"><About key={x.id} {...about} />{turns}</section>
+          <section class="ar-words" aria-label="About it"><About key={x.id} {...about} />{turns}</section>
         </Leaf>
-      ) : <>{show}<section class="words dw-glass is-read fades" aria-label="About it"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
-      {small && <span class={`flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
-      <p class="said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
+      ) : <>{show}<section class="ar-words dw-glass is-read ar-fades" aria-label="About it"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
+      {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
+      <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
     </div>
   )
 }
@@ -175,7 +175,7 @@ function useFlat() {
 /** On a phone it's a sheet, the same as a person's: it comes up from the bottom, and a pull down from its top closes it. */
 function Leaf({ leaving, onClose, close, children }: { leaving: boolean; onClose(): void; close: ComponentChildren; children: ComponentChildren }) {
   const { box, on } = usePull({ small: true, fill: true, enter: true, shut: onClose, quit: () => true, leaving })
-  return <div class="leaf" ref={(e) => { box.current = e }} {...on}><i class="grab" aria-hidden="true" /><div class="sheet-scroll">{children}</div>{close}</div>
+  return <div class="ar-leaf" ref={(e) => { box.current = e }} {...on}><i class="ar-grab" aria-hidden="true" /><div class="ar-scroll" data-scroll>{children}</div>{close}</div>
 }
 
 /** A strip on a phone: the ink large, and the whole strip under it with a window to slide along. */
@@ -191,8 +191,8 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
   const some = `calc(var(--across) / ${x.shape})`, top = x.pic.max ? `min(var(--ink), ${x.pic.max / x.shape}px)` : `min(var(--ink), max(min(${Math.round(x.pic.height)}px, ${some}), var(--least)))`
   return (
     <>
-      <div class="ink" ref={box} tabIndex={0} role="group" aria-label="The writing, to slide along" onScroll={show} style={{ height: top }}><span class="ink-in"><img src={sharpest(x.pic, 300 * x.shape)} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} onLoad={show} />{row && <Band row={row} shape={x.shape} />}</span></div>
-      <div class="rail dw-print" ref={rail} aria-hidden="true" onPointerDown={drag} onPointerMove={drag}><span class="rail-in"><img src={sharpest(x.pic, innerWidth)} alt="" width={x.pic.width} height={x.pic.height} draggable={false} /><span class="window" ref={win} /></span></div>
+      <div class="ar-ink" ref={box} tabIndex={0} role="group" aria-label="The writing, to slide along" onScroll={show} style={{ height: top }}><span class="ar-ink-in"><img src={sharpest(x.pic, 300 * x.shape)} alt={altFor(x.pic)} width={x.pic.width} height={x.pic.height} draggable={false} onLoad={show} />{row && <Band row={row} shape={x.shape} />}</span></div>
+      <div class="ar-rail dw-print" ref={rail} aria-hidden="true" onPointerDown={drag} onPointerMove={drag}><span class="ar-rail-in"><img src={sharpest(x.pic, innerWidth)} alt="" width={x.pic.width} height={x.pic.height} draggable={false} /><span class="ar-window" ref={win} /></span></div>
     </>
   )
 }
@@ -206,21 +206,21 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
   const proof = x.says.filter((y) => y.why || y.source || y.missing), reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
   const says = x.says.filter((y, n) => y.caption && tidy(y.caption).replace(/\.$/, '') !== tidy(x.title) && x.says.findIndex((z) => z.caption === y.caption) === n)
   const sure = place && x.label && x.under.includes(x.label) ? x.label : null
-  const typed = reads.length > 0 && p.kind === 'Record' && <div class="typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
+  const typed = reads.length > 0 && p.kind === 'Record' && <div class="ar-typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
-  const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
+  const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
     <>
       {small && who}
-      {says.map((y, n) => <p class={n ? 'says' : 'dw-story'} key={y.id}>{tidy(y.caption)}{sure && !n && <span class="dw-small"> {tidy(sure)}</span>}</p>)}
+      {says.map((y, n) => <p class={n ? 'ar-says' : 'dw-story'} key={y.id}>{tidy(y.caption)}{sure && !n && <span class="dw-small"> {tidy(sure)}</span>}</p>)}
       {sure && !says.length && <p class="dw-small dw-quiet">{tidy(sure)}</p>}
       {!small && who}
-      {(looks.length > 0 || page || knows) && <div class="ways">
+      {(looks.length > 0 || page || knows) && <div class="ar-ways">
         {looks.map((y) => <button key={y.id} onClick={() => onLook!(y.zoom!)}><span class="dw-link">{looks.length > 1 ? tidy(y.title) : 'Look Closer'}</span></button>)}
         {page && <button onClick={onWhole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
         {knows && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
-      {why && <div class="proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? '')}</p>}{proof.map((y) => (
+      {why && <div class="ar-proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? '')}</p>}{proof.map((y) => (
         <div key={y.id}>
           {y.why && <p>{tidy(y.why)}</p>}
           {y.missing && y.label !== 'On record' && <p>{tidy(y.missing)}</p>}

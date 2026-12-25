@@ -27,66 +27,72 @@ const lend = async (p) => {
 }
 const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 // It ends up large and on the screen, and not a speck where it set off from.
-const big = (p) => p.evaluate(() => { const e = document.querySelector('.stage > .win, .open .ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
+const big = (p) => p.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
 // The middle of the frame, since a page can reach past it on every side.
-const onIt = async (p) => { const r = await p.locator('.stage > .win').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2) }
+const onIt = async (p) => { const r = await p.locator('.ar-stage > .ar-win').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2) }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
-const shut = (p) => p.waitForFunction(() => !document.querySelector('.open'), null, { timeout: 3000 }).then(() => true, () => false)
+const shut = (p) => p.waitForFunction(() => !document.querySelector('.ar-open'), null, { timeout: 3000 }).then(() => true, () => false)
 
 try {
-  const p = await fresh(); await p.goto(on); await p.waitForSelector('.hung'); await W(p, 900)
+  const p = await fresh(); await p.goto(on); await p.waitForSelector('.ar-hung'); await W(p, 900)
   const wall = await p.evaluate(() => {
-    const box = document.querySelector('.wall').getBoundingClientRect(), out = { over: 0, wide: 0, soft: 0, small: 0, n: 0 }
-    for (const l of document.querySelectorAll('.line')) {
+    const box = document.querySelector('.ar-wall').getBoundingClientRect(), out = { over: 0, wide: 0, soft: 0, small: 0, n: 0 }
+    for (const l of document.querySelectorAll('.ar-line')) {
       let last = -1e9; for (const h of l.children) { const r = h.querySelector('.dw-print').getBoundingClientRect(); out.n++; if (r.left < last) out.over++; last = r.right; if (r.right > box.right + 1) out.wide++ }
     }
-    for (const e of document.querySelectorAll('.open *, .wall *, .years *')) if (e.childNodes.length && [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 15) out.small++
+    for (const e of document.querySelectorAll('.ar-open *, .ar-wall *, .ar-years *')) if (e.childNodes.length && [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 15) out.small++
     return out
   })
   ok(wall.n > 0 && !wall.over && !wall.wide && !wall.small, `the wall holds together (${JSON.stringify(wall)})`)
   ok(await p.evaluate(() => document.activeElement?.tagName) === 'H1', 'its title has the focus')
   ok(!(await p.evaluate(() => document.querySelector('.view-in').scrollWidth > innerWidth + 1)), 'nothing runs off the side')
-  const first = p.locator('.hung button').first(), id = await first.getAttribute('data-id'), depth = () => p.evaluate(() => document.querySelector('.view-in').scrollTop), was = await depth()
-  await first.click(); await p.waitForSelector('.open'); await W(p, 700)
+  const first = p.locator('.ar-hung button').first(), id = await first.getAttribute('data-id'), depth = () => p.evaluate(() => document.querySelector('.view-in').scrollTop), was = await depth()
+  await first.click(); await p.waitForSelector('.ar-open'); await W(p, 700)
   ok((await hash(p)).endsWith(`/${encodeURIComponent(id)}`) && await p.evaluate(() => document.activeElement?.tagName) === 'H2', 'a picture opens, with its title in focus and its own address'); ok(await big(p), 'and it’s as big as its frame')
-  const tight = await p.evaluate(() => [...document.querySelectorAll('.open button, .open a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 24) }).length); ok(!tight, `everything to press in it is big enough (${tight})`)
+  const tight = await p.evaluate(() => [...document.querySelectorAll('.ar-open button, .ar-open a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 24) }).length); ok(!tight, `everything to press in it is big enough (${tight})`)
   await p.keyboard.press('Escape'); ok(await shut(p) && !(await hash(p)).includes(encodeURIComponent(id)), 'Escape puts it back'); ok(await depth() === was, 'and the wall hasn’t moved'); ok(await first.evaluate((e) => e === document.activeElement), 'and what opened it has the focus')
-  await p.goForward(); await p.waitForSelector('.open'); await W(p, 500); await p.goBack(); ok(await shut(p), 'Forward opens it and Back closes it')
+  await p.goForward(); await p.waitForSelector('.ar-open'); await W(p, 500); await p.goBack(); ok(await shut(p), 'Forward opens it and Back closes it')
   await first.click(); await W(p, 500); const steps = await p.evaluate(() => history.length)
   for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowRight'); await W(p, 60) } await W(p, 500)
-  ok(await hash(p) !== `#/artifacts/${id}` && await p.evaluate(() => history.length) === steps, 'the arrow keys go on, without filling Back'); ok(await p.locator('.open .held').count() <= 1, 'and only one is there'); ok(await big(p), 'as big as the first')
+  ok(await hash(p) !== `#/artifacts/${id}` && await p.evaluate(() => history.length) === steps, 'the arrow keys go on, without filling Back'); ok(await p.locator('.ar-open .ar-held').count() <= 1, 'and only one is there'); ok(await big(p), 'as big as the first')
   // The keyboard, wherever a press has left the focus.
-  const inside = () => p.evaluate(() => !!document.activeElement?.closest('.open') && document.activeElement !== document.body); ok(await inside(), 'after the arrows the focus is still in it')
+  const inside = () => p.evaluate(() => !!document.activeElement?.closest('.ar-open') && document.activeElement !== document.body); ok(await inside(), 'after the arrows the focus is still in it')
   const here = await hash(p)
   if (!touch) {
     await onIt(p); await W(p, 700); for (let i = 0; i < 40 && await hash(p) === here; i++) { await p.keyboard.press('ArrowRight'); await W(p, 60) }
     ok(await hash(p) !== here, 'after a press on the picture the arrows still get to the next one'); await W(p, 500)
-    await p.locator('.open .words').click({ position: { x: 8, y: 8 } }); const a = await hash(p); await p.keyboard.press('ArrowLeft'); await W(p, 400); ok(await hash(p) !== a, 'and after a press on the words')
-    await p.locator('.open .turns button').last().click(); await W(p, 400); const c = await hash(p); await p.keyboard.press('ArrowLeft'); await W(p, 400); ok(await hash(p) !== c, 'and after a press on an arrow')
+    await p.locator('.ar-open .ar-words').click({ position: { x: 8, y: 8 } }); const a = await hash(p); await p.keyboard.press('ArrowLeft'); await W(p, 400); ok(await hash(p) !== a, 'and after a press on the words')
+    await p.locator('.ar-open .ar-turns button').last().click(); await W(p, 400); const c = await hash(p); await p.keyboard.press('ArrowLeft'); await W(p, 400); ok(await hash(p) !== c, 'and after a press on an arrow')
   }
   const seen = new Set(); let left = 0; for (let i = 0; i < 40; i++) { await p.keyboard.press('Tab'); if (!await inside()) left++; seen.add(await p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent)) }
   ok(!left && seen.has('Close') && seen.has('Previous') && seen.has('Next'), `Tab goes around everything in it and never out (${left} out)`); await p.keyboard.press('Shift+Tab'); ok(await inside(), 'and backward')
-  const who = p.locator('.people button').first(); if (await who.count()) { await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.keyboard.press('Escape'); await W(p, 700); ok(await p.locator('.open').count() === 1, 'somebody’s page opens over it and closes back to it'); ok(await inside(), 'with the focus back on who was pressed') }
-  await p.locator('.open .x').click({ clickCount: 2, delay: 20 }).catch(() => {}); ok(await shut(p) && /^#\/artifacts/.test(await hash(p)), `pressed twice, Close closes it once (${await hash(p)})`)
-  if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
+  const who = p.locator('.ar-people button').first(); if (await who.count()) { await who.click(); await p.waitForSelector('.view .sheet h2'); await W(p, 500); await p.keyboard.press('Escape'); await W(p, 700); ok(await p.locator('.ar-open').count() === 1, 'somebody’s page opens over it and closes back to it'); ok(await inside(), 'with the focus back on who was pressed') }
+  await p.locator('.ar-open .ar-close').click({ clickCount: 2, delay: 20 }).catch(() => {}); ok(await shut(p) && /^#\/artifacts/.test(await hash(p)), `pressed twice, Close closes it once (${await hash(p)})`)
+  if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.ar-choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.ar-choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
 
-  const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.open h2'); await W(l, 300); await l.locator('.open .x').click(); ok(await shut(l) && await l.locator('.hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
+  const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.ar-open h2'); await W(l, 300); await l.locator('.ar-open .ar-close').click(); ok(await shut(l) && await l.locator('.ar-hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
   if (!urlIn) {
-    const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
-    await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.open h2'); if (await m.locator('.ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
-    await l.goto(`${on}/records/lent-20`); const way = (t) => l.locator('.ways button', { hasText: t }), frame = () => l.locator('.stage > .win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
-    ok(await l.locator('.open .band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
+    const m = await fresh(); await m.goto(`${on}/records/lent-20`); await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'Whole Page comes up large, at the top'); await m.locator('.ar-ways button', { hasText: 'Just This Part' }).click(); await W(m, 1100); ok(await big(m), 'and so does the part again')
+    await m.goto(`${on}/records/lent-5`); await m.waitForSelector('.ar-open h2'); if (await m.locator('.ar-ways button', { hasText: 'Whole Page' }).count()) { await m.locator('.ar-ways button', { hasText: 'Whole Page' }).click(); await W(m, 1100); ok(await big(m), 'and from a strip') } await m.context().close()
+    await l.goto(`${on}/records/lent-20`); const way = (t) => l.locator('.ar-ways button', { hasText: t }), frame = () => l.locator('.ar-stage > .ar-win').boundingBox(); await way('Whole Page').waitFor(); await W(l, 500); const part = await frame()
+    ok(await l.locator('.ar-open .ar-band').count() === 1, 'a record opens on its page, with its line in gold'); await way('Whole Page').click(); await W(l, 500); const all = await frame()
     ok(all.height !== part.height && await way('Just This Part').count() === 1, 'Whole Page shows all of it'); await way('Just This Part').click(); await W(l, 500); ok(Math.abs((await frame()).height - part.height) < 1, 'and Just This Part goes back')
   }
-  await l.goto(`${on}/nothing-here`); await l.waitForSelector('.hung'); ok(!(await l.locator('.open').count()), 'an address that means nothing shows the wall'); await l.context().close()
+  await l.goto(`${on}/nothing-here`); await l.waitForSelector('.ar-hung'); ok(!(await l.locator('.ar-open').count()), 'an address that means nothing shows the wall'); await l.context().close()
   if (!touch) {
-    const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(on); await k.waitForSelector('.hung'); await W(k, 500)
-    let hid = 0; for (let i = 0; i < 40; i++) { await k.keyboard.press('Tab'); hid += await k.evaluate(() => { const e = document.activeElement; if (!e?.closest('.wall')) return 0; const r = e.querySelector('.dw-print').getBoundingClientRect(); return +(r.bottom < 90 || r.top > innerHeight - 98) }) } ok(!hid, `Tab never leaves a picture under the controls (${hid})`)
-    const y = k.locator('.years button').last(); if (await y.count()) { await y.focus(); await k.keyboard.press('Enter'); await W(k, 300); ok(await k.evaluate(() => !!document.activeElement?.closest('.wall')), 'a year pressed by key goes to its first picture') }
-    await k.locator('.hung button').first().click(); await k.waitForSelector('.open'); for (let i = 0; i < 12; i++) { await k.keyboard.press('ArrowRight'); await W(k, 150) } await k.keyboard.press('Escape'); await shut(k); await W(k, 200)
-    ok(await k.evaluate(() => { const e = document.activeElement, r = e?.getBoundingClientRect(); return !!e?.closest('.wall') && r.bottom > 0 && r.top < innerHeight }), 'closed far from where it opened, the wall shows the one you were on'); await k.context().close()
+    const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(on); await k.waitForSelector('.ar-hung'); await W(k, 500)
+    let hid = 0; for (let i = 0; i < 40; i++) { await k.keyboard.press('Tab'); hid += await k.evaluate(() => { const e = document.activeElement; if (!e?.closest('.ar-wall')) return 0; const r = e.querySelector('.dw-print').getBoundingClientRect(); return +(r.bottom < 90 || r.top > innerHeight - 98) }) } ok(!hid, `Tab never leaves a picture under the controls (${hid})`)
+    const y = k.locator('.ar-years button').last(); if (await y.count()) { await y.focus(); await k.keyboard.press('Enter'); await W(k, 300); ok(await k.evaluate(() => !!document.activeElement?.closest('.ar-wall')), 'a year pressed by key goes to its first picture') }
+    await k.locator('.ar-hung button').first().click(); await k.waitForSelector('.ar-open'); for (let i = 0; i < 12; i++) { await k.keyboard.press('ArrowRight'); await W(k, 150) } await k.keyboard.press('Escape'); await shut(k); await W(k, 200)
+    ok(await k.evaluate(() => { const e = document.activeElement, r = e?.getBoundingClientRect(); return !!e?.closest('.ar-wall') && r.bottom > 0 && r.top < innerHeight }), 'closed far from where it opened, the wall shows the one you were on'); await k.context().close()
   }
-  const n = await fresh(); await n.route(/\/img\//, (r) => r.abort()); await n.goto(on); await n.waitForSelector('.no-shot'); ok(true, 'a picture that doesn’t load says so'); await n.locator('.hung button').first().click(); await n.waitForSelector('.open h2'); ok(!n.said.length, 'and still opens to its words'); await n.context().close()
+  if (touch) { // a finger, since a mouse never pulls the words
+    const t = await fresh(); await t.goto(`${on}/${encodeURIComponent(id)}`); await t.waitForSelector('.ar-open h2'); await W(t, 900)
+    const pull = (from) => t.evaluate(async (from) => { const e = document.querySelector('.ar-scroll'); e.scrollTop = from; await new Promise((ok) => setTimeout(ok, 60)); const say = (k, y) => e.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 180, clientY: y })); say('pointerdown', 300); for (let y = 310; y < 700; y += 30) { say('pointermove', y); await new Promise((ok) => setTimeout(ok, 16)) } say('pointerup', 700); return e.scrollTop }, from)
+    await t.evaluate(() => { document.querySelector('.ar-scroll > :last-child').style.paddingBottom = '900px' }); const at = await pull(200); await W(t, 700); ok(at > 0 && await t.locator('.ar-open').count() === 1, `partway down, a finger scrolls the words and the sheet stays (${at})`)
+    await pull(0); ok(await shut(t), 'from its top, a pull down closes it'); await t.context().close()
+  }
+  const n = await fresh(); await n.route(/\/img\//, (r) => r.abort()); await n.goto(on); await n.waitForSelector('.ar-no-shot'); ok(true, 'a picture that doesn’t load says so'); await n.locator('.ar-hung button').first().click(); await n.waitForSelector('.ar-open h2'); ok(!n.said.length, 'and still opens to its words'); await n.context().close()
 } catch (e) { ok(false, `stopped: ${urlIn ? e.message.split('\n')[0] : e.message.slice(0, 1500)}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)
