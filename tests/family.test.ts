@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildFamily, lifespan, relationWord } from '../app/src/data/family.ts'
+import { buildFamily, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
 import { lifeInOrder } from '../app/src/data/life.ts'
 import { buildIndex, fold, near, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
@@ -76,4 +76,21 @@ test('search forgives accents, one slip, order and case', () => {
   assert.deepEqual(search(index, 'zzzzzz'), [])
   assert.deepEqual(search(index, '   '), [])
   assert.ok(near('clara', 'calra') && !near('clara', 'carol'))
+})
+test('people are found by a married name, by what the family calls them, and You by your own name', () => {
+  const index = buildIndex(f)
+  const she = f.shown.find((p) => p.name.known && otherNames(f, p).length)!
+  const o = otherNames(f, she)[0]
+  const hit = search(index, `${she.name.first} ${o.last}`).find((h) => h.person.id === she.id)
+  assert.equal(hit?.also, o.say)
+  assert.ok(search(index, 'grandma').length && search(index, 'grandma').every((h) => /grandmother/i.test(f.relation(h.person))))
+  assert.ok(search(index, 'dad').every((h) => /father/i.test(f.relation(h.person))))
+  const named = buildIndex({ ...f, get: (id) => (id === 'you' ? { ...f.get('you')!, ownName: 'Robin Merrow' } : f.get(id)) })
+  assert.equal(search(named, 'robin')[0].person.id, 'you')
+})
+test('a home never reads as a birthplace', () => {
+  for (const p of f.shown) { const s = mainSpot(p), say = sayPlace(s); if (s?.kind === 'home') assert.match(say!, /^Lived (in|near) /); if (s?.kind === 'born') assert.match(say!, /^Born /) }
+})
+test('somebody off the map is shown with a relative who is on it', () => {
+  for (const p of f.beside) assert.ok(f.people.includes(nearestOnMap(f, p)!), p.id)
 })

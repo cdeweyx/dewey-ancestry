@@ -16,11 +16,11 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   useEffect(() => { setFull(false); scroll.current?.scrollTo(0, 0) }, [id])
   useEffect(() => {
     const e = box.current!
-    const tell = () => { const b = e.getBoundingClientRect(); const beside = innerWidth > innerHeight && small; onInset(small && !beside ? { bottom: Math.min(innerHeight * 0.46, peek()) + 8, right: 0 } : { right: b.width + 24, bottom: 0 }) }
+    const tell = () => { const b = e.getBoundingClientRect(); const beside = innerWidth > innerHeight && small; onInset(small && !beside ? { bottom: peek() + 8, right: 0 } : { right: b.width + 24, bottom: 0 }) }
     tell(); const o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell)
     return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id])
-  const peek = () => Math.round(innerHeight * 0.44)
+  const peek = () => Math.round(Math.max(innerHeight * 0.46, 24.6 * parseFloat(getComputedStyle(document.documentElement).fontSize)))
   const g = useRef<{ y: number; h: number; moved: boolean; t: number } | null>(null)
   const down = (e: PointerEvent) => { if (!small || innerWidth > innerHeight) return; if (full && (e.target as HTMLElement).closest('.sheet-scroll')) return; g.current = { y: e.clientY, h: box.current!.offsetHeight, moved: false, t: e.timeStamp } }
   const move = (e: PointerEvent) => { const s = g.current; if (!s) return; const d = s.y - e.clientY; if (!s.moved && Math.abs(d) < 7) return; if (!s.moved) { s.moved = true; box.current!.setPointerCapture(e.pointerId) } setPull(Math.min(innerHeight * 0.92, Math.max(90, s.h + d))) }

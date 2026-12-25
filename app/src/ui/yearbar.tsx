@@ -25,7 +25,7 @@ export function YearBar({ first, year, onYear, upright }: { first: number; year:
   return (
     <div class={`years-bar pane${upright ? ' upright' : ''}`} data-g="30,.7,.42">
       <div class="years-track" ref={bar} role="slider" tabIndex={0} aria-label="Year" aria-orientation={upright ? 'vertical' : 'horizontal'} aria-valuemin={start} aria-valuemax={NOW} aria-valuenow={shown} aria-valuetext={shown >= 2000 ? 'Today' : `Around ${shown}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setHand(null)} onKeyDown={key}>
-        {ticks.map((t) => <span key={t} class="tick" style={upright ? { top: `${at(t)}%` } : { left: `${at(t)}%` }}>{t === NOW ? 'Today' : t}</span>)}
+        {ticks.map((t) => <span key={t} class={`tick${Math.abs(t - shown) < (upright ? 40 : 80) ? ' under' : ''}`} style={upright ? { top: `${at(t)}%` } : { left: `${at(t)}%` }}>{t === NOW ? 'Today' : t}</span>)}
         <span class="bead" style={upright ? { top: `${at(shown)}%` } : { left: `${at(shown)}%` }}>{word}</span>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, isSolid, lifespan } from '../data/family.ts'
+import { callThem, cap, isSolid, lifespan, saysMarried } from '../data/family.ts'
 import { lifeInOrder, type Moment } from '../data/life.ts'
 import type { Label, ParentLink, Person, Picture as Pic, Section } from '../data/types.ts'
 import { Icon } from './icons.tsx'
@@ -12,7 +12,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
   const face = faceOf(p)
   return (
     <header class="who">
-      {face && <button class="who-face" onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${callThem(p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}><Face p={p} big />{face.label === 'Not confirmed' && <span class="face-says">{tidy(face.label)}</span>}</button>}
+      {face && <button class="who-face" onClick={() => onPicture(p.pictures, p.pictures.indexOf(face))} aria-label={`See the picture of ${callThem(p)}${face.label && face.label !== 'On record' ? `. ${face.label}` : ''}`}><Face p={p} big />{face.label === 'Family story' && <span class="face-says">{tidy(face.label)}</span>}</button>}
       <div>
         <h2 ref={heading} tabIndex={-1} class={p.name.full.length > 30 ? 'long' : p.name.full.length > 17 ? 'mid' : ''}>{p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.full : callThem(p)}</h2>
         <p class="who-is">{p.id === 'you' ? 'You' : f.relation(p)}</p>
@@ -38,13 +38,14 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
   const tree = [...life.dated, ...life.undated].some((m) => m.label === 'In the family tree')
   return (
     <>
+      <Kin f={f} p={p} onOpen={onOpen} />
       {p.story && <div class="story"><p>{tidy(p.story.text)}</p>{!firstHand(p.story.source) && <Truth label={p.story.label} />}{p.story.source && <span class="src">{tidy(p.story.source)}</span>}</div>}
       {(onLand && landing || page >= 0) && <div class="acts">
         {onLand && landing && <button class="btn main" onClick={onLand}><Icon name="down" />Go down to {landing.place}</button>}
         {page >= 0 && !(onLand && landing) && <button class="btn main" onClick={() => onPicture(pics, page)}><Icon name="page" />See the record</button>}
       </div>}
       {pics.length > 0 && <section aria-label="Pictures and records"><h3>Pictures and records</h3>
-        <ul class="pics">{pics.map((x, i) => <li key={x.id} class={x.width > x.height * 2.2 ? 'strip' : ''} style={x.max ? { maxWidth: `${x.max}px` } : undefined}><button onClick={() => onPicture(pics, i)}><Picture pic={x} class={x.kind !== 'Photo' || /\b(grave)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`) ? 'whole' : x.height > x.width * 1.6 ? 'tall' : ''} width="(max-width: 760px) 44vw, 200px" alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year && !picName(x).includes(String(x.year)) ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
+        <ul class="pics">{pics.map((x, i) => <li key={x.id} class={x.width > x.height * 2.2 ? 'strip' : ''} style={x.max ? { maxWidth: `${x.max}px` } : undefined}><button onClick={() => onPicture(pics, i)}><Picture pic={x} class={x.kind !== 'Photo' || /\b(grave)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`) ? 'whole' : x.height > x.width * 1.9 ? 'tall' : x.height > x.width * 1.6 ? 'mid' : ''} width={x.width > x.height * 2.2 || pics.length === 1 ? '(max-width: 760px) 92vw, 780px' : '(max-width: 760px) 44vw, 240px'} alt={altFor(x, p)} /><span><b>{x.kind}{picName(x) !== x.kind ? '. ' : ''}</b>{picName(x) !== x.kind && picName(x)}{x.year && !picName(x).includes(String(x.year)) ? `, ${x.about ? 'about ' : ''}${x.year}` : ''}{x.label && <em>{tidy(x.label)}</em>}</span></button></li>)}</ul>
       </section>}
       {!blank && <section><h3>Life, in order</h3>
         {dated.length > 0 && <ol class="life">{dated.map((m, i) => 'section' in m ? <li key={i}><div class="part-of"><People s={m.section} onPicture={onPicture} /></div></li> : <li key={i}><span class="when">{m.when}</span><Said m={m} once={from} /></li>)}</ol>}
@@ -54,7 +55,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
         {tree && <p class="note">“In the family tree” means somebody entered it in the tree. We haven’t checked it against a record.</p>}
       </section>}
       <Line f={f} p={p} onOpen={onOpen} />
-      <Kin f={f} p={p} onOpen={onOpen} />
+      <Siblings f={f} p={p} onOpen={onOpen} />
     </>
   )
 }
@@ -112,6 +113,7 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
           )
         })}
       </ol>
+      {[...new Set(p.parents.filter((q) => !q.id && q.why && q.why.length >= 32).map((q) => q.why!))].map((why) => <p class="note" key={why}>{p.parents.filter((q) => !q.id && q.why === why).length > 1 ? 'Father and mother' : cap(p.parents.find((q) => q.why === why)!.role)}: {tidy(why)}</p>)}
     </section>
   )
 }
@@ -125,30 +127,39 @@ const Proof = ({ link }: { link: ParentLink }) => (
 )
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
+/** A few words fit in the box. A longer reason goes with how you're related, further down. */
+const shortWhy = (why?: string) => (why && why.length < 32 ? why.replace(/\.$/, '') : "We don't know")
+/** The way up and down the family, right under the name: parents, who they married, children. */
 function Kin({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
+  const [all, setAll] = useState(false)
   const kids = f.children(p.id)
   const wed = p.spouses.flatMap((id) => f.get(id) ?? [])
-  const parents = f.site.people.includes(p) || p.parents.some((q) => q.id)
-  // Brothers and sisters, only when the tree has them. Somebody who shares one parent counts, and we don't say which.
-  const sibs = [...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id)
+  const parents = f.people.includes(p) || p.parents.some((q) => q.id)
+  // The tree mostly follows one child in each family, so a lone child far back doesn't mean an only child.
+  const one = kids.length === 1 && (p.back ?? 0) > 2 ? 'Child on your line' : 'Child'
+  const show = all || kids.length <= 4 ? kids : kids.slice(0, 3)
+  if (!parents && !wed.length && !kids.length) return null
   return (
-    <section><h3>Family</h3>
+    <section class="near" aria-label="Parents, marriage and children">
       <ul class="kin">
-        {parents && p.parents.map((q, i) => {
+        {parents && p.parents.map((q) => {
           const who = f.get(q.id)
           const role = q.role === 'parent' ? 'Parent' : q.role === 'father' ? 'Father' : 'Mother'
-          return who ? <li key={i}><Go who={who} role={role} onOpen={onOpen} /></li>
-            : <li key={i}><span class="kin-none"><small>{role}</small><b>{tidy(q.why ?? "We don't know.")}</b></span></li>
+          return who ? <li key={role + who.id}><Go who={who} role={role} onOpen={onOpen} /></li>
+            : <li key={role}><span class="kin-none"><small>{role}</small><b>{tidy(shortWhy(q.why))}</b></span></li>
         })}
         {wed.map((k) => <li key={k.id}><Go who={k} role={saysMarried(p, k) || saysMarried(k, p) ? 'Married' : 'With'} onOpen={onOpen} /></li>)}
-        {kids.map((k) => <li key={k.id}><Go who={k} role="Child" onOpen={onOpen} /></li>)}
-        {sibs.map((k) => <li key={k.id}><Go who={k} role="Brother or sister" onOpen={onOpen} /></li>)}
+        {show.map((k) => <li key={k.id}><Go who={k} role={one} onOpen={onOpen} /></li>)}
+        {show.length < kids.length && <li><button class="kin-more" aria-expanded={false} onClick={() => setAll(true)}><b>All {kids.length} children</b></button></li>}
       </ul>
     </section>
   )
 }
-/** The tree pairs some couples only because they had a child. "Married" needs a line that says so. */
-const saysMarried = (a: Person, b: Person) => a.lines.some((l) => /\bmarried\b/i.test(l.text) && [b.name.first, b.name.last].some((n) => n && l.text.includes(n)))
+/** Brothers and sisters, only when the tree has them. Somebody who shares one parent counts, and we don't say which. */
+function Siblings({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
+  const sibs = [...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id)
+  return sibs.length === 0 ? null : <section><h3>{sibs.length === 1 ? 'Brother or sister' : 'Brothers and sisters'}</h3><ul class="kin">{sibs.map((k) => <li key={k.id}><Go who={k} role="" onOpen={onOpen} /></li>)}</ul></section>
+}
 const Go = ({ who, role, onOpen }: { who: Person; role: string; onOpen(id: string): void }) => (
-  <button onClick={() => onOpen(who.id)}><Face p={who} /><span><small>{role}</small><b>{callThem(who)}</b>{(!who.living || who.born) && <small>{lifespan(who)}</small>}</span></button>
+  <button onClick={() => onOpen(who.id)}><Face p={who} /><span>{role && <small>{role}</small>}<b>{callThem(who)}</b>{(!who.living || who.born) && <small>{lifespan(who)}</small>}</span></button>
 )

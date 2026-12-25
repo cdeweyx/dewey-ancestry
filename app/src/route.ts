@@ -14,10 +14,12 @@ export function parse(hash: string): Route {
   return { at: 'above' }
 }
 export const href = (r: Route) => (r.at === 'above' ? '#/' : r.at === 'list' ? `#/list${r.id ? `/${encodeURIComponent(r.id)}` : ''}` : `#/${r.at}/${encodeURIComponent(r.id)}`)
-export const go = (r: Route) => { if (location.hash !== href(r)) location.hash = href(r) }
+/** Whether the last change was a press in the app, and not the browser's Back or Forward. */
+export const came = { byPress: false, pressing: false }
+export const go = (r: Route) => { if (location.hash !== href(r)) { came.pressing = true; location.hash = href(r) } }
 
 export function useRoute(): Route {
   const [r, set] = useState(() => parse(location.hash))
-  useEffect(() => { const f = () => set(parse(location.hash)); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { came.byPress = came.pressing; came.pressing = false; set(parse(location.hash)) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   return r
 }

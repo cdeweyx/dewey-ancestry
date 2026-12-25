@@ -1,19 +1,22 @@
 import type { Family } from './family.ts'
-import { mainPlace } from './family.ts'
+import { mainSpot, otherNames, sayPlace } from './family.ts'
 import type { Person } from './types.ts'
 
 const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l' }
 export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßł]/g, (c) => FOLD[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '')
 const words = (s: string) => fold(s).split(/[^a-z0-9×]+/).filter(Boolean)
 
-export interface Hit { person: Person; score: number; why: string }
-interface Entry { person: Person; name: string[]; place: string[]; relation: string[]; years: string }
+/** `also` is the married name that matched, in words. */
+export interface Hit { person: Person; score: number; why: string; also: string }
+interface Entry { person: Person; name: string[]; other: { words: string[]; say: string }[]; place: string[]; relation: string[]; years: string }
 export type Index = Entry[]
 
 export function buildIndex(f: Family): Index {
-  return f.shown.filter((p) => p.name.known).map((p) => ({
+  const you = f.get('you')
+  return [...(you ? [you] : []), ...f.shown].filter((p) => p.name.known).map((p) => ({
     person: p,
-    name: words(p.name.full + ' ' + p.name.short),
+    name: words(p.id === 'you' ? `${p.ownName ?? ''} you me myself` : p.name.full + ' ' + p.name.short),
+    other: otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })),
     place: words(p.places.map((s) => s.name).join(' ')),
     relation: words(f.relation(p).replace('Your ', '')),
     years: [p.born?.text, p.died?.text].filter(Boolean).join(' '),
@@ -23,6 +26,7 @@ export function buildIndex(f: Family): Index {
 /** One wrong, missing, extra or swapped letter. Enough for "Jospehine", not so much that short names all match. */
 export function near(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false
+  if (a[0] !== b[0] && !(a[0] === b[1] && a[1] === b[0])) return false // people get the first letter right
   let i = 0
   while (i < a.length && a[i] === b[i]) i++
   if (i === a.length && i === b.length) return true
@@ -30,9 +34,16 @@ export function near(a: string, b: string): boolean {
     (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
 }
 
+/** What people call each other at home. These only ever mean a relation, never part of a name. */
+const HOME: Record<string, string> = { mom: 'mother', mum: 'mother', mommy: 'mother', mama: 'mother', mother: 'mother', dad: 'father', daddy: 'father', papa: 'father', father: 'father', grandma: 'grandmother', grandmom: 'grandmother', granny: 'grandmother', gran: 'grandmother', nana: 'grandmother', grandmother: 'grandmother', grandpa: 'grandfather', granddad: 'grandfather', grandad: 'grandfather', gramps: 'grandfather', grandfather: 'grandfather' }
+
 function word(q: string, e: Entry): [number, string] {
+  if (HOME[q] && !e.name.includes(q)) return e.relation.includes(HOME[q]) ? [8, 'relation'] : [0, '']
   if (e.name.includes(q)) return [10, 'name']
   if (e.name.some((w) => w.startsWith(q))) return [7, 'name']
+  const other = e.other.find((o) => o.words.includes(q)) ?? (q.length > 1 ? e.other.find((o) => o.words.some((w) => w.startsWith(q))) : undefined)
+  if (other) return [6.5, `also ${other.say}`]
+  if (q.length > 3 && e.relation.includes(q)) return [6, 'relation']
   if (/^\d{3,4}$/.test(q) && e.years.includes(q)) return [6, 'year']
   if (q.length > 3 && e.name.some((w) => near(q, w) || near(q, w.slice(0, q.length)))) return [4, 'name']
   if (e.place.some((w) => w.startsWith(q)) && q.length > 2) return [3, 'place']
@@ -47,15 +58,16 @@ export function search(index: Index, query: string, limit = 40): Hit[] {
   const hits: Hit[] = []
   for (const e of index) {
     let score = 0
-    let why = 'name'
+    let why = 'name', also = ''
     for (const q of qs) {
       const [s, w] = word(q, e)
       if (!s) { score = 0; break }
       score += s
-      if (w === 'place') why = e.person.places.find((x) => words(x.name).some((t) => t.startsWith(q)))?.name ?? mainPlace(e.person) ?? ''
+      if (w.startsWith('also ')) also = w.slice(5)
+      else if (w === 'place') why = sayPlace(e.person.places.find((x) => words(x.name).some((t) => t.startsWith(q))) ?? mainSpot(e.person)) ?? ''
       else if (w === 'relation' && why === 'name') why = ''
     }
-    if (score) hits.push({ person: e.person, score: score / qs.length, why: why === 'name' ? '' : why })
+    if (score) hits.push({ person: e.person, score: score / qs.length, why: why === 'name' ? '' : why, also })
   }
   return hits.sort((a, b) => b.score - a.score || (a.person.back ?? 3) - (b.person.back ?? 3) || (b.person.born?.year ?? 0) - (a.person.born?.year ?? 0)).slice(0, limit)
 }

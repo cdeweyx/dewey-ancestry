@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, lifespan, mainPlace } from '../data/family.ts'
+import { callThem, lifespan, mainSpot, sayPlace } from '../data/family.ts'
 import { buildIndex, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
 import { Face, faceOf, trapTab } from './bits.tsx'
@@ -25,7 +25,7 @@ export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: s
     const seen = f.shown.filter((p) => (p.back ?? 0) > 2 && (faceOf(p) || f.site.landings[p.id]))
     return [...close, ...seen].slice(0, 9)
   }, [f])
-  const rows: { person: Person; why: string }[] = q.trim() ? hits : near.map((person) => ({ person, why: '' }))
+  const rows: { person: Person; why: string; also: string }[] = q.trim() ? hits : near.map((person) => ({ person, why: '', also: '' }))
   const at = Math.min(on, Math.max(0, rows.length - 1))
   useEffect(() => { list.current?.children[at]?.scrollIntoView({ block: 'nearest' }) }, [at])
   const key = (e: KeyboardEvent) => {
@@ -43,11 +43,11 @@ export function Finder({ f, onOpen, onClose, onList }: { f: Family; onOpen(id: s
         </div>
         <p class="finder-say" role="status">{q.trim() ? (rows.length ? `${rows.length === 40 ? 'The first 40' : rows.length} ${rows.length === 1 ? 'person' : 'people'}` : '') : 'Closest to you'}</p>
         {rows.length > 0 && <ul class="hits" id="found" role="listbox" aria-label="People" ref={list}>
-          {rows.map(({ person: p, why }, i) => (
+          {rows.map(({ person: p, why, also }, i) => (
             <li key={p.id} id={`hit-${p.id}`} role="option" aria-selected={i === at} onClick={() => onOpen(p.id)} onPointerMove={() => i !== at && setOn(i)}>
               <Face p={p} />
-              <span class="hit-main"><b>{callThem(p)}</b><small>{f.relation(p)}</small><small class="hit-low">{[lifespan(p), why || mainPlace(p)].filter(Boolean).join(' · ')}</small></span>
-              <span class="hit-side"><span>{lifespan(p)}</span><small>{why || mainPlace(p) || ''}</small></span>
+              <span class="hit-main"><b>{p.id === 'you' ? p.ownName ?? 'You' : callThem(p)}{also && <i>, {also}</i>}</b><small>{f.relation(p)}</small><small class="hit-low">{[lifespan(p), why || sayPlace(mainSpot(p))].filter(Boolean).join(' · ')}</small></span>
+              <span class="hit-side"><span>{lifespan(p)}</span><small>{why || sayPlace(mainSpot(p)) || ''}</small></span>
             </li>
           ))}
         </ul>}

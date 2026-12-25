@@ -18,7 +18,7 @@ interface LandingApi {
   can(id: string): string | null
   words(id: string): Words
   town(id: string): { lat: number; lon: number; name: string; close: string } | null
-  open(host: HTMLElement, o: { person: Person; base: string; inset: Inset; reduced: boolean; quality: 'full' | 'light'; hold?: boolean; onStep(s: LandStep | { step: LandStep }): void; onState?(s: unknown): void; onRise(v?: unknown): void; onError(e: { reason: string }): void; onProgress?(n: number): void }): OnTheGround
+  open(host: HTMLElement, o: { person: Person; base: string; inset: Inset; reduced: boolean; quality: 'high' | 'low'; hold?: boolean; onStep(s: LandStep | { step: LandStep }): void; onState?(s: unknown): void; onRise(v?: unknown): void; onError(e: { reason: string }): void; onProgress?(n: number): void }): OnTheGround
 }
 declare global { interface Window { Landing?: LandingApi } }
 

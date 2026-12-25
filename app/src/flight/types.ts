@@ -18,6 +18,8 @@ export interface FlightOptions {
   base: string
   /** A face, and for a small print the biggest circle it can fill, as a radius. */
   photo: (id: string) => string | { src: string; max: number } | null
+  /** For somebody with no photo: a small paper print of the record that names them. */
+  record?: (id: string) => { src: string; w: number; h: number; title: string; label: string; year: number | null } | null
   quality: 'full' | 'light'
   reduced: boolean
   onProgress: (part: number) => void
@@ -28,11 +30,13 @@ export interface Flight {
   setActive(on: boolean, o?: { unload?: boolean }): Promise<unknown> | void
   home(o?: { instant?: boolean }): Promise<void> | void
   /** `low` comes in closer and keeps sinking, for the moment before a landing opens. */
-  goTo(id: string, o?: { instant?: boolean; low?: boolean; pitch?: number; place?: { lat: number; lon: number; name: string; close: string; say?: string } }): Promise<void> | void
+  goTo(id: string, o?: { instant?: boolean; low?: boolean; pitch?: number; place?: { lat: number; lon: number; name: string; close: string; say?: string }; also?: string }): Promise<void> | void
   goYear(year: number, o?: { instant?: boolean }): Promise<void> | void
   select(id: string | null): void
   setInset(i: Inset): void
   setReduced(on: boolean): void
+  /** For a room: the marker at the front says the name instead of "You". */
+  setNames?(on: boolean): void
   getView(): unknown
   setView(v: unknown): void
   zoom(factor: number): void

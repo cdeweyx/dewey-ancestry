@@ -4,6 +4,8 @@ import { Truth, altFor, picName, tidy, trapTab, useFocusHere } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
 interface View { k: number; x: number; y: number } // k = 1 fits the whole picture. x and y are the middle, 0 to 1
+/** The biggest copy, except on a phone, where a page 1,600 wide is already sharper than the screen and a bigger one costs too much memory. */
+const bigEnough = (p: Pic) => (Math.min(innerWidth, innerHeight) < 600 && p.sizes.find((s) => s.w >= 1600)) || p.sizes[p.sizes.length - 1]
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 /** One picture or page, big. Drag, pinch, scroll, keys or buttons, and one press to the part worth reading. */
@@ -42,7 +44,7 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
       paint()
       if (!done) raf.current = requestAnimationFrame(tick)
     }
-    tick(); setClose(goal.current.k > 1.4)
+    tick(); setClose(goal.current.k > 1.25)
   }
   const to = (g: View, slow = false) => { goal.current = hold(g); run(slow) }
   const zoomAt = (f: number, cx?: number, cy?: number) => {
@@ -50,6 +52,7 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
     const ox = (cx ?? w / 2) - w / 2, oy = (cy ?? h / 2) - h / 2
     to({ k, x: g.x + (ox / pw) * (1 / g.k - 1 / k), y: g.y + (oy / ph) * (1 / g.k - 1 / k) })
   }
+  const onLine = useRef(false) // still where "Go to the line" left it, so it stays there when the words below grow
   const whole = () => to({ k: 1, x: 0.5, y: 0.5 }, true)
   // On a phone held upright a wide strip fits as an unreadable ribbon, so it opens close up, at its left end, ready to drag along.
   const ribbon = () => { const { w, h, ph, pw } = fit(); return !pic.zoom && !pic.calm && h > w * 0.7 && pw / ph > 2 && ph < h * 0.4 }
@@ -61,20 +64,20 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
     if (h > w * 0.7 && w < 700 && k < near) return { k: near, x: x + w / (pw * near) / 2, y: y + zh / 2 }
     return Math.min(k, most()) > 1.3 ? { k, x: x + zw / 2, y: y + zh / 2 } : null
   }
-  const part = () => { const g = line(); if (g) to(g, true) }
+  const part = () => { const g = line(); if (g) { to(g, true); onLine.current = true } }
 
   // A picture the browser already has can finish before this runs, so ask instead of waiting for a load that's been and gone.
-  useEffect(() => { const e = img.current; setState(e?.complete && e.naturalWidth ? 'ok' : 'loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); paint() }, [i])
+  useEffect(() => { const e = img.current; setState(e?.complete && e.naturalWidth ? 'ok' : 'loading'); v.current = goal.current = { k: 1, x: 0.5, y: 0.5 }; setClose(false); onLine.current = false; paint() }, [i])
   useEffect(() => { if (state !== 'ok') return; const r = ribbon(); setLong(r); if (r) { v.current = goal.current = read(); paint(); setClose(true) } }, [state, i])
   // On the big screen nobody is at the controls, so once the room has seen the whole page we move in to the words that matter.
   useEffect(() => { if (!showing || state !== 'ok' || !pic.zoom) return; const t = setTimeout(part, 2600); return () => clearTimeout(t) }, [showing, state, i])
-  useEffect(() => { const o = new ResizeObserver(() => { goal.current = hold(goal.current); v.current = goal.current; paint() }); o.observe(stage.current!); return () => { o.disconnect(); cancelAnimationFrame(raf.current) } }, [i])
+  useEffect(() => { const o = new ResizeObserver(() => { goal.current = (goal.current.k > 1 && onLine.current && line()) ? hold(line()!) : hold(goal.current); v.current = goal.current; paint() }); o.observe(stage.current!); return () => { o.disconnect(); cancelAnimationFrame(raf.current) } }, [i])
   useEffect(() => {
-    const s = stage.current!, fingers = new Map<number, [number, number]>(); let gap = 0, moved = 0, last = 0
+    const s = stage.current!, fingers = new Map<number, [number, number]>(); let gap = 0, moved = 0, last = 0, from: [number, number] = [0, 0], alone = true
     const stop = new AbortController(), o = { signal: stop.signal, passive: false }
     const xy = (e: PointerEvent): [number, number] => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] }
     s.addEventListener('wheel', (e) => { e.preventDefault(); const b = s.getBoundingClientRect(); zoomAt(Math.exp(-clamp(e.deltaY, -80, 80) * (e.ctrlKey ? 0.012 : 0.004)), e.clientX - b.left, e.clientY - b.top) }, o)
-    s.addEventListener('pointerdown', (e) => { s.setPointerCapture(e.pointerId); fingers.set(e.pointerId, xy(e)); gap = 0; if (fingers.size === 1) moved = 0 }, o)
+    s.addEventListener('pointerdown', (e) => { s.setPointerCapture(e.pointerId); fingers.set(e.pointerId, xy(e)); gap = 0; onLine.current = false; if (fingers.size === 1) { moved = 0; from = xy(e); alone = true } else alone = false }, o)
     s.addEventListener('pointermove', (e) => {
       const was = fingers.get(e.pointerId); if (!was) return
       const at = xy(e); moved += Math.hypot(at[0] - was[0], at[1] - was[1]); fingers.set(e.pointerId, at)
@@ -82,7 +85,11 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
       if (fingers.size === 1) { goal.current = hold({ k: g.k, x: g.x - (at[0] - was[0]) / (pw * g.k), y: g.y - (at[1] - was[1]) / (ph * g.k) }); v.current = { ...goal.current }; cancelAnimationFrame(raf.current); paint() }
       else if (fingers.size === 2) { const [a, b] = [...fingers.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) { zoomAt(now / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); v.current = { ...goal.current }; paint() } gap = now }
     }, o)
-    const up = (e: PointerEvent) => { if (!fingers.delete(e.pointerId)) return; gap = 0; if (moved < 8 && !fingers.size && e.type === 'pointerup') { if (e.timeStamp - last < 320) { const [x, y] = xy(e); goal.current.k > 1.4 ? whole() : zoomAt(3, x, y); last = 0 } else last = e.timeStamp } }
+    const up = (e: PointerEvent) => { if (!fingers.delete(e.pointerId)) return; gap = 0
+      // With the whole picture in view, a sideways swipe goes to the next one.
+      const [dx, dy] = [xy(e)[0] - from[0], xy(e)[1] - from[1]]
+      if (alone && !fingers.size && e.type === 'pointerup' && goal.current.k <= 1.05 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.6) { if (!showing) step(dx < 0 ? 1 : -1); return }
+      if (moved < 8 && !fingers.size && e.type === 'pointerup') { if (e.timeStamp - last < 320) { const [x, y] = xy(e); goal.current.k > 1.4 ? whole() : zoomAt(3, x, y); last = 0 } else last = e.timeStamp } }
     s.addEventListener('pointerup', up, o); s.addEventListener('pointercancel', up, o)
     return () => stop.abort()
   }, [i])
@@ -104,7 +111,7 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
   return (
     <div class="viewer" role="dialog" aria-modal="true" aria-label={picName(pic)} onKeyDown={trapTab}>
       <div class="viewer-stage" ref={stage}>
-        <img key={pic.id} ref={img} class={`${state}${most1 && !pic.calm && pic.kind !== 'From the time' ? ' print' : ''}`} alt={altFor(pic)} src={pic.sizes[pic.sizes.length - 1].src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
+        <img key={pic.id} ref={img} class={`${state}${most1 && !pic.calm && pic.kind !== 'From the time' ? ' print' : ''}`} alt={altFor(pic)} src={bigEnough(pic).src} draggable={false} onLoad={() => { setState('ok'); paint() }} onError={() => setState('bad')} />
         {long && close && !showing && <p class="viewer-drag pane">Drag sideways to read it</p>}
         {state === 'loading' && <p class="viewer-say">Opening…</p>}
         {state === 'bad' && <p class="viewer-say">This picture didn’t load. Close it and try again.</p>}
@@ -118,7 +125,7 @@ export function Viewer({ list, start, still: stillAll, showing = false, onClose 
         </div>
         <div class="viewer-acts">
           {/* One button that changes its words, so the keyboard doesn't lose its place when it's pressed. */}
-          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? `Whole ${pic.kind === 'Record' ? 'page' : 'picture'}` : 'Go to the line'}</button>}
+          {(close || line()) && <button class="btn main" onClick={close ? whole : part}>{close ? 'See all of it' : 'Go to the line'}</button>}
           <button class="icon-btn" onClick={() => zoomAt(1 / 1.6)} aria-label="Farther"><Icon name="minus" /></button>
           <button class="icon-btn" onClick={() => zoomAt(1.6)} aria-label="Closer"><Icon name="plus" /></button>
           {list.length > 1 && <><button class="icon-btn" onClick={() => step(-1)} disabled={i === 0} aria-label="The one before"><Icon name="back" /></button><button class="icon-btn" onClick={() => step(1)} disabled={i === list.length - 1} aria-label="The next one"><Icon name="next" /></button></>}

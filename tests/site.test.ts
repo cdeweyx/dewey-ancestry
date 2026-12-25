@@ -34,9 +34,9 @@ const make = (o: any = {}) => { const out = path.join(box, `out-${Math.random().
 const all = (d: string): string[] => readdirSync(d).flatMap((n) => { const f = path.join(d, n); return statSync(f).isDirectory() ? all(f) : [f] })
 
 test('a label or a picture changes on the next build, and nothing is left behind', async () => {
-  const a = await make({ finds: { items: [item('one'), item('two', { label: 'Not confirmed' })] } })
+  const a = await make({ finds: { items: [item('one'), item('two', { label: 'Family story' })] } })
   const pics = (s: any) => s.site.people.find((p: any) => p.id === 'p2').pictures
-  assert.deepEqual(pics(a).map((x: any) => [x.id, x.label]), [['one', 'Probably'], ['two', 'Not confirmed']])
+  assert.deepEqual(pics(a).map((x: any) => [x.id, x.label]), [['one', 'Probably'], ['two', 'Family story']])
   const b = await make({ finds: { items: [item('two')] } })
   assert.deepEqual(pics(b).map((x: any) => [x.id, x.label]), [['two', 'Probably']])
   const gone = pics(a)[0].sizes[0].src.slice(4, 20)

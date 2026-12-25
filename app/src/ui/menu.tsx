@@ -5,7 +5,7 @@ import { trapTab } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
 const phone = async (method: string) => (await fetch('phone', { method, headers: { 'x-dewey': '1' } })).json() as Promise<{ on: boolean; url?: string; password?: string; why?: string }>
-export const onThisMac = () => ['localhost', '127.0.0.1'].includes(location.hostname)
+export const onThisMac = () => ['localhost', '127.0.0.1'].includes(location.hostname) && !(matchMedia('(pointer: coarse)').matches && innerWidth < 760)
 
 export function Menu({ s, set, onClose, onShow, onList, onLearn, showing }: { s: Settings; set(p: Partial<Settings>): void; onClose(): void; onShow: (() => void) | null; onList(): void; onLearn: (() => void) | null; showing: boolean }) {
   const [page, setPage] = useState<'menu' | 'phone' | 'labels'>('menu')

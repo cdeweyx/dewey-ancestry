@@ -1,0 +1,101 @@
+// The whole visit, driven like a person would, in a real browser: node tests/browser.mjs [url] [chromium|webkit] [WxH[xt]]
+// It finds its own people in the site's data, so it runs on the made-up sample or on the real site, and prints only ids.
+import * as pw from 'playwright'
+import { startServer } from '../server/server.mjs'
+
+const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
+let server = null, url = urlIn
+if (!url) { server = await startServer({ root: 'build/sample', port: 4329, stay: true }); url = 'http://localhost:4329/' }
+const [w, h, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x))
+const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] } : {})
+const bad = [], done = []
+const ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
+const site = await (await fetch(new URL('data/site.json', url))).json()
+const P = site.people.filter((p) => p.id !== 'you')
+const fresh = async (o = {}) => {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, deviceScaleFactor: touch ? 2 : 1, ...o }), p = await c.newPage()
+  p.said = []; p.outside = []
+  p.on('pageerror', (e) => p.said.push(e.message)); p.on('console', (m) => m.type() === 'error' && p.said.push(m.text().slice(0, 200)))
+  p.on('request', (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) p.outside.push(r.url()) })
+  return p
+}
+const ready = (p) => p.waitForSelector('.opening .btn.main:not([disabled]), .hud', { timeout: 45000 })
+const start = async (p) => { await ready(p); if (await p.locator('.opening .btn.main').count()) await p.click('.opening .btn.main'); await p.waitForSelector('.hud') }
+const hash = (p) => p.evaluate(() => location.hash)
+/** Words cut off, buttons too small to hit or off the edge, and anything wider than the screen. */
+const looks = (p) => p.evaluate(() => {
+  const out = [], W = document.documentElement.clientWidth, H = innerHeight
+  if (document.documentElement.scrollWidth > W + 1) out.push('the page scrolls sideways')
+  for (const e of document.querySelectorAll('button, a, input, summary')) {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e)
+    if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
+    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
+    if (!name) out.push('a button with no name')
+    if (!e.closest('.sheet-scroll, .rows, .finder, .menu, .page, .everyone') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
+    if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
+    if (e.tagName === 'BUTTON' && r.height < 30) out.push(`hard to hit (${Math.round(r.height)} px): ${name}`)
+  }
+  return [...new Set(out)]
+})
+const tidy = async (p, where) => { const l = await looks(p); ok(!l.length, `${where}: nothing cut off or off the edge${l.length ? ` (${l.join('; ')})` : ''}`) }
+
+try {
+  const p = await fresh()
+  await p.goto(url); await ready(p); await tidy(p, 'the opening'); await start(p); await p.waitForTimeout(2500); await tidy(p, 'the first view')
+
+  await p.keyboard.press('/'); await p.waitForSelector('.finder'); await p.keyboard.type(P[3].name.short.split(' ')[0]); await p.waitForTimeout(400)
+  ok(await p.locator('.finder [role=option], .finder li, .finder .hit').count(), 'finding someone by first name')
+  await p.keyboard.press('Enter'); await p.waitForTimeout(3500); ok(/person/.test(await hash(p)), 'Enter opens them'); await tidy(p, 'a person')
+  await p.goBack(); await p.waitForTimeout(1500); ok(!/person/.test(await hash(p)), 'Back closes the person')
+
+  await p.keyboard.press('/'); await p.waitForSelector('.finder'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/no one|nobody|no match|can.t find|0/i.test(await p.locator('.finder').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  ok(!(await p.locator('.finder').count()), 'Escape closes the finder')
+
+  const by = (f) => P.find(f), odd = {
+    'the longest name': [...P].sort((a, c) => c.name.full.length - a.name.full.length)[0],
+    'nobody’s name': by((x) => !x.name.known), 'no picture': by((x) => !x.pictures.length), 'no place': by((x) => !x.places.some((s) => s.lat != null)),
+    'the most lines': [...P].sort((a, c) => c.lines.length - a.lines.length)[0], 'the most pictures': [...P].sort((a, c) => c.pictures.length - a.pictures.length)[0],
+    'the most records with names': [...P].sort((a, c) => (c.sections?.length ?? 0) - (a.sections?.length ?? 0))[0], 'the farthest back': [...P].sort((a, c) => (a.born?.year ?? 9999) - (c.born?.year ?? 9999))[0],
+  }
+  for (const [what, who] of Object.entries(odd)) if (who) {
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, who.id); await p.waitForTimeout(1800); await tidy(p, `${what} (${who.id})`)
+    await p.evaluate((x) => { location.hash = `#/list/${x}` }, who.id); await p.waitForTimeout(500); await tidy(p, `${what} as plain reading`)
+  }
+
+  const pic = by((x) => x.pictures.length > 1)
+  if (pic) {
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, pic.id); await p.waitForTimeout(2000); if (touch && h > w) await p.locator('.sheet .grip').click(); await p.waitForTimeout(500)
+    await p.locator('.sheet .pics button').first().click(); await p.waitForSelector('.viewer img.ok', { timeout: 8000 }); await tidy(p, 'a picture')
+    for (let i = 1; i < pic.pictures.length; i++) { await p.locator('.viewer-acts .icon-btn').last().click(); await p.waitForTimeout(350); const l = await looks(p); if (l.length) ok(false, `picture ${pic.pictures[i].id}: ${l.join('; ')}`) }
+    await p.goBack(); await p.waitForTimeout(500); ok(!(await p.locator('.viewer').count()) && /person/.test(await hash(p)), 'Back closes the picture and keeps the person')
+  }
+  const place = Object.keys(site.landings)[0]
+  if (place && site.parts.landing) {
+    await p.evaluate((x) => { location.hash = `#/person/${x}` }, place); await p.waitForTimeout(3000); await p.locator('button:visible', { hasText: 'Go down to' }).first().click()
+    await p.waitForSelector('.ground.on', { timeout: 20000 }); await p.waitForTimeout(3000); await tidy(p, 'on the ground')
+    await p.goBack(); await p.waitForTimeout(9000); ok(!(await p.locator('.ground').count()) && /person/.test(await hash(p)), 'Back climbs up to the same person')
+    await p.locator('button:visible', { hasText: 'Go down to' }).first().click(); await p.waitForTimeout(1200); await p.goBack(); await p.waitForTimeout(6000); ok(!(await p.locator('.ground').count()), 'leaving halfway down')
+    await p.evaluate((x) => { location.hash = `#/home/${x}` }, place); await p.waitForTimeout(1500); await p.reload(); await p.waitForSelector('.ground.on', { timeout: 45000 }); ok(true, 'reloading on the ground comes back to the ground')
+  }
+  for (const [vw, vh] of [[844, 390], [390, 844], [820, 1180], [1920, 1080], [w, h]]) { await p.setViewportSize({ width: vw, height: vh }); await p.evaluate((x) => { location.hash = `#/person/${x}` }, P[3].id); await p.waitForTimeout(1600); await tidy(p, `turned or resized to ${vw}×${vh}`) }
+  await p.evaluate(() => { location.hash = '#/person/nobody-here' }); await p.waitForTimeout(700); ok(/can.t find/i.test(await p.locator('.hud').innerText()), 'an old link says so and offers a way on')
+  ok(!p.said.length, `no errors${p.said.length ? `: ${[...new Set(p.said)].join(' | ')}` : ''}`); ok(!p.outside.length, `nothing loaded from outside${p.outside.length ? `: ${p.outside[0]}` : ''}`)
+  await p.context().close()
+
+  // Nothing but the keyboard, with less motion.
+  const k = await fresh({ reducedMotion: 'reduce' }); await k.goto(url); await ready(k); await k.keyboard.press('Tab'); if (engine === 'chromium') ok(/list/i.test(await k.evaluate(() => document.activeElement?.textContent ?? '')), 'the first Tab offers the plain list') // Safari skips links unless its own setting is on
+  await start(k); await k.keyboard.press('/'); await k.keyboard.type(P[3].name.short); await k.waitForTimeout(300); await k.keyboard.press('Enter'); await k.waitForTimeout(1800)
+  ok(await k.evaluate(() => document.activeElement?.tagName === 'H2'), 'the page that opens has the focus'); await k.keyboard.press('Escape'); await k.waitForTimeout(800); ok(!/person/.test(await hash(k)), 'Escape closes it')
+  ok(!k.said.length, `no errors with less motion${k.said.length ? `: ${k.said[0]}` : ''}`); await k.context().close()
+
+  // The biggest letters.
+  const big = await fresh(); await big.goto(url); await big.evaluate(() => { for (const x of Object.keys(localStorage)) localStorage.removeItem(x) }); await start(big)
+  await big.locator('.dock .btn').last().click(); await big.locator('.menu label', { hasText: 'Largest' }).click(); await big.waitForTimeout(400); await tidy(big, 'the menu in the largest type'); await big.keyboard.press('Escape'); await big.waitForTimeout(400); await tidy(big, 'the first view in the largest type')
+  await big.evaluate((x) => { location.hash = `#/person/${x}` }, odd['the longest name'].id); await big.waitForTimeout(1800); await tidy(big, 'the longest name in the largest type'); await big.context().close()
+
+  // A part that never arrives, and one that's slow.
+  const f = await fresh(); await f.route(/parts\/(flight|landing)\/.*\.(js|webp|png|jpg|bin)/, (r) => r.abort()); await f.goto(url)
+  if (site.parts.flight) { await f.waitForSelector('[role=alert]', { timeout: 30000 }); ok(/list/i.test(await f.locator('[role=alert]').innerText()), 'maps that don’t load say so and offer the list') }
+  await f.context().close()
+} catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
+console.log(`${engine} ${size}: ${done.length} ok, ${bad.length} not`); process.exit(bad.length ? 1 : 0)

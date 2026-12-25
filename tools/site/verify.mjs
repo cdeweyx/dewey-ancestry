@@ -57,6 +57,7 @@ export function verify(dir, { everyone, macOnly = [], known = {} }) {
     const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
     if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
   }
+  if (site.hosted && existsSync(path.join(dir, 'parts/records'))) wrong.push("The record prints aren't marked for hosting")
   if (site.hosted && existsSync(path.join(dir, 'parts/landing')) && !existsSync(path.join(dir, 'parts/landing/hosted-ok'))) wrong.push("The landing isn't marked for hosting")
   return [...new Set(wrong)]
 }

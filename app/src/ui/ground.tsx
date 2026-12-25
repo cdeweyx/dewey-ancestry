@@ -7,6 +7,9 @@ import { loadLanding, type LandStep, type OnTheGround, type Words } from '../lan
 import { Truth, tidy, useFocusHere } from './bits.tsx'
 import { Icon } from './icons.tsx'
 
+const DEEP: Record<LandStep, number> = { land: 0, page: 1, ink: 2 }
+const deep = (): number => history.state?.deep ?? 0
+
 /**
  * On the ground at somebody's place: the land, their page, and the ink of their name. One way back the whole time.
  * `join` hands over the flight's canvas once it's low over the town, or null when the ground has to open by itself.
@@ -37,7 +40,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
     loadLanding(f.site.parts.landing!).then(async (L) => {
       if (gone) return
       setWords(L.words(p.id))
-      const l = L.open(host.current!, { person: p, base: f.site.parts.landing!.replace(/[^/]*$/, ''), inset: inset('land'), hold: true, reduced: still, quality: small ? 'light' : 'full', onStep: (s) => setStep(typeof s === 'string' ? s : s.step), onRise: () => risen.current(), onError: () => !gone && setState('bad') })
+      const l = L.open(host.current!, { person: p, base: f.site.parts.landing!.replace(/[^/]*$/, ''), inset: inset('land'), hold: true, reduced: still, quality: small ? 'low' : 'high', onStep: (s) => setStep(typeof s === 'string' ? s : s.step), onRise: () => risen.current(), onError: () => !gone && setState('bad') })
       land.current = l
       await Promise.all([l.ready, arrive()])
       if (gone) return
@@ -67,6 +70,20 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
   useEffect(() => { const f2 = () => { land.current?.setInset(inset(step)); if (!gone) onInset(inset('land')) }; addEventListener('resize', f2); return () => removeEventListener('resize', f2) }, [step, small, gone])
   useEffect(() => { if (state !== 'ok' || !part) return; const l = land.current; part === 'ink' ? l?.toInk() : part === 'page' ? l?.toPage() : l?.toLand() }, [part, state])
   const back = () => { if (step === 'land') onLeave(); else land.current?.back() }
+  // The phone's Back goes one step at a time: the name, the page, the land, and then up. Each step down adds one to the history,
+  // and coming up any other way takes them off again.
+  const now = useRef<LandStep>('land'); now.current = step
+  useEffect(() => {
+    if (showing || gone || state !== 'ok') return
+    const want = DEEP[step], have = deep()
+    if (want > have) for (let n = have + 1; n <= want; n++) history.pushState({ deep: n }, '')
+    else if (want < have) history.go(want - have)
+  }, [step, showing, gone, state])
+  useEffect(() => {
+    if (showing || gone) return
+    const f3 = () => { if (!location.hash.startsWith('#/home/')) return; const want = deep(); if (want < DEEP[now.current]) want === 1 ? land.current?.toPage() : land.current?.toLand() }
+    addEventListener('popstate', f3); return () => removeEventListener('popstate', f3)
+  }, [showing, gone])
   useEffect(() => { if (showing || gone) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, showing, gone])
 
   const lines = words ? (step === 'land' ? [...(year > 0.5 ? words.landOlder ?? [] : words.land), words.maps[year > 0.5 ? 1 : 0], words.drawing].filter(Boolean) : words.card ?? []) as { label: string; text: string; source: string }[] : []
