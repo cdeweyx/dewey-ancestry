@@ -29,7 +29,7 @@ export function traces(text, prints) {
 }
 
 /** `known` is everybody an earlier build showed, as id to fingerprints, so somebody who's been taken out can't leave a trace behind. */
-export function verify(dir, { everyone, macOnly = [], known = {} }) {
+export function verify(dir, { everyone, macOnly = [], heldPrints = [], never = [], openingOk = true, known = {} }) {
   const wrong = []
   const all = files(dir)
   const site = JSON.parse(readFileSync(path.join(dir, 'data/site.json'), 'utf8'))
@@ -58,8 +58,18 @@ export function verify(dir, { everyone, macOnly = [], known = {} }) {
     const h = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 16)
     if (all.some((f) => path.basename(f).startsWith(h))) wrong.push(`A picture marked this Mac only is in the hosted build (${h})`)
   }
+  // The uncovered original of a picture that's shown covered, or the whole page behind a cut-down one: not here under any name.
+  if (never.length) {
+    const sums = new Set(never.map((f) => createHash('sha256').update(readFileSync(f)).digest('hex'))), short = new Set([...sums].map((h) => h.slice(0, 16)))
+    for (const f of all) if (short.has(path.basename(f).slice(0, 16)) || (/\.(jpe?g|png|webp|avif|tiff?|pdf)$/i.test(f) && sums.has(createHash('sha256').update(readFileSync(f)).digest('hex')))) wrong.push(`An original that must never be shown is in the site: ${path.relative(dir, f)}`)
+  }
   const parts = existsSync(path.join(dir, 'parts')) ? readdirSync(path.join(dir, 'parts')) : []
-  if (site.hosted && parts.some((n) => n.startsWith('records'))) wrong.push("The record prints aren't marked for hosting")
-  if (site.hosted && parts.some((n) => n.startsWith('landing') && !existsSync(path.join(dir, 'parts', n, 'hosted-ok')))) wrong.push("The landing isn't marked for hosting")
+  if (site.hosted) {
+    for (const n of parts) if (!existsSync(path.join(dir, 'parts', n, 'hosted-ok'))) wrong.push(`${n.replace(/-[a-f0-9]+$/, '')} isn't marked for hosting`)
+    if (site.opening && !openingOk) wrong.push('The opening still has a picture in it that stays on this Mac')
+    // The small prints are cut from the finds, so a held-back find can get in as its own print.
+    const sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), held = new Set(heldPrints.map(sum))
+    for (const f of all) if (/parts\/records/.test(f) && held.has(sum(f))) wrong.push(`A print of a picture that stays on this Mac is in the hosted build: ${path.basename(f)}`)
+  }
   return [...new Set(wrong)]
 }

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { callThem, cap, isSolid, lifespan, nearestOnMap, saysMarried } from '../data/family.ts'
+import { callThem, cap, isSolid, lifespan, nearestOnMap, saysMarried, siblingsOf, siblingWord } from '../data/family.ts'
 import { lifeInOrder, type Moment } from '../data/life.ts'
 import type { Label, ParentLink, Person, Picture as Pic, Section } from '../data/types.ts'
 import { Icon } from './icons.tsx'
@@ -22,7 +22,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
   )
 }
 
-/** Two to a row. A long strip takes a whole row, and so does one of any that would be left with an empty space beside it. */
+/** A wide photo is shown whole, since a square would cut through the people in it. Two to a row. A long strip takes a whole row, and so does one of any that would be left with an empty space beside it. */
 function Pictures({ p, onPicture }: { p: Person; onPicture(l: Pic[], i: number): void }) {
   const pics = p.pictures, face = faceOf(p)
   // The round portrait above already opens the main photo, so it isn't shown twice.
@@ -39,7 +39,7 @@ function Pictures({ p, onPicture }: { p: Person; onPicture(l: Pic[], i: number):
     <section aria-label="Pictures and records"><h3>Pictures and records</h3>
       <ul class="pics">{show.map((x) => {
         const one = alone.has(x), strip = isStrip(x), cut = x.line ? (one ? x.line.wide : x.line.square) : null
-        const how = cut ? 'line' : x.kind !== 'Photo' || stone(x) ? 'whole' : x.height > x.width * 1.9 ? 'tall' : x.height > x.width * 1.6 ? 'mid' : ''
+        const how = cut ? 'line' : x.whole ? 'whole as-is' : x.kind !== 'Photo' || stone(x) || x.width > x.height * 1.15 ? 'whole' : x.height > x.width * 1.9 ? 'tall' : x.height > x.width * 1.6 ? 'mid' : ''
         return (
           <li key={x.id} class={strip ? 'strip' : one ? 'lone' : ''} style={x.max && !cut ? { maxWidth: `${x.max}px` } : undefined}>
             <button data-pic={x.id} onClick={() => onPicture(pics, pics.indexOf(x))}>
@@ -83,7 +83,6 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand }: Omit<Props, 'hea
         {from && <p class="note">Where this comes from: {tidy(from).charAt(0).toLowerCase() + tidy(from).slice(1).replace(/\.$/, '')}.</p>}
       </section>}
       <Line f={f} p={p} onOpen={onOpen} />
-      <Siblings f={f} p={p} onOpen={onOpen} />
     </>
   )
 }
@@ -172,27 +171,26 @@ function Kin({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void 
   // The tree mostly follows one child in each family, so a lone child far back doesn't mean an only child.
   const one = kids.length === 1 && (p.back ?? 0) > 2 ? 'On your line' : 'Child'
   const show = all || kids.length <= 4 ? kids : kids.slice(0, 3)
-  if (!parents && !wed.length && !kids.length) return null
+  const sibs = siblingsOf(f, p), [allSibs, setAllSibs] = useState(false), beside = allSibs || sibs.length <= 4 ? sibs : sibs.slice(0, 3)
+  if (!parents && !wed.length && !kids.length && !sibs.length) return null
   return (
-    <section class="near" aria-label="Parents, marriage and children">
+    <section class="near" aria-label="Parents, brothers and sisters, marriage and children">
       <ul class="kin even">
-        {parents && p.parents.map((q) => {
+        {/* An empty box draws the eye, so somebody living has none. */}
+        {parents && p.parents.filter((q) => f.get(q.id) || !p.living).map((q) => {
           const who = f.get(q.id)
           const role = q.role === 'parent' ? 'Parent' : q.role === 'father' ? 'Father' : 'Mother'
           return who ? <li key={role + who.id}><Go who={who} role={role} onOpen={onOpen} /></li>
             : <li key={role}><span class="kin-none"><b>{role}</b></span></li>
         })}
+        {beside.map((k) => <li key={k.id}><Go who={k} role={siblingWord(f, k)} onOpen={onOpen} /></li>)}
+        {beside.length < sibs.length && <li><button class="kin-more" aria-expanded={false} onClick={() => setAllSibs(true)}><b>All {sibs.length} brothers and sisters</b></button></li>}
         {wed.map((k) => <li key={k.id}><Go who={k} role={saysMarried(p, k) || saysMarried(k, p) ? 'Married' : 'With'} onOpen={onOpen} /></li>)}
         {show.map((k) => <li key={k.id}><Go who={k} role={one} onOpen={onOpen} /></li>)}
         {show.length < kids.length && <li><button class="kin-more" aria-expanded={false} onClick={() => setAll(true)}><b>All {kids.length} children</b></button></li>}
       </ul>
     </section>
   )
-}
-/** Brothers and sisters, only when the tree has them. Somebody who shares one parent counts, and we don't say which. */
-function Siblings({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
-  const sibs = [...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id)
-  return sibs.length === 0 ? null : <section><h3>{sibs.length === 1 ? 'Brother or sister' : 'Brothers and sisters'}</h3><ul class="kin">{sibs.map((k) => <li key={k.id}><Go who={k} role="" onOpen={onOpen} /></li>)}</ul></section>
 }
 const Go = ({ who, role, onOpen }: { who: Person; role: string; onOpen(id: string): void }) => (
   <button onClick={() => onOpen(who.id)}><Face p={who} /><span>{role && <small>{role}</small>}<b>{callThem(who)}</b>{(!who.living || who.born) && <small>{lifespan(who)}</small>}</span></button>

@@ -25,7 +25,7 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
     last = s
     rows.push(row)
   }
-  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: p.born.text, text: 'Born. We don’t know where.', label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
+  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: p.born.text, text: p.living ? 'Born.' : 'Born. We don’t know where.', label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
   if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: p.died.text, text: 'Died. We don’t know where.', label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
   for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? (/^Born\b/.test(l.text) && p.born ? p.born.text : String(l.year)) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
 

@@ -1,0 +1,12 @@
+{
+  "name": "dewey-ancestry",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./empty", "binding": "ASSETS", "run_worker_first": true, "html_handling": "auto-trailing-slash", "not_found_handling": "none" },
+  "durable_objects": { "bindings": [{ "name": "GUESSES", "class_name": "Guesses" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Guesses"] }],
+  "observability": { "enabled": false },
+  "send_metrics": false
+}

@@ -74,7 +74,7 @@ export function App({ f }: { f: Family }) {
 
   // ---- the flight
   const tellInset = useCallback(() => {
-    const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
+    const base = document.documentElement.clientWidth <= 760 && innerHeight > innerWidth ? { top: live.current.route.at === 'person' ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
     if (groundInset.current) return flight.current?.setInset(groundInset.current)
     // While the title is up, the family stands above it.
@@ -84,6 +84,15 @@ export function App({ f }: { f: Family }) {
   }, [])
   useEffect(tellInset, [learn, started, person?.id, state])
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
+  // Maps that fail to load, lose the graphics chip or draw nothing get two more tries by themselves, each on a new canvas, since a lost
+  // connection stays with the old one. After that the page says so, and everything but the map still works.
+  const failed = useRef(0), pause = useRef(0)
+  const retry = () => { failed.current = 0; setTry((n) => n + 1) }
+  const again = (why = '') => {
+    if (why === 'no-webgl' || failed.current >= 2) return setState('bad')
+    setState('loading'); clearTimeout(pause.current); pause.current = window.setTimeout(() => setTry((n) => n + 1), [400, 2000][failed.current++])
+  }
+  useEffect(() => () => clearTimeout(pause.current), [])
   useEffect(() => {
     if (list && !flight.current) return // the list never waits for the maps, or loads them
     if (flight.current) return
@@ -93,7 +102,7 @@ export function App({ f }: { f: Family }) {
     const url = f.site.parts.flight
     const start = async () => {
       let create: CreateFlight = createPlainFlight
-      if (url && !new URLSearchParams(location.search).has('plain')) create = (await import(/* @vite-ignore */ new URL(url, document.baseURI).href)).createFlight
+      if (url && !new URLSearchParams(location.search).has('plain')) create = (await import(/* @vite-ignore */ new URL(url + (tryNo ? `?try=${tryNo}` : ''), document.baseURI).href)).createFlight // a browser remembers a script that failed
       const fl = await create({
         canvas: canvas.current!, labels: labels.current!, family: f.site, base: url ? new URL(url.replace(/[^/]*$/, ''), document.baseURI).href : '',
         photo: (id) => {
@@ -111,10 +120,10 @@ export function App({ f }: { f: Family }) {
       fl.on('view', (v) => { const keep = yearOf.current; if (keep && live.current.route.at !== 'above' && Date.now() < keep.until) v = { ...v, year: keep.year }; views.set(v.atHome ? { ...v, year: 2026 } : v) })
       fl.on('press', ({ id }) => { if (live.current.showAt !== null) return; if (id) go({ at: 'person', id }); else if (live.current.route.at === 'person') go({ at: 'above' }) })
       fl.on('leave', () => { if (live.current.showAt === null && live.current.route.at === 'person' && !history.state?.over) go({ at: 'above' }) })
-      fl.on('lost', () => { fl.destroy(); flight.current = null; setState('bad') })
+      fl.on('lost', () => { fl.destroy(); flight.current = null; again() })
       tellInset(); setState('ok')
     }
-    start().catch((e) => { console.warn('The flight did not start:', e); if (!gone) setState('bad') }).finally(() => clearTimeout(t))
+    start().catch((e) => { console.warn('The flight did not start:', e); if (url) fetch(url, { method: 'HEAD' }).catch(() => {}); if (!gone) again(e?.reason) }).finally(() => clearTimeout(t))
     return () => { gone = true; clearTimeout(t) }
   }, [tryNo, list])
   // The still of the first view stays up until the land is really on screen, so there's never a blank sky between them. Start waits
@@ -122,8 +131,15 @@ export function App({ f }: { f: Family }) {
   const [land0, setLand0] = useState(false)
   useEffect(() => {
     setLand0(false); setDrawn(false); setBare(false); if (state !== 'ok') return
-    const t0 = performance.now(); let raf = 0
-    const look = () => { if (hasLand(canvas.current) || performance.now() - t0 > 1500) return setLand0(true); raf = requestAnimationFrame(look) }
+    let t0 = performance.now(), raf = 0, n = 0, shown = false
+    const look = () => {
+      if (live.current.route.at === 'list') { t0 = performance.now(); n = 0; raf = requestAnimationFrame(look); return } // put away behind the list, it isn't drawing on purpose
+      const waited = performance.now() - t0; n++
+      if (hasLand(canvas.current, live.current.started ? 12 : 50)) { failed.current = 0; return setLand0(true) }
+      if (live.current.started && waited > 1500 && !shown) { shown = true; setLand0(true) } // somebody who came straight to a person isn't held up
+      if (waited > 6000 && n > 60) { console.warn('The flight drew nothing'); flight.current?.destroy(); flight.current = null; return again() }
+      raf = requestAnimationFrame(look)
+    }
     raf = requestAnimationFrame(look); return () => cancelAnimationFrame(raf)
   }, [state])
   useEffect(() => { if (!land0 || drawn) return; const t = setTimeout(() => setDrawn(true), started ? 0 : 700); return () => clearTimeout(t) }, [land0, started])
@@ -271,12 +287,12 @@ export function App({ f }: { f: Family }) {
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!list && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={() => setTry(tryNo + 1)} />}
+      {!list && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={retry} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
         {state === 'loading' && <div class="center-say pane"><p role="status">{slow ? 'Still opening the maps…' : 'Opening the maps…'}</p>{slow && <button class="btn" onClick={() => go({ at: 'list', id: null })}>Read the list while you wait</button>}</div>}
-        {state === 'bad' && <Broken onRetry={() => setTry(tryNo + 1)} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
+        {state === 'bad' && <Broken onRetry={retry} onList={() => go({ at: 'list', id: person?.id ?? null })} />}
         {route.at !== 'home' && !showing && <>
           <div class="plate pane" data-g="24,.8,.45"><h1><button onClick={home} disabled={state !== 'ok'} aria-label={`${f.site.title}, see everyone`}>{f.site.title}</button></h1><Where views={views} at={!!person} /></div>
           <nav class="dock" aria-label="Main">
@@ -322,11 +338,11 @@ function Years({ views, fixed, ...rest }: { views: Views; fixed?: number; first:
 }
 
 /** Whether the flight has drawn land yet: a blank sky is one color all over. Asked in the same frame it draws in. */
-const hasLand = (c: HTMLCanvasElement | null) => {
+const hasLand = (c: HTMLCanvasElement | null, atLeast: number) => {
   try {
     const t = document.createElement('canvas'); t.width = t.height = 12; const x = t.getContext('2d', { willReadFrequently: true })!; x.drawImage(c!, 0, 0, 12, 12)
     const d = x.getImageData(0, 0, 12, 12).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 250) return false; lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]) }
-    return hi - lo > 50
+    return hi - lo > atLeast
   } catch { return false }
 }
 
