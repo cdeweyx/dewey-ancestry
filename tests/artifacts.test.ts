@@ -5,7 +5,7 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layColumns } from '../app/src/views/artifacts/columns.ts'
 import { layPhone, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
-import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
+import { leastOf, linesAt, wordsOf, type Type } from '../app/src/views/artifacts/measure.ts'
 import { called, dated, gather, halves, hasBoth, named, only, piecesFor, saysMore, sideOf, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { closerOf, firstOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
@@ -224,6 +224,17 @@ test('a phone opens on the newest photo of somebody, alone and as wide as the ro
   for (const x of [photo(1.1), photo(1.5, { face: false }), photo(1.5, { cap: 200 })]) assert.ok(first([x, ...rest]).cols.length > 1)
   assert.ok(layPhone([photo(1.5), ...rest], 350).slice(1).some((r) => r.cols.length > 1), 'and the rest hang side by side')
   const stone = photo(0.6, { face: false, stone: true, year: 2011 }); assert.equal(first([stone, ...rest]).cols[0][0].i, 1)
+})
+test('a caption is never narrower than its longest word, and on a phone it has room to stay short', () => {
+  const type: Type = { title: (t) => t.length * 9, small: (t) => t.length * 7, lines: [21, 20] }
+  assert.ok(leastOf('Beatrix Merrowsdaughter', '1885', '', type) >= 15 * 9); assert.ok(leastOf('A farm', '1885', 'Probably Merrowsdaughter', type) >= 15 * 7)
+  const long = 'Barnaby Merrow and Beatrix Merrowsdaughter Fenwick', least = leastOf(long, 'About 1885', '', type, PHONE.lines, 400); assert.ok(linesAt(long.split(' ').map(type.title), 9, least) <= 3); assert.equal(leastOf(long, '', '', type, [1, 1], 150) <= 153, true)
+  const pic = (shape: number, least = 0, i = 0): Shape => ({ shape, strip: false, cap: 1200, year: 1900 - i, least })
+  for (const room of [320, 335, 350, 390, 700, 1100, 1500]) for (let at = 0; at < 12; at++) {
+    const all = Array.from({ length: 24 }, (_, i) => pic(0.5 + ((i * 7) % 11) / 8, i % 12 === at ? 150 : 0, i)), rows = room < 640 ? layPhone(all, room) : layColumns(all, room, room < 800 ? SIDEWAYS : COLUMNS)
+    for (const c of rows.flatMap((r) => r.cols.flat())) assert.ok(c.room >= (all[c.i].least ?? 0) - 0.01, `${c.room} at ${room}`)
+    for (const r of rows) assert.ok(total(r.cols, room < 640 ? PHONE.gap : COLUMNS.gap) <= room + 0.5, `past the edge at ${room}`)
+  }
 })
 test('on a phone a small picture at the edge of a batch still finds one to share its row', () => {
   const page = (year: number, shape: number, cap = 1500): Shape => ({ shape, strip: false, cap, year }), strip = (year: number): Shape => ({ shape: 9, strip: true, cap: 2000, year })

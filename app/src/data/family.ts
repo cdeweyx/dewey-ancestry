@@ -5,9 +5,13 @@ export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 
-/** What's said about one step, from a parent to their child, when it isn't on record. A line is broken there, on a person's page and in the Summary. */
+/** What's said about one step, from a parent to their child, when it isn't on record. The words go beside the line, on a person's page and in the Summary. */
 export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
-/** The same, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
+/** The one rule for a broken line, in every view: only Family story breaks it. Probably stays whole. */
+export const breaks = (l: Label | '' | null | undefined) => l === 'Family story' || l === 'In the family tree'
+/** The word beside each row of a line: the first of each kind has it. A fold stands for several steps, and the one that breaks its line is the one it says. */
+export const wordsFor = (rows: Label[][]) => { const said = new Set<Label>(); return rows.map((d) => { const l = d.find(breaks) ?? d.find((x) => !said.has(x)); if (!l || said.has(l)) return undefined; said.add(l); return l }) }
+/** What's said about a step, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
 export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
 
 export interface Family {
@@ -93,7 +97,7 @@ export function buildFamily(site: Site): Family {
     first: years.length ? Math.min(...years) : 1500,
     last: years.length ? Math.max(...years) : 1950,
   }
-  for (const p of all) p.near = p.living || closeness(f, p) < 2.9 // cousins are 2.6, and great-grandparents 3
+  for (const p of all) p.near = p.living || closeness(f, p) < 2.7 // cousins are 2.6, their children 2.8, and great-grandparents 3
   return f
 }
 
@@ -240,7 +244,8 @@ export function closeness(f: Pick<Family, 'get'>, p: Person, deep = true): numbe
   for (let level = [p], up = 1; level.length; up++) {
     const over = level.flatMap((x) => x.parents.flatMap((q) => { const y = f.get(q.id); return y && !seen.has(y.id) ? [y] : [] }))
     const near = Math.min(...over.map((x) => x.back ?? Infinity))
-    if (near < Infinity) return near + 0.2 + (up - 1) * 0.4
+    // A cousin's child, and that child's child, stay in the generation they branch off from: each step down is nearer the next one and never reaches it.
+    if (near < Infinity) return near + (up < 2 ? 0.2 : 1 - 0.4 / 2 ** (up - 2))
     for (const x of over) seen.add(x.id)
     level = over
   }

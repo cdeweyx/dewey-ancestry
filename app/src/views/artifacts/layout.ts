@@ -6,6 +6,7 @@ export interface Shape {
   /** A gravestone, which never opens a wall */ stone?: boolean
   /** A photo of somebody, which opens one when there is one */ face?: boolean
   /** How far it is from its print to the next one under it in a column this wide, with its words between */ words?(w: number): number
+  /** The narrowest the words under it may be */ least?: number
   /** It hangs in a row of its own before the rest, the lowest `n` first. A tall one may show only a part of itself: how far down that starts, and how much of it shows, 0 to 1. */ lead?: { n: number; part: [number, number] | null }
 }
 /** The picture itself is `w` by `h`. `room` is the width its print and its words take together, and `words` the way down to the next one in its column. `part` is what shows of a tall picture, in pixels: how far down, and how much. */
@@ -23,12 +24,14 @@ export const total = (cols: Cell[][], gap: number) => cols.reduce((n, c) => n + 
 interface Line { slide?: boolean; cells: Cell[]; full: boolean }
 /** The same cells, by another list's numbers. */
 const renumber = (r: Line, to: (i: number) => number): Line => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: to(c.i) })) })
+/** How wide its words need to be on a phone, at the least, and never past the screen. */
+const need = (x: Shape, room: number) => Math.min(room, Math.max(P.words, x.least ?? 0))
 const cellAt = (x: Shape, i: number, h: number, words: number): Cell => { const w = Math.min(x.shape * h, x.cap); return { i, w, h: w / x.shape, room: Math.max(w + 2 * EDGE, words) } }
 const long = (cells: Cell[], gap: number) => cells.reduce((n, c) => n + c.room, 0) + gap * (cells.length - 1)
 
 /** The height at which these fill the row exactly, never taller than the smallest of them can stand. Null when they're too wide even at the least, and `full` is false when they can't reach the edge. */
 function fill(all: Shape[], from: number, to: number, room: number): { cells: Cell[]; h: number; full: boolean } | null {
-  const at = (h: number) => { const c: Cell[] = []; for (let i = from; i < to; i++) c.push(cellAt(all[i], i, h, P.words)); return c }, most = Math.min(P.most, ...all.slice(from, to).map((x) => x.cap / x.shape)), least = Math.min(P.least, most)
+  const at = (h: number) => { const c: Cell[] = []; for (let i = from; i < to; i++) c.push(cellAt(all[i], i, h, need(all[i], room))); return c }, most = Math.min(P.most, ...all.slice(from, to).map((x) => x.cap / x.shape)), least = Math.min(P.least, most)
   if (long(at(least), P.gap) > room + 0.01) return null
   if (long(at(most), P.gap) < room - 0.01) return { cells: at(most), h: most, full: false }
   let a = least, b = most
@@ -57,7 +60,7 @@ function breakUp(all: Shape[], room: number, other: number[]): { cost: number; r
       if (!r) break
       // A few pixels more in every gap still reach the edge.
       const each = r.full || j - i < 2 ? Infinity : (room - long(r.cells, P.gap)) / (j - i - 1), near = each <= LOOSE
-      if (!r.full && !near) { const h = Math.min(want * 1.12, most, r.h); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, P.words)), h } }
+      if (!r.full && !near) { const h = Math.min(want * 1.12, most, r.h); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, need(all[c.i], room))), h } }
       const off = Math.log(r.h / want), empty = r.full || near ? 0 : 1 - Math.min(1, long(r.cells, P.gap) / room)
       const cost = best[i] + 0.1 + off * off * 4 + white(r.cells) + (r.full ? 0 : near ? (each / 5) ** 2 : P.short) + empty * empty * 8 + apart(all, i, j) + Math.min(12, across(all, i, j, other) / P.across)
       if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = { cells: r.cells, full: r.full } }

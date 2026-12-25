@@ -1,12 +1,12 @@
 // Signing out in one tab closes the others, and this comes before anything of the family shows, so a tab that's still loading hears it too.
-// Only a hosted page has any of it: this Mac's own copy has no sign-in.
+// Only a hosted page has any of it: a copy without a password has no sign-in.
 (() => {
   const root = document.documentElement, OUT = '/sign-out', SAY = 'dewey-out', LONGEST = 10_000
   let leaving = false
   /** Nothing of the family shows, or is read out, while this is on. */
   const cover = (on) => { root.classList.toggle('covered', on) }
   const shut = () => { if (leaving) return; leaving = true; cover(true); location.reload() }
-  window.visit = { shut } // for app/src/door.ts, when a file answers that the visit is over
+  window.visit = { shut } // for the app, when a file answers that the visit is over
   if (!('hosted' in root.dataset)) return
   /** The door sets this beside the visit's own cookie, and with any page that comes without it. It goes when the visit does. It opens nothing: it's how
    * a tab can tell at once, with nothing to wait for and no connection, that the visit is over. */
@@ -94,7 +94,7 @@
   const off = (a, b) => Math.max(...[[.2, .3], [.8, .3], [.2, .8], [.8, .8]].map(([x, y]) => { const p = (m) => { const w = m[6] * x + m[7] * y + m[8]; return [(m[0] * x + m[1] * y + m[2]) / w * innerWidth, (m[3] * x + m[4] * y + m[5]) / w * innerHeight] }, [q, r] = [p(a), p(b)]; return Math.hypot(q[0] - r[0], q[1] - r[1]) }))
 
   window.still = {
-    /** For tools/still/take.mjs, which measures the map with the very same sums. */
+    /** For taking the stills, which measures the map with the very same sums. */
     sums: { seen, by, back, even },
     /** Whether there's one to show on this screen. One that didn't come, or can't be drawn, is none. */
     has: () => !!box && !!mine(),
@@ -136,11 +136,12 @@
 // If the app never comes, there's something to press. It asks whether its file can still be had, so a slow line that's still loading is left alone.
 (() => {
   const root = document.documentElement, app = document.querySelector('script[type=module][src]'), here = () => 'app' in root.dataset
+  document.querySelector('.first-out')?.remove() // the page's own way on, for when not even this file comes
   let asked = 0, told = false
   const tell = () => {
     if (here() || told) return
     told = true; document.getElementById('root').innerHTML = '<div class="boot" role="alert"><p>The site didn’t open.</p><button class="btn main">Try Again</button></div>'
-    document.querySelector('.boot button').onclick = () => location.reload()
+    document.querySelector('.boot button').onclick = () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(() => location.reload(), () => {}) // with no connection it stays here, not on the browser's own error
   }
   const ask = async () => {
     if (here() || told) return

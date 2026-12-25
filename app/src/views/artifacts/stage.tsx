@@ -13,6 +13,8 @@ export interface Box { x: number; y: number; w: number; h: number; /** the part 
 export interface StageHandle {
   /** Where the picture is now, wherever it is on its way */
   where(): Box
+  /** Where all of it will be once it's still, measured now. It's right on the first draw too, before the frame has told its size. */
+  rest(): Box
   /** Starts at that place and settles where it belongs. With no place, it fades in. */
   comeFrom(at: Box | null): void
   goTo(at: Box, end: () => void): void
@@ -67,7 +69,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   })()
   /** How wide it is when all of it fits: never past its own pixels. */
   const fitOf = (s: number, cap: number) => { const { w, h } = room(); return Math.min(w, h * s, cap) }
-  const fit = part ? part.wide / part.at[2] : fitOf(shape, sheet ? sheet.width / dense : small ? x.cap : (x.pic.max ?? x.pic.width))
+  const cap = sheet ? sheet.width / dense : small ? x.cap : (x.pic.max ?? x.pic.width), fit = part ? part.wide / part.at[2] : fitOf(shape, cap)
   const most = sheet ? Math.max(fit, Math.min(sheet.width, sheet.sizes[sheet.sizes.length - 1].w)) : Math.max(fit, x.pic.max ?? x.pic.width)
   const cur = useRef([0, 0, 1, 0, 0, 1, 1]), move = useRef<Moving[]>([]), going = useRef(false)
   /** The window on something that sits here: all of it, as far as the frame goes. On a phone nothing cuts it off. */
@@ -107,6 +109,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
 
   handle.current = {
     where: () => { const r = box.current!.getBoundingClientRect(), [l, t, w] = picIn(now()); return { x: r.left + l, y: r.top + t, w, h: w / x.shape } },
+    rest: () => { const e = box.current!, r = e.getBoundingClientRect(), w = fitOf(shape, cap); return { x: r.left + (e.clientWidth - w) / 2, y: r.top + EDGE, w, h: w / shape } },
     comeFrom: (b) => {
       if (same.current) return
       halt()

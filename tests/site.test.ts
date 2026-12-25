@@ -467,9 +467,10 @@ test('looking for a newer release never leaves a page waiting', async () => {
     put('document', { querySelector: (q: string) => ({ getAttribute: () => (/script/.test(q) ? './assets/a0.js' : 'data/first-10.json') }) }); put('location', { pathname: '/', reload: () => { loads++ } })
     put('fetch', async (_: string, o: RequestInit) => { signal = o.signal ?? undefined; return { ok: true, text: async () => { throw new TypeError('the connection dropped') } } })
     assert.equal(await renew(), false, 'an answer that breaks off halfway is no news'); assert.ok(signal, 'and there is one time limit on asking and reading')
-    put('fetch', async () => { throw new TypeError('offline') }); assert.equal(await renew(), false); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 0], 'with no news, Try Again asks again')
+    put('fetch', async () => { throw new TypeError('offline') }); assert.equal(await renew(), false); await tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 0], 'with no news, Try Again asks again')
     put('fetch', async () => ({ ok: true, text: async () => '<script src="./assets/a1.js"></script>' })); put('sessionStorage', { getItem: () => { throw new Error('blocked') } })
-    assert.equal(await renew(), false, 'it can’t note that it did, so it doesn’t go around by itself'); assert.equal(loads, 0); tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 1], 'and Try Again loads the page')
+    assert.equal(await renew(), false, 'it can’t note that it did, so it doesn’t go around by itself'); assert.equal(loads, 0); await tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [1, 1], 'and Try Again loads the page')
+    put('fetch', async () => { throw new TypeError('offline') }); await tryAgain(() => { asks++ }); assert.deepEqual([asks, loads], [2, 1], 'but never with no connection to load it with')
   } finally { for (const [k, d] of kept) if (d) Object.defineProperty(g, k, d); else delete g[k] }
 })
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {

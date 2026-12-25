@@ -11,17 +11,21 @@ await startServer({ root: 'build/sample', port, stay: true })
 const DOUBT = ['Probably', 'On record', 'Probably', 'Family story'], raw = JSON.parse(readFileSync('build/sample/data/site.json', 'utf8')), fam = buildFamily(raw), low = fam.people.find((p) => p.name.known && toConor(fam, p).length === 7), way = toConor(fam, low).map((x) => x.person.id).reverse()
 for (const [i, label] of DOUBT.entries()) for (const p of raw.people) if (p.id === way[i + 1]) for (const q of p.parents) if (q.id === way[i]) q.label = label
 const doubted = new Map(raw.people.filter((p) => way.includes(p.id)).map((p) => [p.id, p.parents]))
-const more = (site) => { const one = { ...site.people.find((p) => p.name.known && !p.living && p.id !== 'you'), relation: 'Distant cousin', back: null, story: null }; return { ...site, people: site.people.map((p) => (doubted.has(p.id) ? { ...p, parents: doubted.get(p.id) } : p)), relatives: [...site.relatives, ...Array.from({ length: 1000 }, (_, i) => ({ ...one, id: `more-${i}`, name: { ...one.name, full: `Zadok Quillstad${i % 2 ? ' the Younger' : ''}`, short: 'Zadok Quillstad', first: 'Zadok', last: 'Quillstad' }, spouses: [], children: [], parents: [], lines: [], pictures: [] }))] } }
+const more = (site) => { const one = { ...site.people.find((p) => p.name.known && !p.living && p.id !== 'you'), relation: 'Distant cousin', back: null, story: null }; return { ...site, people: site.people.map((p) => (doubted.has(p.id) ? { ...p, parents: doubted.get(p.id) } : p)), relatives: [...site.relatives, { ...one, id: 'long-name', name: { ...one.name, full: 'Zebedee Wommelsmerrowsdatterson', short: 'Zebedee Wommelsmerrowsdatterson', first: 'Zebedee', last: 'Wommelsmerrowsdatterson' } }, ...Array.from({ length: 1000 }, (_, i) => ({ ...one, id: `more-${i}`, name: { ...one.name, full: `Zadok Quillstad${i % 2 ? ' the Younger' : ''}`, short: 'Zadok Quillstad', first: 'Zadok', last: 'Quillstad' }, spouses: [], children: [], parents: [], lines: [], pictures: [] }))] } }
 try {
   for (const [w, h, touch] of [[390, 844, true], [844, 390, true], [1280, 800, false]]) {
     const at = `${w}x${h}`, p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch })).newPage(); p.on('pageerror', (e) => bad.push(`${at} ${e.message}`))
     await p.route(/data\/[\w-]+\.json/, async (r) => { const got = await r.fetch(), j = await got.json().catch(() => null); return j?.relatives ? r.fulfill({ response: got, json: more(j) }) : r.fulfill({ response: got }) })
     await p.goto(`http://localhost:${port}/?views#/everyone`); await p.waitForSelector('.every li'); await p.waitForFunction(() => document.querySelectorAll('.every li').length > 1000, null, { timeout: 20000 })
     const hash = () => p.evaluate(() => location.hash), W = (n) => p.waitForTimeout(n), type = async (q) => { await p.locator('.find input').fill(q); await W(250) }, chosen = () => p.locator('.found [aria-selected=true]').count()
-    // The line is broken at every step that isn't on record, the first of each kind has its word, and somebody listening hears which step it is.
+    // The line is broken only at a step that's Family story, the first of each kind that isn't on record has its word, and somebody listening hears which step it is.
     await p.evaluate((x) => { location.hash = x }, `#/everyone/${low.id}`); await p.waitForSelector('.every .line-of li'); await W(800)
     const got = await p.evaluate(() => { const rows = [...document.querySelectorAll('.every .line-of li')], has = (c) => rows.map((r) => +r.classList.contains(c)).join(''); return { up: has('up-told'), down: has('down-told'), words: rows.map((r) => r.querySelector('.step-says')?.textContent ?? '-').join(), heard: rows.map((r) => r.querySelector('.sr')?.textContent ?? '').join('|') } })
-    ok(got.up === '101100' && got.down === '011000' && got.words === 'Probably,-,-,Family story,-,-' && /^, probably \S+’s child\|\|, probably \S+’s child\|, \S+’s child: Family story\|\|$/.test(got.heard), `${at}: the line is broken where a step isn’t on record, and says so once (${JSON.stringify(got)})`)
+    ok(got.up === '000100' && got.down === '001000' && got.words === 'Probably,-,-,Family story,-,-' && /^, probably \S+’s child\|\|, probably \S+’s child\|, \S+’s child: Family story\|\|$/.test(got.heard), `${at}: the line is broken only where a step is Family story, and each kind says so once (${JSON.stringify(got)})`)
+    // A name breaks only between its words, however long one of them is.
+    await p.evaluate(() => { location.hash = '#/everyone/long-name' }); await W(800)
+    const name = await p.evaluate(() => { const h = document.querySelector('.every .who h2'), t = h.firstChild, at = (i, j) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, j); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size }; let i = 0; return { says: h.textContent, lines: h.textContent.split(' ').map((w) => { const n = at(i, i + w.length); i += w.length + 1; return n }).join(), over: h.scrollWidth - h.clientWidth } })
+    ok(/^Zebedee /.test(name.says) && name.lines === '1,1' && name.over <= 0, `${at}: a name with a very long word breaks only between its words (${JSON.stringify(name)})`)
     await p.evaluate(() => { location.hash = '#/everyone' }); await W(600)
     await p.locator('.find-open').first().click(); await p.waitForSelector('.find.is-open'); await W(500)
     const last = await p.evaluate(async () => (await (await fetch('data/site.json')).json()).people.find((x) => x.id !== 'you' && x.name.known && !x.living && x.name.last.length > 4).name.last)
@@ -49,6 +53,13 @@ try {
     ok(many >= 1000 && rows === many, `${at}: See All ${many} shows ${rows}`); ok(took < 400 && key < 400, `${at}: and quickly (${took} ms to show them, ${key} ms for ten arrows)`)
     await p.keyboard.press('ArrowUp'); await W(200); await p.keyboard.press('Home'); await type('Zadok'); const first = await p.locator('.found li').first().getAttribute('id'); await p.keyboard.press('Enter'); await W(700)
     ok((await hash()).endsWith(first.replace('hit-', '')), `${at}: with a match, Enter still opens the first`); await p.context().close()
+  }
+  // With motion off, a view hears how much room the open search takes, not how little it took a moment before.
+  for (const w of [1024, 1440]) {
+    const p = await (await b.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' })).newPage(), off = []; p.on('pageerror', (e) => bad.push(`${w} ${e.message}`))
+    await p.goto(`http://localhost:${port}/?views#/timeline`); await p.waitForSelector('.view h1'); await p.waitForTimeout(600)
+    for (let i = 0; i < 4; i++) { await p.locator('.find-open').first().click(); await p.waitForTimeout(350); const [takes, told] = await p.evaluate(() => [Math.round(innerWidth - document.querySelector('.find').getBoundingClientRect().left), +document.querySelector('.view-in').dataset.inset.split(' ')[0]]); if (takes < 400 || Math.abs(takes - told) > 1) off.push(`${told} of ${takes}`); await p.keyboard.press('Escape'); await p.waitForTimeout(250) }
+    ok(!off.length, `${w} wide with motion off: the view makes room for the whole search, 4 times of 4 (${off.join(', ') || 'all the same'})`); await p.context().close()
   }
 } catch (e) { bad.push(e.message.slice(0, 400)); console.log('BAD  ', e.message.slice(0, 400)) } finally { await b.close() }
 console.log(bad.length ? `${bad.length} not` : 'all ok'); process.exit(bad.length ? 1 : 0)

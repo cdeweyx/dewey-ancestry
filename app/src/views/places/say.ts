@@ -124,3 +124,5 @@ export function opening(text: string, about = 100): [string, string] {
   for (const m of text.matchAll(/[.!?]["”’]?\s+(?=[\p{Lu}"“])/gu)) { const at = m.index + m[0].length; if (at >= about) return text.length - at > 40 ? [text.slice(0, at).trimEnd(), text.slice(at)] : [text, ''] }
   return [text, '']
 }
+/** The family file's line about a ship, put after a name, so its first word loses its capital: "Amos had a ticket". */
+export const afterName = (s: string) => s.replace(/^(Booked|Listed)\b/, (w) => `was ${w.toLowerCase()}`).replace(/^(Sailed|Had|Left|Came|Went|Was)\b/, (w) => w.toLowerCase())

@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { nameFor } from '../data/family.ts'
-import { kinLine } from '../data/words.ts'
+import { kinLine, longest } from '../data/words.ts'
 import type { Label, Person } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
 import { loadLanding, type LandStep, type OnTheGround, type Words } from '../landing.ts'
@@ -38,7 +38,9 @@ export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, ri
   const place = f.site.landings[p.id]?.place ?? ''
   const inset = (s: LandStep): Inset => {
     if (small && innerHeight > innerWidth) return { top: 74, right: 0, bottom: s === 'ink' ? 190 : Math.max(innerHeight * 0.46, 24.6 * parseFloat(getComputedStyle(document.documentElement).fontSize)), left: 0 }
-    return { top: 60, right: s === 'ink' ? 40 : Math.min(500, innerWidth - 64) + 64, bottom: s === 'ink' ? 170 : 40, left: 40 }
+    // The land's own words, like which old map it is, sit at the bottom of the room it's given, so that ends above the bar.
+    const bar = document.querySelector('nav.views, .row')?.getBoundingClientRect(), foot = bar?.height ? innerHeight - bar.top + 16 : 0
+    return { top: 60, right: s === 'ink' ? 40 : Math.min(500, innerWidth - 64) + 64, bottom: s === 'ink' ? (small ? 170 : Math.max(170, foot + 150)) : Math.max(40, foot), left: 40 }
   }
   useEffect(() => {
     let gone = false, held = true, shown = 0
@@ -104,7 +106,7 @@ export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, ri
         <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />Back</button>
         {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={nameFor(f, p)} back={inked.current} ink={() => now.current === 'ink'}>
           <div class="sheet-scroll">
-            <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p><Years p={p} /></div></header>
+            <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person" style={{ '--longest': longest(nameFor(f, p)) }}>{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p><Years p={p} /></div></header>
             {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'See the Record' : 'Find the Name'}</span></button></div>}
             {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">Map</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
             {words && <div class="tolds">{lines.map((l, i) => <Told key={`${step} ${i}`} class="dw-caption" text={l.text} label={l.label.replace('’', "'") as Label} source={l.source} />)}</div>}

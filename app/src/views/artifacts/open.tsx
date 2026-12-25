@@ -73,8 +73,10 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
     ]
     Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b, back) / 10}%)`
   }
-  /** Where the picture sits on the sheet, or will once the sheet has come up. */
-  const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.ar-held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.ar-leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
+  /** Where the picture is on the sheet now. */
+  const spot = () => (slides ? ink.current! : root.current!.querySelector('.ar-held')!).getBoundingClientRect()
+  /** Where it will be once the sheet has come up. The stage says so itself, since on the first draw what's on it hasn't got its size yet. */
+  const landing = () => { const r = slides ? spot() : stage.current!.rest(), leaf = root.current!.querySelector<HTMLElement>('.ar-leaf')!, up = leaf.getBoundingClientRect().top - leaf.offsetTop; return 'w' in r ? new DOMRect(r.x, r.y - up, r.w, r.h) : new DOMRect(r.x, r.y - up, r.width, r.height) }
   const showIt = (on: boolean) => { root.current!.querySelector<HTMLElement>('.ar-shown')!.style.visibility = on ? '' : 'hidden' }
   const scroller = () => root.current!.querySelector<HTMLElement>('.ar-scroll') ?? root.current!
   const wall = (y: Piece) => root.current!.closest('.v-artifacts')?.querySelector<HTMLElement>(`.ar-wall [data-id="${CSS.escape(y.id)}"]`) ?? null
@@ -91,7 +93,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       first.current = false
       dim.current?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })
       if (still) { root.current!.querySelector('.ar-shown')?.animate({ opacity: [0, 1] }, STILL); return }
-      if (small) { const a = origin.glass(x); if (a) { showIt(false); fly(a, spot(true), false, () => showIt(true)) } } else stage.current?.comeFrom(origin.place(x, false))
+      if (small) { const a = origin.glass(x); if (a) { showIt(false); fly(a, landing(), false, () => showIt(true)) } } else stage.current?.comeFrom(origin.place(x, false))
       return
     }
     const w = way.current; way.current = null
@@ -134,7 +136,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
 
   useEffect(() => { if (!under) title.current?.focus({ preventScroll: true }) }, [])
   // What had the focus may have gone with the last picture's words. Without this, Tab would start from nowhere.
-  useLayoutEffect(() => { if (!under && !leaving && !root.current!.contains(document.activeElement)) title.current?.focus({ preventScroll: true }); root.current!.querySelector('.is-read')?.scrollTo(0, 0) }, [x])
+  useLayoutEffect(() => { if (!under && !leaving && !root.current!.contains(document.activeElement)) title.current?.focus({ preventScroll: true }); root.current!.querySelector('.ar-read')?.scrollTo(0, 0) }, [x])
   // Under somebody's page it's out of reach, a moment later, so that page can first see what opened it.
   const [covered, setCovered] = useState(false)
   useLayoutEffect(() => { if (!under) { setCovered(false); return } const t = setTimeout(() => setCovered(true), 100); return () => clearTimeout(t) }, [under])
@@ -187,7 +189,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
           {show}
           <section class="ar-words" aria-label="About This Picture"><About key={x.id} {...about} />{turns}</section>
         </Leaf>
-      ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About This Picture"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
+      ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About This Picture"><div class="ar-read"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></div></section>{turns}{close}</>}
       {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
       <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
     </div>
@@ -248,7 +250,7 @@ function About({ f, x, page, whole, small, place, onWhole, closer, onLook, openP
         {page && <button onClick={onWhole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
         {knows && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
-      {why && <div class="ar-proof">{p.label && <p>{tidy(MEANS[p.label as keyof typeof MEANS] ?? (p.label === 'From the time' ? NOT_OURS : ''))}</p>}{proof.map((y) => (
+      {why && <div class="ar-proof">{p.label && (MEANS[p.label as keyof typeof MEANS] || p.label === 'From the time') && <p>{tidy(MEANS[p.label as keyof typeof MEANS] || NOT_OURS)}</p>}{proof.map((y) => (
         <div key={y.id}>
           {y.why && <p>{tidy(y.why)}</p>}
           {y.missing && y.label !== 'On record' && <p>{tidy(y.missing)}</p>}

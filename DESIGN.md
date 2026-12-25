@@ -141,6 +141,7 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 - **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 240px tall may go 1.5 times past that, and a strip may go 1.2 times past its full pixels. What the finds list says about a width always wins.
 - **Every print has the same 5px edge,** on a phone too. A row is never taller than its smallest scan can stand, so a small one hangs beside others that fit. White inside a frame is a hole, just like a gap between two prints.
 - **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip is best at 54px tall or more. A row that almost reaches the edge opens each gap by up to 8px. Only the last row may stop short, or a small one with nothing near its year that fits beside it.
+- **Under the bar** the pictures go on and their words don't, on every screen: a title is gone by the bar's top edge and clear 72px above it. With somebody's page beside the wall, it's gone by that page's bottom edge.
 - **Whole Page** is only there when there's more to see. A picture that shows 85% of its page has no button.
 - **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
@@ -155,14 +156,14 @@ Never draw a print wider than half its own pixels. A small photo stays small: on
 
 ## A person's page
 
-On a computer it's a panel 500px wide, 32px from the right, starting 88px down so search is never covered. It's only as tall as what it holds. It stops 16px above the bar, and longer than that it scrolls inside. Its last words fade into its own color and are gone 12px above its edge, and by that edge the view's words behind it are gone too, so nothing half faded shows under a page. Once the name has scrolled off, it stays at the top at 27px, and the page fades out under it. No headings: space does that job.
+On a computer it's a panel 500px wide, 32px from the right, starting 88px down so search is never covered. It's only as tall as what it holds. It stops 16px above the bar, and longer than that it scrolls inside. Its last words fade into its own color and are gone 12px above its edge, and by that edge the view's words behind it are gone too, so nothing half faded shows under a page. Its name fades at the top edge as soon as it's pushed up there. Once the name has scrolled off, it stays at the top at 27px, and the page fades out under it. No headings: space does that job.
 
-1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×.
+1. The name on the left, then the relation, then the years. The picture is on the right, 112 across, under the ×. A name breaks only between its words, and one with a word too long for the room is set smaller.
 2. The story. Its truth label follows the last word, underlined, and pressing it says how we know. It's weight 400 in `--dw-ink-3`, the same as in the Timeline and the Summary. A chapter they're in is its title alone, since a chapter's years next to somebody's name read as theirs.
 3. The family: parents, brothers and sisters, a 14px gap, then husband or wife and children. The relation sits right after the name in quiet Hanken, and the picture is at the right end if there is one.
-4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. The cut has to show what the title names, and a page of writing gets the usual label with no name in it. The year belongs to the title, after a comma, and the label stands apart ("The log cabin, in a county book, 1892  Probably"), so nobody reads the year as the doubtful part. The gold band covers every line the title is about. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
+4. Prints that fill the width, two records side by side, then All 8 Pictures. A record is cut close around their row, twice as wide as it's tall, with the gold band on that row. A phone gets a few lines the full width of the page. On a phone the prints are one row a thumb pushes along, all one height (112 to 148px), so a short one never leaves a gap under it. A small scan goes up to 1.5 times past half its own pixels there, and in the row on a computer. A long line of a record shows its start there. The cut has to show what the title names, and a page of writing gets the usual label with no name in it. The year belongs to the title, after a comma, and the label stands apart ("The log cabin, in a county book, 1892  Probably"), so nobody reads the year as the doubtful part. The gold band covers every line the title is about. A record already joined from separate lines is never cut across its gaps. It shows the lines the caption is about, each the full width with 5px of white between, and the band is on the line of whoever's page it is.
 5. The years of their life.
-6. The red line of names from them to Conor, whole where a step is On record and broken where it's Probably or Family story. The first broken step of each kind has its word beside it, and the rest just break. When the unsure step is the one from them to their own child, a short broken piece comes down from the heading. A screen reader hears it with the child's name ("probably Bartholomew's child"). The line moves up under the family when there's no story, so a page with little on it still says how they belong.
+6. The red line of names from them to Conor, broken only where a step is Family story, the same as in every view. The first step of each kind that isn't On record has its word beside it, Probably too. When the unsure step is the one from them to their own child, a short piece with the word beside it comes down from the heading, broken if it's Family story. A screen reader hears it with the child's name ("probably Bartholomew's child"). The line moves up under the family when there's no story, so a page with little on it still says how they belong.
 
 ## Everyone
 
@@ -198,7 +199,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 
 - The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
 - When somebody's picked, only their line to Conor is red, at 3px.
-- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. On a person's page that's Probably and Family story both, and only On record is whole. The Summary draws no lines. In the tree it's still only Family story.
+- **A step we aren't sure of** is broken, 5px on and 5px off (`--dw-told`), and everything else about the line stays the same. **Only Family story breaks a line, in every view.** Probably stays whole, with its word beside it where a view says one. The Summary draws no lines.
 - **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. They're the shape of the family, not people to press one by one. The branches over somebody are one thing to press, at least 44px across, and they stay over that person, never over a neighbor. No faces among them: they'd be too small to know.
 - **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
 - **When a page opens** the tree and the fan keep their size and slide left. How far:
@@ -261,12 +262,12 @@ It opens over the page you were on, which blurs by 7px under ink at 90%, so noth
 The same painted land and sea as the Overview, seen from straight above, still and a little quieter.
 
 - **The land** runs off the screen or fades into the haze. It never ends in a square edge.
-- **America and Europe** are closer together than they are. A soft band of the same haze lies where the ocean was cut, with no hard line in it, and it's gone before the bar. "The Atlantic, shortened" is set once, on open water.
+- **America and Europe** are closer together than they are. A soft band of the same haze lies where the ocean was cut, with no hard line in it, and it's gone before the bar. Nothing on the map says so.
 - **Twelve places** are round pictures, picked for how much they matter to the family and not only by count. Each has a real picture, and it's wider the more people lived there: 6.1 times the square root of the count, and never under 26 or over 78, from the middle to the edge. The same rule in every century, so a size always means the same number. The name is under it, or beside it where a ship's line is in the way, with the count in Hanken 15.
 - **Every other place** is a small gold dot with its name at 17px. When a name would touch something, it moves to another side of its dot. If no side is free, the dot goes too, until you're closer. A place with fewer than five people waits until you're closer or pick its century, so the first look stays calm.
-- **The crossings** are red with a pale casing, and they stay on water. One ends in a dot only if a record says where it landed. The rest fade away before the haze, never a cut end. One that's only Probably is broken and says so.
+- **The crossings** are red with a pale casing, and they stay on water. One ends in a dot only if a record says where it landed. The rest fade away before the haze, never a cut end. One that's only Probably is a whole line too, with the word beside it.
 - **Pressing a ship** opens that ship: its name, its way and year, a picture of its list or the ship when the family has one, its people, then All the Crossings. Its line stays full and the other ships drop to 35%.
-- **With a person's page open,** the places they lived and their ships stay full, and everything else drops to 35%, the same as a search. A faded place or name the page would cut goes whole. If the page would cut one of their own places, the map slides left just enough to leave 16px beside it.
+- **With a person's page open,** the places they lived and their ships stay full, and everything else drops to 35%, the same as a search. A faded place or name the page would cut goes whole. The map moves until everywhere they lived and every ship they came on shows beside the page, with 16px to spare. It zooms out only when moving isn't enough.
 - **The years** down the right pick a century: the circles go to that century's counts, a place with nobody leaves, and so do the other ships.
 - **A place open** is the same map, closer. A town is a gold dot. A place known only by its district says "Around", over a soft patch of gold with no edge. The biggest town gets its dot and name first, and a smaller one that would touch either waits until you're closer. A bigger dot means more people, and no count goes on it: people who lived in two towns count in both, so the numbers wouldn't add up to the place's.
 - **Its page,** in the same order on a computer and a phone: the name, the country and years, one picture edge to edge with its caption, the closest people, All 40 People, the chapter, Where They Went, then Next.
@@ -324,12 +325,15 @@ A spring is written as response, then damping. Curve: `--dw-ease`, `cubic-bezier
 - Never explain the map, the controls or how the site works.
 - The four truth labels are exactly On record, Probably, Family story, We don't know.
 - Years read "1938 to 2018". One year alone says which it is ("born 1863"). Somebody with no years gets nothing.
-- Nobody living has a label on their dates, and neither does anybody as close as a grandparent, an aunt, an uncle or a cousin: the family knows those first hand. From great-grandparents back the label stays (`yearsOf`).
-- A label after somebody's years has a wider space before it and no comma: "1822 to 1896  Family story" (`sayYears`). "Probably" goes in front instead: "Probably 1822 to 1896".
+- Nobody living has a label on their dates, and neither does anybody as close as a grandparent, an aunt, an uncle or a cousin: the family knows those first hand. From great-grandparents back the label stays, on the line it's about.
+- "Probably" goes in front of somebody's years: "Probably 1822 to 1896". "Family story" is never beside the years at the top of a page, where it read as a link to a story. The line it's about has it, and How We Know says where the years come from. A card in the Tree still has it after the years, with a wider space and no comma (`yearsOf`).
 - Don't print a count on every heading.
 
 ## Touch and focus
 
 - Anything you press is at least 44px tall, even when it looks smaller.
 - Focus is a 2px ink ring with a white one outside it, so it shows on the map too.
+- With the keyboard on the map itself, the same ring stands alone in the middle of the screen, 28px across. It's never a frame round the window.
+- Nothing is behind the bar: down at a town its buttons and notes end 16px above it, and Tab in a list never leaves a name under it.
+- Try Again never loads the page while there's no connection. The message stays, with the keyboard still on Try Again. Over a darkened page its words are white.
 - Hover never carries anything you can't get another way.

@@ -32,6 +32,8 @@ export const PHONE = {
   strip: 72,
   /** The narrowest a caption may be, whatever the print over it */
   words: 100,
+  /** and how many lines its title and the line under it may take there, as long as that asks for no more than this much width */
+  lines: [3, 2] as [number, number], wide: 150,
   /** This much empty wall beside a print narrower than its words costs a row 1 */
   bare: 10,
   /** What stopping short of the edge costs, on top of how empty it is */
