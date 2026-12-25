@@ -49,6 +49,12 @@ export function strokes(l: Link, at: At): Stroke[] {
   return out
 }
 
+/** A couple that waits off the top: what comes in with them, what stays of the line up from their child, and how that goes on up meanwhile. */
+export function parted({ pts, parent, kid }: Stroke, two: boolean): { comes: Pt[] | null; stays: Pt[] | null; on: Pt[] | null } {
+  if (!kid) return { comes: pts, stays: null, on: null }
+  const c = look.corner, one = !!parent && two, [x, y] = one ? pts[1] : pts[0], from: Pt = one ? [x, y + c] : [x, y]
+  return { comes: one ? [pts[0], pts[1], from] : null, stays: one ? [from, ...pts.slice(2)] : pts, on: [from, [x, y - 90]] }
+}
 /** The way from one person to the next through a line that's drawn, for the red line. */
 export function route(l: Link, from: string, to: string, at: At): Pt[] | null {
   const a = at(from), b = at(to); if (!a || !b) return null

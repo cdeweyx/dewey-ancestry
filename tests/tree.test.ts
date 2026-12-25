@@ -12,9 +12,9 @@ import { fanLayout, pieceAt, type FanNode } from '../app/src/views/tree/fan.ts'
 import { ups } from '../app/src/views/tree/forest.ts'
 import { buildKin, type Kin } from '../app/src/views/tree/kin.ts'
 import { faceSize, placeFor, treeLayout, type Room } from '../app/src/views/tree/layout.ts'
-import { spotOf, strokes, wayDown } from '../app/src/views/tree/lines.ts'
+import { parted, spotOf, strokes, wayDown } from '../app/src/views/tree/lines.ts'
 import { look, wide as textWide } from '../app/src/views/tree/look.ts'
-import { phoneLayout } from '../app/src/views/tree/phone.ts'
+import { cutRows, phoneLayout } from '../app/src/views/tree/phone.ts'
 import type { Scene } from '../app/src/views/tree/scene.ts'
 import { slideFor } from '../app/src/views/tree/slide.ts'
 import { Spring, tick } from '../app/src/views/tree/spring.ts'
@@ -208,6 +208,17 @@ test('two couples side by side stand farther apart than a couple does, and a wid
   for (const a of named(s)) { const b = named(s).filter((n) => Math.abs(n.y - a.y) < 1 && n.x > a.x).sort((p, q) => p.x - q.x)[0]; if (!b || !wed.has(a.key) || !wed.has(b.key) || mates.has([a.key, b.key].sort().join())) continue; some++; assert.ok(pressBox(b, 0).x0 - pressBox(a, 0).x1 >= look.couples - 1.5, `${a.key} and ${b.key}`) }
   assert.ok(some > 0)
   for (const l of s.links) if (l.is === 'twig') { const a = by.get(l.kid)!, b = by.get(l.parent)!, across = Math.abs(a.x - b.x); if (across > look.joinWide) assert.ok((a.y - b.y) / across > look.joinRise - 0.02, l.key) }
+})
+test('on a phone nobody is cut by the fade on the first screen, and the line still goes up from whoever’s under them', () => {
+  for (const [who, , kin] of families) for (const [w, h, clock, gone] of [[390, 844, 0, 62], [390, 844, 47, 109], [360, 780, 0, 62], [430, 932, 59, 121], [844, 390, 0, 8]]) {
+    const s = phoneLayout(kin, { width: w, top: 84 + clock, bottom: w > h ? 20 : 4 }), top = s.height - h, cut = cutRows(s, top + gone + look.waits.clear), left = named(s).filter((n) => !cut.has(n.key))
+    assert.ok(!cut.has(kin.you.key)); for (const n of left) if (n.y !== s.you) assert.ok(n.y - n.r - top >= gone + look.waits.clear, `${who} at ${w}: ${n.key}`)
+    // a row waits together, with its branches
+    for (const n of named(s)) for (const m of named(s)) if (Math.abs(n.y - m.y) < 0.5) assert.equal(cut.has(n.key), cut.has(m.key), `${who} at ${w}: ${n.key} and ${m.key}`)
+    for (const l of s.links) if (l.is === 'twig') assert.equal(cut.has(l.parent), cut.has(l.root))
+    const by = new Map(s.nodes.map((n) => [n.key, spotOf(n)])), last = s.links.find((l) => l.is === 'family' && l.line && !cut.has(l.line) && l.parents.some((k) => cut.has(k)))
+    if (last?.is === 'family') { const p = strokes(last, (k) => by.get(k)).filter((q) => q.kid === last.line).map((q) => parted(q, last.parents.length === 2))[0]; assert.ok(p.stays && p.on); assert.deepEqual(p.stays.at(-1)!.map(Math.round), [by.get(last.line!)!.x, by.get(last.line!)!.y - by.get(last.line!)!.up].map(Math.round)); assert.deepEqual(p.on[0], p.stays[0]); assert.ok(p.on[1][1] - top < gone, `${who} at ${w}: the line goes on up under the fade`) }
+  }
 })
 test('on a phone only "Probably" and their name goes under a face, and the cards take their years from the shared words', () => {
   let some = 0

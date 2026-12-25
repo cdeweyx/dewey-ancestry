@@ -29,6 +29,8 @@ export const look = {
   homeWide: 0.6,
   twigGap: [4, 14] as const, twigUp: 8, /** and the least that may be, when somebody under it has to go higher */ twigLeast: 4, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3, /** a join this wide rises at least this much of its width, so it never looks like bent pipe */ joinWide: 60, joinRise: 0.2, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.62,
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
+  /** a picture nearer the top fade than this waits, and the first so many px of a scroll bring it in */
+  waits: { clear: 24, over: 40 },
   phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 118, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
   /** a computer's: the middle, then each ring, Conor's picture and name, and by how far back somebody is, their picture and name */

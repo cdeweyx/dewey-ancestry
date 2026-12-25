@@ -9,6 +9,10 @@
 .v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
 /* How much room the clock takes at the top, and the row at the foot, for the drawing to read. */
 .v-tree .tree-room { position: absolute; width: env(safe-area-inset-top, 0px); height: var(--row, 0px); visibility: hidden; }
+/* And where words are gone at the top. */
+.v-tree .tree-head { position: absolute; width: 0; height: var(--head-gone); visibility: hidden; }
+/* Off the top until the page moves: still there for a keyboard and a screen reader, and nothing to press by mistake. */
+.v-tree .tree-glass .is-waiting { pointer-events: none; }
 /* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
 .v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), color-mix(in srgb, black 97%, transparent) calc(var(--row, 0px) + 58px), color-mix(in srgb, black 86%, transparent) calc(var(--row, 0px) + 66px), color-mix(in srgb, black 60%, transparent) calc(var(--row, 0px) + 74px), color-mix(in srgb, black 22%, transparent) calc(var(--row, 0px) + 82px), transparent calc(var(--row, 0px) + 92px)); }
 .v-tree .tree-foot.is-on { opacity: 1; }

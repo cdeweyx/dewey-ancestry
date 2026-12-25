@@ -73,3 +73,10 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
   for (const o of over) { o.y0 += lift; o.y1 += lift }
   return { mode: 'tree', focus: you.key, nodes, links, over, width: room.width, height, fits: true, zoom: 1, rests: rests.map((r) => r + lift), walk, you: me.y }
 }
+
+/** Everybody whose row would be cut by the fade at the top, before anybody scrolls: `top` is the highest a picture or a dot may start. They wait, with their branches. */
+export function cutRows(s: PhoneScene, top: number): Set<string> {
+  const row = (n: Node) => Math.round(n.y), named = s.nodes.filter((n) => n.label), cut = new Set(named.filter((n) => n.y - n.r < top).map(row)); cut.delete(Math.round(s.you))
+  const out = new Set(named.filter((n) => cut.has(row(n))).map((n) => n.key)); for (const l of s.links) if (l.is === 'twig' && out.has(l.root)) out.add(l.parent)
+  return out
+}
