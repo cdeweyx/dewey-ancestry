@@ -78,6 +78,7 @@ try {
     ok([...(h > w || w > 1000 ? ['a person’s page'] : []), 'the Artifacts wall', 'the Timeline', 'a place', 'the Summary'].every((x) => had.includes(x)), `${w}x${h}: the views had pictures to look at${none.length ? ` (none in ${none.join(', ')})` : ''}`)
   }
   const oval = [...plain.found, ...tablet.found].filter((x) => /squeezed/.test(x)); ok(!oval.length, `beside a long name every round face is round, on a phone and a tablet${oval.length ? `: ${oval.slice(0, 8).join(' | ')}` : ''}`)
+  const pulled = [...plain.found, ...tablet.found].filter((x) => /stretched/.test(x)); ok(!pulled.length, `no picture is pulled out of its shape, the lines cut from a record too${pulled.length ? `: ${pulled.slice(0, 8).join(' | ')}` : ''}`)
   const free = plain.found, places = new Set(free.map((x) => x.split(':')[0])); ok(free.some((x) => /circle/.test(x)) && free.some((x) => /shows \d+%/.test(x)), `without the mark, the same visit finds ${free.length} trimmed or round, in ${[...places].join(', ')}`)
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)

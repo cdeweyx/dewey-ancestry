@@ -175,7 +175,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     else if (fits) go(i)
   }
 
-  const size = new ResizeObserver(() => measure()); size.observe(box); for (const s of steps) size.observe(s, { box: 'border-box' }) // the room they leave the bar counts too
+  const size = new ResizeObserver(() => requestAnimationFrame(() => { if (!gone) measure() })); size.observe(box); for (const s of steps) size.observe(s, { box: 'border-box' }) // the room they leave the bar counts too
   box.addEventListener('scroll', onScroll, { passive: true }); box.addEventListener('wheel', onWheel, { passive: false })
   box.addEventListener('touchstart', down, { passive: true }); addEventListener('touchend', up); addEventListener('touchcancel', up); page.addEventListener('focusin', onFocus)
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true); addEventListener('pointerdown', onPress, true)

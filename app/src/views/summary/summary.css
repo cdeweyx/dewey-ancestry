@@ -107,7 +107,8 @@
 .v-summary .su-step:is(.is-names:not(.is-open), .is-name-and-face) .su-main { padding-top: 2cqh; }
 .v-summary .su-lines { display: grid; gap: 8px; margin-top: 14px; }
 .v-summary .su-line { display: block; box-sizing: border-box; aspect-ratio: var(--ratio); width: 100%; max-width: none; padding: 4px; border: 0; cursor: zoom-in; }
-.v-summary :is(.su-line, .su-whole) > img { width: 100%; height: 100%; }
+/* The picture keeps its own shape and the paper goes round it. Safari counts a button's edge twice when the button has the shape, which stretched them. */
+.v-summary .su-page :is(.su-line, .su-whole):has(> img) { aspect-ratio: auto; } .v-summary :is(.su-line, .su-whole) > img { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); }
 
 /* people */
 .v-summary .su-one { display: grid; justify-items: center; color: inherit; text-decoration: none; }
