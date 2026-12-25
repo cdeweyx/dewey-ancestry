@@ -10,7 +10,7 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
@@ -128,6 +128,13 @@ test('a view’s own files come along, and go up only with their mark', async ()
   assert.deepEqual((await make({ parts: { views }, hosted: true })).site.views, {})
   writeFileSync(path.join(views, 'tree/hosted-ok'), ''); assert.ok((await make({ parts: { views }, hosted: true })).site.views.tree)
   assert.deepEqual((await make({ parts: { views }, on: ['summary'] })).site.views, {}, 'a view that isn’t switched on keeps its files home'); assert.ok((await make({ parts: { views }, on: ['tree'] })).site.views.tree)
+})
+test('a view that’s switched on can’t go out without its files', async () => {
+  const code = path.join(box, 'code'), view = (n: string, on: boolean, takes: string) => { mkdirSync(path.join(code, n), { recursive: true }); writeFileSync(path.join(code, n, 'ready.ts'), `/** True puts */\nexport default ${on}\n`); writeFileSync(path.join(code, n, 'index.tsx'), `export default function V({ f, ${takes} }: ViewProps) {}`) }
+  view('tree', true, 'size'); view('timeline', true, 'base'); view('places', false, 'base'); view('summary', true, 'size'); writeFileSync(path.join(code, 'summary/index.tsx'), 'export default function V(v: ViewProps) { const { f, base } = v }'); const at = switchedOn(code); assert.deepEqual(at, { on: ['summary', 'timeline', 'tree'], needs: ['summary', 'timeline'] }); at.needs.shift()
+  const views = path.join(box, 'lost'); mkdirSync(views); await assert.rejects(make({ parts: { views }, ...at }), /timeline is switched on and its files are missing/)
+  mkdirSync(path.join(views, 'timeline')); writeFileSync(path.join(views, 'timeline/moments.json'), '{}'); assert.ok((await make({ parts: { views }, ...at })).site.views.timeline)
+  await assert.rejects(make({ parts: { views }, ...at, hosted: true }), /its files are missing: they aren't marked for hosting/)
 })
 test('a view’s own files never name a record that stays on this Mac', async () => {
   const views = path.join(box, 'named'); mkdirSync(path.join(views, 'timeline'), { recursive: true }); writeFileSync(path.join(views, 'timeline/hosted-ok'), '')

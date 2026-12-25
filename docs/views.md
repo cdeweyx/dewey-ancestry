@@ -39,7 +39,7 @@ Everything is in `app/src/views/<your view>/`. You edit nothing outside it.
 | `ready.ts` | `false` until it's finished. `true` puts it in the switcher for everybody. Fan and Records have a switch of their own beside it: `export const parts = ['fan']` in the Tree's, `['records']` in the Artifacts' |
 | Anything else | Your own parts and styles. Bring styles in from `index.tsx` |
 
-If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them.
+If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them. They're packed once the view is on, and a build stops if a view that's on takes `base` and its folder isn't there. For a private look before that, add `--every-view`.
 
 ## Rules
 

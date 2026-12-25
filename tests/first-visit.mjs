@@ -14,14 +14,14 @@ const start = '.opening .btn.main:not([disabled])', W = (p, n) => p.waitForTimeo
 
 try {
   { // The same files, over a slow connection. If a build has no squeezed copies, the speed is raised by as much as squeezing would save.
-    const p = await fresh(), w = weigh(root, 'phone'), listed = new Set(w.files.map((f) => f[0]))
-    if (engine === 'chromium') { const s = await p.context().newCDPSession(p); await s.send('Network.enable'); const raw = (await Promise.all([...listed].map(async (f) => +(await fetch(url + f, { method: 'HEAD' })).headers.get('content-length')))).reduce((x, y) => x + y, 0); await s.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8 * raw / (w.KB * 1024), uploadThroughput: 7.5e5 / 8 }) }
+    const kept = [] /* asked for again and answered from the browser's own copy, so nothing was loaded */, p = await fresh(), w = weigh(root, 'phone'), listed = new Set(w.files.map((f) => f[0]))
+    if (engine === 'chromium') { const s = await p.context().newCDPSession(p); await s.send('Network.enable'); s.on('Network.responseReceived', (e) => { if (e.response.fromDiskCache) kept.push(new URL(e.response.url).pathname.slice(1)) }); const raw = (await Promise.all([...listed].map(async (f) => +(await fetch(url + f, { method: 'HEAD' })).headers.get('content-length')))).reduce((x, y) => x + y, 0); await s.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8 * raw / (w.KB * 1024), uploadThroughput: 7.5e5 / 8 }) }
     const t = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector(start, { timeout: 60000 }); const ready = Date.now(), took = (ready - t) / 1000
     const before = p.got.filter((f) => f && !/^\w*:/.test(f) && f !== 'alive' && f !== 'icon.svg'), extra = before.filter((f) => !listed.has(f) && !isRest.test(f) && !f.startsWith('img/') && !(/^parts\/flight/.test(f) && (engine !== 'chromium' || ready - p.at.get(f) < 600))) // the faces fade in after, and the map's sharper pieces come once it has drawn itself
     console.log(`      ${w.KB} KB at the start. ${w.files.slice(0, 6).map(([f, n]) => `${f.replace(/^.*\//, '')} ${Math.round(n / 1024)}`).join(', ')}`)
     ok(engine !== 'chromium' || took < 5.5, `Start here works after ${took.toFixed(1)} seconds on a slow phone`)
     ok(!extra.length, `everything it needed was asked for at the top of the page ${[...new Set(extra)].slice(0, 6)}`)
-    ok(before.length === new Set(before).size, `nothing is loaded twice ${before.filter((f, i) => before.indexOf(f) !== i).slice(0, 4)}`)
+    const twice = before.filter((f, i) => before.indexOf(f) !== i && !kept.includes(f)); ok(!twice.length, `nothing is loaded twice ${twice.slice(0, 4)}`)
     await p.context().close()
   }
   { // The second part is late. Somebody quick sees who it is at once, and the rest arrives in the same page.
