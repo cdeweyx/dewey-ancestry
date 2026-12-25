@@ -2,6 +2,7 @@
 // DENSE=1 draws one dot to a pixel, which takes a lot less memory.
 // It needs a build on this Mac, where ?views shows every view. Pointed at a build with the real family, it prints only counts.
 import * as pw from 'playwright'
+import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
 import { lend } from './lend.mjs'
 
@@ -14,6 +15,8 @@ const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWE
 const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: Number(process.env.DENSE ?? 2), ...more })).newPage(); if (!urlIn) await lend(p); p.setDefaultTimeout(9000); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 // It ends up large and on the screen, and not a speck where it set off from.
 const big = (p) => p.evaluate(() => { const e = document.querySelector('.ar-stage > .ar-win, .ar-open .ar-ink'), r = e?.getBoundingClientRect(); return !!r && Math.max(r.width, r.height) > Math.min(innerWidth, innerHeight) * 0.45 && r.width > 60 && r.height > 30 && r.top < innerHeight * 0.6 && r.bottom > 40 })
+// How many words on the wall are drawn on two lines.
+const split = () => { let n = 0; for (const e of document.querySelectorAll('.ar-hung .dw-caption, .ar-hung .dw-small')) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) for (const m of t.data.matchAll(/[^\s-]+/g)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) n++ } } return n }
 // The middle of the frame, since a page can reach past it on every side.
 const onIt = async (p) => { const r = await p.locator('.ar-stage > .ar-win').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2) }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
@@ -69,6 +72,19 @@ try {
   if (!touch) ok(await p.evaluate(() => { const of = (s) => { const c = getComputedStyle(document.querySelector(s)); return [c.fontFamily, c.fontWeight].join() }, all = [...document.querySelectorAll('.ar-choices button')]; return of('.ar-choices button') === of('.views a') && all.every((e) => parseFloat(getComputedStyle(e, '::before').height) >= 44) }), 'its choices are in the same type as the views’ names, and tall enough to press')
   if (!touch) for (const s of ['Records', 'Photos', 'Everything']) { await p.locator('.ar-choices button', { hasText: s }).click(); await W(p, 250); ok(await p.locator('.ar-choices [aria-pressed=true]').innerText() === s, `${s} is picked`) }
   ok(!p.said.length, `no errors ${[...new Set(p.said)].join(' | ')}`); await p.context().close()
+
+  // No word on the wall is ever broken in two.
+  const g = await fresh(); await g.goto(on)
+  for (const end of touch ? ['/photos', '/records'] : ['', '/photos', '/records']) { await g.goto(on + end); await g.reload(); await g.waitForSelector('.ar-hung'); await W(g, 600); const cut = await g.evaluate(split); ok(!cut, `${end.slice(1) || 'everything'}: every word is in one piece (${cut} broken)`) }
+  if (!touch) { // The last of a tall record's words fade before the panel's edge, and at its end nothing is left under the fade.
+    await g.setViewportSize({ width: 1280, height: 420 }); await g.goto(`${on}/${encodeURIComponent(id)}`); await g.waitForSelector('.ar-open h2'); await W(g, 900)
+    const card = g.locator('.ar-open .ar-read'), many = await card.evaluate((e) => { const p = e.querySelector('p') ?? e.querySelector('h2'); for (let n = 0; n < 14; n++) { const q = p.cloneNode(true); q.className = 'dw-story'; q.textContent = 'The page goes on a little longer than the screen does here.'; p.after(q) } return e.scrollHeight - e.clientHeight })
+    // How uneven the last ten pixels are, over the middle of the panel: words there would show.
+    const edge = async (up, high) => { const r = await card.boundingBox(), { data, info } = await sharp(await g.screenshot({ clip: { x: r.x + 40, y: r.y + r.height - up - high, width: r.width - 80, height: high } })).greyscale().raw().toBuffer({ resolveWithObject: true }); let a = 255, b = 0; for (let i = 0; i < data.length; i += info.channels) { a = Math.min(a, data[i]); b = Math.max(b, data[i]) } return b - a }
+    const seen = []; for (const y of [0, 9, 18, 27, 36]) { await card.evaluate((e, y) => { e.scrollTop = y }, y); await W(g, 60); seen.push(await edge(7, 5)) } ok(many > 60 && Math.max(...seen) < 24, `a tall record's words are gone before the panel's edge (${seen})`)
+    const end = await card.evaluate((e) => { e.scrollTop = e.scrollHeight; const f = parseFloat(getComputedStyle(e).scrollPaddingBottom), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let low = 0, n; while ((n = w.nextNode())) { const r = document.createRange(); r.selectNodeContents(n); low = Math.max(low, r.getBoundingClientRect().bottom) } return Math.round(low - (e.getBoundingClientRect().bottom - f)) }); ok(end <= 6, `and at its end the last line is clear of the fade (${end})`)
+  }
+  await g.context().close()
 
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${on}/${encodeURIComponent(id)}`); await l.waitForSelector('.ar-open h2'); await W(l, 300); await l.locator('.ar-open .ar-close').click(); ok(await shut(l) && await l.locator('.ar-hung').count() > 0, 'a shared link opens the picture, and closing it leaves the wall')
   // Left while it's still loading, for the Tree and back, and reloaded on the way. Nothing it had planned to do may run without its wall.

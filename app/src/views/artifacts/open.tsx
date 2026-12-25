@@ -136,7 +136,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
 
   useEffect(() => { if (!under) title.current?.focus({ preventScroll: true }) }, [])
   // What had the focus may have gone with the last picture's words. Without this, Tab would start from nowhere.
-  useLayoutEffect(() => { if (!under && !leaving && !root.current!.contains(document.activeElement)) title.current?.focus({ preventScroll: true }); root.current!.querySelector('.is-read')?.scrollTo(0, 0) }, [x])
+  useLayoutEffect(() => { if (!under && !leaving && !root.current!.contains(document.activeElement)) title.current?.focus({ preventScroll: true }); root.current!.querySelector('.ar-read')?.scrollTo(0, 0) }, [x])
   // Under somebody's page it's out of reach, a moment later, so that page can first see what opened it.
   const [covered, setCovered] = useState(false)
   useLayoutEffect(() => { if (!under) { setCovered(false); return } const t = setTimeout(() => setCovered(true), 100); return () => clearTimeout(t) }, [under])
@@ -189,7 +189,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
           {show}
           <section class="ar-words" aria-label="About This Picture"><About key={x.id} {...about} />{turns}</section>
         </Leaf>
-      ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About This Picture"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></section>{turns}{close}</>}
+      ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About This Picture"><div class="ar-read"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></div></section>{turns}{close}</>}
       {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" /></span>}
       <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
     </div>
