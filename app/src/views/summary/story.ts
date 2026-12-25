@@ -1,15 +1,26 @@
-import { doubtOf, type Family, type Step as Kin } from '../../data/family.ts'
-import type { Label, PictureKind } from '../../data/types.ts'
+import type { Family } from '../../data/family.ts'
 
-// The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
-export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number; /** the rows that are about somebody, as shares of this cut: left, top, width, height */ marks?: [number, number, number, number][]; /** the page this one is cut from, when that's what is shown */ page?: string }
-export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
-export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; /** a second picture beside the first, each half as wide */ also?: { pic: StoryPicture; caption: string }; words: string; ink?: string[]; label?: Label; /** how we know, for whoever presses the label */ source?: string }
-export interface Chapter { id: string; year: number; title: string; screens: Screen[]; /** who the line down to today starts with, when the story asks for one. Two people are two lines, and they meet on the way. */ line?: string | string[] }
-export interface Story { format: 1; title: string; opening: string; cover: (StoryPicture & { caption?: string; /** somebody's looking out of it, so nothing may cover it */ faces?: boolean }) | null; chapters: Chapter[] }
+// The story as tools/site/story.mjs writes it: twelve steps, one to a screen. Every rule about what may be shown is settled there.
+export interface Size { w: number; src: string }
+export interface Shot { id: string; alt: string; w: number; h: number; sizes: Size[] }
+export interface Face { id: string; person: string; name: string; /** what has to stand beside this picture */ words?: string; sizes: Size[] }
+export interface Step {
+  kind: 'names' | 'quote' | 'plain' | 'faces' | 'name and face' | 'photo'
+  /** The largest words on the screen, and whose page each one opens */
+  big: { text: string; id: string | null }[]
+  faces?: Face[]; lines?: Shot[]; photo?: Shot & { caption: string; own: [number, number, number] }
+  /** Where each of the three names starts, in words */
+  places?: string[]
+  bold: string; /** The largest words already say it, so it's only heard */ quiet?: true
+  words: string; note: string
+  /** Which of the three names stand together, by number. Null when the step is about somebody else and they leave the page. */
+  together: number[][] | null
+  people: string[]
+}
+export interface Story { format: 2; title: string; names: { name: string; id: string }[]; steps: Step[] }
 
 const had = new Map<string, Promise<Story>>(), here = new Map<string, Story>()
-/** The story once it's been fetched. Coming back to the view draws it at once, so the frame can put the page back where it was. */
+/** The story once it's been fetched. Coming back to the view draws it at once, so the page is where it was. */
 export const storyHere = (base: string | null) => (base ? here.get(base) ?? null : null)
 export function loadStory(base: string): Promise<Story> {
   let p = had.get(base)
@@ -20,36 +31,26 @@ export function loadStory(base: string): Promise<Story> {
   return p
 }
 
-/** One step of the presenting: the cover, a chapter's year, or one screen. A held screen keeps the picture before it. */
-export type Step = { is: 'cover' } | { is: 'year'; chapter: Chapter } | { is: 'screen'; chapter: Chapter; screen: Screen; pic: StoryPicture | null; also?: Screen['also']; ink?: string[]; caption?: string }
-export function stepsOf(s: Story): Step[] {
-  return [{ is: 'cover' }, ...s.chapters.flatMap((chapter): Step[] => {
-    let was: Screen | null = null
-    return [{ is: 'year', chapter }, ...chapter.screens.map((screen): Step => {
-      if (!screen.hold) was = screen
-      return { is: 'screen', chapter, screen, pic: was?.pic ?? null, also: was?.also, ink: screen.ink ?? (screen.hold ? was?.ink : undefined), caption: was?.caption }
-    })]
-  })]
-}
+/** Which step an address opens. A year from the old Summary, or anything else that isn't a step, opens the first. */
+export const stepAt = (path: string[], n: number) => { const i = /^\d{1,2}$/.test(path[0] ?? '') ? Number(path[0]) - 1 : 0; return i >= 0 && i < n ? i : 0 }
 
-/** The lines that close a chapter, oldest first. Only a chapter whose story names somebody has one. */
-export const linesOf = (f: Pick<Family, 'line'>, c: Pick<Chapter, 'line'>) => [c.line ?? []].flat().map((id) => f.line(id).toReversed())
-/** Two lines up to where they meet, and the one line from there on. Null when they never do, or when one is only the end of the other. */
-export function meetOf([a, b]: Kin[][]): { sides: [Kin[], Kin[]]; on: Kin[] } | null {
-  if (!a || !b) return null
-  const has = (l: Kin[], x: Kin) => l.some((y) => y.person.id === x.person.id), one = a.filter((x) => !has(b, x)), two = b.filter((x) => !has(a, x)), on = a.filter((x) => has(b, x))
-  return one.length && two.length && on.length ? { sides: [one, two], on } : null
+/** Where one of the three names stands: large, over a face, beside the photo, or waiting at the edge. */
+export type Spot = 'open' | 'big' | 'beside' | 'over 0' | 'over 1' | 'top left' | 'top right' | 'left' | 'right'
+/** Where each name stands on a step. They wait far from each other at the edges, a name whose story has been told waits higher up, and two that have come together wait together. */
+export function spotsOf(f: Pick<Family, 'line'>, { names, steps }: Pick<Story, 'names' | 'steps'>, i: number): (Spot | null)[] {
+  const s = steps[i], told = (n: number, by: number) => steps.slice(0, by).some((x) => x.big.some((b) => b.id === names[n].id) && !x.places)
+  if (!s.together) return names.map(() => null)
+  const last = [...steps.slice(0, i)].reverse().find((x) => x.together && !x.places && x.big.length)?.big[0].id
+  return names.map(({ id }, n): Spot => {
+    if (s.places) return 'open'
+    if (s.kind === 'photo') return 'beside'
+    if (s.kind === 'faces') { const k = (s.faces ?? []).findIndex((x) => f.line(id).some((y) => y.person.id === x.person)); if (k >= 0) return k ? 'over 1' : 'over 0' }
+    else if (s.big.some((b) => b.id === id)) return 'big'
+    if (s.kind === 'quote' && id === last) return 'top left'
+    if (s.together!.find((g) => g.includes(n))!.length > 1) return 'right'
+    return told(n, i) ? 'top right' : n === names.length - 1 ? 'left' : 'right'
+  })
 }
-const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
-export const least = (said: (Label | '')[]) => said.reduce<Label | ''>((a, b) => (b && (!a || RANK.indexOf(b) > RANK.indexOf(a)) ? b : a), '')
-/** What a chapter doubts about its own line when every step on it is on record. A step that isn't is drawn broken and says so itself, so nothing is said twice. */
-export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[]): Label | '' {
-  const said = line.slice(1).some((x, i) => doubtOf(line[i], x)) ? '' : least(screens.flatMap((s) => s.label ?? []))
-  return said === 'On record' ? '' : said
-}
-
-/** Whether anybody Find Someone has found is in a chapter: named in its words, or on its line down to today. */
-export const hasAny = (c: Chapter, line: Kin[], lit: ReadonlySet<string>) => line.some((x) => lit.has(x.person.id)) || c.screens.some((s) => piecesOf(s.words).some((x) => typeof x !== 'string' && lit.has(x.id)))
 
 /** Words cut into plain text and names that open a page. */
 export const piecesOf = (t: string): (string | { name: string; id: string })[] =>

@@ -1,0 +1,376 @@
+{
+ "madeUp": true,
+ "version": "The Merrows are a made-up family.",
+ "title": "How We Got Here",
+ "names": [
+  "Joseph",
+  "Ida",
+  "Daniel"
+ ],
+ "steps": [
+  {
+   "step": 1,
+   "kind": "names",
+   "big": [
+    "Joseph",
+    "Ida",
+    "Daniel"
+   ],
+   "faces": [],
+   "bold": "In 1870 Joseph was 11, Ida was 15 and Daniel was 16.",
+   "print_bold": true,
+   "words": "As far as we know, nothing connected their families. Wren comes from all three.",
+   "label": null,
+   "source": "1870 census",
+   "together": [
+    [
+     "Joseph"
+    ],
+    [
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p3",
+    "p314",
+    "p542",
+    "you"
+   ],
+   "places": {
+    "Joseph": "in Massillon",
+    "Ida": "in Stark County",
+    "Daniel": "in Galveston"
+   }
+  },
+  {
+   "step": 2,
+   "kind": "names",
+   "big": [
+    "Joseph",
+    "Anthí"
+   ],
+   "faces": [],
+   "bold": "Joseph Merrow was in a children's home. The cook was named Anthí Merrow.",
+   "print_bold": true,
+   "words": "The census calls Joseph an \"Inmate,\" its word for every child there. Anthí was probably Joseph's parent, but the census doesn't say.",
+   "label": "Probably",
+   "source": "1870 census, Massillon, Ohio",
+   "together": [
+    [
+     "Joseph"
+    ],
+    [
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p3",
+    "p4"
+   ]
+  },
+  {
+   "step": 3,
+   "kind": "names",
+   "big": [
+    "Joseph",
+    "Nora"
+   ],
+   "faces": [],
+   "bold": "Joseph grew up and married Nora Lowell, in Stark County.",
+   "print_bold": true,
+   "words": "They made glass for 30 years, and later bread. The directory has both of them working on Sundays.",
+   "label": "On record",
+   "source": "Stark County marriage book, 1884",
+   "together": [
+    [
+     "Joseph"
+    ],
+    [
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p3"
+   ]
+  },
+  {
+   "step": 4,
+   "kind": "names",
+   "big": [
+    "Ida",
+    "Arthur"
+   ],
+   "faces": [],
+   "bold": "Ida Voss grew up beside a lighthouse, and married Arthur Dale.",
+   "print_bold": true,
+   "words": "In 1880 Ida kept the light and Arthur kept the boats. They had a daughter, Keziah. Ida's log says \"calm\" 212 times.",
+   "label": "Probably",
+   "source": "1870 and 1880 censuses, Ohio and Maine",
+   "together": [
+    [
+     "Joseph"
+    ],
+    [
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p314",
+    "p379",
+    "p313"
+   ]
+  },
+  {
+   "step": 5,
+   "kind": "quote",
+   "big": [
+    "I heard the bell before I saw the sea."
+   ],
+   "faces": [
+    {
+     "find": "merrow-marta",
+     "person": "p315",
+     "name": "Nell",
+     "words": "A note on the back says this is Nell, about 1855."
+    }
+   ],
+   "bold": "Nell Voss, Ida's mother, wrote that in 1852.",
+   "print_bold": true,
+   "words": "It's on the first page of a notebook the family kept. The other pages are lists of fish and prices, and one drawing of a gull.",
+   "label": "Family story",
+   "source": "Nell Voss's notebook, 1852",
+   "together": [
+    [
+     "Joseph"
+    ],
+    [
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p315",
+    "p314"
+   ]
+  },
+  {
+   "step": 6,
+   "kind": "plain",
+   "big": [
+    "Hob",
+    "Tamsin",
+    "Perrin",
+    "Wat",
+    "Joan"
+   ],
+   "faces": [],
+   "bold": "Hob, Tamsin, Perrin, Wat and Joan",
+   "print_bold": false,
+   "words": "In 1846 they were lost when a ferry went down off Portland. Elias Lockwood probably owned the boat. A clerk wrote down their first names and nothing else.",
+   "label": "Probably",
+   "source": "Harbor book, Portland, 1846",
+   "together": null,
+   "people": [
+    "p543"
+   ]
+  },
+  {
+   "step": 7,
+   "kind": "faces",
+   "big": [],
+   "faces": [
+    {
+     "find": "face-p1",
+     "person": "p1",
+     "name": "Walter",
+     "words": null
+    },
+    {
+     "find": "merrow-josephine",
+     "person": "p194",
+     "name": "Josephine",
+     "words": null
+    }
+   ],
+   "bold": "Joseph's grandson, Walter, married Ida's granddaughter, Josephine Hale.",
+   "print_bold": true,
+   "words": "Their daughter is June.",
+   "label": null,
+   "source": null,
+   "together": [
+    [
+     "Joseph",
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p1",
+    "p194",
+    "living-1"
+   ]
+  },
+  {
+   "step": 8,
+   "kind": "names",
+   "big": [
+    "Daniel",
+    "Samuel"
+   ],
+   "faces": [],
+   "bold": "Daniel Lockwood's father built bridges, and moved the family every spring.",
+   "print_bold": true,
+   "words": "Daniel had lived in nine towns by the age of 16. In 1884 the last bridge was in Lancaster. Daniel stayed there with Samuel Carter, a painter of signs.",
+   "label": "Probably",
+   "source": "1870 census, Galveston, Texas",
+   "together": [
+    [
+     "Joseph",
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p542",
+    "p544"
+   ]
+  },
+  {
+   "step": 9,
+   "kind": "plain",
+   "big": [
+    "41",
+    "29",
+    "12",
+    "8",
+    "2",
+    "3 weeks"
+   ],
+   "faces": [],
+   "bold": "41, 29, 12, 8, 2 and three weeks",
+   "print_bold": false,
+   "words": "Those are the ages of six people on the last page of a flood list from 1889. The page above theirs is missing, and their names were on it. We don't know who they were.",
+   "label": "On record",
+   "source": "Flood list, Stark County, Ohio, 1889",
+   "together": null,
+   "people": [
+    "p542"
+   ]
+  },
+  {
+   "step": 10,
+   "kind": "name and face",
+   "big": [
+    "Daniel"
+   ],
+   "faces": [
+    {
+     "find": "merrow-raymond",
+     "person": "p409",
+     "name": "Raymond",
+     "words": null
+    }
+   ],
+   "bold": "Daniel's grandson, Raymond, painted signs too.",
+   "print_bold": true,
+   "words": "One is still on a wall in Lancaster. It says \"Open late.\" Raymond's sister called the letters \"a little crooked, like Raymond.\"",
+   "label": "Family story",
+   "source": "Told by Raymond's sister, 1988",
+   "together": [
+    [
+     "Joseph",
+     "Ida"
+    ],
+    [
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p542",
+    "p409"
+   ]
+  },
+  {
+   "step": 11,
+   "kind": "faces",
+   "big": [],
+   "faces": [
+    {
+     "find": "merrow-june",
+     "person": "living-1",
+     "name": "June",
+     "words": null
+    },
+    {
+     "find": "merrow-paul",
+     "person": "living-2",
+     "name": "Paul",
+     "words": null
+    }
+   ],
+   "bold": "Joseph and Ida's great-granddaughter married Daniel's great-grandson.",
+   "print_bold": true,
+   "words": "June married Paul in 1995. Their child is Wren.",
+   "label": null,
+   "source": null,
+   "together": [
+    [
+     "Joseph",
+     "Ida",
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "living-1",
+    "living-2",
+    "you"
+   ]
+  },
+  {
+   "step": 12,
+   "kind": "photo",
+   "big": [],
+   "faces": [],
+   "bold": "Joseph's bread, Ida's log and Daniel's signs are all in one house now.",
+   "print_bold": true,
+   "words": "It's the one behind June, Wren and Paul.",
+   "label": "Family story",
+   "source": "Told by June, 2008",
+   "together": [
+    [
+     "Joseph",
+     "Ida",
+     "Daniel"
+    ]
+   ],
+   "people": [
+    "p3",
+    "p314",
+    "p542",
+    "you"
+   ],
+   "photo": {
+    "find": "merrow-doorstep",
+    "caption": "June, Wren and Paul, 2008"
+   }
+  }
+ ]
+}
