@@ -4,6 +4,7 @@ import { nameFor, nearestOnMap, stopAt } from './data/family.ts'
 import { getRest, isFull } from './data/rest.ts'
 import type { Person, Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
+import { inWindow } from './under.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
 import { hasLand, sizeNow, still } from './still.ts'
 import { loadLanding } from './landing.ts'
@@ -258,7 +259,7 @@ export function App({ f: family }: { f: Family }) {
   /** Down over the exact town the landing opens on, and still sinking when it's done. */
   const goLow = (id: string, instant = false) => loadLanding(f.site.parts.landing!).then((L) => fly((x) => { tellInset(); return x.goTo(id, { instant, low: true, place: L.town(id) ?? f.site.landings[id]?.at ?? undefined }) })).catch(() => {}) // the ground says so itself if it can't open
   /** The flight's canvas, for the ground to carry on from. Only when it's really down there. */
-  const join = () => { const x = (globalThis as any).__flight; return state === 'ok' && flight.current && canvas.current && x?.cam?.d < 5.6 ? { canvas: canvas.current, flight: x } : null }
+  const join = () => { const x = (globalThis as any).__flight; return state === 'ok' && flight.current && canvas.current && x?.cam?.d < 5.6 ? inWindow(canvas.current, x) : null }
 
   /** Somebody who isn't on the map stands with the closest person who is, and the label names them both. */
   const toPerson = (x: Flight, p: Person, instant = false) => {
@@ -401,7 +402,7 @@ export function App({ f: family }: { f: Family }) {
       {full && view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onSheet={setSheet} onOffer={setOffers} onPicture={picture} />}
 
       {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { go({ at: 'person', id }) }} onPicture={picture} />}
-      {switching && <><div class="mist is-top" aria-hidden="true" /><div class="mist is-foot" aria-hidden="true" /></>}
+      {switching && <div class="mist is-top" aria-hidden="true" />}
       {finds && <Find f={f} offers={offers} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onOffer={(o) => leaveOver(o.go)} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} from={picked.from} button={picked.button} onTurn={turned} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
     </>

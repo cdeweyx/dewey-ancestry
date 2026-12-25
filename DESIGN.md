@@ -25,7 +25,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `--dw-line` | `#93a0b1` | Lines to brothers, sisters, husbands and wives |
 | `--dw-red` | `#a82e1c` | The family line |
 | `--dw-told` | The same red, 5px on and 5px off | A step on the family line that's only Family story |
-| `--dw-mist` | `#e9eef2` | The page's own top and bottom edge, and the bars a phone's browser draws past them |
+| `--dw-mist` | `#e9eef2` | The page's own top edge, and the bars a phone's browser draws past the page |
 | `--dw-lens` | Ink-blue glass, `rgb(22 34 60 / .86)` at the upper left to `rgb(44 60 94 / .8)`, with a thin bright edge from the left, white words | The view that's open |
 | `--dw-lens-soft` | `rgb(40 72 112 / .15)`, ink words | The choice you've made inside a view, on glass |
 | `--dw-lens-pale` | `#d6dfe7`, ink words | The same tint where there's no glass under it |
@@ -186,7 +186,7 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
 - **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 102px, in eased steps (1, .97, .86, .6, .22, 0). With somebody's page open they're covered the same way, in the dimmed wall's color.
-- **The page's edges:** Safari and Chrome color the bars above and below a page with one flat color. So every view fades into `--dw-mist` at the very top and bottom, and the page has no edge. The same color is the body's background and the page's `theme-color`. The mist is under the glass, so the bars stand in it. Behind an open sheet the top one is only 36px deep. A picture on the dark ink has no mist, and the bars go dark with it.
+- **The page's edges:** Safari and Chrome color what's above a page with one flat color. So every view fades into `--dw-mist` at the very top, and the page has no edge there. The same color is the body's background and the page's `theme-color`. The mist is under the glass, so the bars stand in it. Behind an open sheet it's only 36px deep. A picture on the dark ink has no mist, and the bars go dark with it. At the bottom there's no mist. In Safari on an iPhone the page is `--sink` (200px) longer than the window, so views and sheets go on behind Safari's own bar. Everything is still laid out for the window, and the page never scrolls. Anything new that reaches the window's bottom edge goes on by `--sink` too. `app/src/styles/under.css` says why.
 - **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, solid. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.

@@ -8,6 +8,7 @@ import { buildFamily } from './data/family.ts'
 import type { Site } from './data/types.ts'
 import { openViews } from './route.ts'
 import { shown } from './views/load.ts'
+import { runOn } from './under.ts'
 import './styles/base.css'
 import './styles/site.css'
 import './styles/motion.css'
@@ -16,11 +17,13 @@ import './styles/cover.css'
 import './styles/design.css'
 import './styles/system.css'
 import './styles/panel.css'
+import './styles/under.css'
 
 const root = document.getElementById('root')!
-const FIRST = '<p class="first-say sr" role="status">Opening the family…</p><div class="mist is-top" aria-hidden="true"></div><div class="mist is-foot" aria-hidden="true"></div>'
+const FIRST = '<p class="first-say sr" role="status">Opening the family…</p><div class="mist is-top" aria-hidden="true"></div>'
 
 document.documentElement.dataset.app = '' // it's here, so first.js can stop waiting
+runOn()
 watchTheDoor()
 watchForNews()
 openViews(shown)

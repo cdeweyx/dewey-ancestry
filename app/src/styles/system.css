@@ -6,7 +6,7 @@
   --dw-wall: #e9eef2; --dw-wall-light: #f6f9fb; --dw-wall-mid: #eff3f6; --dw-wall-edge: #e2e8ed;
   --dw-ink: #152238; --dw-ink-2: #3d4963; --dw-ink-3: #4a556d;
   --dw-line: #93a0b1; --dw-red: #a82e1c;
-  /* The page's own edge, top and bottom. A phone's browser colors its bars with it too, so it's also the body's background and index.html's theme-color. */
+  /* The page's own top edge. A phone's browser colors what's past a page with it too, so it's also the body's background and index.html's theme-color. */
   --dw-mist: #e9eef2;
   --dw-deep: #1b322d; --dw-lens-pale: #d6dfe7;
   --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12; --dw-mark: rgb(242 193 78 / .26);
@@ -110,7 +110,7 @@
 .dw-round.is-small::before, .dw-round.is-small::after { display: none; }
 
 /* A picture open: the page behind goes soft and dark. Over the live map it only goes darker, since blurring the map is slow. */
-.dw-over { position: fixed; inset: 0; background: rgb(21 34 56 / .9); backdrop-filter: blur(7px); }
+.dw-over { position: fixed; inset: 0 0 calc(-1 * var(--sink)); background: rgb(21 34 56 / .9); backdrop-filter: blur(7px); }
 .dw-over.is-map { backdrop-filter: none; }
 
 /* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. */
@@ -125,11 +125,11 @@
 .dw-card { display: grid; gap: 2px 16px; align-content: center; align-items: center; width: 100%; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--dw-glass-read); text-align: left; }
 .dw-card:has(> .dw-round) { grid-template-columns: 64px 1fr; }
 .dw-card .dw-round { --d: 64px; }
-.dw-sheet { position: fixed; inset: auto 0 0; max-height: calc(100dvh - 64px); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); }
+.dw-sheet { position: fixed; inset: auto 0 calc(-1 * var(--sink)); max-height: calc(100dvh - 64px + var(--sink)); box-sizing: border-box; padding: 34px 20px calc(92px + env(safe-area-inset-bottom) + var(--sink)); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); }
 /* Back to Conor, 12px above the row. */
 .dw-back { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px 0 5px; color: var(--dw-ink); font: 400 min(var(--dw-t-caption), 26px)/1 var(--dw-serif); cursor: pointer; }
 .dw-back > span:not(.dw-round) { padding-top: .3em; } /* the words sit low in their line */
-.dw-dim { position: fixed; inset: 0; background: rgb(21 34 56 / .34); }
+.dw-dim { position: fixed; inset: 0 0 calc(-1 * var(--sink)); background: rgb(21 34 56 / .34); }
 .dw-tap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer; }
 .dw-pic-row { display: grid; gap: 18px; align-items: center; min-height: 44px; margin-bottom: 18px; color: inherit; text-align: left; text-decoration: none; }
 .dw-pic-row:has(> .dw-print) { grid-template-columns: 106px 1fr; min-height: 84px; }
