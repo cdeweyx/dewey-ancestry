@@ -193,6 +193,12 @@ try {
       if (gap[0] < 12 || gap[1] < 4) near.push(`${w} ${px}: ${gap}`) }
     await g.evaluate(() => { document.documentElement.style.fontSize = '' }); await g.setViewportSize({ width, height }); ok(!near.length, `the × has clear space beside a portrait and a name (${near.join(' | ')})`)
   }
+  // The small name at the top of a phone's page keeps 12px from the ×, however long it is, and a label never stands alone as a link.
+  if (small && height > width) {
+    const long = [...site.people].filter((x) => x.name.known && x.lines.length > 2).sort((x, y) => y.name.short.length - x.name.short.length)[0]; await go(g, `#/everyone/${long.id}`, 1200)
+    const got = await g.evaluate(async () => { const s = document.querySelector('.every .sheet-scroll'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 400)); const n = document.querySelector('.every .sheet-name'), t = document.createRange(); t.selectNodeContents(n); return [Math.round(document.querySelector('.every .sheet-x').getBoundingClientRect().left - t.getBoundingClientRect().right), [...document.querySelectorAll('.life > .told .how-is, .line-of .how-is')].map((x) => x.innerText).join()] })
+    ok(got[0] >= 12 && /^(How We Know,?)+$/.test(got[1]), `the small name keeps clear of the ×, and the links say How We Know (${got})`)
+  }
   // A page that would stop just short of the line it can reach goes all the way, so no sliver of what's under it shows.
   if (small && height > width) {
     await go(g, `#/everyone/${who.id}`, 1200); const tops = []
