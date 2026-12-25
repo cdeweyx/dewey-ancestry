@@ -64,7 +64,7 @@
 .d-year { font: 450 var(--f-small)/1.45 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text-2); text-align: right; white-space: nowrap; }
 
 .d-name.no-name { font-weight: 420; color: var(--text-3); }
-.years { display: grid; grid-template-columns: minmax(2rem, max-content) max-content minmax(2rem, max-content); column-gap: .32rem; justify-content: end; } .years .d-year { grid-row: 1; justify-self: end; } .years .born { grid-column: 1; } .years .to { grid-column: 2; } .years::before { content: 'to'; visibility: hidden; grid-area: 1 / 2; } .years .died { grid-column: 3; }
+.d-years { display: grid; grid-template-columns: minmax(2rem, max-content) max-content minmax(2rem, max-content); column-gap: .32rem; justify-content: end; } .d-years .d-year { grid-row: 1; justify-self: end; } .d-years .born { grid-column: 1; } .d-years .to { grid-column: 2; } .d-years::before { content: 'to'; visibility: hidden; grid-area: 1 / 2; } .d-years .died { grid-column: 3; }
 .print { width: 2rem; height: 2rem; margin-block: -.4rem; align-self: center; object-fit: cover; }
 
 .d-btn, .d-text { display: inline-flex; align-items: center; min-height: 2.6rem; font: 600 var(--f-name)/1.2 var(--plain); cursor: pointer; text-decoration: none; }

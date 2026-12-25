@@ -183,18 +183,35 @@ export const kinWord = (f: Pick<Family, 'relation'>, p: Person) => { const r = f
 /** What to print where a name goes. When nobody knows the name, it's the relation: "Grandfather". */
 export const nameFor = (f: Pick<Family, 'relation'>, p: Person) => (p.id === 'you' ? p.ownName ?? 'You' : p.name.known ? p.name.short : kinWord(f, p))
 
+/** Everybody who shares a parent with them, oldest first. */
+export const siblings = (f: Pick<Family, 'children'>, p: Person): Person[] => byBirth([...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id))
+/** Oldest first, and whoever has no year after them, in the order the family file has them. */
+export const byBirth = (ps: Person[]) => [...ps].sort((a, b) => (a.born?.year ?? 9999) - (b.born?.year ?? 9999))
+
 /** How near somebody is to You, for putting close family first: 1 for a parent, then a brother or sister, a grandparent, an aunt, a cousin.
- *  Aunts and cousins farther out keep pace with the ancestors they come from, and a husband or wife sits right after whoever they married. */
+ *  Everybody off the line is placed by the ancestor they share with you, so aunts and cousins farther out keep pace with the people they
+ *  come from. A husband or wife sits right after whoever they married. */
 export function closeness(f: Pick<Family, 'get'>, p: Person, deep = true): number {
   if (p.id === 'you') return 0
   if (p.back !== null) return p.back
-  const r = p.relation.toLowerCase().replace(/^your /, ''), n = Number(/^(\d+)/.exec(r)?.[1] ?? 1)
-  if (/^married to/.test(r) || !r) return deep ? Math.min(9, ...p.spouses.flatMap((id) => { const s = f.get(id); return s ? [closeness(f, s, false)] : [] })) + 0.05 : 9
-  if (/husband|wife|partner/.test(r)) return 0.1
-  if (/\b(son|daughter|child)\b/.test(r)) return 0.2
-  if (/niece|nephew/.test(r)) return 1.5
-  if (/aunt|uncle/.test(r)) return (/great|grand/.test(r) ? n + 2 : 2) + 0.2
+  const seen = new Set([p.id])
+  for (let level = [p], up = 1; level.length; up++) {
+    const over = level.flatMap((x) => x.parents.flatMap((q) => { const y = f.get(q.id); return y && !seen.has(y.id) ? [y] : [] }))
+    const near = Math.min(...over.map((x) => x.back ?? Infinity))
+    if (near < Infinity) return near + 0.2 + (up - 1) * 0.4
+    for (const x of over) seen.add(x.id)
+    level = over
+  }
+  const wed = deep ? Math.min(...p.spouses.flatMap((id) => { const s = f.get(id); return s ? [closeness(f, s, false)] : [] })) : Infinity
+  return wed < Infinity ? wed + 0.05 : byWords(p.relation.toLowerCase())
+}
+/** Only the relation in words to go on, because the family file doesn't say who their parents were. */
+function byWords(r: string): number {
+  const many = (r.match(/great/g) ?? []).length, n = Number(/(\d+)/.exec(r)?.[1] ?? ['first', 'second', 'third', 'fourth'].findIndex((w) => r.includes(w)) + 1) || 1
+  if (/^an? /.test(r)) return 8 // "A sister of" somebody farther back
+  if (/aunt|uncle/.test(r)) return 2.2 + (/\d/.test(r) ? n : many)
   if (/cousin/.test(r)) return n + 1.6
+  if (/niece|nephew/.test(r)) return 1.6
   if (/sister|brother|sibling/.test(r)) return 1.2
   return 9
 }

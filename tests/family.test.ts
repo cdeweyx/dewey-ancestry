@@ -96,13 +96,17 @@ test('somebody off the map is shown with a relative who is on it', () => {
 })
 
 test('close family comes first, whoever they are', () => {
-  const make = (relation: string, spouses: string[] = []) => ({ ...f.beside[0], id: `x-${relation}`, back: null, relation, spouses }) as Person
-  const order = ['Sister', 'Aunt', '1st cousin', 'Great-uncle', '2nd great-aunt'].map((r) => closeness(f, make(r)))
+  const make = (relation: string, spouses: string[] = []) => ({ ...f.beside[0], id: `x-${relation}`, back: null, relation, spouses, parents: [] as Person['parents'] }) as Person
+  const order = ['Sister', 'Aunt, Sam’s sister', 'First cousin', 'Second cousin', '2nd great-aunt', 'A sister of Orrin Voss'].map((r) => closeness(f, make(r)))
   assert.deepEqual([...order].sort((a, b) => a - b), order)
   assert.ok(order[0] > 1 && order[0] < 2 && order[1] > 2 && order[1] < 3)
   const p = f.people.find((x) => x.back === 2)!
   const married = closeness(f, make(`Married to ${p.name.short}`, [p.id]))
   assert.ok(married > 2 && married < 2.1)
+  // Who their parents were counts for more than the words.
+  const from = (id: string, relation: string) => closeness(f, { ...make(relation), parents: [{ role: 'father', id }] })
+  const great = f.people.find((x) => x.back === 5)!
+  assert.ok(from('living-1', 'Sister') < from(p.id, 'Aunt') && from(p.id, 'Aunt') < from(great.id, 'A sister of Orrin Voss'))
 })
 
 test('what you typed is marked, accents and all', () => {
