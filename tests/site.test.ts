@@ -171,11 +171,11 @@ test('an original that’s only shown covered stops any build it gets into', asy
 
 test('a picture marked to go up whose rights aren’t settled stops a hosted build', async () => {
   const go = (rights: string | undefined, hosted = true) => make({ finds: { items: [item('one', { where: 'hosted too', rights })] }, hosted })
-  for (const r of ['Unclear', 'Not checked, so keep it on this Mac', 'Printed in 1931. Not checked for a renewed copyright', 'The photographer owns it. Keep it on this Mac', 'Not stated. The state holds the record', undefined]) {
+  for (const r of ['Unclear', 'Not checked, so keep it on this Mac', 'Printed in 1931. Not checked for a renewed copyright', 'The photographer owns it. Keep it on this Mac', 'Not stated. The state holds the record', 'Unclear. Ada chose to show it on the private site', undefined]) {
     await assert.rejects(go(r), /rights aren't settled:\n- one: /, r)
   }
   assert.equal((await go('Unclear', false)).site.hosted, false, 'this Mac can still show it')
-  for (const r of ['Public domain: a US government record', 'No known restrictions', "The family's", 'Out of copyright: printed in 1899', 'CC BY-NC-ND 4.0: free with credit', "Made before 1931, so out of copyright. We don't know who owns the original"]) assert.equal(unsettled(r), false, r)
+  for (const r of ['Public domain: a US government record', 'No known restrictions', "The family's", 'Out of copyright: printed in 1899', 'CC BY-NC-ND 4.0: free with credit', "Made before 1931, so out of copyright. We don't know who owns the original", 'The photographer owns it. Ada chose to show it on the private site.']) assert.equal(unsettled(r), false, r)
   const section = { id: 's', people: ['p2'], year: 1901, label: 'Probably', title: 'A page', text: '', where: 'hosted too', census: null, named: [{ id: 'two', name: 'Two', year: 1901, file: 'ready/two.jpg', where: 'hosted too', rights: 'Unclear' }] }
   await assert.rejects(make({ finds: { items: [], sections: [section] }, hosted: true }), /two: Unclear/)
 })

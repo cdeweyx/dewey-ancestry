@@ -14,8 +14,10 @@ export const LABELS = ['On record', 'Probably', 'Family story', "We don't know",
 const KINDS = ['Photo', 'Record', 'From the time', 'Drawing']
 const HOSTED = 'hosted too', MAC = 'this Mac only'
 const WIDTHS = [240, 720, 1600, 4000]
-/** Whether a rights note leaves it open who owns a picture, or says to keep it home. Nothing like that goes up, whatever its mark says. */
-export const unsettled = (rights) => !str(rights) || /unclear|unchecked|not (?:yet )?(?:been )?(?:checked|stated|known|sure)|(?:isn|aren|haven|hasn|wasn)['’]t (?:been )?(?:checked|stated|clear)|on this mac|ask before|\bowns (?:it|the picture)\b/i.test(str(rights).replace(/^No known restrictions/i, 'Free to use'))
+/** Whether a rights note leaves it open who owns a picture, or says to keep it home. Nothing like that goes up, whatever its mark says.
+ * The one answer to a picture somebody else owns is a note that the family chose to show it on the private site. */
+const CHOSEN = /\bowns (?:it|the picture)\. \w+ chose to show it on the private site\b/i
+export const unsettled = (rights) => !str(rights) || /unclear|unchecked|not (?:yet )?(?:been )?(?:checked|stated|known|sure)|(?:isn|aren|haven|hasn|wasn)['’]t (?:been )?(?:checked|stated|clear)|on this mac|ask before|\bowns (?:it|the picture)\b/i.test(str(rights).replace(/^No known restrictions/i, 'Free to use').replace(CHOSEN, 'chosen'))
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 const label = (v) => { const s = str(v).replace('’', "'"); if (!LABELS.includes(s)) throw new Error(`"${s}" isn't one of the truth labels`); return s }
