@@ -181,10 +181,10 @@ export class Stage {
     const way = this.onWay.size ? this.onWay : this.wanted
     if (inset.right && !this.opts.scrolls && way.size) x = slideFor(s, { way, picked: this.opts.picked }, x, w - inset.right, z)
     this.home = { x, y: 0, z }
-    const c = this.cam, beside = inset.right > 0; if (beside !== this.beside) { this.beside = beside; this.pull = beside ? look.move.open : look.move.shut } else if (c.x.to !== x) this.pull = look.move.slide
+    const c = this.cam, beside = inset.right > 0, turned = beside !== this.beside; if (turned) { this.beside = beside; this.pull = beside ? look.move.open : look.move.shut } else if (c.x.to !== x) this.pull = look.move.slide
     const still = this.scene!.mode === 'fan' && c.z.to > z * 1.02 && !cut && !this.hidden()
     if (still) return // somebody who's come closer stays there
-    if (cut) { c.x.set(x); c.y.set(0); c.z.set(z) } else { c.x.to = x; c.y.to = 0; c.z.to = z }
+    if (cut) { c.x.set(x); c.y.set(0); c.z.set(z) } else { if (turned) c.x.v = (x - c.x.x) * (beside ? look.move.push[0] : look.move.push[1]); c.x.to = x; c.y.to = 0; c.z.to = z }
   }
 
   /** How the drawing slides: as fast as the page it's making room for, or in its own time. */

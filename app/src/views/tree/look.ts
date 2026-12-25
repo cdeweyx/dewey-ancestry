@@ -50,7 +50,7 @@ export const look = {
   card: { off: [18, 60], beside: 20, bar: 360 } as const,
 
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
-  move: { go: [0.55, 1], slide: [0.5, 1], /** with a page as it opens and closes */ open: [0.28, 1], shut: [0.17, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,
+  move: { go: [0.55, 1], slide: [0.5, 1], /** with a page as it opens and closes, and the push it starts with, so it's never behind it */ open: [0.48, 1], shut: [0.27, 1], push: [12, 21], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,
 }
 
 const table = (t: Record<number, string>) => { const m = new Map<string, number>(); for (const [w, s] of Object.entries(t)) for (const c of s) m.set(c, Number(w) / 1000); return m }
