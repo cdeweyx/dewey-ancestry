@@ -32,14 +32,14 @@ export const fits = (c: Cut, tall = 400) => fitOf(c.w, c.h, c.max < c.w ? c.max 
 const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
-/** One picture, at its own shape and never past its own size. It's fetched about a screen ahead, and its place is held in its own color. */
+/** One picture, at its own shape and never past its own size. `sizes` and `srcset` come before `src`, or Safari fetches the biggest file as well. It's fetched about a screen ahead, and its place is held in its own color. */
 export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; /** edge to edge, with no white edge of its own */ bare?: boolean; onOpen: (() => void) | null }) {
   const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 400), box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
   const print = bare ? 'su-frame' : 'su-frame dw-print', inside = (
     <span class="su-place">{bad ? <span class="su-lost">The picture didn’t load</span>
-      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" aria-hidden="true" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
+      : near && <img alt={tidy(pic.alt)} sizes={fit ? `${fit.width}px` : '100vw'} srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" aria-hidden="true" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
   )
   return (
     <div class="su-shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
