@@ -1,7 +1,7 @@
 import './ui/twice.ts'
 import { render } from 'preact'
 import { App } from './app.tsx'
-import { watchTheDoor, watchTheVisit } from './door.ts'
+import { watchTheDoor } from './door.ts'
 import { watchForNews } from './news.ts'
 import { onThisMac, Phone } from './ui/phone.tsx'
 import { buildFamily } from './data/family.ts'
@@ -24,7 +24,7 @@ document.documentElement.dataset.app = '' // it's here, so first.js can stop wai
 watchTheDoor()
 watchForNews()
 openViews(shown)
-let tried = false, watched = false
+let tried = false
 async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }
   if (!root.querySelector('.first-say')) root.innerHTML = FIRST // the page already has it, unless this is another try
@@ -34,7 +34,6 @@ async function start() {
     if (!res.ok) throw new Error(String(res.status))
     const site = (await res.json()) as Site
     if (site.format !== 1 || !Array.isArray(site.people)) throw new Error('format')
-    if (site.hosted && !watched) { watched = true; watchTheVisit() }
     root.textContent = ''
     render(<App f={buildFamily(site)} />, root)
   } catch (e) {

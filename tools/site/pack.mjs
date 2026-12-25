@@ -13,7 +13,7 @@ import { packChapters, readChapters } from './chapters.mjs'
 import { checkCuts, cutParts, sourcesOf } from './cuts.mjs'
 import { lostCouples, marriedOn } from './couples.mjs'
 import { cutOuts, ruled } from '../artifacts/which-pages.mjs'
-import { listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
+import { behindDoor, listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
 import { notesIn } from './shown.mjs'
@@ -388,7 +388,7 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
   const { first, rest } = split(site)
   const flightDir = has.flight && path.posix.dirname(has.flight), list = flightDir && path.join(tmp, flightDir, 'first.json')
   const page = path.join(tmp, 'index.html')
-  writeFileSync(page, listFirst(nameFirst(readFileSync(page, 'utf8'), title), { family: named('first', { ...first, rest: named('rest', rest) }), stills, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
+  writeFileSync(page, listFirst(nameFirst(hosted ? behindDoor(readFileSync(page, 'utf8')) : readFileSync(page, 'utf8'), title), { family: named('first', { ...first, rest: named('rest', rest) }), stills, flight: flightDir, sets: list && existsSync(list) ? read(list) : null }))
 
   const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
   // A face can be cut square before it's written, which gives it another name, so those are looked for as well.

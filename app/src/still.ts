@@ -1,6 +1,6 @@
 // The still of the Overview under the map, which the page shows before the app is here. public/first.js draws it, and this is how the
 // app hands over from it to the live map.
-interface Still { has(): boolean; shown: Promise<void>; show(): void; hide(): void; meet(proj: Proj | undefined, calm: boolean): Promise<number> }
+interface Still { has(): boolean; shown: Promise<boolean>; show(): void; hide(): void; meet(proj: Proj | undefined, calm: boolean): Promise<number> }
 type Proj = (x: number, y: number, z: number) => number[]
 interface Someone { core?: boolean; ph?: number; r0?: number; sr?: number; pin?: number }
 
@@ -10,7 +10,7 @@ const map = () => (globalThis as { __flight?: { proj?: Proj; people?: Someone[] 
 export const still = {
   has: () => !!page()?.has(),
   /** When it's there to see. The map's own files wait for it. */
-  shown: () => page()?.shown ?? Promise.resolve(),
+  shown: () => page()?.shown ?? Promise.resolve(false),
   show: () => page()?.show(),
   hide: () => page()?.hide(),
   /** Lines it up with the live map, to the pixel. */
