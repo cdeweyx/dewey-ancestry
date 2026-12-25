@@ -103,6 +103,13 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   // The words change with the picture, and are there a moment after it.
   useLayoutEffect(() => { if (!leaving) root.current!.querySelectorAll('.ar-words').forEach((e) => e.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })) }, [x])
 
+  // Pressing Close twice closes it once: the second press never opens what was under the button.
+  const pressed = useRef<MouseEvent | null>(null)
+  useLayoutEffect(() => {
+    if (!leaving) { pressed.current = null; return }
+    const again = (e: MouseEvent) => { const p = pressed.current; if (p?.detail && e.detail && Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) < 24) { e.preventDefault(); e.stopPropagation() } }
+    addEventListener('click', again, true); return () => removeEventListener('click', again, true)
+  }, [leaving])
   // Back to its own place, wherever the wall has it now.
   useLayoutEffect(() => {
     if (!leaving) { root.current!.querySelectorAll('.ar-fades').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); return }
@@ -169,7 +176,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const close = <button inert={small ? undefined : away} class={`ar-close dw-tap ar-fades${small ? ' dw-glass' : ''}`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
   const about = { f, x, page: !!page, whole, small, place: small ? '' : placeOf(made, x), onWhole: () => turn(!whole), closer: slides || page ? [] : closerOf(made, x), onLook: look, openPerson }
   return (
-    <div ref={root} class={`ar-open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (small && away) || undefined}>
+    <div ref={root} onClickCapture={(e) => { pressed.current = e }} class={`ar-open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (small && away) || undefined}>
       <div class={`ar-fades ${small ? 'dw-dim' : 'dw-over'}`} ref={dim} inert={away} onClick={onClose} />
       {small ? (
         <Leaf leaving={leaving} onClose={onClose} close={close}>
