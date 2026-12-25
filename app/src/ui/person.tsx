@@ -85,10 +85,10 @@ export function Print({ pic: x, p, onPress, says, whole }: { pic: Pic; p?: Perso
 }
 /** Whether there are pictures besides the one at the top. */
 const hasMore = (p: Person) => picturesOf(p).length > (faceOf(p) || inkOf(p) ? 1 : 0)
-/** The ones that stand side by side across a panel: up to three, and never so many wide records that each is a sliver. */
+/** The ones that stand side by side across a panel: up to three photos, or two records, so a record's line can be read. */
 function abreast(show: Pic[]): Set<Pic> {
   const on = new Set<Pic>(); let wide = 0
-  for (const x of show) { const w = x.whole || !x.line ? x.width / x.height : 2; if (on.size < 3 && (!on.size || wide + w <= 6)) { on.add(x); wide += w } }
+  for (const x of show) { const w = x.whole || !x.line ? x.width / x.height : 2; if (on.size < 3 && (!on.size || wide + w <= 4.2)) { on.add(x); wide += w } }
   return on
 }
 /** A few of their pictures side by side across a panel, or a row that runs off the edge of a phone. All of them, with their words, are one press away. */

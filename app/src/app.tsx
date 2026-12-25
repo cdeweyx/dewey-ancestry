@@ -345,7 +345,7 @@ export function App({ f: family }: { f: Family }) {
 
       {!away && (!started || lifting) && <Opening leaving={started} f={f} state={state === 'ok' && !land0 ? 'loading' : state} part={part} slow={slow} onStart={begin} onFind={() => { setStarted(true); setOver({ is: 'find' }) }} onList={() => go({ at: 'list', id: null })} onRetry={retry} />}
 
-      {switching && !showing && !list && !every && route.at !== 'home' && (started || small) && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={() => { if (!started) begin(); home() }} />}
+      {switching && !showing && !list && route.at !== 'home' && (started || small) && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={() => { if (!started) begin(); home() }} />}
       {!showing && (started || small) && <Nav route={route} small={small} early={!started && !away} dim={dim} inert={shut} finding={over?.is === 'find'} picture={over?.is === 'picture'} onStart={() => { if (started || away) toStart(); else begin() }} />}
 
       {!away && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>

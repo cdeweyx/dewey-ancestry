@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
+import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
 import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
@@ -258,4 +259,15 @@ test('a picture meant for one story stays off their own page', () => {
   const p = { pictures: [{ id: 'a' }, { id: 'b', wall: false }, { id: 'c' }] } as unknown as Person
   assert.deepEqual(picturesOf(p).map((x) => x.id), ['a', 'c'])
   assert.doesNotMatch(readFileSync(new URL('../app/src/ui/person.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../app/src/ui/bits.tsx', import.meta.url), 'utf8'), /\.pictures\b/, 'a page asks picturesOf, so none slips by')
+})
+
+test('Everyone starts with Conor and any brothers and sisters, and whoever married in follows the person they married', () => {
+  const kin = (id: string, name: string, relation: string, more: Partial<Person>) => ({ ...f.beside.find((p) => p.name.known)!, id, name: { full: name, short: name, first: name.split(' ')[0], last: name.split(' ')[1], known: true }, relation, parents: [], spouses: [], children: [], ...more }) as Person
+  const me = site.people.find((p) => p.id === 'you')!, dad = kin('dad', 'Rowan Merrow', '', { back: 1, living: true, parents: site.people.find((p) => p.id === me.parents[0].id)!.parents, spouses: ['step'] })
+  const all = buildFamily({ ...site, people: site.people.map((p) => (p.id === me.parents[0].id ? dad : p.id === 'you' ? { ...p, parents: [{ ...p.parents[0], id: 'dad' }, p.parents[1]] } : p)), relatives: [...site.relatives, kin('step', 'Ada Quill', 'Married to Rowan Merrow', { spouses: ['dad'] }), kin('sis', 'Fern Merrow', 'Sister', { parents: [{ role: 'father', id: 'dad' }] as Person['parents'] })] })
+  const g = generations(all), names = (i: number) => g[i].people.map((p) => p.id)
+  assert.equal(g[0].say, 'Wren and Fern'); assert.deepEqual(names(0), ['you', 'sis'])
+  assert.equal(g[1].say, 'Wren’s parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
+  const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
+  assert.equal(generations(f)[0].say, 'Wren')
 })

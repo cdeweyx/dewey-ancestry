@@ -95,7 +95,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .prints .print-of { min-height: 44px; }
 .prints li { flex: var(--shape) 1 10px; min-width: 0; max-width: calc(var(--px, 9999) * .5px + 10px); }
 .prints:not(.is-all) .is-later { display: none; }
-.prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 180px), 100%); }
+.prints.is-all { flex-wrap: wrap; gap: var(--dw-4) var(--dw-3); } .prints.is-all li { flex: none; width: min(calc(var(--shape) * 214px), 100%); }
 .pictures > .act { margin-top: var(--dw-1); }
 
 /* ---- a chapter: its title on somebody's page, and the whole of it when it's opened */
@@ -163,15 +163,13 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .dock { transition: opacity var(--dw-close); } .hud:has(~ .find.is-open:not(.is-phone)) :is(.dock, .years-bar) { opacity: 0; pointer-events: none; }
 
 /* ---- everyone's name on one page */
-.every { position: fixed; inset: 0; z-index: 5; /* under the bar and Find Someone */ overflow-y: auto; color-scheme: light; }
-.every-in { --side: calc((100vw - 1180px) / 2); margin: 0 max(190px, var(--side)) 0 max(0px, var(--side)); /* names stay clear of the search button */ padding: 26px 32px 140px; } .every-home { display: inline-flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; }
-.every-in h1 { font-weight: 400; letter-spacing: 0; margin: var(--dw-6) 0 var(--dw-5); }
+.every { z-index: 5; /* under the bar and Find Someone */ color-scheme: light; }
+.every-in { --side: calc((100vw - 1180px) / 2); padding: var(--dw-page-top) calc(32px + max(190px, var(--side))) 140px calc(32px + max(0px, var(--side))); /* names stay clear of the search button */ }
+.every-in h1 { font-weight: 400; letter-spacing: 0; margin: 0 0 var(--dw-5); }
 .every-in section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 var(--dw-6); margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: 6px; }
 .every-in ul { columns: 17rem 3; column-gap: var(--dw-6); } .every-in li { break-inside: avoid; }
 .every-out { margin-top: var(--dw-7); } .every-out a { text-decoration: none; min-height: 44px; }
 .every-in li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; width: 100%; min-height: var(--panel-row); padding: 7px 0; } .every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
-/* Names go out before the bar at the bottom, so nothing is read through it. */
-.every::after { content: ''; position: fixed; inset: auto 0 0; height: 130px; pointer-events: none; background: linear-gradient(transparent, var(--dw-wall-edge) 55%); }
 .every-in [aria-current] .dw-name { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -209,12 +207,12 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .who h2 { margin-bottom: var(--dw-1); }
   /* The pictures run off the edge, and a thumb pushes them along. */
   .prints:not(.is-all) { margin-inline: calc(-1 * var(--panel-pad)); padding: 2px var(--panel-pad) var(--dw-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; } .prints::-webkit-scrollbar { display: none; }
-  .prints:not(.is-all) li:nth-child(n), .prints:not(.is-all) .is-later { display: block; flex: none; width: min(calc(var(--shape) * 112px + 10px), 100%); }
+  .prints:not(.is-all) li:nth-child(n), .prints:not(.is-all) .is-later { display: block; flex: none; width: min(calc(var(--shape) * 148px + 10px), 100%); }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
   .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
-  .every-in { margin: 0; padding: 16px 20px 120px; } .every-in section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
+  .every-in { padding: var(--dw-page-top) 20px 120px; } .every-in section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
 }
 /* A phone on its side has the panel beside the view, and every row counts. */
 @media (max-height: 480px) and (min-width: 561px) {
