@@ -68,8 +68,6 @@ export interface Picture {
   license?: { name: string; url: string }
   /** its license allows no changes: never cropped, tinted or cut to a shape */
   whole?: boolean
-  /** in the showing: the one piece of it on screen */
-  only?: [number, number, number, number]
   reads: string
   /** Only one story uses it, so it never hangs in Artifacts. Anything without this does. */
   wall?: false

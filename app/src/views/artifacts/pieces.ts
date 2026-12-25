@@ -113,20 +113,34 @@ function every(f: Family, dense: number): Piece[] {
   const inside = new Map<Picture[], string[]>()
   for (const says of all) { const w = says.map(wider); if (w.every(Boolean)) inside.set(w[0]!, [...(inside.get(w[0]!) ?? []), ...says.map((x) => x.id)]) }
   const gone = new Set([...inside.values()].flat())
-  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had): Piece => {
-    const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
-    const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
-    const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-    const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : kindWord(pic.kind))
-    const year = says.find((x) => x.year !== null)?.year ?? null
-    const { title, when } = dated(worded, year, pic.about)
-    const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
-    const who = whoUnder(f, people, title, pic, label)
-    return {
-      id: pic.id, also: inside.get(had) ?? [], label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
-      when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
-    }
-  }).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
+  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had) => pieceOf(f, had, dense, inside.get(had))).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
+}
+function pieceOf(f: Family, had: Picture[], dense: number, also: string[] = []): Piece {
+  const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
+  const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
+  const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
+  const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : kindWord(pic.kind))
+  const year = says.find((x) => x.year !== null)?.year ?? null
+  const { title, when } = dated(worded, year, pic.about)
+  const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
+  const who = whoUnder(f, people, title, pic, label)
+  return {
+    id: pic.id, also, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
+    when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
+  }
+}
+/** The pictures another view or somebody's page has, in its order, to open here. One that hangs on the wall comes with everything the wall
+ *  knows about it. Any other, like a picture only one story uses, stands by itself, and never goes on the wall. */
+export function piecesFor(f: Family, list: Picture[], dense = 1): Piece[] {
+  const all = gather(f, dense), out: Piece[] = []
+  for (const x of list) {
+    if (!(x.width > 0 && x.height > 0) || keepOff(f, x)) continue
+    const on = all.find((y) => y.says.some((z) => z.id === x.id))
+    // A story's own words under a picture take the place of its caption.
+    const one = !on ? pieceOf(f, [x], dense) : on.says.some((y) => y.caption === x.caption) ? on : { ...on, says: on.says.map((y) => (y.id === x.id ? x : y)) }
+    if (!out.some((y) => y.id === one.id)) out.push(one)
+  }
+  return out
 }
 
 /** A picture from the time, or a drawing, goes with the photos, so a phone's two choices leave nothing out. */

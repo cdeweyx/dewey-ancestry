@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, toConor } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, namedIn, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, callThem, fromTo, generation, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, pagesSaid, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, fromTo, generation, keptAt, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, oneStop, pagesSaid, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -39,7 +39,7 @@ test('a relation is said the way the family says it', () => {
   assert.match(kin(told, far), /^Wren’s 5th great-grand(father|mother)$/); assert.match(kinLine(told, far), /^5th great-grand(father|mother) on Wren’s father’s side$/); assert.equal(kinLine(told, near), 'Wren’s grandparent'); assert.equal(kinWord(f, near), 'Grandparent'); assert.match(kinWord(told, far), /^5th great-grand(father|mother)$/)
   // The two differ in "Wren’s" and in nothing else, for everybody.
   for (const p of [...told.people, ...told.beside].filter((x) => x.id !== 'you')) { const a = kin(told, p), b = kinWord(told, p); assert.ok(a === b || a === `Wren’s ${b}` || a === `Wren’s ${b[0].toLowerCase()}${b.slice(1)}`, `${a} / ${b}`); assert.doesNotMatch(b, /^Wren’s|^[a-z]|generations back/) }
-  assert.equal(generation(f, 2), 'Wren’s grandparents'); assert.equal(generation(f, 9), 'Wren’s 7th great-grandparents')
+  assert.equal(generation(f, 2), 'Wren’s Grandparents'); assert.equal(generation(f, 9), 'Wren’s 7th Great-Grandparents')
   assert.equal(fromTo(f, near), `From ${firstName(near)} to Wren`)
 })
 test('a first name is the start of the name they went by, and never a second one', () => {
@@ -327,4 +327,17 @@ test('the links to a census’s pages say each year once', () => {
   assert.deepEqual(said(1830, 'The 1830 census', 'The 1830 census, the next page', 'The 1840 census', 'The 1840 census, the next page'), ['See the 1830 Page', 'The Next Page', 'See the 1840 Page', 'The Next Page'])
   assert.deepEqual(said(1850, 'The 1850 census', 'The 1850 census, the next page'), ['See the 1850 Page', 'The Next Page'])
   assert.deepEqual(said(1850, 'The 1850 census', 'The 1850 census, the next page', 'The 1850 census, the next page'), ['See the 1850 Page', 'Page 2', 'Page 3']); assert.deepEqual(said(1790, 'A page'), ['See the 1790 Page'])
+})
+test('a son or a daughter is named by a parent, even when a brother has the father’s name', () => {
+  for (const p of [...f.people, ...f.beside]) if (/^an? (son|daughter|child) of /i.test(p.relation)) { const to = namedIn(f, p); if (to) assert.ok(p.parents.some((q) => q.id === to.id), `${p.id} is headed as a child of ${to.id}`) }
+  const who = (id: string, first: string, more = {}) => ({ ...f.beside[0], id, name: { full: `${first} Quill`, short: `${first} Quill`, first, last: 'Quill', known: true }, relation: 'Somebody', spouses: [], children: [], parents: [], ...more }) as unknown as Person
+  const of = (id: string) => [{ role: 'father', id }], dad = who('dad', 'Amos', { children: ['amos', 'lucy'] }), son = who('amos', 'Amos', { parents: of('dad') }), lucy = who('lucy', 'Lucy', { relation: 'A daughter of Amos Quill', parents: of('dad') })
+  const g = buildFamily({ ...site, relatives: [...site.relatives, son, dad, lucy] })
+  assert.equal(namedIn(g, g.get('lucy')!)?.id, 'dad')
+})
+test('small words: where a record is kept, a date that’s already a guess, and one period', () => {
+  assert.deepEqual(['Not held', 'Printed book, not opened', 'Printed book; no original named', undefined, 'Printed book', 'The town hall'].map(keptAt), ['', '', '', '', 'Printed book', 'Kept at: The town hall'])
+  const old = { ...f.people.find((p) => p.back === 4) ?? f.people.at(-1)!, living: false, near: false, born: { year: 1590, about: true, text: 'by about 1590', label: 'Probably' }, died: { year: 1665, about: true, text: 'about 1665' } } as Person
+  assert.deepEqual(yearsOf(old), { years: 'About 1590 to about 1665', label: '' })
+  assert.deepEqual(['He sold it', 'He sold it.', 'She said “no”', 'She said “no.”', 'Is it?'].map(oneStop), ['He sold it.', 'He sold it.', 'She said “no.”', 'She said “no.”', 'Is it?'])
 })
