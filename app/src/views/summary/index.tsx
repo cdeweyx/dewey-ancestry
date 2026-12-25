@@ -26,7 +26,7 @@ export default function Summary(props: ViewProps) {
   // The arrows go through the story's pictures, in the order it's told.
   const all = useMemo(() => [...new Set([story?.cover, ...(story?.chapters ?? []).flatMap((c) => c.screens.flatMap((s) => [s.pic, s.also?.pic]))].flatMap((p) => (p && pictureOf(p)) || []))], [story, whole, small])
   const open = (p: StoryPicture) => { const x = pictureOf(p); return x ? () => openPicture(all, all.indexOf(x)) : null }
-  const room = useRoom(), pressed = useRef<Element | null>(null)
+  const [years, setYears] = useState<number>(), room = useRoom(years), pressed = useRef<Element | null>(null)
 
   // Somebody's page, or a search, takes the right side. The story slides left out from under it, at its own size, and the year it slides over fades out. Nothing moves up or down,
   // so the name that was pressed stays at its height. A window with no room for that gets a narrower column, and then the page scrolls to keep that name where it was.
@@ -79,7 +79,7 @@ export default function Summary(props: ViewProps) {
     {story.cover.caption && <p class="su-note su-of-cover dw-small">{tidy(story.cover.caption)}</p>}
   </div>
   return (
-    <div class={small ? 'su-page dw' : 'su-page dw dw-columns-room'} ref={page} data-small={small} onClickCapture={(e) => { pressed.current = (e.target as Element).closest('a') }}>
+    <div class={small ? 'su-page dw' : 'su-page dw dw-columns-room'} ref={page} data-small={small} style={years ? { '--su-years': `${years}px` } : undefined} onClickCapture={(e) => { pressed.current = (e.target as Element).closest('a') }}>
       <header data-faces={!!story?.cover?.faces} class={`su-cover${small ? '' : ' dw-columns'}${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
         {small && front}
         <div class="su-cover-words">
@@ -91,7 +91,7 @@ export default function Summary(props: ViewProps) {
         </div>
         {!small && front}
       </header>
-      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} away={!!person || inset.right > 0} onGo={visit} />}
+      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} away={!!person || inset.right > 0} onGo={visit} onWide={setYears} />}
       {story?.chapters.map((c) => (
         <section key={c.id} class={`su-chapter${small ? '' : ' dw-columns'}${lit && !hasAny(c, linesOf(f, c).flat(), lit) ? ' is-faded' : ''}`} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           <Head c={c} />
@@ -129,10 +129,11 @@ function One({ s, title, small, room, shot, words }: { s: Screen; title: string;
 }
 
 /** The years up the right side, in one strip of glass. The pale lens sits on the one being read. */
-function Years({ all, now, away, onGo }: { all: Chapter[]; now: string | null; /** somebody's page, or a search, is over that side */ away: boolean; onGo(id: string): void }) {
-  const i = all.findIndex((c) => c.id === now)
+function Years({ all, now, away, onGo, onWide }: { all: Chapter[]; now: string | null; /** somebody's page, or a search, is over that side */ away: boolean; onGo(id: string): void; /** how wide they are, so the story can make room */ onWide(px: number): void }) {
+  const i = all.findIndex((c) => c.id === now), bar = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { const say = () => onWide(Math.ceil(bar.current!.offsetWidth)), o = new ResizeObserver(say); say(); o.observe(bar.current!); return () => o.disconnect() }, [])
   return (
-    <nav class={`su-years${away ? ' is-away' : ''}`} inert={away || undefined} aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
+    <nav ref={bar} class={`su-years${away ? ' is-away' : ''}`} inert={away || undefined} aria-label="Chapters" style={{ '--n': all.length, '--at': Math.max(0, i) }}>
       <ol class="dw-glass" data-on={i >= 0}>{all.map((c) => (
         <li key={c.id}><a href={`#/summary/${c.id}`} aria-label={`${c.year}, ${tidy(c.title)}`} aria-current={c.id === now ? 'location' : undefined}
           onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onGo(c.id) }}>{c.year}</a></li>
