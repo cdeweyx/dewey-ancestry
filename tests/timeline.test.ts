@@ -85,7 +85,7 @@ test('a picture that may not be cut is always shown whole', () => {
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-moments-'))
 after(() => rmSync(box, { recursive: true, force: true }))
-const samples = path.resolve(import.meta.dirname, '../samples'), data = path.join(box, 'data'), finished = path.join(box, 'finished'), dist = path.join(box, 'dist')
+const samples = path.resolve(import.meta.dirname, '../samples'), data = path.join(box, 'data'), finished = path.join(data, 'stories/finished'), dist = path.join(box, 'dist')
 for (const d of [dist, finished, ...['family', 'finds/ready', 'site'].map((x) => path.join(data, x))]) mkdirSync(d, { recursive: true })
 writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title>')
 const draw = (n: string, width: number, height: number, background: string) => sharp({ create: { width, height, channels: 3, background } }).jpeg().toFile(path.join(data, `finds/ready/${n}.jpg`))
@@ -107,7 +107,7 @@ const build = async (hosted: boolean, list: object = finds) => {
 test('a record of living people is never shown and never linked, on this Mac or online', async () => {
   assert.equal(ruleIn(WEDDING), 'words')
   assert.throws(() => cleanMoments([said('wed', { note: WEDDING, picture: 'up' })], new Set(['p2']), new Map([['up', {}]])), /never to show/)
-  await build(true); put([said('wed', { note: WEDDING })]); copyMoments(finished, data)
+  await build(true); put([said('wed', { note: WEDDING })]); copyMoments(data)
   for (const hosted of [false, true]) {
     const { file, moments } = await build(hosted)
     assert.equal(moments![0].pic, null); assert.doesNotMatch(readFileSync(file!, 'utf8'), /https?:|Users|private|record of|note|source|where/i)
@@ -128,7 +128,7 @@ test('a page with somebody living on it shows only its cut strip, with no way to
 })
 test('a picture that stays on this Mac isn’t in the hosted copy, and its moment is there in words alone', async () => {
   await build(true); put([said('a', { picture: 'up' }), said('b', { picture: 'home' })])
-  const r = copyMoments(finished, data); assert.deepEqual(r.macOnly, ['b']); assert.ok(existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
+  const r = copyMoments(data); assert.deepEqual(r.macOnly, ['b']); assert.ok(existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
   assert.deepEqual((await build(false)).moments!.map((m) => m.pic?.id), ['up', 'home'])
   const online = (await build(true)).moments!
   assert.deepEqual(online.map((m) => m.pic?.id), ['up', undefined]); assert.equal(online[1].text, 'Some words.')
@@ -136,7 +136,7 @@ test('a picture that stays on this Mac isn’t in the hosted copy, and its momen
 test('the moments aren’t marked for hosting while a picture that stays here is in the hosted build', async () => {
   put([said('b', { picture: 'home' })])
   await build(true, { items: finds.items.map((x) => ({ ...x, where: 'hosted too' })) }) // built before it was marked
-  assert.deepEqual(copyMoments(finished, data).held, ['home']); assert.ok(!existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
+  assert.deepEqual(copyMoments(data).held, ['home']); assert.ok(!existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
   assert.equal((await build(true)).moments, null, 'so they stay out of the next one')
-  assert.throws(() => copyMoments(data, data), /finished/)
+  assert.throws(() => copyMoments(path.join(box, 'elsewhere')), /stories\/finished/)
 })

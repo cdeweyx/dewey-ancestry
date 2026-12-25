@@ -1,6 +1,6 @@
 // Puts the moments that passed their second read where the site picks them up: parts/views/timeline/moments.json in the data folder.
-//   node app/src/views/timeline/moments.mjs <the finished folder> [another data folder]
-// It reads finished/ and nothing else, and copies only what the page shows. Then it looks through the last hosted build, and only when no
+//   node app/src/views/timeline/moments.mjs [another data folder]
+// It reads stories/finished in the data folder and nothing else, and copies only what the page shows. Then it looks through the last hosted build, and only when no
 // picture that stays on this Mac is in there does it mark the folder for hosting. It prints ids and counts, never a word of a moment.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -59,8 +59,9 @@ export function heldBackIn(site, finds, findsFolder) {
   })
 }
 
-export function copyMoments(from, data) {
-  if (!from || path.basename(path.resolve(from)) !== 'finished' || !existsSync(from)) throw new Error('give it the folder called finished')
+export function copyMoments(data) {
+  const from = path.join(data, 'stories/finished')
+  if (!existsSync(from)) throw new Error('there is no stories/finished in the data folder')
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
   const moments = cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), pictures)
@@ -75,7 +76,7 @@ export function copyMoments(from, data) {
 
 if (import.meta.main) {
   try {
-    const r = copyMoments(process.argv[2], process.argv[3] ?? DATA), none = r.moments.filter((m) => !m.picture)
+    const r = copyMoments(process.argv[2] ?? DATA), none = r.moments.filter((m) => !m.picture)
     console.log(`${r.moments.length} moments. Words alone: ${none.map((m) => m.id).join(', ') || 'none'}. Words alone online: ${r.macOnly.join(', ') || 'none more'}. Rules: ${r.moments.filter((m) => m.show).map((m) => `${m.id} ${m.show}`).join(', ') || 'none'}`)
     console.log(!r.built ? 'Not marked for hosting: there is no hosted build to look through' : r.held.length ? `Not marked for hosting. These stay on this Mac and are in the hosted build: ${r.held.join(', ')}` : 'Marked for hosting: nothing that stays on this Mac is in the hosted build')
     if (!r.built || r.held.length) process.exit(1)
