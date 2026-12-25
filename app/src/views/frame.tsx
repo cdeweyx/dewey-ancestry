@@ -9,7 +9,7 @@ import { Page } from '../ui/page.tsx'
 import { useEnds } from './ends.ts'
 import { isOld, loadView } from './load.ts'
 import { labelOf, type ViewId } from './names.ts'
-import type { View } from './view.ts'
+import type { Offer, View } from './view.ts'
 import '../styles/views.css'
 
 type At = Extract<Route, { at: 'view' }>
@@ -29,11 +29,12 @@ interface Props {
   f: Family; route: At; under: Route | null; last: string | null; start: number; small: boolean; still: boolean; inert: boolean
   /** What Find Someone takes, and who matches in it */ room: { right: number; bottom: number }; lit: ReadonlySet<string> | null
   onSheet(open: boolean): void
+  onOffer(rows: Offer[] | null): void
   onPicture(list: Picture[], i: number): void
 }
 
 /** A view, and one person's page over it. The map is put away meanwhile. */
-export function Frame({ f, route, under, last, start, small, still, inert, room, lit, onSheet, onPicture }: Props) {
+export function Frame({ f, route, under, last, start, small, still, inert, room, lit, onSheet, onOffer, onPicture }: Props) {
   const id = route.view, here = href(bare(route)), box = useRef<HTMLDivElement>(null)
   const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
   const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
@@ -93,7 +94,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step') => go({ ...route, path }, how === 'replace')} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet}
+            openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet} offer={onOffer}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}

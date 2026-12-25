@@ -6,11 +6,11 @@ import { kinWord, nameFor } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { truth } from '../../ui/person.tsx'
-import { type Area, inTurn, type Part, type Places, runsOf, type Stay, toldAs, unplaced } from './count.ts'
+import { type Area, inTurn, type Part, type Places, runsOf, type Span, type Stay, toldAs, unplaced } from './count.ts'
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Gap, Shown, Under } from './shown.tsx'
-import { byPart, cantPlace, held, inside, leaving, lookOf, nearest, pictureById, nextSay, shipLine, shotBrief, shotParts, stayYears, underSay, yearsSay } from './say.ts'
+import { byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotBrief, shotParts, stayYears, underSay, yearsSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -74,25 +74,27 @@ function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: 
 }
 
 /** The first paragraph is there to read. The rest opens in place. */
-function Story({ f, chapter, plain, onPicture }: Common & { chapter: Chapter; /** the page already has this title */ plain?: boolean }) {
+function Story({ f, chapter, plain, shown, onPicture }: Common & { chapter: Chapter; /** the page already has this title, and more under it, so only the first lines are there to read */ plain?: boolean; /** the picture that's already at the top of the page */ shown?: string }) {
   const [all, setAll] = useState(false), pics = chapter.pictures.flatMap((x) => { const pic = pictureById(f, x.find); return pic ? [{ ...x, pic }] : [] })
   // The button is gone once it's pressed, so the first new paragraph takes the focus.
   const more = useRef<HTMLParagraphElement>(null)
   useLayoutEffect(() => { if (all) more.current?.focus({ preventScroll: true }) }, [all])
+  const [first, rest] = plain ? opening(chapter.paragraphs[0] ?? '') : [chapter.paragraphs[0] ?? '', '']
   return (
     <section class="pl-story">
       {!plain && <h2 class="dw-part">{tidy(chapter.title)}</h2>}
       {(all ? chapter.paragraphs : chapter.paragraphs.slice(0, 1)).flatMap((t, i) => [
-        <p key={i} class="dw-story" ref={i === 1 ? more : undefined} tabIndex={i === 1 ? -1 : undefined}>{tidy(t)}</p>,
-        ...(all ? pics.filter((x) => x.after === i + 1) : []).map((x) => <figure key={x.find}><button class="dw-print" aria-label={`Open the picture: ${picName(x.pic)}`} onClick={() => onPicture(pics.map((q) => q.pic), pics.indexOf(x))} style={x.pic.max ? { maxWidth: `${x.pic.max}px` } : undefined}><Img pic={x.pic} class="pl-pic" width="(max-width: 760px) 90vw, 700px" alt={altFor(x.pic)} /></button><figcaption class="dw-small">{tidy(x.caption)}</figcaption></figure>),
+        i ? <p key={i} class="dw-story" ref={i === 1 && !rest ? more : undefined} tabIndex={i === 1 && !rest ? -1 : undefined}>{tidy(t)}</p>
+          : <p key={i} class="dw-story">{tidy(first)}{all && rest && <span ref={more} tabIndex={-1}> {tidy(rest)}</span>}</p>,
+        ...(all ? pics.filter((x) => x.after === i + 1 && x.find !== shown) : []).map((x) => <figure key={x.find}><button class="dw-print" aria-label={`Open the picture: ${picName(x.pic)}`} onClick={() => onPicture(pics.map((q) => q.pic), pics.indexOf(x))} style={x.pic.max ? { maxWidth: `${x.pic.max}px` } : undefined}><Img pic={x.pic} class="pl-pic" width="(max-width: 760px) 90vw, 700px" alt={altFor(x.pic)} /></button><figcaption class="dw-small">{tidy(x.caption)}</figcaption></figure>),
       ])}
-      {!all && chapter.paragraphs.length > 1 && <button class="dw-link pl-more" onClick={() => setAll(true)}>Read On</button>}
+      {!all && (chapter.paragraphs.length > 1 || rest) && <button class="dw-link pl-more" onClick={() => setAll(true)}>Read On</button>}
     </section>
   )
 }
 
 /** People, one to a row. A small face never says it might not be them. Their own page does. */
-function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common, 'f' | 'person' | 'lit' | 'onPerson'> & { stays: Stay[]; /** the row that takes the focus, once more are showing */ from?: number; /** with their years here */ when?: boolean }) {
+function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common, 'f' | 'person' | 'lit' | 'onPerson'> & { stays: (Span & { person: Stay['person'] })[]; /** the row that takes the focus, once more are showing */ from?: number; /** with their years here */ when?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
@@ -165,10 +167,40 @@ function Linked({ text, ways }: { text: string; ways: { name: string; /** to say
   return <>{out}{rest}</>
 }
 
+/** A page of a ship's list, cut to the family's own lines and set edge to edge, or the ship itself. Pressed, it opens whole. */
+function Paper({ pic, says, short, onPress }: { pic: Picture; /** only their own lines, when there's more to read under it */ short?: boolean; /** a few words under it, when nothing beside it says what it is */ says?: boolean; onPress(): void }) {
+  const cut = pic.whole ? undefined : pic.line?.wide, shape = cut ? pic.line!.shape ?? 2 : pic.width / pic.height, row = pic.line?.row, label = truth(pic.label)
+  return (
+    <figure class="pl-top pl-paper" style={{ '--at': `50% ${row ? Math.round(100 * Math.min(1, row[0] + row[1] / 2)) : 50}%` }}>
+      <button aria-label={`Open the picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}><Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} /></button>
+      {says && <figcaption class="dw-small"><Under says={[picName(pic), label].filter(Boolean)} /></figcaption>}
+    </figure>
+  )
+}
+const wayOf = (s: Sailing) => [s.way, s.year].filter(Boolean).join(', ')
+
+/** One ship: its way and year, its list or the ship when we hold a picture of that very one, and who was on it. */
+export function ShipPage({ ship, ...c }: Common & { ship: Sailing }) {
+  const pic = ship.pictures.map((id) => pictureById(c.f, id)).find((x) => x), stays = ship.people.flatMap((id) => { const p = c.f.get(id); return p ? [{ person: p, from: null, to: null }] : [] })
+  return (
+    <article class="pl-place">
+      <header class="pl-head">
+        <h1 class="dw-person" ref={c.heading} tabIndex={-1}>The {ship.ship}</h1>
+        <p class="dw-fact">{held(wayOf(ship))}<Told>{ship.label}</Told></p>
+      </header>
+      {pic && <Paper pic={pic} says onPress={() => c.onPicture([pic], 0)} />}
+      <section class="pl-people"><h2 class="pl-quiet">On This Ship</h2><Rows {...c} stays={stays} /></section>
+      <button class="dw-link pl-more" onClick={() => c.onPlace(['crossings'])}>All the Crossings</button>
+    </article>
+  )
+}
+
 /** The ships we know. The chapter tells it. Until there is one, each ship has the family file's own lines, and no word that they were the only ones who crossed. */
 export function Crossings(c: Common) {
-  const { f, files, heading, onPerson } = c, { voyages, ships = [] } = files.atlas, says = files.words.crossings, years = [...voyages, ...ships].map((v) => v.year)
+  const { f, files, heading, onPerson, onPlace } = c, all = sailings(files.atlas), says = files.words.crossings, years = all.map((v) => v.year)
   const lines = (ids: string[], ship: string) => ids.flatMap((id) => { const p = f.get(id), l = shipLine(p, ship); return p && l ? [{ p, l }] : [] })
+  // The first paragraph's own picture leads the page.
+  const pics = says?.chapter?.pictures.flatMap((x) => { const pic = pictureById(f, x.find); return pic ? [{ after: x.after, pic }] : [] }) ?? [], top = pics.find((x) => x.after === 1)?.pic
   return (
     <article class="pl-place pl-crossings">
       <header class="pl-head">
@@ -176,10 +208,11 @@ export function Crossings(c: Common) {
         {years.length > 0 && <p class="dw-fact">{held(yearsSay([[Math.min(...years), Math.max(...years)]]))}</p>}
         {!says?.chapter && <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>}
       </header>
-      {says?.chapter && <Story {...c} chapter={says.chapter} plain />}
-      <ul class="pl-ships" role="list">{[...voyages.map((v) => ({ ...v, way: v.landed ? `${v.from.name} to ${v.to.name}` : `From ${v.from.name}, bound for ${v.to.name}` })), ...ships.map((v) => ({ ...v, way: '' }))].sort((a, b) => a.year - b.year).map((v) => (
+      {top && <Paper pic={top} short onPress={() => c.onPicture(pics.map((x) => x.pic), pics.findIndex((x) => x.pic === top))} />}
+      {says?.chapter && <Story {...c} chapter={says.chapter} plain shown={top?.id} />}
+      <ul class="pl-ships" role="list">{all.map((v) => (
         <li key={v.id}>
-          <h2 class="dw-part">The {v.ship}</h2><p class="dw-small">{[v.way, v.year].filter(Boolean).join(', ')}<Told>{v.label}</Told></p>
+          <h2 class="dw-part"><button class="pl-to-ship" data-place={`crossings/${v.id}`} onClick={() => onPlace(['crossings', v.id])}><span class="dw-link">The {v.ship}</span></button></h2><p class="dw-small">{wayOf(v)}<Told>{v.label}</Told></p>
           <ul role="list">{lines(v.people, v.ship).map(({ p, l }) => <li key={p.id}><button class="pl-who dw-name" onClick={() => onPerson(p.id)}><span class="dw-link">{nameFor(f, p)}</span></button>{!says?.chapter && <p class="dw-fact">{tidy(l.text)}{l.label !== v.label && <Told>{l.label}</Told>}</p>}</li>)}</ul>
         </li>
       ))}</ul>

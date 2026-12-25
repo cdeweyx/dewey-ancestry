@@ -48,6 +48,8 @@ export interface Dot {
   w: number; h: number; under?: { w: number; h: number }
   /** where the name goes when it can, and how far a name above or below sits off center */
   side?: Side; lean?: number
+  /** a soft patch, which can sit against a town's dot */
+  soft?: boolean
 }
 export const GAP = 6
 export const roomFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, side: Side): Box => {
@@ -60,24 +62,32 @@ export const linesOf = (q: Dot, side: Side): Box[] => {
   const a = side === 'r' ? x0 : side === 'l' ? x1 - u.w : (x0 + x1 - u.w) / 2
   return [[x0, y0, x1, y1 - u.h], [a, y1 - u.h, a + u.w, y1]]
 }
-const LEAN = 14
+/** How far the map slides left so a page at the right cuts none of these, each its left and right edge: just enough to leave some room beside the furthest one it can show. It never slides so far that another one goes off the left. */
+export function slideFor(own: [number, number][], edge: number, air = 16): number {
+  const room = Math.min(...own.map((o) => o[0])) - air
+  return Math.max(0, ...own.map((o) => o[1] + air - edge).filter((by) => by <= room))
+}
+const LEAN = 24
 /** How far a name under its picture leans, when a small step to the left is all it takes to clear a control. */
 export const leanFor = (q: Pick<Dot, 'x' | 'y' | 'r' | 'w' | 'h' | 'lean'>, blocked: Box[]): number => {
   const room = roomFor(q, 'b'), over = Math.max(0, ...blocked.filter((b) => cross(room, b)).map((b) => room[2] - b[0]))
   return (q.lean ?? 0) - (over && over <= LEAN ? over + 1 : 0)
 }
-/** The least space between two names on the same line. */
-const AIR = 8
+/** The least space between two names on the same line, and between a name and somebody else's picture. */
+const AIR = 10
+/** Two dots closer than this would touch, so the smaller one waits. */
+const APART = 6
 const airy = (b: Box): Box => [b[0] - AIR, b[1], b[2] + AIR, b[3]]
 export const cross = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 /** A round picture is only in the way inside its circle, so a name can sit close by its shoulder. */
 const roundOf = (q: Pick<Dot, 'x' | 'y' | 'r'>): Box[] => [[q.x - q.r, q.y - q.r * 0.6, q.x + q.r, q.y + q.r * 0.6], [q.x - q.r * 0.7, q.y - q.r, q.x + q.r * 0.7, q.y + q.r]]
 /** Decides where each name goes, so that no two touch and none runs off the screen or under a control. The places that lead go first, then the bigger ones, and a smaller place that would touch one of those waits. `lines` are words already on the map, which only the smaller names keep off. */
 export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Box[] = []): Map<string, Side> {
-  const out = new Map<string, Side>(), taken = [...blocked], names: Box[] = [], big = (a: Dot, b: Dot) => b.n - a.n, pics = dots.filter((q) => q.lead).sort(big)
+  const out = new Map<string, Side>(), taken = [...blocked], names: Box[] = [], marks: Box[] = [], big = (a: Dot, b: Dot) => b.n - a.n, pics = dots.filter((q) => q.lead).sort(big)
   const clear = (all: Box[]) => all.every((b) => b[0] >= 6 && b[2] <= W - 6 && b[1] >= 6 && b[3] <= H - 6 && !taken.some((t) => cross(b, t)) && !names.some((t) => cross(airy(b), t)))
+  const off = (q: Dot, all: Box[]) => all.every((b) => !pics.some((p) => p !== q && Math.hypot(p.x - clamp(p.x, b[0], b[2]), p.y - clamp(p.y, b[1], b[3])) < p.r + AIR))
   const name = (q: Dot) => {
-    const side = [...new Set<Side>([q.side ?? (q.lead ? 'b' : 'r'), ...(q.lead ? ['b', 't', 'l', 'r'] as const : ['r', 'l', 'b', 't'] as const)])].find((s) => clear(linesOf(q, s)))
+    const side = [...new Set<Side>([q.side ?? (q.lead ? 'b' : 'r'), ...(q.lead ? ['b', 't', 'l', 'r'] as const : ['r', 'l', 'b', 't'] as const)])].find((s) => clear(linesOf(q, s)) && (q.lead || off(q, linesOf(q, s))))
     if (side) { taken.push(...linesOf(q, side)); names.push(...linesOf(q, side)) } out.set(q.id, side ?? (q.lead ? 'none' : 'under')); return side
   }
   for (const q of pics) taken.push(...roundOf(q))
@@ -85,8 +95,8 @@ export function lay(dots: Dot[], W: number, H: number, blocked: Box[], lines: Bo
   const kept = taken.length; taken.push(...lines)
   for (const q of dots.filter((d) => !d.lead).sort(big)) {
     const mark: Box = [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]
-    // Right after somebody else's name it would look like that place's dot.
-    if (names.some((t) => cross(airy(mark), t)) || taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else if (name(q)) taken.push(mark)
+    // Right after somebody else's name it would look like that place's dot, and right against a bigger dot it would look like part of it.
+    if ((!q.soft && marks.some((t) => cross([mark[0] - APART, mark[1] - APART, mark[2] + APART, mark[3] + APART], t))) || names.some((t) => cross(airy(mark), t)) || taken.some((t, i) => (i < kept || i >= kept + lines.length) && cross(mark, t))) out.set(q.id, 'under'); else if (name(q)) { taken.push(mark); if (!q.soft) marks.push(mark) }
   }
   return out
 }

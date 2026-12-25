@@ -1,7 +1,7 @@
 import { closeness, type Family } from '../../data/family.ts'
 import { nameFor } from '../../data/words.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Stay } from './count.ts'
+import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay, type Voyage } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
 
 /** "1474 to 1891", or "1500 to 1671 and 1760" with a gap between them. Never that somebody lived there all that time. */
@@ -10,7 +10,7 @@ export const yearsSay = (runs: [number, number][]) => runs.map(([a, b]) => (a ==
 export const yearsBrief = (runs: [number, number][]) => { const long = runs.filter(([a, b]) => a !== b); return yearsSay(long.length ? long : runs) }
 /** Years that stay on one line together. */
 export const held = (s: string) => s.replace(/(\d{4}) to (\d{4})/g, '$1\u00a0to\u00a0$2')
-export const stayYears = (s: Stay) => (s.from === null ? '' : yearsSay([[s.from, s.to!]]))
+export const stayYears = (s: Span) => (s.from === null ? '' : yearsSay([[s.from, s.to!]]))
 
 /** What somebody did in the next place, from the kind of record we have there. */
 export function nextSay(s: Stay, place: string): string {
@@ -51,8 +51,7 @@ export const shotParts = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.capti
 export const shotBrief = (look: Look) => { const all = shotParts(look), { kind, label } = look.pic ?? {}; return kind === 'From the time' && (!label || label === kind || label === 'On record') && /\b\d{4}s?\b/.test(all[0]) ? all.slice(0, 1) : all }
 /** The country, where it says something the name doesn't, and the years. */
 export const underSay = (a: Area, years = yearsSay(a.runs)) => [a.country === a.name || a.country === AMERICA ? '' : a.country, years].filter(Boolean).join(', ')
-const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
-export const cantPlace = (n: number) => `${COUNT[n] ?? n} ${n === 1 ? 'person' : 'people'} we can’t place`
+export const cantPlace = (n: number) => `${n} ${n === 1 ? 'Person' : 'People'} Not on the Map`
 export const people = (n: number) => (n === 1 ? '1 person' : `${n} people`)
 
 /** Which district and town a place's full name belongs to, going by the people who were there. */
@@ -111,4 +110,13 @@ export function byPart(a: Area, few = 5, short = 24): { part: Area['parts'][numb
   }
   if (left.size) out.push({ part: null, stays: [...left] })
   return out
+}
+
+/** Every ship we know, in the order they sailed, with where it was going. One with no crossing on record has no way. */
+export interface Sailing { id: string; ship: string; year: number; label: Voyage['label']; people: string[]; pictures: string[]; way: string }
+export const sailings = ({ voyages, ships = [] }: Atlas): Sailing[] => [...voyages.map((v) => ({ ...v, pictures: v.pictures ?? [], way: v.landed ? `${v.from.name} to ${v.to.name}` : `From ${v.from.name}, bound for ${v.to.name}` })), ...ships.map((v) => ({ ...v, pictures: v.pictures ?? [], way: '' }))].sort((a, b) => a.year - b.year)
+/** The first few lines of a longer paragraph, ending where a sentence does, and the rest of it. */
+export function opening(text: string, about = 100): [string, string] {
+  for (const m of text.matchAll(/[.!?]["”’]?\s+(?=[\p{Lu}"“])/gu)) { const at = m.index + m[0].length; if (at >= about) return text.length - at > 40 ? [text.slice(0, at).trimEnd(), text.slice(at)] : [text, ''] }
+  return [text, '']
 }

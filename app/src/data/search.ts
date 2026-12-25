@@ -46,6 +46,12 @@ export function off(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next }
   return row[b.length]
 }
+/** The things a view has whose name starts the way it's typed, like a place. One word is enough to start with, but every word typed has to fit. */
+export function offered<T extends { name: string; as?: string }>(rows: T[] | null, query: string, most = 2): T[] {
+  const typed = words(query); if (!rows || typed.join('').length < 2) return []
+  const at = (r: T) => { const w = words(r.as ?? r.name); return typed.every((q) => w.some((x) => x.startsWith(q))) ? (w[0].startsWith(typed[0]) ? 0 : 1) : 2 }
+  return rows.map((r) => ({ r, n: at(r) })).filter((x) => x.n < 2).sort((a, b) => a.n - b.n).slice(0, most).map((x) => x.r)
+}
 /** Nobody matched. The name in the family that's nearest to what was typed, when one is near enough to be what they meant. */
 export function nearest(index: Index, query: string): string | null {
   const typed = words(query).filter((q) => q.length > 3)

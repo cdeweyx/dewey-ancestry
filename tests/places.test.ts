@@ -5,8 +5,11 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
-import { leanFor } from '../app/src/views/places/lay.ts'
-import { leaving, nearest, shotBrief, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { type Dot, lay, leanFor, slideFor } from '../app/src/views/places/lay.ts'
+import { cantPlace, leaving, nearest, opening, sailings, shotBrief, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { offered } from '../app/src/data/search.ts'
+// @ts-expect-error a plain script
+import { ashore, shipsAshore } from '../tools/places/water.mjs'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
 
@@ -178,4 +181,45 @@ test('on a phone a caption with a year doesn’t also say it’s from the time',
   const undated = look('The harbor', 'From the time'); assert.equal(shotBrief(undated).length, 2); assert.deepEqual(shotBrief(undated), shotParts(undated))
   assert.deepEqual(shotBrief(look('The harbor in the 1890s', null)), ['The harbor in the 1890s'])
   assert.deepEqual(shotBrief(look('The harbor in 1890', 'Probably')), ['The harbor in 1890', 'Probably'])
+})
+test('no ship’s line crosses land, in any size of window', () => {
+  // A made-up island in the middle of a made-up sea, with a harbor on each side.
+  const land = (x: number, y: number) => (x > 180 && x < 220 && y < 130) || x < 100 || x > 300
+  const straight: [number, number][] = [[96, 100], [200, 100], [304, 100]], round: [number, number][] = [[96, 100], [150, 150], [200, 160], [250, 150], [304, 100]]
+  assert.ok(ashore(straight, true, land).length > 0); assert.deepEqual(ashore(round, true, land), [])
+  // One that landed nowhere we know of has no harbor to end in, so a line that runs up the beach is caught.
+  assert.ok(ashore(round, false, land).length > 0)
+  const ship = (line: object) => ({ voyages: [{ id: 'swift', landed: true, line }] })
+  assert.deepEqual(shipsAshore(ship({ way: round }), land), []); assert.equal(shipsAshore(ship({ way: round, narrow: { way: straight } }), land).length, 1)
+  assert.equal(shipsAshore(ship({ way: round, drop: -40 }), land).length, 1)
+})
+test('the map slides just far enough for somebody’s own places, and never loses one to do it', () => {
+  assert.equal(slideFor([[100, 200], [300, 400]], 900), 0)
+  assert.equal(slideFor([[700, 890]], 900), 6)
+  assert.equal(slideFor([[400, 500], [900, 1000]], 900), 116)
+  // The far one would take the near one off the left, so the map stays for the one between.
+  assert.equal(slideFor([[60, 120], [850, 910], [1200, 1300]], 900), 26)
+})
+test('a small dot right against a bigger one waits, and a name keeps clear of a picture', () => {
+  const dot = (id: string, x: number, y: number, n: number, more: Partial<Dot> = {}): Dot => ({ id, lead: false, n, x, y, r: 5, w: 60, h: 20, ...more })
+  const near = lay([dot('big', 300, 300, 40, { r: 15 }), dot('close', 306, 277, 3), dot('apart', 306, 230, 3)], 1000, 800, [])
+  assert.equal(near.get('close'), 'under'); assert.notEqual(near.get('apart'), 'under')
+  assert.notEqual(lay([dot('big', 300, 300, 40, { r: 15 }), dot('patch', 280, 306, 20, { soft: true, r: 4 })], 1000, 800, []).get('patch'), 'under')
+  // To the right there'd be 5 between its name and the picture, so the name goes to the left.
+  assert.equal(lay([dot('picture', 440, 300, 40, { lead: true, r: 60 }), dot('small', 304, 300, 6)], 1000, 800, []).get('small'), 'l')
+})
+test('the ships in the order they sailed, with where each was going', () => {
+  const v = (id: string, year: number, landed: boolean) => ({ id, ship: id, year, landed, label: 'On record', people: [], from: { name: 'Ashport', at: [1, 1] }, to: { name: 'Newhaven', at: [2, 2] } })
+  const got = sailings({ voyages: [v('Swift', 1850, true), v('Heron', 1700, false)], ships: [{ id: 'Gull', ship: 'Gull', year: 1800, label: 'Probably', people: [] }] } as unknown as Atlas)
+  assert.deepEqual(got.map((s) => [s.ship, s.way]), [['Heron', 'From Ashport, bound for Newhaven'], ['Gull', ''], ['Swift', 'Ashport to Newhaven']])
+})
+test('a long opening stops where a sentence does', () => {
+  const one = 'Hannah Merrow was six months old in the spring of that year, when a list made in Ashport put the baby on a ship.', two = 'Her parents were 29 and 26, and her brother was two and a half.'
+  assert.deepEqual(opening(`${one} ${two}`), [one, two]); assert.deepEqual(opening(two), [two, '']); assert.deepEqual(opening(`${one} The end.`), [`${one} The end.`, ''])
+})
+test('people we can’t place, with the number', () => { assert.equal(cantPlace(1), '1 Person Not on the Map'); assert.equal(cantPlace(10), '10 People Not on the Map') })
+test('a place is offered first when its name is typed', () => {
+  const rows = [{ name: 'Mistvale' }, { name: 'North Mistvale' }, { name: 'Somewhere in Norway', as: 'Norway' }, { name: 'Ashport' }]
+  assert.deepEqual(offered(rows, 'mis').map((r) => r.name), ['Mistvale', 'North Mistvale']); assert.deepEqual(offered(rows, 'm'), []); assert.deepEqual(offered(rows, 'nor').map((r) => r.name), ['North Mistvale', 'Somewhere in Norway'])
+  assert.deepEqual(offered(rows, 'some'), []); assert.deepEqual(offered(rows, 'north mist').map((r) => r.name), ['North Mistvale']); assert.deepEqual(offered(null, 'mis'), [])
 })

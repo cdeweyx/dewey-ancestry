@@ -2,6 +2,8 @@ import type { FunctionComponent, Ref } from 'preact'
 import type { Family } from '../data/family.ts'
 import type { Picture } from '../data/types.ts'
 
+/** One thing a view has that somebody could look for by name, like a place. `as` is the name without anything in front of it. */
+export interface Offer { id: string; name: string; as?: string; /** a few words under it */ under: string; go(): void }
 /** What every view is given. It needs nothing else from the app: see docs/views.md. */
 export interface ViewProps {
   f: Family
@@ -27,6 +29,8 @@ export interface ViewProps {
   lit: ReadonlySet<string> | null
   /** Says that a sheet of the view's own is open, or closed again. On a phone the name and the two choices then dim with the page behind it, and can't be pressed. A person's page says so itself. */
   setSheet(open: boolean): void
+  /** What this view has besides people, for Find Someone to offer first when somebody types its name. Call it with nothing on the way out. */
+  offer(rows: Offer[] | null): void
   /** A phone */
   small: boolean
   /** Less motion was asked for */
