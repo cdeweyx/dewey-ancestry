@@ -11,6 +11,7 @@
 
   --dw-serif: Goudy, 'Goudy Old Style', Georgia, serif;
   --dw-sans: Hanken, system-ui, sans-serif;
+  --dw-t-year: clamp(4.235rem, 1.6rem + 9.6vw, 7.06rem); /* 72 on a phone, 120 from 960px wide */
   --dw-t-person: 2.35rem;  /* 40px */
   --dw-t-part: 1.59rem;    /* 27 */
   --dw-t-story: 1.294rem;  /* 22 */
@@ -22,7 +23,7 @@
   --dw-1: 4px; --dw-2: 8px; --dw-3: 12px; --dw-4: 18px; --dw-5: 26px; --dw-6: 36px; --dw-7: 48px; --dw-8: 80px;
 
   --dw-glass: rgb(252 253 251 / .8);
-  --dw-glass-read: rgb(252 253 251 / .92);
+  --dw-glass-read: rgb(252 253 251 / .96);
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
   --dw-glass-fall: 1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18);
 
@@ -34,6 +35,7 @@
 .dw-wall { background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 46% 30%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)) fixed; }
 
 /* Words */
+.dw-year { margin: 0 0 var(--dw-4); font: 400 var(--dw-t-year)/.8 var(--dw-serif); font-synthesis: none; letter-spacing: -.015em; color: var(--dw-ink); }
 .dw-person, .dw-part, .dw-story, .dw-name, .dw-caption { font-family: var(--dw-serif); font-weight: 400; font-synthesis: none; color: var(--dw-ink); text-wrap: balance; }
 .dw-person { font-size: var(--dw-t-person); line-height: 1.05; }
 .dw-part { font-size: var(--dw-t-part); line-height: 1.15; }
@@ -113,3 +115,6 @@
   .dw-find, .dw-round, .dw-print { transition: scale var(--dw-press) ease-out; }
   .dw-find:active, .dw-round:active, .dw-print:active { scale: .96; }
 }
+
+/* Goudy's own 1 looks like a capital I, so every number here is the even kind. Last, because `font:` resets it. */
+.dw, .dw * { font-variant-numeric: lining-nums; }

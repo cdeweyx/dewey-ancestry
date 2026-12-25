@@ -38,6 +38,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 
 | Class | Face and size | For |
 | --- | --- | --- |
+| `dw-year` | Goudy 120, or 72 on a phone | The one big year that opens a chapter or a moment |
 | `dw-person` | Goudy 40 | Whose page this is |
 | `dw-part` | Goudy 27 | A part of a page: Pictures, Family |
 | `dw-story` | Goudy 22, lines 29 apart | A sentence about somebody |
@@ -46,7 +47,9 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 | `dw-fact` | Hanken 17 | Relation and years under a person's name, Find Someone |
 | `dw-small` | Hanken 15 | Relation, year, truth label |
 
+- **The big year** is in `--dw-ink`, one to a screen, with 18px under it before its title. Never put it over a picture.
 - Goudy is Sorts Mill Goudy, and it comes in one weight. Never fake a bold or a slant.
+- **Numbers** are always the even kind (`lining-nums`). Goudy's other 1 looks like a capital I, so 1870 reads as I870.
 - Nothing goes under 15px. On the map a name is 24 to 38px, by how close the person is.
 - Names in the tree are 21px, or 24px for Conor. In a tight row they go to 19 and take two lines.
 - Names, buttons and choices use Title Case. Sentences and picture titles don't.
@@ -69,7 +72,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 | | Fill | Shape |
 | --- | --- | --- |
 | A control | `rgb(252 253 251 / .8)` | Fully round ends |
-| Something you read from: a panel, open search and its results | The same at .92, never under .9 | 28px corners |
+| Something you read from: a panel, open search and its results | The same at .96, never under .9 | 28px corners |
 
 - **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
 - **Shadow:** `1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18)`.
@@ -137,8 +140,8 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
 - **Under the clock:** the map and any photo at the top fade into the wall over their first 120px.
-- **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .92. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
-- **A person's sheet:** full width, 28px top corners, glass at .95, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
+- **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .96. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
+- **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
 - **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.
 - **The first picture** on Places and Summary runs edge to edge with no white edge, about 356px tall. The title under it is 34px.
 - **At 360 wide** the row's words are 19px with 8px either side. Nothing else changes.
@@ -147,24 +150,24 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 
 - The line from Conor back is red, and it pales as it goes back. Brothers, sisters, husbands and wives are on `--dw-line`, 1.5px.
 - When somebody's picked, only their line to Conor is red, at 3px.
-- **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. Each great-grandparent's branch is one thing to press, at least 44px across, and the faces on it are part of it.
+- **Back of the great-grandparents** the first screen shows bare branches, with no dots and no names. They're the shape of the family, not people to press one by one. The branches over somebody are one thing to press, at least 44px across, and they stay over that person, never over a neighbor. No faces among them: they'd be too small to know.
 - **A parent nobody knows** isn't drawn: no word, no dot and no gap. The parent we know stands right over their child, and the line starts under that parent's name. The map does the same.
 - **When a page opens** the tree keeps its size and slides, so whoever's picked and their close family stay clear of the panel.
 - Names that sit side by side keep 24px between them. Where they can't, both go to two lines.
 
-### A branch, opened
+### Moving up the tree
 
-Everybody on it has a name you can read. It fits the width of the screen and scrolls up, back in time, from Conor at the bottom.
+Press the branches over somebody and the tree moves up to them. It's the same drawing, not another view, and every name on it can be read.
 
-- **A couple is side by side on one row,** joined by a line between them. Their child is right under one of them. Whoever joins from the side brings their own family up above them.
-- **Rows** are 34px apart. Names are Goudy 19, with the year somebody was born after it in Hanken 15.
-- **Lines** are `--dw-line`. Couples are joined at 1.5px, and a line up is thicker the more people are above it, from 1.5 to 4.5px.
-- **Nobody's line crosses another's.**
-- **At the bottom** the way down to Conor is one red line with 44px faces, 52px apart. Whoever's branch it is stands at the top of it, at 24px with their relation.
-- **Pressing a name** opens their page, puts a red ring on their dot and turns their way down to Conor red. Everybody else goes to 62%, years and all.
+- **Whoever it is** stands at the bottom middle, at 28px with their relation. Under them, the red line runs down to Conor past each face and name.
+- **Above them** are rows of parents, up to four. A row that would pass 12 names isn't started. Names get smaller by the row: 22, 21, 20, 19, on two lines, with the year somebody was born under them in Hanken 15. Faces go 74, 62, 54, 48 across, with the name on one line where it fits. No year or name ever sits on a line.
+- **A couple** is joined by one line, and the line to their child drops from its middle.
+- **Over the last row** are bare branches again, thicker the more people are on them. Pressing them moves up again, so the oldest people are a few presses away. Pointing at them darkens them and the name under them together.
+- **Going back:** the last name on the line says Back to Conor, underlined. Pressing anybody else on it moves the tree down to them. Tree in the bar goes back to the start too.
+- **Pressing a name** opens their page and the tree stays where it is. If there are branches over that name, it moves up to them as well, so nobody has to find out that branches can be pressed. Their way down to Conor turns red at 3px, and everything else goes to `--dw-line`, with names at 62%. The tree slides left until everybody on the red line is clear of the page.
+- **The line to Conor** has 38px faces, 46px apart. With more than four people on it, 28px faces, 33px apart. More than seven fold in the middle ("5 More").
 - **Somebody whose name is lost** is what we do know ("Wife of Walter Merrow"), in Hanken.
-- **Two people with the same short name** in one branch get their full names.
-- Names fade out over the 40px under the controls and over the last 130px at the bottom.
+- **Two people with the same short name** on one screen get their full names.
 
 ## Motion
 
@@ -176,6 +179,7 @@ Things move to show where they came from. Nothing plays by itself, and nothing f
 | The lens moves to another word | Spring .43 / .76, or 360ms `--dw-ease` | It's just there |
 | Glass opens: search, a panel | Grows from what you pressed, spring .41 / .81, or 460ms | Fades, 150ms |
 | Glass closes | Back the way it came, spring .35 / .95, or 260ms | Fades, 150ms |
+| The tree moves up or down | Whoever was pressed travels to the bottom middle and the rows follow, 600ms `--dw-ease`. People on both screens move, the rest fade in 200ms | Fades, 150ms |
 | Faces arrive in the tree | 34ms apart, from Conor outward, spring .57 / .73, first time only | All at once |
 | A picture opens | It grows from its place, spring .46 / 1, over the page you were on, darkened | Fades |
 | Changing views | The bar, the name and search hold still. The page changes under them, 260ms | Fades, 150ms |
