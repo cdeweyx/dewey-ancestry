@@ -1,9 +1,9 @@
 import { spring } from '../../motion.ts'
 import type { Bar } from './lives.ts'
 
-/** Where one line goes: its middle, its thickness, and how strongly it's drawn. 0 is pale, 1 is alive at the same time, 2 is picked. */
-export interface Spot { y: number; h: number; shade: 0 | 1 | 2 }
-interface Now { y: number; vy: number; h: number; dark: number }
+/** Where one line goes: its middle, its thickness, and how strongly it's drawn. 0 is pale, 1 is alive at the same time, 2 is picked. `open` is 1 when an end with no plain year shows its dots. */
+export interface Spot { y: number; h: number; shade: 0 | 1 | 2; open: 0 | 1 }
+interface Now { y: number; vy: number; h: number; dark: number; open: number }
 
 /** Draws everybody's line, and moves them up and down. It never moves one sideways, and it draws nothing while nothing moves. */
 export class Crowd {
@@ -21,7 +21,7 @@ export class Crowd {
   /** Sends every line to its place. With the same lines as before it starts from wherever they are now, at the speed they have. */
   go(bars: Bar[], to: Spot[], move: boolean, t = performance.now()) {
     const same = bars === this.bars && this.to.length === to.length
-    this.from = same && move ? this.at(t) : to.map((s) => ({ y: s.y, vy: 0, h: s.h, dark: s.shade }))
+    this.from = same && move ? this.at(t) : to.map((s) => ({ y: s.y, vy: 0, h: s.h, dark: s.shade, open: s.open }))
     this.bars = bars; this.to = to; this.began = t
     cancelAnimationFrame(this.frame)
     if (same && move) this.frame = requestAnimationFrame(this.tick); else this.draw(this.from)
@@ -30,12 +30,12 @@ export class Crowd {
 
   private at(t: number): Now[] {
     const s = Math.max(0, t - this.began) / 1000, [left] = spring(1, 0, s)
-    return this.to.map((to, i) => { const a = this.from[i], [off, vy] = spring(a.y - to.y, a.vy, s); return { y: to.y + off, vy, h: to.h + (a.h - to.h) * left, dark: to.shade + (a.dark - to.shade) * left } })
+    return this.to.map((to, i) => { const a = this.from[i], [off, vy] = spring(a.y - to.y, a.vy, s); return { y: to.y + off, vy, h: to.h + (a.h - to.h) * left, dark: to.shade + (a.dark - to.shade) * left, open: to.open + (a.open - to.open) * left } })
   }
   private tick = (t: number) => {
     const now = this.at(t), rest = t - this.began > 700
-    this.draw(rest ? this.to.map((s) => ({ y: s.y, vy: 0, h: s.h, dark: s.shade })) : now)
-    if (rest) { this.from = this.to.map((s) => ({ y: s.y, vy: 0, h: s.h, dark: s.shade })); this.began = -1e9 } else this.frame = requestAnimationFrame(this.tick)
+    this.draw(rest ? this.to.map((s) => ({ y: s.y, vy: 0, h: s.h, dark: s.shade, open: s.open })) : now)
+    if (rest) { this.from = this.to.map((s) => ({ y: s.y, vy: 0, h: s.h, dark: s.shade, open: s.open })); this.began = -1e9 } else this.frame = requestAnimationFrame(this.tick)
   }
   private draw(now: Now[]) {
     const { ctx, dpr } = this, css = getComputedStyle(this.el), px = (v: number) => Math.round(v * dpr) / dpr
@@ -48,6 +48,8 @@ export class Crowd {
         const b = this.bars[i], h = Math.max(1 / dpr, px(n.h)), y = px(n.y - h / 2), x0 = px(b.x0), x1 = px(b.x1)
         ctx.globalAlpha = Math.min(1, a)
         if (x1 > x0) ctx.fillRect(x0, y, x1 - x0, h)
+        if (n.open <= 0.01) continue
+        ctx.globalAlpha = Math.min(1, a) * Math.min(1, n.open)
         const d = Math.min(h, this.dots > 8 ? 2.5 : 1.5), step = this.dots / 3
         for (let k = 0; k < 3; k++) {
           if (b.life.start === 'dots' && !b.life.guess) ctx.fillRect(b.x0 - step * (k + 1) + (step - d) / 2, n.y - d / 2, d, d)

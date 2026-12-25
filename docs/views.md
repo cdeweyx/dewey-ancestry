@@ -8,8 +8,8 @@ The map is the first view, called Overview, and it's where everybody lands. Five
 - **Loading:** a view's code and styles are fetched the first time somebody opens it. If they can't be fetched, or the view stops with a mistake, that view says so and the rest keeps working.
 - **The map:** it's put away while a view covers it. It comes back exactly where it was.
 - **Getting around:** a view never draws its own way to the others. Switching back returns to where you were in that view, scrolled to the same spot. Addresses are the same on every size.
-  - **A computer** has the six names at the top, with Find Someone at the right.
-  - **A phone** has one row at the bottom, the same everywhere: Map, Tree, Artifacts, Story and a round search. It steps aside only while somebody types in Find Someone. The lit word's two choices sit at the top right:
+  - **A computer** has the name at the top left, Find Someone at the top right and the six names along the bottom. They take the first 88px and the last 98px. The Tree's two choices are in the top middle. The bar moves to the middle of what's left when a page is open.
+  - **A phone** has the name at the top left and one row at the bottom, the same everywhere: Map, Tree, Artifacts, Story and a round search. The row steps aside only while somebody types in Find Someone. The lit word's two choices sit at the top right:
 
     | Word | Choices | Addresses |
     |---|---|---|
@@ -20,10 +20,13 @@ The map is the first view, called Overview, and it's where everybody lands. Five
 
   - Only what's switched on shows. When one of a pair is ready, there's no choice to make, so none shows.
   - **Pressing the lit word** goes back to how the view opens. The frame closes the page, clears `path` and scrolls to the top. `start` goes up by one, so put back anything else you keep, like a filter or a zoom.
-  - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the top right corner free for the choice.
+  - On a computer the Artifacts view has three choices of its own, so the frame draws no Photos and Records there.
+  - **Something that covers the whole page** (a picture opened up, the showing) gets `data-cover` on its element while it's there. The names, the choices and Find Someone hide, and a phone keeps its row.
+  - **A sheet of your own** on a phone: call `setSheet(true)` when it opens and `setSheet(false)` when it closes. The name and the two choices dim with the page behind it and can't be pressed, and the row stays bright on top of the sheet. The page behind is yours to dim, with `dw-dim`. A person's page does all of this itself.
+  - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the first 64px free under the clock, for the name and the choice: `calc(64px + env(safe-area-inset-top))`.
 - **A person's page, a picture, Find Someone:** they open over any view and close back to it. `inset` says how many pixels an open page or an open search takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when neither is open, and on a phone when the page covers most of the screen.
 - **Who's being looked for:** `lit` is everybody who matches what's typed in Find Someone. Keep them bright and fade the rest back a little. It's `null` when nobody is being looked for.
-- **What to call somebody:** `../../data/words.ts` has the words, so every view says the same thing. `nameFor(f, p)` is their name, or what we do know ("Wife of Amos Merrow"). `kin(f, p)` is who they are to Conor ("Conor’s grandmother", "10 generations back"), and `kinLine` adds the side. Never write those yourself.
+- **What to call somebody:** `../../data/words.ts` has the words, so every view says the same thing. `nameFor(f, p)` is their name, or what we do know ("Wife of Amos Merrow"). `kin(f, p)` is who they are to Conor ("Conor’s grandmother", "Conor’s 8th great-grandfather"), and `kinLine` adds the side. Never write those yourself.
 - **The page itself** is `ui/person.tsx`, which belongs to one chat. Ask there for a change.
 
 ## Your view
@@ -44,7 +47,7 @@ If it needs files made ahead of time, put them in `parts/views/<your view>/` in 
 
 1. **Bring in only** your own folder, `../view.ts`, `../../data/`, `../../ui/`, `../../motion.ts` and Preact. Never another view, and no new package.
 2. **Start every selector with `.v-<your view>`,** and every animation's name with `<your view>-`.
-3. **Colors come from `design.css`,** through its variables. So do type, spacing and pieces: `DESIGN.md` has them.
+3. **Colors come from `system.css`,** through its variables. So do type, spacing and pieces: `DESIGN.md` has them.
 4. **No real names, dates or pictures** in the code. Everything comes from `f`.
 5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
 6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.

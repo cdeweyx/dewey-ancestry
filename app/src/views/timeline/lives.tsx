@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { firstName, lifespan, type Family } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
-import { nameFor } from '../../data/words.ts'
+import { nameFor, sureOfYears } from '../../data/words.ts'
+import { truth } from '../../ui/person.tsx'
 import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
 import { apart, besideOf, centuries, closeFamily, opensOn, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
@@ -11,6 +12,9 @@ import { Years } from './choice.tsx'
 interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person' | 'still' | 'lit' | 'inset'> { lives: Life[]; at: Map<string, Life>; id: string; /** their close family has risen out of the crowd */ risen: boolean }
 type Row = { life: Life; word: string; near: number }
 
+const plainYears = (p: Person) => (p.living && !p.born ? '' : lifespan(p))
+/** Somebody's years, and how sure we are of them when no record gives them: "1822 to 1896, Probably". Never on a living person. */
+const yearsOf = (p: Person) => { const sure = p.living ? '' : truth(sureOfYears(p)); return [plainYears(p), sure].filter(Boolean).join(', ') }
 /** The path to somebody in this half of the view. */
 export const livesPath = (id: string, risen = false) => ['lives', id, ...(risen ? ['family'] : [])]
 
@@ -39,7 +43,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
     const from = risen ? h - stripH : top, step = Math.min(ROW_MOST, (h - from - 4) / Math.max(1, rows)), thick = Math.min(THICK.crowd, Math.max(0.75, step * 0.56))
     const spots = bars.map((b): Spot => {
       const own = rowOf.get(b.life.p.id), shade = b.life === me ? 2 : (lit ? lit.has(b.life.p.id) : together(me, b.life)) ? 1 : 0 // while somebody is being looked for, it's whoever matches
-      return own !== undefined ? { y: own, h: shade === 2 ? THICK.picked : THICK.row, shade: shade || 1 } : { y: from + step * (b.row + 0.5), h: shade === 2 ? Math.max(THICK.row, thick * 1.4) : thick, shade }
+      return own !== undefined ? { y: own, h: shade === 2 ? THICK.picked : THICK.row, shade: shade || 1, open: 1 } : { y: from + step * (b.row + 0.5), h: shade === 2 ? Math.max(THICK.row, thick * 1.4) : thick, shade, open: b.life.guess ? 1 : 0 }
     })
     return { close, pitch, top, spots, stripTop: h - stripH, more: Math.max(0, kin.length - fits) }
   }, [drawn, h, rem, id, risen, f, at, lit])
@@ -76,7 +80,7 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
   const hundreds = centuries(scale).filter((y) => y < recent && lives.some((l) => !l.guess && l.from < y + 100 && l.to >= y))
   const middle = (me.from + me.to) / 2
   const jump = (y: number) => { const to = y === thisYear ? at.get('you') : opensOn(lives.filter((l) => l.p.back !== null && !l.guess && (l.from + l.to) / 2 >= y && (l.from + l.to) / 2 < y + 100)) ?? opensOn(lives.filter((l) => l.from < y + 100 && l.to >= y)); if (to) { setOn(-1); setPath(livesPath(to.p.id, risen)) } }
-  const text = (i: number) => { const p = bars[i].life.p; return `${nameFor(f, p)}, ${p.living && !p.born ? 'living' : lifespan(p)}` }
+  const text = (i: number) => { const p = bars[i].life.p; return `${nameFor(f, p)}, ${yearsOf(p) || 'living'}` }
 
   return (
     <div class="tl-lives">
@@ -92,8 +96,8 @@ export function Lives({ f, lives, at, id, risen, setPath, openPerson, person, st
         <div class="tl-keys" role="listbox" tabIndex={0} aria-label="Everybody, by when they were born" aria-activedescendant="tl-now" onKeyDown={key} onBlur={() => setOn(-1)} style={risen ? { top: `${scene.stripTop}px` } : undefined}>
           <span class="sr" id="tl-now" role="option" aria-selected={now === mine} aria-setsize={order.length} aria-posinset={nowAt + 1}>{w > 0 && text(now)}</span>
         </div>
-        {!risen && w > 0 && <Tag bar={bars[mine]} spot={scene.spots[mine]} w={w} name={name} years={lifespan(me.p)} picked />}
-        {over >= 0 && !scene.close.some((r) => r.life === bars[over].life) && <Tag bar={bars[over]} spot={scene.spots[over]} w={w} name={nameFor(f, bars[over].life.p)} years={bars[over].life.p.living && !bars[over].life.p.born ? '' : lifespan(bars[over].life.p)} />}
+        {!risen && w > 0 && <Tag bar={bars[mine]} spot={scene.spots[mine]} w={w} name={name} years={yearsOf(me.p)} picked />}
+        {over >= 0 && !scene.close.some((r) => r.life === bars[over].life) && <Tag bar={bars[over]} spot={scene.spots[over]} w={w} name={nameFor(f, bars[over].life.p)} years={yearsOf(bars[over].life.p)} />}
         {risen && w > 0 && <ol class="tl-close-family" aria-label={`${name} and close family, oldest first`}>
           {scene.close.map((r, i) => <RowOf key={r.life.p.id} f={f} r={r} me={me.p} bar={bars.find((b) => b.life === r.life)!} w={w} want={(bars[mine].x0 + bars[mine].x1) / 2 > w / 2 ? 'before' : 'after'} rem={rem} top={scene.top + scene.pitch * i} h={scene.pitch} open={person === r.life.p.id} onPress={() => pick(r.life.p.id)} />)}
         </ol>}
@@ -116,7 +120,7 @@ function Tag({ bar, spot, w, name, years, picked }: { bar: Bar; spot: Spot; w: n
 }
 function RowOf({ f, r, me, bar, w, want, rem, top, h, open, onPress }: { f: Family; r: Row; me: Person; bar: Bar; w: number; want: 'before' | 'after'; rem: number; top: number; h: number; open: boolean; onPress(): void }) {
   const p = r.life.p, far = r.word ? apart(f, r as Kin, me, firstName(me) || nameFor(f, me)) : ''
-  const small = [r.word, far || (p.living && !p.born ? '' : lifespan(p))].filter(Boolean).join(', ').replace(/, ([A-Z])/, (_, c: string) => `, ${c.toLowerCase()}`)
+  const small = !r.word ? yearsOf(p) : [r.word, far || plainYears(p)].filter(Boolean).join(', ').replace(/, ([A-Z])/, (_, c: string) => `, ${c.toLowerCase()}`)
   const long = (nameFor(f, p).length * (r.word ? 10.5 : 13.5) + small.length * 7.8 + 9) * (rem / 17) + ROW.gap, before = besideOf(bar, w, long, want) === 'before'
   return (
     <li style={{ top: `${top}px`, height: `${h}px` }}>

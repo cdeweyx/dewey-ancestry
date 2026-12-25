@@ -4,7 +4,7 @@ import { byBirth, manOrWoman, saysMarried, siblings } from '../../data/family.ts
 import type { Label, Person, When } from '../../data/types.ts'
 import { cap, relationWord } from '../../data/words.ts'
 
-/** How a line ends: at a year we know, in three dots because we aren't sure, or at today. */
+/** How a line ends: at a year, in three dots because the file has no plain year, or at today. The dots show in somebody's own row. In the crowd every line is solid. */
 export type End = 'known' | 'dots' | 'today'
 export interface Life {
   p: Person
@@ -18,8 +18,9 @@ export interface Life {
 /** Three dots after a death this recent would run past today, so the line ends at the year the family gave. */
 export const RECENT = 5
 
-/** A date with a word beside it (Probably, Family story) is one no record gives. One with no word is on record. */
-export const unsure = (w: When | null) => !w || w.about || (!!w.label && w.label !== 'On record') || /[a-z]/i.test(w.text)
+/** A year the file is unsure of: "about 1650", "before 1720". A plain year is drawn as it is even when only the family tree gives it, since that's most of them. How sure we are
+ *  of it is said in words when somebody is picked. */
+export const unsure = (w: When | null) => !w || w.about || w.label === "We don't know" || /[a-z]/i.test(w.text)
 const says = (w: When | null, word: string) => !!w && new RegExp(`\\b${word}\\b`, 'i').test(w.text)
 
 /** Years this person was surely living, apart from their own birth and death: a home, a journey, a baptism, a child's birth. */
@@ -168,11 +169,11 @@ export function lineLabel(f: Family, id: string): Label {
   }, 'On record')
 }
 /** From You to the earliest-born person on the line who was alive with you for at least `least` years, then the same again from them, until nobody is left.
- *  Only somebody whose birth year is known counts. Their death can be unsure, since only the years they were surely living are counted. The links have to be as good as `allow`. Works at any length. */
+ *  Only somebody whose birth year is known, and as sure as `allow`, counts. Their death can be unsure, since only the years they were surely living are counted. The links have to be as good as `allow`. Works at any length. */
 export function chain(f: Family, at: Map<string, Life>, allow: Label = 'Probably', least = 5, from = 'you'): Link[] {
   const me = at.get(from)
   if (!me) return []
-  const sure = (l: Life) => l.start === 'known' && !l.guess
+  const sure = (l: Life) => l.start === 'known' && !l.guess && WORSE.indexOf(l.p.born?.label ?? 'On record') <= WORSE.indexOf(allow)
   const pool = f.people.flatMap((p) => { const l = at.get(p.id); return l && p.id !== from && sure(l) && f.line(p.id).length > 1 ? [{ l, label: lineLabel(f, p.id) }] : [] }).filter((x) => WORSE.indexOf(x.label) <= WORSE.indexOf(allow))
   const out: Link[] = [{ life: me, shared: 0, label: 'On record' }]
   for (;;) {

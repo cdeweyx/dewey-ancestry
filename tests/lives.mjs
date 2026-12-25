@@ -9,8 +9,8 @@ const all = [...f.people, ...f.beside], now = new Date().getFullYear(), { lives,
 const ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 
 ok(lives.length + lost.length === all.length && new Set(lives.map((l) => l.p.id)).size === lives.length, `nobody missing: ${all.length} people, ${lives.length} lines, ${lost.length} nothing can place`)
-ok(lives.every((l) => (l.start === 'dots') === (!l.p.living && unsure(l.p.born))), `every birth we aren't sure of is marked: ${lives.filter((l) => l.start === 'dots').length}`)
-ok(lives.every((l) => (l.end === 'dots') === (!l.p.living && unsure(l.p.died) && now - l.to >= RECENT)), `every death we aren't sure of is marked: ${lives.filter((l) => l.end === 'dots').length}`)
+ok(lives.every((l) => (l.start === 'dots') === (!l.p.living && unsure(l.p.born))), `every birth with no plain year is marked: ${lives.filter((l) => l.start === 'dots').length}`)
+ok(lives.every((l) => (l.end === 'dots') === (!l.p.living && unsure(l.p.died) && now - l.to >= RECENT)), `every death with no plain year is marked: ${lives.filter((l) => l.end === 'dots').length}`)
 ok(lives.every((l) => (l.end === 'today') === l.p.living && Number.isFinite(l.from) && l.from <= l.to && l.to <= now), 'every line runs forward, and only the living reach today')
 ok(lives.every((l) => (unsure(l.p.born) || l.from === l.p.born.year) && (l.p.living || unsure(l.p.died) || l.to === l.p.died.year)), 'a year we know is exactly where it should be')
 ok(lives.every((l) => !l.p.living || (l.start === 'known' && l.end === 'today' && !l.guess)), `nobody living has a line in dots: ${lives.filter((l) => l.p.living).length}`)

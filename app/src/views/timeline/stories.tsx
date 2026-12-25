@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { lifespan } from '../../data/family.ts'
-import { nameFor } from '../../data/words.ts'
+import { apart, nameFor } from '../../data/words.ts'
 import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
-import type { Label, Person, Picture as Pic } from '../../data/types.ts'
+import type { Label, Picture as Pic } from '../../data/types.ts'
 import { Columns, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
@@ -49,7 +48,7 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
 /** Whether the rows have been opened in this visit. The first time they open at the latest end, since up is back in time. After that the frame finds the spot. */
 let opened = false
 /** On a phone: a row for each moment, and a press opens it in a sheet over them. */
-export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit }: Props & Pick<ViewProps, 'start'>) {
+export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit, setSheet }: Props & Pick<ViewProps, 'start' | 'setSheet'>) {
   const list = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), m = moments[findMoment(moments, at)] ?? null
   const stepped = useRef(false), was = useRef<Moment | null>(null), fresh = useRef(true), [leaving, setLeaving] = useState<Moment | null>(null)
   const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)
@@ -67,6 +66,8 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
     if (m || !old) return
     const t = setTimeout(() => setLeaving(null), 320); return () => clearTimeout(t)
   }, [m?.id])
+  // The frame dims the name and the two choices along with the rows.
+  useEffect(() => { setSheet(!!m); return () => setSheet(false) }, [!!m])
   // Pressing the lit word goes back to how this opens, which is the latest end. The frame has just scrolled to the top.
   const began = useRef(start)
   useEffect(() => { if (began.current === start) return; began.current = start; const box = boxOf(list.current!); box.scrollTop = box.scrollHeight }, [start])
@@ -83,8 +84,6 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
 const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
 /** The year is said once: here, or where the picture would be. */
 const under = (m: Moment) => [m.pic ? m.year : '', m.place || (m.label !== 'On record' && m.label)].filter(Boolean).join(', ')
-/** Two people in these moments can have the same name, so then each has their years. */
-const twins = (moments: Moment[], f: Props['f'], p: Person) => (!p.living || !!p.born) && moments.some((m) => m.people.some((q) => q !== p && nameFor(f, q) === nameFor(f, p)))
 const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
@@ -97,7 +96,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
     <h2 class="dw-part" ref={heading} tabIndex={-1}>{tidy(t.title)}</h2>
   </>
-  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{twins(moments, f, p) && <span class="dw-small">{lifespan(p)}</span>}</span><Round p={p} /></button></li>)}</ul>
+  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(f, p) && <span class="dw-small">{apart(f, p)}</span>}</span><Round p={p} /></button></li>)}</ul>
   const seen = <>
     {t.chain && <Chain f={f} lives={t.chain} openPerson={openPerson} />}
     {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}

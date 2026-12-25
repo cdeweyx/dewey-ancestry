@@ -34,9 +34,12 @@ test('a line is solid only between years somebody was surely living, and every o
   assert.deepEqual(line('Bo'), [1850, 1880, 'dots', 'dots']); assert.deepEqual(line('Cy'), [1800, 1800, 'known', 'dots'])
   assert.deepEqual(line('Di'), [1702, 1702, 'dots', 'dots']); assert.deepEqual(line('Ed'), [1640, 1640, 'dots', 'dots']); assert.equal(lost.length, 0)
 })
-test('a year with a word beside it ends its line in dots, and the line stays as long', () => {
-  const b = buildFamily({ format: 1, people: ['On record', 'Probably', 'Family story', null].map((label, i) => { const p = make(`p${i}`, { born: '1800', died: '1870' }); if (label) p.born!.label = p.died!.label = label as 'Probably'; return p }), relatives: [] } as unknown as Site)
-  assert.deepEqual(allLives(b, NOW).lives.sort((x, y) => x.p.id.localeCompare(y.p.id)).map((l) => [l.from, l.to, l.start, l.end]), ['known', 'dots', 'dots', 'known'].map((e) => [1800, 1870, e, e]))
+test('a year only the family tree gives is drawn like any other, and doesn’t turn an age into a guess', () => {
+  const { f } = family({ Kit: { born: '1830', died: '1900', from: [['Ma', 'mother']] }, Ma: { born: '1800', died: '1870' } }), ma = f.get('Ma')!, kit = f.get('Kit')!
+  ma.born!.label = 'Family story'; ma.died!.label = 'Probably'; kit.born!.label = 'Probably'
+  const { lives } = allLives(f, NOW), at = new Map(lives.map((l) => [l.p.id, l])), l = at.get('Ma')!
+  assert.deepEqual([l.from, l.to, l.start, l.end], [1800, 1870, 'known', 'known']); assert.equal(apart(f, closeFamily(f, at, 'Kit')[0], kit, 'Kit'), '30 when Kit was born')
+  ma.born!.label = "We don't know"; assert.equal(allLives(f, NOW).lives[0].start, 'dots')
 })
 test('a living person’s line is always solid, and their age carries no doubt from a label', () => {
   const { f, at } = family({ you: { born: '1990', living: true, back: 0, from: [['Ma', 'mother']] }, Ma: { born: 'about 1960', living: true }, Sib: { living: true } })
