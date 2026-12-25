@@ -15,6 +15,8 @@ import './tree.css'
 const left = new Map<string, number>()
 /** Everybody arrives one after the other the first time, and never again. */
 let arrived = false
+/** The years of a life, the way they read after a comma. Nothing at all when we don't know any. */
+const years = (p: Person) => { const s = lifespan(p); return s === 'Dates not known' ? '' : s.replace(/^(About|Before|After|Between|Around|Born|Died|Living)\b/, (w) => w.toLowerCase()) }
 /** The drawing keeps its shape down to this size, and past it the whole thing gets smaller. */
 const LEAST = { width: 980, height: 620 }
 
@@ -55,6 +57,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   const hooks = useRef<Hooks>(null!)
   hooks.current = {
     press(n) {
+      if (n.kind === 'more' && n.key.startsWith('kids:')) return openPerson(n.out!) // their page has all of them
       if (n.kind === 'more') return setOpened(new Set([...opened, n.key === 'more:down' ? 'down' : n.key.slice(5)]))
       if (n.label?.at === 'right') { setLead(undefined); return setPath(n.slot === kin.you ? [] : [n.id!]) }
       if (!n.id || n.id === person) return
@@ -62,24 +65,26 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       openPerson(n.id); queueMicrotask(() => setTimeout(() => { upTo.current = undefined }, 300))
     },
     over(o) { setLead(undefined); setPath([o.id]) },
-    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kinTo(f, p), lifespan(p)].filter((x) => x && x !== 'Dates not known').join(', ') },
+    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kinTo(f, p), years(p)].filter(Boolean).join(', ') },
     sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
     empty() {},
+    point(n) { setCard(n?.slot ? n.slot.person : null) },
     face(p) { const face = p.pictures.find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null },
   }
 
   // ---- the drawing
   useLayoutEffect(() => {
-    const h = hooks, s = new Stage(host.current!, { press: (n) => h.current.press(n), over: (o) => h.current.over(o), say: (n) => h.current.say(n), sayOver: (o) => h.current.sayOver(o), empty: () => h.current.empty(), face: (p) => h.current.face(p) })
+    const h = hooks, s = new Stage(host.current!, { press: (n) => h.current.press(n), over: (o) => h.current.over(o), say: (n) => h.current.say(n), sayOver: (o) => h.current.sayOver(o), empty: () => h.current.empty(), point: (n) => h.current.point(n), face: (p) => h.current.face(p) })
     stage.current = s; if (import.meta.env.DEV || location.search.includes('views')) (window as unknown as { treeStage: Stage }).treeStage = s
     return () => { s.destroy(); stage.current = null }
   }, [])
-  const drawn = useRef<{ w: number; h: number; small: boolean } | null>(null), slides = small && fan
+  const tip = useRef<HTMLDivElement>(null), drawn = useRef<{ w: number; h: number; small: boolean } | null>(null), slides = small && fan
   useLayoutEffect(() => {
     const s = stage.current; if (!s || !scene || !size) return
     const d = drawn.current, cut = !!d && (d.w !== size.w || d.h !== size.h || d.small !== small); drawn.current = { w: size.w, h: size.h, small }
     s.still = still; if (!d && arrived) s.quick = true; arrived = true
-    s.show(scene, { picked: person ?? (slides ? card?.id ?? null : null), inset, lit, cut, scrolls: small && !fan, dot: slides ? kin.slot(card?.id)?.key ?? null : fan ? kin.slot(person)?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
+    s.tip = tip.current
+    s.show(scene, { picked: (fan ? card?.id : null) ?? person, inset, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(card?.id ?? (slides ? undefined : person))?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
   }, [scene, person, inset, lit, still, card])
   useEffect(() => { if (start) stage.current?.back() }, [start])
   useEffect(() => { if (!fan) setCard(null) }, [fan])
@@ -112,9 +117,10 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
+      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), years(card)].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
       {slides && card && <button type="button" class="dw dw-glass is-read dw-card tree-card" onClick={() => openPerson(card.id)}>
         {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
-        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kinTo(f, card)}</small><small>{[lifespan(card), sure].filter((x) => x && x !== 'Dates not known').join(', ')}</small></span>
+        <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><small>{[years(card), sure].filter(Boolean).join(', ')}</small></span>
       </button>}
     </>
   )

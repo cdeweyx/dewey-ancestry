@@ -27,12 +27,18 @@ export const look = {
   over: 9, under: 16, corner: 12, brothers: 3,
   // ---- the way down to Conor: how far apart, and half a picture, for a short one and a long one
   step: [46, 33] as const, stepFace: [19, 14] as const, stepName: 20, long: 4, fold: 7,
-  // ---- the bare branches
+  // ---- the bare branches. On the opening tree they take this much of the screen, so both sides of the family read as one tree
+  homeWide: 0.6,
   twigGap: [4, 14] as const, twigUp: 8, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3.4, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.62,
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
-  phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 120, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
+  phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 118, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
-  hole: 92, rings: [94, 88, 74, 62, 52, 40, 30, 25, 22, 20, 18, 17, 16, 15, 14, 14, 14, 14], gap: 1.5,
+  /** a computer's: the middle, then each ring, Conor's picture and name, and by how far back somebody is, their picture and name */
+  hole: 60, rings: [110, 104, 81, 75, 56, 37, 12, 11, 10, 9, 8, 7, 6, 5, 5, 4], conor: 53, conorName: 24, fanFaces: [31, 26], fanNames: [19, 21, 20, 17, 16], fanLeast: 15, fanGap: 7,
+  /** how much more room a bigger branch gets, by how far back it starts: hardly any while there are names to fit, and more where there are only pieces */
+  fanShare: [0.2, 0.2, 0.35, 0.5],
+  /** a phone's */
+  wheelHole: 106, wheel: [98, 87, 70, 54, 43, 31, 21, 16, 13, 12, 11, 10, 9, 9, 8, 8], gap: 1.5, faded: 0.45,
 
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
   move: { go: [0.55, 1], slide: [0.5, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,

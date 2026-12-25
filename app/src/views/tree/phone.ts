@@ -50,19 +50,22 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
   const grand: Node[] = []
   if (dad && nd) { const l = dad.left && person(dad.left.person, dad.left, col(0.115 + (dad.right ? 0 : 0.27)), -gap * 2, R[2], true, dad.key), r = dad.right && person(dad.right.person, dad.right, col(0.385), -gap * 2, R[2], true, dad.key), aunt = kin.siblings(dad.person)[0], na = aunt && l && r ? person(aunt, null, col(0.115), -gap, R[3], true, dad.key) : null, ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, na ? [na, nd] : [nd], nd) }
   if (mum && nm) { const two = mum.left && mum.right, l = mum.left && person(mum.left.person, mum.left, col(two ? 0.64 : 0.77), -gap * 2, R[two ? 3 : 2], true, mum.key), r = mum.right && person(mum.right.person, mum.right, col(two ? 0.89 : 0.77), -gap * 2, R[two ? 3 : 2], true, mum.key), ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, [nm], nm) }
-  let above = 0; for (const n of grand) if (!walk.includes(n.slot!)) above = Math.max(above, branches(n))
+  const tops = new Map<Node, number>(), grown = (n: Node) => { const h = walk.includes(n.slot!) ? 0 : branches(n); tops.set(n, h); return h }
+  const above = Math.max(0, ...grand.map(grown))
   rests.push(-gap * 2 - R[2] - above - 14)
 
   // ---- one couple to a row, up the line
-  let child = grand.find((n) => walk.includes(n.slot!)) ?? null, y = -gap * 2 - R[2] - Math.max(above + 8, 24)
+  let child = grand.find((n) => walk.includes(n.slot!)) ?? null, under: Node[] = grand
   while (child) {
     const s: Slot = child.slot!, both = ups(s); if (!both.length) break
-    const made = both.map((q) => person(q.person, q, both.length === 1 ? child!.x : col(q === s.left ? p.left : p.right), 0, R[1], false, s.key)), tall = Math.max(...made.map((n) => n.r + look.underFace + n.label!.h))
-    y -= tall + p.between; for (const n of made) n.y = y
-    family(made, [child], child, grand.includes(child) && above ? above + 12 : 8)
-    let high = 0; for (const n of made) if (!walk.includes(n.slot!)) high = Math.max(high, branches(n))
-    y -= Math.max(...made.map((n) => n.r)); rests.push(y - high - 16)
-    child = made.find((n) => walk.includes(n.slot!)) ?? null; y -= child ? Math.max(high - p.between + 24, 0) : high
+    const made = both.map((q) => person(q.person, q, both.length === 1 ? child!.x : col(q === s.left ? p.left : p.right), 0, R[1], false, s.key)), me: Node = child, mid = made.reduce((a, n) => a + n.x, 0) / made.length
+    // The line down goes over somebody else's branches only when it has to. A name keeps clear of whatever is right under it
+    const across = under.filter((n) => n !== me && tops.get(n) && n.x + p.twigWide / 2 + 8 > Math.min(mid, me.x) && n.x - p.twigWide / 2 - 8 < Math.max(mid, me.x)), over = Math.max(0, ...across.map((n) => tops.get(n)! + 12))
+    const y = Math.min(...made.map((n) => Math.min(...under.filter((u) => u === me || Math.abs(u.x - n.x) < W * 0.3).map((u) => u.y - u.r - (u === me ? Math.max(p.between, over + 16) : tops.get(u)! + 8))) - n.r - look.underFace - n.label!.h))
+    for (const n of made) n.y = y
+    family(made, [me], me, over || (under === grand ? 18 : 8))
+    const high = Math.max(...made.map(grown)); rests.push(y - Math.max(...made.map((n) => n.r)) - high - 16)
+    under = made; child = made.find((n) => walk.includes(n.slot!)) ?? null
   }
   const top = Math.min(...nodes.map((n) => n.y - n.r)), below = Math.max(...row0.map((n) => n.y + n.r + look.underFace + n.label!.h)), lift = room.top - top + 24, height = below + lift + room.bottom
   for (const n of nodes) n.y += lift

@@ -113,6 +113,24 @@ test('every face in a row is the same size, however small its photo is, and nobo
   assert.equal(faceSize(p(400), 40), 40); assert.equal(faceSize({ pictures: [] } as unknown as Person, 40), 0); assert.equal(faceSize(p(48), 40), 40)
   const kept = { pictures: [{ ...pic(400), max: 60 }] } as Person; assert.equal(faceSize(kept, 40), 30)
 })
+test('a very big brood folds away to fit, whoever in it was picked, and so do the half brothers and sisters nobody asked for', () => {
+  const near = merrows.people.find((p) => p.back === 3 && p.parents.length === 2 && p.parents.every((q) => q.id))!, [dad, mum] = near.parents.map((q) => q.id!), more: Person[] = []
+  const add = (id: string, parents: (string | null)[]) => { const p = { ...near, id, name: { ...near.name, full: `Bartholomew ${id} Papastathopoulos`, short: `Bartholomew ${id} Papastathopoulos` }, back: null, spouses: [], children: [], pictures: [], parents: parents.map((q, i) => ({ role: i ? 'mother' : 'father', id: q, label: 'On record' })) } as unknown as Person; more.push(p); return p }
+  for (let i = 0; i < 14; i++) add(`full${i}`, [dad, mum]); for (let i = 0; i < 6; i++) { add(`his${i}`, [dad, null]); add(`hers${i}`, [null, mum]) }
+  for (let i = 0; i < 9; i++) add(`kid${i}`, ['full5', null])
+  const f = buildFamily(siteOf(merrows.people, [...merrows.beside, ...more])), kin = buildKin(f)
+  for (const [w, h] of SIZES) { const home = treeLayout(kin, room(w, h)); for (const p of [near, ...more]) { const d = treeLayout(kin, room(w, h), { focus: placeFor(kin, home, p.id), picked: p.id }); assert.ok(d.fits, `${p.id} at ${w}`); assert.deepEqual(faults(d), [], `${p.id} at ${w}`); assert.ok(named(d).some((n) => n.id === p.id), p.id) } }
+})
+test('in the fan every grandparent we know has the same share, and every name stands upright inside its own piece', () => {
+  for (const [who, , kin] of families) {
+    const d = fanLayout(kin, room(1440, 900)), all = (d.nodes as FanNode[]).filter((n) => n.slot?.back), wide = all.filter((n) => n.slot!.back === 2).map((n) => n.wedge.a1 - n.wedge.a0), parents = new Set(all.filter((n) => n.slot!.back === 2).map((n) => n.slot!.child))
+    if (parents.size === ups(kin.you).length) assert.ok(Math.max(...wide) - Math.min(...wide) < 0.001, who)
+    for (const n of all) if (n.label && n.from <= 1) {
+      assert.ok(!n.label.turn && n.label.size >= look.fanLeast); const x = n.x + n.label.dx!, y = n.y + n.label.dy!
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) assert.equal(pieceAt(d, x + (sx * n.label.w) / 2, y + (sy * n.label.h) / 2)?.key, n.key, `${n.key}'s name leaves its piece`)
+    }
+  }
+})
 test('a step that’s only a family story is a broken line, on every size', () => {
   const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))
   assert.ok(story(treeLayout(kin, room(1440, 900), { focus: kin.slots.find((s) => s.back === 4 && ups(s).length)!.key })).length); assert.ok(story(phoneLayout(kin, { width: 390, top: 84, bottom: 20 })).length)

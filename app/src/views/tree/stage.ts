@@ -16,6 +16,8 @@ export interface Hooks {
   /** what a screen reader says */
   say(n: Node): string
   sayOver(o: Over): string
+  /** a mouse is over somebody's piece of the fan, or somebody in it has the focus */
+  point(n: Node | null): void
   /** nowhere in particular was pressed */
   empty(): void
   face(p: Person): { src: string; srcset: string } | null
@@ -128,15 +130,16 @@ export class Stage {
     const from = opts.picked && (scene.nodes.find((n) => n.id === opts.picked && n.label && n.key !== scene.focus) ?? scene.nodes.find((n) => n.id === opts.picked && n.label))?.key, end = scene.nodes.find((n) => n.slot?.back === 0)?.key
     const legs = from && end ? wayDown(scene.links, from, end) : []
     this.onWay = new Set(from ? [from, ...legs.map((l) => l.to)] : [])
+    if (scene.mode === 'fan') for (let q = scene.nodes.find((n) => n.id === opts.picked)?.slot; q; q = q.child ?? undefined) this.onWay.add(q.key)
     const key = (w: Way) => w.legs[0]?.from
     for (const w of this.ways) if (!legs.length || key(w) !== legs[0].from) w.run.to = 0
     const same = legs.length && this.ways.find((w) => key(w) === legs[0].from)
     if (same) { same.legs = legs; same.run.to = 1 } else if (legs.length) { const run = new Spring(0); run.to = 1; this.ways.push({ legs, run }) }
-    const lit = !!from && scene.mode === 'tree'
+    const lit = !!from && scene.mode === 'tree', picked = scene.mode === 'fan' && !opts.slide && this.onWay.size > 0
     // Somebody a search finds up in the bare branches lights the way to them
     this.wanted = new Set(); if (opts.lit) for (const n of scene.nodes) if (n.id && opts.lit.has(n.id)) for (let q: Node | undefined = n; q && !this.wanted.has(q.key); q = q.kind === 'twig' && q.out ? now.get(q.out) : undefined) this.wanted.add(q.key)
     this.seek.to = opts.lit ? 1 : 0
-    this.dim.to = lit ? 1 : 0; this.soft.to = lit && base > 0 ? 1 : 0; this.fan.to = scene.mode === 'fan' ? 1 : 0
+    this.dim.to = lit || picked ? 1 : 0; this.soft.to = (lit && base > 0) || picked ? 1 : 0; this.fan.to = scene.mode === 'fan' ? 1 : 0
     if (cut) { this.seek.set(this.seek.to); this.dim.set(this.dim.to); this.soft.set(this.soft.to); this.fan.set(this.fan.to); this.ways = this.ways.filter((w) => w.run.to); for (const w of this.ways) w.run.set(1) }
 
     this.size()
@@ -150,7 +153,7 @@ export class Stage {
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
   private aim(cut: boolean) {
     const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = (w - s.width * z) / 2
-    const lit = inset.right && s.mode === 'tree' && !this.opts.scrolls ? s.nodes.filter((n) => n.label && (this.onWay.size ? this.onWay : this.wanted).has(n.key)) : []
+    const lit = inset.right && !this.opts.scrolls ? s.nodes.filter((n) => n.label && (this.onWay.size ? this.onWay : this.wanted).has(n.key)) : []
     if (lit.length) {
       const boxes = lit.map((n) => pressBox(n)), free = w - inset.right
       const hi = Math.max(...boxes.map((b) => b.x1)) * z, lo = Math.min(...boxes.map((b) => b.x0)) * z, me = pressBox(lit.find((n) => n.id === this.opts.picked) ?? lit[0])
@@ -247,7 +250,7 @@ export class Stage {
     if (!this.held) for (const s of [c.x, c.y]) if (s.step(slide, 0.05)) { busy = true; seen = true }
     if (!this.held && c.z.step(slide, 0.0005)) { busy = true; seen = true }
     if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false) }
-    this.draw()
+    this.draw(); this.hang()
     if (busy || this.held) this.frame = requestAnimationFrame(this.turn); else this.asleep = true
   }
   private step(b: Body, k: Tick) {
@@ -276,7 +279,7 @@ export class Stage {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); g.setTransform(d * z, 0, 0, d * z, d * c.x.x, d * c.y.x)
     g.lineCap = 'round'; g.lineJoin = 'round'
     const get = (k: string) => this.bodies.get(k), alpha = (...k: string[]) => Math.min(...k.map((x) => get(x)?.a.x ?? 0)), dim = this.dim.x, treeA = 1 - this.fan.x
-    if (this.fan.x > 0.002 && s.mode === 'fan') drawFan(g, s as FanScene, { open: this.fan.x, zoom: z, way: this.onWay, over: this.over, dot: this.opts.dot ?? null, lit: this.opts.lit ?? null, seek: this.seek.x })
+    if (this.fan.x > 0.002 && s.mode === 'fan') drawFan(g, s as FanScene, { open: this.fan.x, zoom: z, way: this.onWay, pick: this.dim.x, dot: this.opts.dot ?? null, lit: this.opts.lit ?? null, seek: this.seek.x })
     const near: (() => void)[] = []
     for (const { link: l, a, pale } of this.lines.values()) {
       const on = a.x * treeA; if (on < 0.01) continue
@@ -322,7 +325,16 @@ export class Stage {
 
   // ---- hands
   private held = 0
-  private over: string | null = null
+  private pointed: string | null = null
+  private point(n: Node | null) { const k = n?.slot?.back ? n.key : null; if (k === this.pointed) return; this.pointed = k; this.host.style.cursor = k ? 'pointer' : ''; this.hooks.point(k ? n : null) }
+  /** The card beside whoever's pointed at in the fan. It keeps to the end of their way, and off the edges. */
+  tip: HTMLElement | null = null
+  private hang() {
+    const el = this.tip, s = this.scene as FanScene | null, n = el && this.opts.dot && s?.mode === 'fan' ? this.bodies.get(this.opts.dot)?.node : null; if (!el || !n?.wedge) return
+    const { a0, a1, r1 } = n.wedge, a = (a0 + a1) / 2, z = this.cam.z.x, x = (s!.cx - Math.cos(a) * r1) * z + this.cam.x.x, y = (s!.cy - Math.sin(a) * r1) * z + this.cam.y.x, w = el.offsetWidth, h = el.offsetHeight, W = this.host.clientWidth - this.opts.inset.right
+    const right = x < W / 2 ? x - 20 - w < 20 : x + 20 + w < W - 20, left = right ? x + 20 : x - 20 - w
+    el.style.transform = `translate(${Math.round(Math.min(W - 20 - w, Math.max(20, left)))}px,${Math.round(Math.min(this.host.clientHeight - 100 - h, Math.max(88, y - h)))}px)`
+  }
   private sliding = false
   private listen(on: { signal: AbortSignal }) {
     const h = this.host, touches = new Map<number, PointerEvent>(); let pace = new Pace(), start = { x: 0, y: 0, cx: 0, cy: 0, z: 1, d: 0 }, moved = false
@@ -333,7 +345,7 @@ export class Stage {
     h.addEventListener('pointerdown', (e) => { if (this.opts.slide) { this.sliding = true; try { h.setPointerCapture(e.pointerId) } catch { /* it's already let go */ } return slide(e) } if (this.opts.scrolls || (e.pointerType === 'mouse' && e.button)) return; if (!touches.size) { moved = false; pace = new Pace() } touches.set(e.pointerId, e); pace.add(e); grab() }, on)
     h.addEventListener('pointermove', (e) => {
       if (this.opts.slide) { if (this.sliding) slide(e); return }
-      if (!touches.has(e.pointerId)) { if (this.scene?.mode === 'fan' && e.pointerType === 'mouse') { const k = this.pieceUnder(spot(e))?.key ?? null; if (k !== this.over) { this.over = k; h.style.cursor = k ? 'pointer' : ''; this.wake() } } return }
+      if (!touches.has(e.pointerId)) { if (this.scene?.mode === 'fan' && e.pointerType === 'mouse') this.point(this.pieceUnder(spot(e))); return }
       touches.set(e.pointerId, e); const m = middle()
       if (!moved && Math.hypot(m.x - start.x, m.y - start.y) < 6 && (touches.size < 2 || Math.abs(m.d - start.d) < 6)) return
       if (!moved) { moved = true; this.held = 1; grab(); try { h.setPointerCapture(e.pointerId) } catch { /* it's already let go */ } }
@@ -360,15 +372,15 @@ export class Stage {
       else { const b = this.bounds(c.z.to); c.x.set(Math.min(b.x1, Math.max(b.x0, c.x.x - e.deltaX))); c.y.set(Math.min(b.y1, Math.max(b.y0, c.y.x - e.deltaY))); this.dirty = true; this.wake() }
     }, { ...on, passive: false })
     h.addEventListener('click', (e) => {
-      if (moved || this.opts.slide) { moved = false; e.preventDefault(); return }
       const el = (e.target as Element).closest<HTMLElement>('.tree-p, .tree-over'), s = this.scene; if (!s) return
+      if (moved || (this.opts.slide && !el)) { moved = false; e.preventDefault(); return }
       const o = el?.dataset.root && s.over.find((x) => x.root === el.dataset.root); if (o) return this.hooks.over(o)
       const n = el?.dataset.key && this.bodies.get(el.dataset.key)?.node; if (n) return this.hooks.press(n)
       const piece = s.mode === 'fan' ? this.pieceUnder(spot(e)) : null; if (piece) this.hooks.press(piece); else this.hooks.empty()
     }, on)
     const point = (e: Event) => { const el = (e.target as Element).closest?.<HTMLElement>('.tree-p, .tree-over'), k = el?.dataset.root ?? el?.dataset.key ?? null; this.warm(k && this.scene?.over.some((o) => o.root === k) ? k : null) }
-    h.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') point(e) }, on); h.addEventListener('pointerleave', () => this.warm(null), on)
-    h.addEventListener('focusin', (e) => { point(e); this.reveal(e.target as HTMLElement) }, on); h.addEventListener('focusout', () => this.warm(null), on)
+    h.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') point(e) }, on); h.addEventListener('pointerleave', () => { this.warm(null); if (!this.opts.slide) this.point(null) }, on)
+    h.addEventListener('focusin', (e) => { point(e); const el = e.target as HTMLElement; if (this.scene?.mode === 'fan' && !this.opts.slide && el.matches(':focus-visible')) this.point(this.bodies.get(el.dataset.key ?? '')?.node ?? null); this.reveal(el) }, on); h.addEventListener('focusout', () => { this.warm(null); if (!this.opts.slide) this.point(null) }, on)
     h.addEventListener('keydown', (e) => this.key(e), on)
   }
   pieceUnder(p: { x: number; y: number }, near = false) { const c = this.cam; return pieceAt(this.scene as FanScene, (p.x - c.x.x) / c.z.x, (p.y - c.y.x) / c.z.x, near) }
@@ -379,7 +391,7 @@ export class Stage {
     const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, this.home.y, 110); return { x0, x1, y0, y1 }
   }
   private edgeOf: { s: Scene; b: Box } | null = null
-  private edges(): Box { const s = this.scene!; if (this.edgeOf?.s !== s) { const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; for (const n of s.nodes) { const q = n.wedge ? { x0: n.x - n.r, x1: n.x + n.r, y0: n.y - n.r, y1: n.y + n.r } : pressBox(n, 0); b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.y0 = Math.min(b.y0, q.y0); b.y1 = Math.max(b.y1, q.y1) } this.edgeOf = { s, b } } return this.edgeOf.b }
+  private edges(): Box { const s = this.scene!; if (this.edgeOf?.s !== s && s.mode === 'fan') { const f = s as FanScene; this.edgeOf = { s, b: { x0: f.cx - f.far, x1: f.cx + f.far, y0: f.cy - f.far, y1: f.cy + (f.wheel ? f.far : look.conor + 40) } } } if (this.edgeOf?.s !== s) { const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; for (const n of s.nodes) { const q = pressBox(n, 0); b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.y0 = Math.min(b.y0, q.y0); b.y1 = Math.max(b.y1, q.y1) } this.edgeOf = { s, b } } return this.edgeOf.b }
   /** Comes closer, or goes back, around one spot. */
   closer(by: number, p = { x: (this.host.clientWidth - this.opts.inset.right) / 2, y: this.host.clientHeight / 2 }, now = false) {
     const c = this.cam, z = Math.min(this.scene?.zoom ?? 2.5, Math.max(this.home.z, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
