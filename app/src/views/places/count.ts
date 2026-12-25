@@ -53,11 +53,11 @@ export interface PartRule extends Omit<AreaRule, 'country' | 'wide'> {
   around?: boolean
 }
 /** A crossing with a named ship. `landed` is false when the record says only where they were bound. */
-/** `line` is the way it's drawn on the paper, over water. `t` is how far along its name goes, and `dy` how far off the line. `narrow` is for a smaller window. */
-export interface Way { way: [number, number][]; t: number; dy: number }
-export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[] }
+/** `line` is the way it's drawn on the paper, over water: `node tools/places/water.mjs` checks that. `t` is how far along its name goes, by length, and `dy` how far off the line. `drop` is how much lower it sits in a smaller window. `fade` is where it starts to fade and where it's gone. `narrow` is for a smaller window. */
+export interface Way { way: [number, number][]; t: number; dy: number; drop?: number; fade?: [[number, number], [number, number]] }
+export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[]; /** its list, or the ship itself, best first. Never another ship like it */ pictures?: string[] }
 /** A ship somebody was on where the record isn't about the crossing. It gets the record's own sentence, and never a line on the map. */
-export interface Ship { id: string; ship: string; year: number; label: Label; people: string[] }
+export interface Ship { id: string; ship: string; year: number; label: Label; people: string[]; pictures?: string[] }
 export interface Port { name: string; at: [number, number] }
 export interface Atlas {
   areas: AreaRule[]; parts: PartRule[]; voyages: Voyage[]; ships?: Ship[]
@@ -71,12 +71,11 @@ export interface Atlas {
 export const NO_ATLAS: Atlas = { areas: [], parts: [], voyages: [] }
 
 /** One person in one place: what the file says happened there, in order. */
-export interface Stay {
+/** First and last year we know of. Null when nothing has a year. */
+export interface Span { from: number | null; to: number | null }
+export interface Stay extends Span {
   person: Person
   spots: Spot[]
-  /** First and last year we know of here. Null when nothing here has a year. */
-  from: number | null
-  to: number | null
   /** The next district in their life, when the order is known */
   next: { area: string; year: number | null; kind: Spot['kind'] } | null
 }

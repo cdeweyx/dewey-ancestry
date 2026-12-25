@@ -62,9 +62,9 @@ test('whoever has only a country is on no map, and is counted', () => {
   const people = [{ id: 'a', born: null, places: at('Norland', null, null) }, { id: 'b', born: null, places: at('Ada, Ohio', 40, 'town') }, { id: 'c', born: null, places: at('Ohio', 40, 'region') }] as unknown as Person[]
   const got = countPlaces({ shown: people, get: () => undefined })
   assert.deepEqual(unplaced(got).map((a) => a.name), ['Norland'])
-  assert.equal(cantPlace(1), 'One person we can’t place')
-  assert.equal(cantPlace(10), 'Ten people we can’t place')
-  assert.equal(cantPlace(13), '13 people we can’t place')
+  assert.equal(cantPlace(1), '1 Person Not on the Map')
+  assert.equal(cantPlace(10), '10 People Not on the Map')
+  assert.equal(cantPlace(13), '13 People Not on the Map')
 })
 test('a place says its people aloud, and one person by name', () => {
   const stay = (id: string, short: string) => ({ person: { id, name: { known: true, short, full: `${short} the Elder` } } as unknown as Person }) as Stay, a = stay('a', 'Ada Merrow'), b = stay('b', 'Ben Merrow'), f = { shared: new Set(['Ben Merrow']) } as unknown as Family
