@@ -350,7 +350,7 @@ export function App({ f: family }: { f: Family }) {
     else if (to.to === 'year') { go({ at: 'above' }); after(() => fly((x) => x.goYear(to.year))) }
     else if (to.to === 'person') { go({ at: 'person', id: to.id }); after(() => fly((x) => toPerson(x, f.get(to.id)!))) }
     else if (to.to === 'land') { const there = live.current.route.at === 'home'; setGroundPart(to.part ?? 'land'); go({ at: 'home', id: to.id }); if (!there) arriving.current = goLow(to.id) }
-    else go({ at: 'person', id: to.id }) // the picture is at the top of their page
+    else go({ at: 'person', id: to.id }) // their page shows the picture
   }
   const startShow = () => leaveOver(() => {
     document.documentElement.requestFullscreen?.().catch(() => {})
@@ -445,7 +445,7 @@ export function App({ f: family }: { f: Family }) {
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
       {full && every && <Everyone f={f} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
       {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={() => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
-      {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} small={small} still={s.still} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
+      {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}
     </>
   )
 }

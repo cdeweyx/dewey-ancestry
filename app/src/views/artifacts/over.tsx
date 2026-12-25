@@ -34,9 +34,11 @@ interface Props {
   /** Closed, and on its way back to the page */
   leaving: boolean
   onClose(): void; onGone(): void; openPerson(id: string): void
+  /** Over the plain list, which is higher up than a view */
+  high: boolean
 }
 /** One picture over any other view, or over somebody's page, the way Artifacts opens it. The arrows go through the pictures of the place it was opened from. */
-export default function Over({ f, list, start, made, base, small, still, leaving, onClose, onGone, openPerson }: Props) {
+export default function Over({ f, list, start, made, base, small, still, leaving, onClose, onGone, openPerson, high }: Props) {
   const all = useMemo(() => piecesFor(f, list, Math.min(2, Math.max(1, devicePixelRatio))), [f, list]), first = list[start]?.id
   const [id, setId] = useState(() => all.find((x) => x.says.some((y) => y.id === first))?.id), x = all.find((y) => y.id === id)
   const [pressed] = useState(lastPressed), began = useRef(x)
@@ -52,5 +54,5 @@ export default function Over({ f, list, start, made, base, small, still, leaving
   useLayoutEffect(() => { if (!x) { if (leaving) onGone(); else onClose() } }, [x, leaving])
   // The one on the page is gone while this one is open, so there are never two of it.
   useLayoutEffect(() => { const e = x && out(x).filter((e) => placeOf(e, x)).flatMap((e) => e.querySelector('img') ?? []); e?.forEach((i) => { i.style.visibility = 'hidden' }); return () => e?.forEach((i) => { i.style.visibility = '' }) }, [x])
-  return x ? <div class="v-artifacts ar-room dw"><Open home={home} f={f} list={all} x={x} made={made} base={base} small={small} still={still} under={false} leaving={leaving} onGo={setId} onClose={onClose} onGone={onGone} openPerson={openPerson} /></div> : null
+  return x ? <div class={`v-artifacts ar-room dw${high ? ' is-high' : ''}`}><Open home={home} f={f} list={all} x={x} made={made} base={base} small={small} still={still} under={false} leaving={leaving} onGo={setId} onClose={onClose} onGone={onGone} openPerson={openPerson} /></div> : null
 }

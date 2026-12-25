@@ -88,6 +88,11 @@ test('picture files say nothing: no names, no camera details', async () => {
   const { out } = await make({ finds: { items: [item('one')] } })
   for (const f of all(path.join(out, 'img'))) { assert.match(path.basename(f), /^[a-f0-9]{16}-\d+\.webp$/); assert.ok(!readFileSync(f).includes('camera-secret')) }
 })
+test('a find that’s held back can’t be opened from anywhere on the hosted copy, a story’s own picture included', async () => {
+  const held = [item('two', { where: 'this Mac only', wall: false }), item('one', { where: 'hosted too', hosting: 'not for hosting until somebody decides' })], chapters = [{ slug: 'a', title: 'A', years: '', teaser: '', about: ['p2'], paragraphs: [{ text: 'x', how: [] }], pictures: held.map((x) => ({ id: x.id, caption: 'Porcupine caption', after: 0 })), open: [] }]
+  const { out, site } = await make({ finds: { items: [...held, item('three', { where: 'hosted too', wall: false })] }, chapters, hosted: true }), told = all(path.join(out, 'data')).filter((f) => f.endsWith('.json')).map((f) => readFileSync(f, 'utf8')).join()
+  assert.ok(!/"id":"(one|two)"|Porcupine/.test(told)); assert.deepEqual(site.people.flatMap((p: any) => p.pictures).map((x: any) => [x.id, x.wall]), [['three', false]])
+})
 test('a hosted build leaves out everything marked this Mac only', async () => {
   const items = [item('one'), item('two', { where: 'this Mac only' }), item('three', { where: 'hosted too' }), item('four', { where: 'hosted too', hosting: 'not for hosting until somebody decides' })]
   const { site, r } = await make({ finds: { items }, hosted: true })

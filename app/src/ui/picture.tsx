@@ -12,7 +12,7 @@ const baseOf = (f: Family) => (f.site.views?.artifacts ? new URL(f.site.views.ar
 export const askForPictures = (f: Family) => (asked ??= fetchIt(baseOf(f)).then((x) => (here = x), (e) => { asked = null; throw e }))
 
 /** A picture over the page it was pressed on. It's there at once when its code is, and says so when that takes long. */
-export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Family; list: Picture[]; start: number; small: boolean; still: boolean; leaving: boolean; onClose(): void; /** It's back in its place */ onGone(): void; openPerson(id: string): void }) {
+export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Family; list: Picture[]; start: number; small: boolean; still: boolean; leaving: boolean; onClose(): void; /** It's back in its place */ onGone(): void; openPerson(id: string): void; high: boolean }) {
   const [got, setGot] = useState(here), [slow, setSlow] = useState(false), [bad, setBad] = useState(false), close = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (got) return
@@ -24,6 +24,7 @@ export function OpenPicture({ f, onClose, onGone, leaving, ...rest }: { f: Famil
   useEffect(() => { if (bad) close.current?.focus() }, [bad])
   useEffect(() => { if (got || leaving) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [got, leaving])
   if (got) return <got.Over f={f} base={baseOf(f)} made={got.made} leaving={leaving} onClose={onClose} onGone={onGone} {...rest} />
-  if (leaving || !slow && !bad) return null
+  if (leaving) return null
+  if (!slow && !bad) return <div class="sr" role="dialog" aria-label="Picture" /> // so Escape is for this and not for the page under it
   return <div class="picture-wait dw" data-cover role="dialog" aria-label="Picture"><div class="dw-over" onClick={onClose} /><div class="view-say" role={bad ? 'alert' : 'status'}><p>{bad ? 'The picture didn’t open.' : 'Opening…'}</p>{bad && <button ref={close} class="btn main" onClick={onClose}>Close</button>}</div></div>
 }
