@@ -131,8 +131,9 @@ export function App({ f }: { f: Family }) {
   const [land0, setLand0] = useState(false)
   useEffect(() => {
     setLand0(false); setDrawn(false); setBare(false); if (state !== 'ok') return
-    const t0 = performance.now(); let raf = 0, n = 0, shown = false
+    let t0 = performance.now(), raf = 0, n = 0, shown = false
     const look = () => {
+      if (live.current.route.at === 'list') { t0 = performance.now(); n = 0; raf = requestAnimationFrame(look); return } // put away behind the list, it isn't drawing on purpose
       const waited = performance.now() - t0; n++
       if (hasLand(canvas.current, live.current.started ? 12 : 50)) { failed.current = 0; return setLand0(true) }
       if (live.current.started && waited > 1500 && !shown) { shown = true; setLand0(true) } // somebody who came straight to a person isn't held up
