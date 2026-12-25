@@ -46,7 +46,7 @@ export function Stories({ f, moments, at, setPath, openPerson, openPicture, stil
 /** Whether the rows have been opened in this visit. The first time they open at the latest end, since up is back in time. After that the frame finds the spot. */
 let opened = false
 /** On a phone: a row for each moment, and a press opens it. */
-export function Rows({ f, moments, at, setPath, openPerson, openPicture, person }: Props) {
+export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person }: Props & Pick<ViewProps, 'start'>) {
   const list = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), i = findMoment(moments, at), m = moments[i]
   const stepped = useRef(false), was = useRef<string | null>(null)
   // The frame puts the scroll back first, for Back and Forward. This runs right after it, before anything is drawn.
@@ -61,6 +61,9 @@ export function Rows({ f, moments, at, setPath, openPerson, openPicture, person 
       opened = true; was.current = null
     })
   }, [m?.id])
+  // Pressing the lit word goes back to how this opens, which is the latest end. The frame has just scrolled to the top.
+  const began = useRef(start)
+  useEffect(() => { if (began.current === start) return; began.current = start; const box = boxOf(list.current!); box.scrollTop = box.scrollHeight }, [start])
   if (m) {
     const next = moments[i + 1] ?? null, open = (x: Moment) => setPath([x.id], stepped.current ? 'replace' : 'step')
     const close = () => { if (stepped.current) { stepped.current = false; history.back() } else setPath([], 'replace') }

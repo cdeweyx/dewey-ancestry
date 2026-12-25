@@ -75,8 +75,8 @@
 @keyframes timeline-band { from { opacity: 0; } }
 
 /* A phone: rows, and one moment at a time. The frame's name and its two choices sit over the top. */
-.v-timeline .tl-rows { padding: calc(92px + env(safe-area-inset-top)) 20px calc(104px + env(safe-area-inset-bottom)); }
-.v-timeline .tl-page { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.v-timeline .tl-rows { padding: calc(92px + env(safe-area-inset-top)) 20px 26px; }
+.v-timeline .tl-page { padding-bottom: 26px; }
 .v-timeline .tl-close { position: fixed; z-index: 3; top: calc(82px + env(safe-area-inset-top)); right: 16px; }
 .v-timeline .tl-page .tl-one { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
 .v-timeline .tl-page .tl-one:not(.tl-small) .dw-print { padding: 0; box-shadow: none; }

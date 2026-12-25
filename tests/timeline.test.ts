@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import test from 'node:test'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test, { after } from 'node:test'
+import sharp from 'sharp'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { allLives, apart, chain, closeFamily, pack, scaleFor, shared, together } from '../app/src/views/timeline/lives.ts'
+// @ts-expect-error a plain script
+import { cleanMoments, copyMoments, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { frameFor, readMoments } from '../app/src/views/timeline/moments.ts'
+// @ts-expect-error a plain script
+import { pack as buildSite } from '../tools/site/pack.mjs'
 
 const NOW = 2026
 const w = (text: string): When => ({ year: Number(/\d+/.exec(text)![0]), about: /about|before|after/.test(text), text })
@@ -72,4 +79,64 @@ test('a picture that may not be cut is always shown whole', () => {
   for (const small of [true, false]) { const w = frameFor(x(2000, 3000, { whole: true }), small); assert.equal(w.ratio, 2 / 3); assert.equal(w.cut, null) }
   assert.equal(frameFor(x(3000, 400), false).how, 'strip'); assert.equal(frameFor(x(300, 435), false).how, 'small')
   assert.equal(frameFor(x(2000, 3000, { zoom: [0, 0.95, 1, 0.05] }), false).at, '50% 100%')
+})
+
+// ---- What never goes on screen, on a made-up family with made-up records
+
+const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-moments-'))
+after(() => rmSync(box, { recursive: true, force: true }))
+const samples = path.resolve(import.meta.dirname, '../samples'), data = path.join(box, 'data'), finished = path.join(box, 'finished'), dist = path.join(box, 'dist')
+for (const d of [dist, finished, ...['family', 'finds/ready', 'site'].map((x) => path.join(data, x))]) mkdirSync(d, { recursive: true })
+writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title>')
+const draw = (n: string, width: number, height: number, background: string) => sharp({ create: { width, height, channels: 3, background } }).jpeg().toFile(path.join(data, `finds/ready/${n}.jpg`))
+const drawn = Promise.all([draw('up', 900, 700, '#a33'), draw('home', 900, 700, '#3a3'), draw('strip', 1500, 200, '#33a'), draw('page', 900, 1200, '#aa3')])
+const find = (id: string, more = {}) => ({ id, file: `ready/${id}.jpg`, kind: 'Record', people: ['p2'], title: id, caption: '', label: 'On record', where: 'hosted too', url: 'https://example.org/whole-page', ...more })
+const finds = { items: [find('up'), find('home', { where: 'this Mac only' }), find('strip'), find('page')] }
+const said = (id: string, more = {}) => ({ id, year: 1900, title: 'A title', text: 'Some words.', people: ['p2'], label: 'On record', where: '/Users/somebody/private.jpg', url: 'https://example.org/record', source: 'A private record', ...more })
+const WEDDING = 'It has private details about living people, so never show it or link it.', CENSUS = 'Don’t show the whole page. Somebody on it may still be living.'
+const put = (moments: object[]) => writeFileSync(path.join(finished, 'moments-1.json'), JSON.stringify({ moments }))
+writeFileSync(path.join(data, 'family/family.json'), readFileSync(path.join(samples, 'family.json'))); writeFileSync(path.join(data, 'finds/finds.json'), JSON.stringify(finds))
+const build = async (hosted: boolean, list: object = finds) => {
+  await drawn
+  const out = path.join(data, 'site', hosted ? 'hosted' : 'mac')
+  await buildSite({ family: JSON.parse(readFileSync(path.join(samples, 'family.json'), 'utf8')), finds: list, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds: path.join(data, 'finds') }, parts: { views: path.join(data, 'parts/views') }, dist, out, hosted })
+  const site = JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')), f = buildFamily(site), file = site.views.timeline ? path.join(out, site.views.timeline, 'moments.json') : null
+  return { site, file, moments: file ? readMoments(f, JSON.parse(readFileSync(file, 'utf8')), new Map()) : null }
+}
+
+test('a record of living people is never shown and never linked, on this Mac or online', async () => {
+  assert.equal(ruleIn(WEDDING), 'words')
+  assert.throws(() => cleanMoments([said('wed', { note: WEDDING, picture: 'up' })], new Set(['p2']), new Map([['up', {}]])), /never to show/)
+  await build(true); put([said('wed', { note: WEDDING })]); copyMoments(finished, data)
+  for (const hosted of [false, true]) {
+    const { file, moments } = await build(hosted)
+    assert.equal(moments![0].pic, null); assert.doesNotMatch(readFileSync(file!, 'utf8'), /https?:|Users|private|record of|note|source|where/i)
+  }
+  // Even a file that slipped a picture in shows none.
+  const f = buildFamily((await build(false)).site)
+  assert.equal(readMoments(f, { moments: [said('wed', { show: 'words', picture: 'up' })] }, new Map())[0].pic, null)
+  assert.equal(readMoments(f, { moments: [said('wed', { show: 'something new', picture: 'up' })] }, new Map())[0].pic, null)
+})
+test('a page with somebody living on it shows only its cut strip, with no way to the whole page', async () => {
+  assert.equal(ruleIn(CENSUS), 'strip'); assert.equal(ruleIn('Use only the cut strip.'), 'strip'); assert.equal(ruleIn('We can’t tell which face it is.'), null)
+  assert.throws(() => ruleIn('Show it small.'), /doesn't know/)
+  const f = buildFamily((await build(false)).site), one = (picture: string) => readMoments(f, { moments: [said('census', { show: 'strip', picture })] }, new Map())[0].pic
+  assert.equal(one('page'), null, 'a whole page is left out even when the file names it')
+  const strip = one('strip')!
+  assert.equal(strip.id, 'strip'); assert.equal(strip.url, null); assert.equal(strip.line, null); assert.equal(strip.zoom, null)
+  assert.ok(f.get('p2')!.pictures.find((x) => x.id === 'strip')!.url, 'only the timeline’s own copy lost its address')
+})
+test('a picture that stays on this Mac isn’t in the hosted copy, and its moment is there in words alone', async () => {
+  await build(true); put([said('a', { picture: 'up' }), said('b', { picture: 'home' })])
+  const r = copyMoments(finished, data); assert.deepEqual(r.macOnly, ['b']); assert.ok(existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
+  assert.deepEqual((await build(false)).moments!.map((m) => m.pic?.id), ['up', 'home'])
+  const online = (await build(true)).moments!
+  assert.deepEqual(online.map((m) => m.pic?.id), ['up', undefined]); assert.equal(online[1].text, 'Some words.')
+})
+test('the moments aren’t marked for hosting while a picture that stays here is in the hosted build', async () => {
+  put([said('b', { picture: 'home' })])
+  await build(true, { items: finds.items.map((x) => ({ ...x, where: 'hosted too' })) }) // built before it was marked
+  assert.deepEqual(copyMoments(finished, data).held, ['home']); assert.ok(!existsSync(path.join(data, 'parts/views/timeline/hosted-ok')))
+  assert.equal((await build(true)).moments, null, 'so they stay out of the next one')
+  assert.throws(() => copyMoments(data, data), /finished/)
 })

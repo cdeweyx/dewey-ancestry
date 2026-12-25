@@ -30,7 +30,7 @@ export default function Timeline(v: ViewProps) {
       {!small && !none && lives.length > 0 && <Choice label="What the timeline shows" all={['Stories', 'Lives']} now={inLives ? 1 : 0} away={!!v.person} onPick={(i) => setPath(i ? ['lives'] : [])} />}
       {inLives && id ? <Lives {...v} lives={lives} at={at} id={id} risen={path[0] === 'lives' && path[1] === id && path[2] === 'family'} />
         : bad ? <div class="tl-bad" role="alert"><p>The stories didn’t load.</p><button class="tl-link" onClick={() => setAgain(again + 1)}>Try Again</button></div>
-          : moments && !none ? (small ? <Rows {...v} moments={moments} at={path[0] === 'lives' ? null : path[0] ?? null} /> : <Stories {...v} moments={moments} at={path[0] ?? null} />)
+          : moments && !none ? (small ? <Rows {...v} moments={moments} start={v.start} at={path[0] === 'lives' ? null : path[0] ?? null} /> : <Stories {...v} moments={moments} at={path[0] ?? null} />)
             : none && <p class="tl-bad">There are no stories here yet.</p>}
     </div>
   )

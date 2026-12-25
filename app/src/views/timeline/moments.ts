@@ -3,16 +3,25 @@ import type { Label, Person, Picture } from '../../data/types.ts'
 import { chain, type Life, type Link } from './lives.ts'
 
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw { id: string; year: number; date?: string; title: string; text: string; people?: string[]; label?: string; picture?: string | null; place?: string | null; chain?: string }
+interface Raw { id: string; year: number; date?: string; title: string; text: string; people?: string[]; label?: string; picture?: string | null; place?: string | null; chain?: string; show?: string }
 export interface Moment { id: string; year: number; date: string; title: string; text: string; place: string; people: Person[]; label: Label | null; pic: Picture | null; /** the overlapping lives that stand where its picture would be */ chain: Link[] | null }
 const number = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
 const label = (v: unknown) => LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null
 
+/** What a moment may show. "words" means never a picture, whatever the file says. "strip" means only the cut strip, with no way from it to the
+ *  whole page. A rule we don't know shows nothing. */
+export function allowed(x: Picture | undefined, show: string | undefined): Picture | null {
+  if (!x || (show && show !== 'strip')) return null
+  if (!show) return x
+  return x.width > x.height * 2.6 ? { ...x, url: null, line: null, zoom: null } : null
+}
 /** Oldest first, with only the people and pictures this family has. A picture that isn't in this build is left out, and the words stay. */
 export function readMoments(f: Family, file: unknown, lives: Map<string, Life>): Moment[] {
   const d = (file ?? {}) as { moments?: Raw[] }
-  const pics = new Map([...f.people, ...f.beside].flatMap((p) => p.pictures.map((x) => [x.id, x] as const))), seen = new Set<string>()
+  const all = [...f.people, ...f.beside], seen = new Set<string>()
+  // A section's scans are kept apart from somebody's pictures. A moment about the people named in one can show it.
+  const pics = new Map([...all.flatMap((p) => (p.sections ?? []).flatMap((s) => [...s.named.flatMap((n) => n.scan ?? []), ...(s.census?.pages ?? [])])), ...all.flatMap((p) => p.pictures)].map((x) => [x.id, x] as const))
   const moments = (Array.isArray(d.moments) ? d.moments : []).flatMap((m): Moment[] => {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
@@ -20,7 +29,7 @@ export function readMoments(f: Family, file: unknown, lives: Map<string, Life>):
     const links = m.chain && label(m.chain) ? chain(f, lives, label(m.chain)!) : null
     if (m.chain && (!links || links.length < 3)) return []
     const fill = (t: string) => (links ? t.replaceAll('{Lives}', cap(number(links.length))).replaceAll('{lives}', number(links.length)).replaceAll('{year}', String(links[links.length - 1].life.from)) : t)
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: fill(m.title), text: fill(m.text), place: m.place ?? '', chain: links, people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), label: label(m.label), pic: (m.picture && pics.get(m.picture)) || null }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: fill(m.title), text: fill(m.text), place: m.place ?? '', chain: links, people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), label: label(m.label), pic: allowed(pics.get(m.picture ?? ''), m.show) }]
   })
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }
