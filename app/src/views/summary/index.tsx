@@ -6,7 +6,7 @@ import { Icon } from '../../ui/icons.tsx'
 import type { ViewProps } from '../view.ts'
 import { drift, type Drift } from './drift.ts'
 import { One } from './steps.tsx'
-import { loadStory, stepAt, storyHere } from './story.ts'
+import { loadStory, pathOf, stepAt, storyHere } from './story.ts'
 import './summary.css'
 
 const FORWARD = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'], BACK = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace']
@@ -24,14 +24,14 @@ export default function Summary(props: ViewProps) {
 
   // The first pictures come first, and the rest right after, so none of them comes late to its own step.
   const [rest, setRest] = useState(false); useEffect(() => { if (!story) return; const t = setTimeout(() => setRest(true), 600); return () => clearTimeout(t) }, [story])
-  const page = useRef<HTMLDivElement>(null), run = useRef<Drift | null>(null), n = story?.steps.length ?? 1, asked = stepAt(path, n)
+  const page = useRef<HTMLDivElement>(null), run = useRef<Drift | null>(null), steps = story?.steps ?? [], n = steps.length || 1, asked = stepAt(path, steps)
   const [at, setAt] = useState(asked), [full, setFull] = useState(false), box = () => page.current!.closest<HTMLElement>('.v-summary')!
   // The address follows the step, in place of the last one, so Back leaves the story and a copied link opens where it was copied.
   const live = useRef({ setPath, path, person }); live.current = { setPath, path, person }
   const own = useRef(asked)
   useLayoutEffect(() => {
     if (!story) return
-    const d = drift(page.current!, box(), { still, first: own.current, onStep(i) { own.current = i; setAt(i); if (stepAt(live.current.path, n) !== i) live.current.setPath(i ? [String(i + 1)] : [], 'replace') } })
+    const d = drift(page.current!, box(), { still, first: own.current, onStep(i) { own.current = i; setAt(i); if (stepAt(live.current.path, steps) !== i) live.current.setPath(pathOf(steps, i), 'replace') } })
     run.current = d
     return () => { d.stop(); run.current = null }
   }, [story, still, full])
@@ -91,7 +91,7 @@ export default function Summary(props: ViewProps) {
     <div class="su-page dw" ref={page} data-small={small} data-cover={full || undefined} onClick={full ? (e) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) run.current?.by(1) } : undefined}>
       <div class="su-air" aria-hidden="true">{story.names.map((x) => <span key={x.id} class="su-flyer">{x.name}</span>)}</div>
       <div class="su-ways">
-        {!full && <button class="su-next dw-glass" aria-label="Next" hidden={at === n - 1} onClick={() => run.current?.by(1)}><Icon name="down" /></button>}
+        {!full && <button class="su-next dw-glass" aria-label={`Next, ${at + 1} of ${n}`} hidden={at === n - 1} style={{ '--part': (at + 1) / n }} onClick={() => run.current?.by(1)}><svg class="su-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.4" /><circle cx="24" cy="24" r="22.4" pathLength="1" /></svg><Icon name="down" /></button>}
         {full && <div class="su-keys dw-glass" role="group" aria-label={tidy(story.title)} tabIndex={-1}>
           <button class="dw-tap" onClick={() => run.current?.by(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
           <span class="su-count" role="status">{`${at + 1} of ${n}`}</span>
@@ -101,7 +101,7 @@ export default function Summary(props: ViewProps) {
       </div>
       <div class="su-steps">{story.steps.map((s, i) => (
         <div key={i} class={`su-room${lit && !s.people.some((id) => lit.has(id)) ? ' is-faded' : ''}`}>
-          <div class="su-hold"><One f={f} story={story} i={i} at={`#/summary${i ? `/${i + 1}` : ''}`} near={rest || Math.abs(i - at) < 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
+          <div class="su-hold"><One f={f} story={story} i={i} at={['#/summary', ...pathOf(steps, i)].join('/')} near={rest || Math.abs(i - at) < 2} onPerson={full ? null : openPerson} onPicture={full ? null : onPicture}
             head={i ? undefined : title} foot={i || small || full ? undefined : <button class="su-present dw-glass dw-name" onClick={enter}>Full Screen</button>} /></div>
         </div>
       ))}</div>

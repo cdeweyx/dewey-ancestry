@@ -6,7 +6,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], KINDS = ['names', 'quote', 'plain', 'faces', 'name and face', 'photo']
-const LINE = [480, 860, 1290]
+const LINE = [480, 860, 1290], COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const str = (v) => (typeof v === 'string' ? v.trim() : ''), list = (v) => (Array.isArray(v) ? v : [])
 /** Words as they read, without the marks around a linked name. */
 export const plain = (t) => str(t).replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
@@ -58,8 +58,15 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
   const called = (name, ids) => { const all = ids.map((id) => byId.get(id)).filter((p) => p && (p.id === 'you' ? p.ownName : p.name?.known ? p.name.first : '')?.split(' ')[0] === name); return all.length === 1 ? all[0].id : null }
 
   if (!list(story.steps).length) throw new Error('The Summary has no steps')
-  const three = list(story.names), first = story.steps[0], names = three.map((name) => { const id = called(name, list(first.people)); if (!id) throw new Error(`We can't tell who ${name} is from the people in step 1`); return { name, id } })
-  const steps = []
+  const three = list(story.names), first = story.steps.find((s) => s.places) ?? story.steps[0], names = three.map((name) => { const id = called(name, list(first.people)); if (!id) throw new Error(`We can't tell who ${name} is from the people in the step they start in`); return { name, id } })
+  const steps = [], had = new Set(); let old = 0
+  // A step's own word in the address, so a link still opens it when steps are added in front. It can be given as `at`.
+  const wordOf = (s) => {
+    const big = list(s.big), faces = list(s.faces).map((x) => str(x.name)), all = { names: big, faces, quote: faces, 'name and face': [...big, ...faces], plain: big.every((t) => /^\p{L}+$/u.test(t)) ? big : [`${COUNT[big.length] ?? 'some'} people`], photo: ['together'] }[s.kind] ?? big
+    const slug = (str(s.at) || (all.length > 1 ? `${all.slice(0, -1).join(' ')} and ${all.at(-1)}` : all[0] ?? '')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '') || 'step'
+    let at = /^\d+$/.test(slug) ? `step-${slug}` : slug; for (let n = 2; had.has(at); n++) at = `${slug}-${n}`
+    had.add(at); return at
+  }
   for (const [i, s] of story.steps.entries()) {
     const where = `Step ${i + 1}`, ids = list(s.people)
     if (!KINDS.includes(s.kind)) throw new Error(`${where} is a kind of step we don't have (${s.kind})`)
@@ -72,7 +79,7 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
     let photo = null
     if (s.photo) { const x = picture(s.photo.find, where); photo = { id: x.id, alt: words(x.alt || x.title, where), caption: words(s.photo.caption, where), own: await color(x.id), w: x.width, h: x.height, sizes: x.sizes } } else if (s.kind === 'photo') throw new Error(`${where} has no photo`)
     // The lines of a record are picked by eye on one file. When that file is replaced they could be the wrong lines, so the build stops.
-    const look = looks[i + 1], lines = []
+    const at = wordOf(s), number = s.kind === 'places' ? null : ++old, look = looks[at] ?? looks[number], lines = []
     if (look) {
       const x = picture(look.find, where), file = readFileSync(from(x.id)), mark = createHash('sha256').update(file).digest('hex').slice(0, 12)
       if (x.whole) throw new Error(`${x.id} may only be shown whole`)
@@ -90,7 +97,7 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
     steps.push({
       kind: s.kind, big, ...(faces.length ? { faces } : {}), ...(photo ? { photo } : {}), ...(lines.length ? { lines } : {}), ...(s.places ? { places: three.map((n) => words(s.places[n], where)) } : {}),
       bold: words(s.bold, where), ...(s.print_bold === false ? { quiet: true } : {}), words: linkNames(words(s.words, where), others, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`)),
-      note: [label, words(s.source, where)].filter(Boolean).join(': '), together, people: ids,
+      note: [label, words(s.source, where)].filter(Boolean).join(': '), together, people: ids, at, ...(number ? { old: number } : {}),
     })
   }
   const text = JSON.stringify({ format: 2, title: words(story.title, 'The title'), names, steps })

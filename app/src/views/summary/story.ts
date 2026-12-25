@@ -16,6 +16,8 @@ export interface Step {
   /** Which of the three names stand together, by number. Null when the step is about somebody else and they leave the page. */
   together: number[][] | null
   people: string[]
+  /** Its own word in the address, and the number it had when an address was a number. A step that came later has none. */
+  at: string; old?: number
 }
 export interface Story { format: 2; title: string; names: { name: string; id: string }[]; steps: Step[] }
 
@@ -31,8 +33,10 @@ export function loadStory(base: string): Promise<Story> {
   return p
 }
 
-/** Which step an address opens. A year from the old Summary, or anything else that isn't a step, opens the first. */
-export const stepAt = (path: string[], n: number) => { const i = /^\d{1,2}$/.test(path[0] ?? '') ? Number(path[0]) - 1 : 0; return i >= 0 && i < n ? i : 0 }
+/** Which step an address opens: by its word, or by the number it once had. A year from the old Summary, or anything else that isn't a step, opens the first. */
+export const stepAt = ([p]: string[], steps: Pick<Step, 'at' | 'old'>[]) => (p ? Math.max(0, steps.findIndex((s) => s.at === p || (s.old && String(s.old) === p))) : 0)
+/** The address of a step. The first is the view's own. */
+export const pathOf = (steps: Pick<Step, 'at'>[], i: number) => (i ? [steps[i].at] : [])
 
 /** Where one of the three names stands: large, over a face, beside the photo, or waiting at the edge. */
 export type Spot = 'open' | 'big' | 'beside' | 'over 0' | 'over 1' | 'top left' | 'top right' | 'left' | 'right'

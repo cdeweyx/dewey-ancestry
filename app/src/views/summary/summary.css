@@ -21,6 +21,10 @@
 .v-summary .su-ways > * { pointer-events: auto; }
 .v-summary .su-next { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; color: var(--dw-ink); cursor: pointer; left: calc(50cqw - 24px); top: calc(100cqh - var(--row, 98px) - 56px); }
 .v-summary .su-next[hidden] { display: none; }
+/* How far along the story is: a ring on the button that goes on, and it closes as the story does. */
+.v-summary .su-ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; pointer-events: none; }
+.v-summary .su-ring > :first-child { opacity: .13; }
+.v-summary .su-ring > :last-child { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); }
 .v-summary [data-flying] .su-next, .v-summary [data-fits='false'] .su-next { visibility: hidden; }
 
 /* The two steps with nothing but words stay where they are and fade, so they never go under the name, the bar, or anybody else's name. */
@@ -189,4 +193,4 @@
 @media (forced-colors: active) { .v-summary .su-flyer { display: none; } }
 @media (hover: hover) { .v-summary a.su-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .12em; } }
 .v-summary [data-empty] { gap: 1rem; } .v-summary [data-empty] .su-title { position: static; margin: 0; text-align: left; }
-@media (prefers-reduced-motion: no-preference) { .v-summary .su-next { transition: scale 150ms ease-out; } .v-summary .su-next:active { scale: .96; } }
+@media (prefers-reduced-motion: no-preference) { .v-summary .su-ring > :last-child { transition: stroke-dashoffset 300ms ease-out; } .v-summary .su-next { transition: scale 150ms ease-out; } .v-summary .su-next:active { scale: .96; } }
