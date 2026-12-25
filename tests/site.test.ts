@@ -167,6 +167,9 @@ test('a crop goes with the words it is for, whatever the order, and a long line 
   assert.deepEqual([p.wide.w, p.wide.h, p.phone.w, p.phone.h], [900, 70, 450, 147])
   const both = JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look: rows } } })).text).chapters[0].screens[0].pic; assert.deepEqual([both.wide.w, both.wide.h], [450, 147])
   await assert.rejects(told(tale(screen({ kind: 'ink' })), { looks: { one: { phone: [[0.5, 0, 0.6, 0.1]] } } }), /isn't inside/)
+  // A line cut from a page shows more of the page on a computer, only when the page is a find in this copy too.
+  const line = async (id: string) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { page: { id, look: [0, 0.2, 1, 0.5], mark: [0, 0.4, 1, 0.1] } } } })).text).chapters[0].screens[0].pic
+  const more = await line('two'), alone = await line('nowhere'); assert.equal(more.id, 'one'); assert.deepEqual(more.wide.mark, [0, 0.4, 1, 0.2]); assert.equal(alone.wide.mark, undefined); assert.notDeepEqual(more.wide.sizes, alone.wide.sizes); assert.deepEqual(more.phone, alone.phone)
   // The row that's about somebody is marked in every cut that has all of it, and in none that's only that row.
   const marked = async (look: number[], mark: number[]) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look, mark } } })).text).chapters[0].screens[0].pic.wide.mark
   assert.deepEqual(await marked([0, 0.2, 1, 0.4], [0, 0.3, 1, 0.1]), [0, 0.25, 1, 0.25]); assert.equal(await marked([0, 0.3, 1, 0.1], [0, 0.3, 1, 0.1]), undefined); assert.equal(await marked([0, 0.5, 1, 0.4], [0, 0.3, 1, 0.1]), undefined)

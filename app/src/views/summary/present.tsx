@@ -22,8 +22,9 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
     }
     // In full screen the browser keeps Escape for itself, so leaving full screen leaves this too.
     const full = !!document.fullscreenElement, out = () => { if (full && !document.fullscreenElement) live.current.leave() }
-    d.addEventListener('keydown', k); document.addEventListener('fullscreenchange', out)
-    return () => { d.removeEventListener('keydown', k); document.removeEventListener('fullscreenchange', out) }
+    // On the page itself, since a press on the picture takes the focus off every button.
+    document.addEventListener('keydown', k, true); document.addEventListener('fullscreenchange', out)
+    return () => { document.removeEventListener('keydown', k, true); document.removeEventListener('fullscreenchange', out) }
   }, [])
   // The screen stays awake while somebody's talking.
   useEffect(() => {
@@ -36,16 +37,16 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
   useEffect(() => { const n = steps.slice(at + 1).find((x) => x.is === 'screen' && x.pic && !(s.is === 'screen' && x.pic === s.pic)); if (n?.is === 'screen' && n.pic) { const i = new Image(); i.sizes = '90vw'; i.srcset = srcset(n.pic.wide) } }, [at])
 
   return (
-    <dialog class="present-on dw dw-wall" ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
+    <dialog class="present-on dw dw-wall" data-cover ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
       {s.is !== 'cover' && s.is !== 'year' && <p class="when">{s.chapter.year}</p>}
-      <div class="now" key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)} aria-live="polite">
+      <div class="stage" aria-live="polite"><div class="now" key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)}>
         {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} />}<div class="said"><p class="dw-person">{tidy(story.title)}</p><p class="opening dw-story">{tidy(story.opening)}</p>{story.cover?.caption && <p class="note dw-small">{tidy(story.cover.caption)}</p>}</div></>}
         {s.is === 'year' && <div class="said alone"><p class="year dw-year">{s.chapter.year}</p><p class="title dw-person">{tidy(s.chapter.title)}</p></div>}
         {s.is === 'screen' && <>{s.pic && <Big pic={s.pic} />}<div class={s.pic ? 'said' : 'said alone'}><Ink lines={s.ink} /><Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} label={s.screen.label} /><Note caption={s.caption} kind={s.pic?.kind} /></div></>}
-      </div>
+      </div></div>
       <div class="keys dw-glass">
-        <button onClick={() => move(-1)} disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
-        <button onClick={() => move(1)} disabled={at === steps.length - 1} aria-label="Next"><Icon name="next" /></button>
+        <button onClick={() => move(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
+        <button onClick={() => move(1)} aria-disabled={at === steps.length - 1} aria-label="Next"><Icon name="next" /></button>
         <button onClick={leave} aria-label="Leave"><Icon name="close" /></button>
       </div>
     </dialog>

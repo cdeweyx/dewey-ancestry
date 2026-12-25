@@ -46,6 +46,10 @@ export default function Summary(props: ViewProps) {
     return () => io.disconnect()
   }, [story, small])
 
+  // The showing gives the focus back: to the year it was left at, or to the button that opened it.
+  const shown = useRef(showing)
+  useEffect(() => { if (shown.current && !showing) page.current?.querySelector<HTMLElement>(chapter ? `[data-chapter="${chapter.id}"] h2` : '.present')?.focus({ preventScroll: true }); shown.current = showing }, [showing])
+
   const present = () => { const go = () => setPath(['show', '1']); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
   const title = story?.title || f.site.title
   // The words come first on a computer, where they hold still beside the picture, and after it on a phone.
@@ -55,18 +59,18 @@ export default function Summary(props: ViewProps) {
   </div>
   return (
     <div class={small ? 'page dw' : 'page dw dw-columns-room'} ref={page} data-small={small}>
-      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
       <header data-faces={!!story?.cover?.faces} class={`cover${small ? '' : ' dw-columns'}${story?.cover ? ` is-${shapeOf(small ? story.cover.phone : story.cover.wide)}` : ''}`}>
         {small && front}
         <div class="cover-words">
           <h1 class="dw-person" ref={heading} tabIndex={-1}>{tidy(title)}</h1>
           {story?.opening && <p class="opening dw-story">{tidy(story.opening)}</p>}
           {story && !small && <button class="present dw-glass dw-name" onClick={present}>Full Screen</button>}
-          {bad && <div role="alert"><p>The story didn’t load.</p><button class="present dw-glass dw-name" onClick={() => setTry(tryNo + 1)}>Try again</button></div>}
+          {bad && <div role="alert"><p>The story didn’t load.</p><button class="present dw-glass dw-name" onClick={() => { page.current?.querySelector<HTMLElement>('h1')?.focus(); setTry(tryNo + 1) }}>Try again</button></div>}
           {!base && <p>The story isn’t here yet.</p>}
         </div>
         {!small && front}
       </header>
+      {story && !small && story.chapters.length > 1 && <Years all={story.chapters} now={now} onGo={(id) => { setPath([id]); jump(id, true) }} />}
       {story?.chapters.map((c) => (
         <section key={c.id} class={small ? 'chapter' : 'chapter dw-columns'} data-chapter={c.id} aria-labelledby={`summary-${c.id}`}>
           <Head c={c} />

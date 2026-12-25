@@ -38,11 +38,11 @@ export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; s
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
   const print = bare ? 'frame' : 'frame dw-print', inside = (
     <span class="place">{bad ? <span class="lost">The picture didn’t load</span>
-      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
+      : near && <img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes={fit ? `${fit.width}px` : '100vw'} width={c.w} height={c.h} decoding="async" fetchpriority={first ? 'high' : undefined} draggable={false} onError={() => setBad(true)} />}{c.mark && !bad && <i class="dw-mark" aria-hidden="true" style={{ left: pc(c.mark[0]), top: pc(c.mark[1]), width: pc(c.mark[2]), height: pc(c.mark[3]) }} />}</span>
   )
   return (
     <div class="shot" ref={box} style={{ '--ratio': c.w / c.h, '--most': `${fit?.own ?? c.max}px`, '--own': pic.own.join(' ') }}>
-      {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print}>{inside}</div>}
+      {onOpen && !bad ? <button class={print} data-pic={pic.id} aria-label={`Open the picture: ${tidy(pic.alt || pic.title)}`} onClick={onOpen}>{inside}</button> : <div class={print} {...(bad ? {} : { role: 'img', 'aria-label': tidy(pic.alt) })}>{inside}</div>}
     </div>
   )
 }
@@ -56,9 +56,9 @@ export function Words({ f, text, at, onPerson, big, label, source }: { f: Family
       <p class={big || isFew(text) ? 'words big dw-part' : 'words dw-story'}>
         {piecesOf(tidy(text)).map((x) => typeof x === 'string' ? x : !onPerson || !f.get(x.id) ? x.name
           : <a class="dw-link" href={`${at}?person=${encodeURIComponent(x.id)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a>)}
-        {label && <>{' '}{onPerson && source ? <button class="sure dw-small" aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</>}
+        {label && <>{' '}{onPerson && source ? <button class="sure dw-small" aria-label={`${tidy(label)}. How we know`} aria-expanded={on} onClick={() => set(!on)}><span class="dw-link">{tidy(label)}</span></button> : <span class="sure dw-small">{tidy(label)}</span>}</>}
       </p>
-      {onPerson && source && <p class="how dw-small" role="status" hidden={!on}>{on && tidy(source)}</p>}
+      {onPerson && source && <p class="how dw-small" hidden={!on}>{tidy(source)}</p>}
     </>
   )
 }
@@ -80,7 +80,7 @@ export function Down({ f, line, screens, at, onPerson }: { f: Family; line: Kin[
   return (
     <div class="down">
       <p class="dw-small" aria-hidden="true">{says}</p>
-      <ol aria-label={`${says}, parent to child`}>
+      <ol role="list" aria-label={`${says}, parent to child`}>
         {line.map(({ person: p }) => (
           <li key={p.id}>
             <a class="dw-name" href={`${at}?person=${encodeURIComponent(p.id)}`} aria-label={whole(p)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onPerson(p.id) }}>
