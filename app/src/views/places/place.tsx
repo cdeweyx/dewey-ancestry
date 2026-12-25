@@ -1,4 +1,4 @@
-import type { ComponentChildren, Ref } from 'preact'
+import type { ComponentChildren, CSSProperties, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
@@ -6,11 +6,11 @@ import { kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { truth } from '../../ui/person.tsx'
-import { type Area, inTurn, type Part, type Places, runsOf, type Span, type Stay, toldAs, unplaced } from './count.ts'
+import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Span, type Stay, toldAs, unplaced } from './count.ts'
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Gap, Shown, Under } from './shown.tsx'
-import { byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotParts, stayYears, underSay, yearsSay } from './say.ts'
+import { aboard, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotParts, stayYears, underSay, yearsSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -170,11 +170,13 @@ function Linked({ text, ways }: { text: string; ways: { name: string; /** to say
 }
 
 /** A page of a ship's list, cut to the family's own lines and set edge to edge, or the ship itself. Pressed, it opens whole. */
-function Paper({ pic, says, short, onPress }: { pic: Picture; /** only their own lines, when there's more to read under it */ short?: boolean; /** a few words under it, when nothing beside it says what it is */ says?: boolean; onPress(): void }) {
+function Paper({ pic, cuts, says, short, onPress }: { pic: Picture; cuts: Atlas['cuts']; /** only their own lines, when there's more to read under it */ short?: boolean; /** a few words under it, when nothing beside it says what it is */ says?: boolean; onPress(): void }) {
   const cut = pic.whole ? undefined : pic.line?.wide, shape = cut ? pic.line!.shape ?? 2 : pic.width / pic.height, row = pic.line?.row, label = truth(pic.label)
+  const own = cuts?.[pic.id], how = own && (cut ?? pic.sizes).some((s) => s.src.includes(own.of)) ? own : null, keep = how && ((short && how.short) || how.keep), part = (n: number) => `${(100 * n).toFixed(2)}%`
+  const ink = <Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && !keep && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} />
   return (
     <figure class="pl-top pl-paper" style={{ '--at': `50% ${row ? Math.round(100 * Math.min(1, row[0] + row[1] / 2)) : 50}%` }}>
-      <button data-pic={pic.id} aria-label={`Open the picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}><Img pic={cut ? { ...pic, sizes: cut, width: 1000, height: Math.round(1000 / shape) } : pic} class={`pl-ink${short && shape < 2.9 ? ' is-short' : ''}`} width="(max-width: 760px) 100vw, 500px" alt={altFor(pic)} /></button>
+      <button data-pic={pic.id} aria-label={`Open the picture: ${picName(pic)}`} onClick={onPress} style={pic.max && !cut ? { maxWidth: `${pic.max}px` } : undefined}>{keep ? <span class="pl-cut" style={{ aspectRatio: `${shape / keep[1]}`, '--up': part(-keep[0] / keep[1]) } as CSSProperties}>{ink}{!short && how.lines?.map(([x, y, w, h]) => <i key={y} class="dw-mark" aria-hidden="true" style={{ left: part(x), top: part((y - keep[0]) / keep[1]), width: part(w), height: part(h / keep[1]) }} />)}</span> : ink}</button>
       {says && <figcaption class="dw-small"><Under says={[picName(pic), label].filter(Boolean)} /></figcaption>}
     </figure>
   )
@@ -190,7 +192,7 @@ export function ShipPage({ ship, ...c }: Common & { ship: Sailing }) {
         <h1 class="dw-person" ref={c.heading} tabIndex={-1}>The {ship.ship}</h1>
         <p class="dw-fact">{held(wayOf(ship))}<Told>{ship.label}</Told></p>
       </header>
-      {pic && <Paper pic={pic} says onPress={() => c.onPicture([pic], 0)} />}
+      {pic && <Paper pic={pic} cuts={c.files.atlas.cuts} says onPress={() => c.onPicture([pic], 0)} />}
       <section class="pl-people"><h2 class="pl-quiet">On This Ship</h2><Rows {...c} stays={stays} /></section>
       <button class="dw-link pl-more" onClick={() => c.onPlace(['crossings'])}>All the Crossings</button>
     </article>
@@ -210,14 +212,16 @@ export function Crossings(c: Common) {
         {years.length > 0 && <p class="dw-fact">{held(yearsSay([[Math.min(...years), Math.max(...years)]]))}</p>}
         {!says?.chapter && <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>}
       </header>
-      {top && <Paper pic={top} short onPress={() => c.onPicture(pics.map((x) => x.pic), pics.findIndex((x) => x.pic === top))} />}
+      {top && <Paper pic={top} cuts={files.atlas.cuts} short onPress={() => c.onPicture(pics.map((x) => x.pic), pics.findIndex((x) => x.pic === top))} />}
       {says?.chapter && <Story {...c} chapter={says.chapter} plain shown={top?.id} />}
-      <ul class="pl-ships" role="list">{all.map((v) => (
-        <li key={v.id}>
+      <ul class="pl-ships" role="list">{all.map((v) => {
+        const { named, more } = aboard(v.people.flatMap((id) => f.get(id) ?? []))
+        return <li key={v.id}>
           <h2 class="dw-part"><button class="pl-to-ship" data-place={`crossings/${v.id}`} onClick={() => onPlace(['crossings', v.id])}><span class="dw-link">The {v.ship}</span></button></h2><p class="dw-small">{wayOf(v)}<Told>{v.label}</Told></p>
-          <ul role="list">{lines(v.people, v.ship).map(({ p, l }) => <li key={p.id}><button class="pl-who dw-name" onClick={() => onPerson(p.id)}><span class="dw-link">{nameFor(f, p)}</span></button>{!says?.chapter && <p class="dw-fact">{tidy(l.text)}{l.label !== v.label && <Told>{l.label}</Told>}</p>}</li>)}</ul>
+          {says?.chapter ? <><Rows {...c} stays={named.map((person) => ({ person, from: null, to: null }))} />{more && <button class="dw-link pl-more" aria-label={`${more} on the ${v.ship}`} onClick={() => onPlace(['crossings', v.id])}>{more}</button>}</>
+            : <ul role="list">{lines(v.people, v.ship).map(({ p, l }) => <li key={p.id}><button class="pl-who dw-name" onClick={() => onPerson(p.id)}><span class="dw-link">{nameFor(f, p)}</span></button><p class="dw-fact">{tidy(l.text)}{l.label !== v.label && <Told>{l.label}</Told>}</p></li>)}</ul>}
         </li>
-      ))}</ul>
+      })}</ul>
     </article>
   )
 }
