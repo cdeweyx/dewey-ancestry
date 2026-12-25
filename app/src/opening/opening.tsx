@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { faceOf } from '../ui/bits.tsx'
-import { Wordmark } from '../ui/wordmark.tsx'
+import { Case } from '../ui/case.tsx'
+import { Icon } from '../ui/icons.tsx'
 import type { Eye } from './hand.ts'
 import { closer, hold, seenFrom, under } from './hand.ts'
 import { BESIDE, build, draw, FACE, GAP, match, POSE, run, tie, unitOf, yearAt } from './scene.ts'
-import type { Row, Spot } from './scene.ts'
+import type { Row, ShapeName, Spot } from './scene.ts'
+import '../styles/system.css'
 import '../styles/opening.css'
 
-const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start here', find: 'Find someone', all: 'Everyone' }
+const WORDS = { line: 'Everyone we’ve found so far.', start: 'Start Here', find: 'Find Someone' }
 const LOOK = { line: '#a82e1c', edge: '#fafbfa' }
 // Everyone is there from the first frame. Then one line thickens, back through the family and over the ocean, and the picture is still.
 const WAIT = 100, RUN = 900
@@ -21,6 +23,9 @@ const YEARS = [1900, 1800, 1700, 1600]
 
 /** How big a face is, half across: You, parents, grandparents, the ones who crossed, and a brother or sister. */
 const SIZE = { wide: [44, 40, 35, 27, 29], tall: [24, 22, 20, 15, 17] }
+
+/** Names shrink with a small screen so neighbors never touch, and never under 15px. */
+export const nameOf = (shape: ShapeName, unit: number) => (shape === 'wide' ? Math.min(21, Math.max(16, 21 * unit)) : Math.min(18, Math.max(15, 18 * unit)))
 
 interface Finger { x: number; y: number; type: string; first: boolean; far: number }
 /** What the map needs when it takes over: where the hand has moved the picture to, and any finger that's still down. */
@@ -78,7 +83,7 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
   const look = (e: Eye) => { eye.current = e; frame.current ||= requestAnimationFrame(paint) }
   const middle = () => { const v = [...fingers.current.values()]; return { x: v.reduce((n, q) => n + q.x, 0) / v.length, y: v.reduce((n, q) => n + q.y, 0) / v.length, apart: v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0 } }
   const regrab = () => { if (!fingers.current.size) { grab.current = null; return } const m = middle(); grab.current = { ...under(pose, eye.current, box.W, box.H, m), apart: m.apart } }
-  const canReach = (e: Event) => state !== 'bad' && !leaving && !passed.current && !(e.target as HTMLElement).closest('.op-title')
+  const canReach = (e: Event) => state !== 'bad' && !leaving && !passed.current && !(e.target as HTMLElement).closest('.op-title, .op-find')
   // It's the map's own first second, so reaching for the map starts it too. Nobody has to find the button, and nothing flies off.
   const reach = () => { setByHand(true); finish.current(); onStart(true) }
   const down = (e: PointerEvent) => {
@@ -127,6 +132,15 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
   useEffect(() => { if (state === 'bad' && held) { fingers.current.clear(); grab.current = null; setHeld(false); look({ x: pose.x, z: pose.z, d: pose.d }) } }, [state, held])
   useEffect(() => { if (held) paint() }, [scene])
 
+  // The name goes to the corner where it stays in every view, as soon as somebody sets off.
+  const cloth = useRef<HTMLHeadingElement>(null), off = held || leaving
+  useLayoutEffect(() => {
+    const e = cloth.current?.firstElementChild as HTMLElement | undefined; if (!off || !e) return
+    const r = e.getBoundingClientRect(), [x, y, w] = shape === 'wide' ? [32, 26, 200] : [16, 55, 147]
+    const go = e.animate([{ transform: 'none' }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${w / r.width})` }], { duration: still ? 0 : 460, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' })
+    return () => go.cancel()
+  }, [off])
+
   // Start here: the closest family glides from its place here to its place on the moving map, and the lines between them follow.
   useEffect(() => {
     const c = canvas.current, g = c?.getContext('2d'), box_ = people.current, svg = ties.current
@@ -167,7 +181,7 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
   const besides = !rows || !scene ? [] : seats.filter((s) => s.kind === 'beside')
   const near = !rows || !scene ? [] : scene.lines.filter((l) => l.near)
   return (
-    <main ref={main} onWheel={wheel} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} class={`opening d-paper${leaving ? ' leaving' : ''}${byHand ? ' by-hand' : ''}${held ? ' held' : ''}${thin ? ' thin' : ''}`} id="main" data-shape={shape}>
+    <main ref={main} onWheel={wheel} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} class={`opening dw${leaving ? ' leaving' : ''}${byHand ? ' by-hand' : ''}${held ? ' held' : ''}${thin ? ' thin' : ''}`} id="main" data-shape={shape}>
       <div class="op-ground" aria-hidden="true">
         <div class="op-land">
         {plate && <img src={plate} alt="" fetchpriority="high" />}
@@ -176,25 +190,25 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
       </div>
       <canvas ref={canvas} class="op-lines" aria-hidden="true" />
       <canvas ref={top} class="op-lines op-run" aria-hidden="true" />
+      <div class="op-haze" aria-hidden="true" />
       {/* A brother or sister's line. The rest of the closest family's lines join them here once the picture starts to move. */}
       <svg ref={ties} class="op-ties" aria-hidden="true">
         {besides.map((s) => <path key={s.i} data-i={s.i} d={tie(rows!, s.i, scene!.spots, shape, unit)} stroke-width={1.5 * scene!.scale} />)}
         {leaving && !byHand && !still && ['edge', ''].map((c) => near.map((l) => <path key={c + l.row} class={c} data-i={l.row} d={tie(rows!, l.row, scene!.spots, shape, unit)} stroke-width={l.w + (c ? 2.4 * scene!.scale : 0)} />))}
       </svg>
-      <div ref={people} class="op-people" aria-hidden="true">
-        {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <img src={s.src} alt="" />}{s.name && <span class="d-name">{s.name}</span>}</div>)}
+      <div ref={people} class="op-people" style={{ '--name': `${nameOf(shape, unit)}px` }} aria-hidden="true">
+        {seats.map((s) => <div key={s.i} data-i={s.i} data-r={s.r} style={{ left: `${scene!.spots[s.i].x}px`, top: `${scene!.spots[s.i].y}px`, '--r': `${s.r}px` }} class={`op-seat ${s.kind}${s.last ? ' last' : ''}${s.end}`}>{s.src && <i class={`dw-round${s.r < 25 ? ' is-plain' : ''}`}><img src={s.src} alt="" /></i>}{s.name && <span class="dw-name">{s.name}</span>}</div>)}
       </div>
       <div class="op-title" inert={held || undefined}>
-        <h1><Wordmark title={f.site.title} /></h1>
-        <p class="d-read">{WORDS.line}</p>
+        <h1 ref={cloth} aria-label={f.site.title}><Case title={f.site.title} /></h1>
+        <p class="dw-story">{WORDS.line}</p>
         <div class="op-ways">
-          <button class={`d-btn d-onmap${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { if (state === 'bad') return onList(); setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button>
-          {/* On a phone the row at the bottom already has search and every other way in. */}
-          {shape === 'wide' && <><button class="d-text d-onmap" onClick={onFind}><span>{WORDS.find}</span></button>
-          <button class="d-text d-onmap" onClick={onList}><span>{WORDS.all}</span></button></>}
+          <button class={`op-start dw-glass${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => { if (state === 'bad') return onList(); setByHand(false); finish.current(); onStart() }}>{WORDS.start}</button>
         </div>
-        {f.site.madeUp && <p class="d-small">The Merrows are a made-up family.</p>}
+        {f.site.madeUp && <p class="dw-small">The Merrows are a made-up family.</p>}
       </div>
+      {/* Where it stays in every view. On a phone it's part of the row at the bottom, which every view shares. */}
+      {shape === 'wide' && <button class="op-find dw-glass dw-find" onClick={onFind}><Icon name="find" />{WORDS.find}</button>}
     </main>
   )
 }

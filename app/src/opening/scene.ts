@@ -10,11 +10,15 @@ export interface Pose { x: number; z: number; d: number; pitch: number; up: numb
 const FOV = Math.tan((18 * Math.PI) / 180)
 /** The camera for each shape of screen. The ground pictures are made from the same numbers, and the flight wakes up here. */
 export const POSE: Record<ShapeName, Pose> = {
-  wide: { x: 2.9, z: 23.6, d: 70, pitch: 41, up: 0 },
+  wide: { x: 2.9, z: 23.6, d: 70, pitch: 41, up: 0.045 },
   tall: { x: 4.2, z: 22, d: 168, pitch: 48, up: 0.17 },
 }
-// How high You, your parents and your grandparents stand, as a share of the screen. Even rows, all of them on this side of 1900.
-const ROWS: Record<ShapeName, number[]> = { wide: [0.912, 0.812, 0.712], tall: [0.607, 0.519, 0.431] }
+// How far down Conor, his parents and his grandparents stand. Even rows, all on this side of 1900, and on a computer Conor stays clear
+// of the bar along the bottom: 80px for the bar, and a little air over it.
+const rowsOf = (shape: ShapeName, H: number, unit: number) => {
+  const first = shape === 'tall' ? 0.607 * H : Math.min(0.845 * H, H - 92 - 47 * unit), third = (shape === 'tall' ? 0.431 : 0.66) * H
+  return [first, (first + third) / 2, third]
+}
 
 /** A spot on the ground, in pixels, and how much bigger things look there than at the middle of the picture. */
 export function project(p: Pose, W: number, H: number, x: number, z: number, y = 0.08) {
@@ -81,8 +85,9 @@ export function tie(rows: Row[], i: number, at: Spot[], shape: ShapeName, unit: 
 
 export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scene {
   const pose = POSE[shape], unit = unitOf(shape, W, H), scale = shape === 'wide' ? unit : 0.7 * unit, clear = (UNDER[shape][0] + UNDER[shape][1]) * unit
+  const high = rowsOf(shape, H, unit)
   const flat = rows.map((r) => project(pose, W, H, r[3], r[4]))
-  const spots = rows.map((r, i) => (r[2] < 3 ? { x: flat[i].x, y: ROWS[shape][r[2]] * H } : { x: flat[i].x, y: flat[i].y }))
+  const spots = rows.map((r, i) => (r[2] < 3 ? { x: flat[i].x, y: high[r[2]] } : { x: flat[i].x, y: flat[i].y }))
   const trail = runOf(rows), lines: Line[] = []
   rows.forEach((p, i) => {
     if (p[1] < 0 || p[6] & (BESIDE | GAP)) return

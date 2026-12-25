@@ -13,9 +13,9 @@ try {
   let top = { mb: 0 }; const all = []
   const look = (what) => { const m = w.memory(), mb = m.all - empty; all.push(mb); if (mb > top.mb) top = { mb, what, ...m } }
   w.opening(); await page.goto(url); await page.waitForTimeout(600); w.opened()
-  await page.waitForFunction(() => { const b = document.querySelector('.opening .d-btn'); return b && !b.disabled }, null, { timeout: 60000 })
+  await page.waitForFunction(() => { const b = document.querySelector('.op-start'); return b && !b.disabled }, null, { timeout: 60000 })
   const { people, landings } = await (await page.request.get(new URL('data/site.json', url).href)).json()
-  await page.click('.opening .d-btn'); await page.waitForTimeout(1500); look('home')
+  await page.click('.op-start'); await page.waitForTimeout(1500); look('home')
   console.log(`${engine}, empty browser ${empty} MB (${w.memory().count} processes). In the flight: +${all[0]}`)
   const ground = Object.keys(landings), far = people.filter((p) => p.pictures?.length || p.back > 5).map((p) => p.id)
   const end = Date.now() + Number(minutes) * 60000

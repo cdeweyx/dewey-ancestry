@@ -38,6 +38,6 @@ for (const shape of ['wide', 'tall'] as const) {
     assert.ok(run.length > 3); assert.equal(run[0], 0)
     run.slice(1).forEach((r, i) => { assert.equal(rows[r][1], run[i]); assert.ok(!(rows[r][6] & (STORY | GAP))) })
     const s = build(rows, shape, 1600, 900)
-    assert.equal(s.lines.length, rows.filter((r) => !(r[6] & BESIDE)).length - 1); assert.ok(s.lines.every((l) => l.at.every(Number.isFinite)))
+    assert.equal(s.lines.length, rows.filter((r) => !(r[6] & (BESIDE | GAP))).length - 1); assert.ok(s.lines.every((l) => l.at.every(Number.isFinite)))
   })
 }

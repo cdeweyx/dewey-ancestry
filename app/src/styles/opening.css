@@ -1,47 +1,62 @@
-/* The opening: the name over the real map. The water is one flat color, so the ground picture can end anywhere and the page carries on. */
-.opening.d-paper { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: none; --text-2: #33413e; touch-action: none; }
+/* The opening: the whole family over the real map, in the site's own pieces. The water is one flat color, so the ground picture can end anywhere.
+   The name, search and the bar's room are where they are on the map, so nothing has to be learned twice. */
+.opening { --water: #a9c3c0; --halo: rgb(250 251 250 / .92); position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; }
 .op-ground, .op-lines, .op-ties, .op-people { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .op-ground { background: var(--water); } .op-land { position: absolute; inset: 0; } .op-land, .op-lines, .op-ties { transform-origin: 0 0; }
 .op-ground img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; translate: -50% 0; }
 .held .op-ground img { mask-image: linear-gradient(to top, transparent, #000 var(--end, 0%)); }
-.op-ties path { fill: none; stroke: var(--mark); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; }
-.op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(22 33 31 / .22); }
-.op-year span { position: absolute; right: calc(60vw + clamp(1rem, 2.4vw, 2.4rem)); bottom: .25rem; font: 500 var(--f-small)/1 var(--plain); font-variant-numeric: tabular-nums lining-nums; color: var(--text); }
+.op-haze { position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(#eff3f6, rgb(239 243 246 / .55) 32%, transparent); pointer-events: none; }
+.op-ties path { fill: none; stroke: var(--dw-red); stroke-linecap: round; } .op-ties .edge { stroke: #fafbfa; }
+.op-year { position: absolute; left: -60vw; right: -60vw; height: 0; border-top: 1px solid rgb(21 34 56 / .2); }
+.op-year span { position: absolute; right: calc(60vw + 24px); bottom: .25rem; font: 450 var(--dw-t-small)/1 var(--dw-sans); font-variant-numeric: tabular-nums lining-nums; color: var(--dw-ink-2); }
+
+/* Faces are flat photos in a thin gilt edge. Names stand under them, or on the outside at the end of a row. No line goes there. */
 .op-seat { position: absolute; width: 0; height: 0; }
-.op-seat img { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fafbfa, 2px 5px 12px rgb(6 14 18 / .34); }
-/* Names stand under their faces, or on the outside at the end of a row. No line goes there. */
-.op-seat span { position: absolute; left: 0; top: calc(var(--r) + .3rem); translate: -50% 0; white-space: nowrap; line-height: 1.1; font-weight: 600; text-align: center; text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 10px var(--halo); }
-.op-seat.left span { left: auto; right: calc(var(--r) + .7rem); top: 0; translate: 0 -50%; text-align: right; } .op-seat.right span { left: calc(var(--r) + .7rem); top: 0; translate: 0 -50%; text-align: left; }
+.op-seat .dw-round { --d: calc(2 * var(--r)); position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); }
+.op-seat .is-plain::before, .op-seat .is-plain::after { display: none; }
+.op-seat span { position: absolute; left: 0; top: calc(var(--r) + .3rem); translate: -50% 0; white-space: nowrap; font-size: var(--name); line-height: 1; text-align: center; text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 10px var(--halo); }
+.op-seat.left span { left: auto; right: calc(var(--r) + .6rem); top: 0; translate: 0 -50%; } .op-seat.right span { left: calc(var(--r) + .6rem); top: 0; translate: 0 -50%; }
+/* The person at the bottom has theirs a little low, clear of the name above. */
+.op-seat.g0.left span { top: calc(var(--r) * .3); }
 .op-seat.g3 span { left: calc(var(--r) + .5rem); top: 0; translate: 0 -50%; }
-/* Start here: the words go first, then the ground gives way to the map, and the family lands last. */
+
+/* The words: the name on its cloth case, one line, and one thing to press. */
+.op-title { position: absolute; left: 64%; bottom: 112px; }
+.op-title h1 { margin: 0; font-size: 0; } .op-title .dw-case { --w: clamp(260px, 23vw, 400px); transform-origin: 0 0; }
+.op-title p { margin: 18px 0 0; }
+.op-ways { margin-top: 18px; }
+.op-start { min-height: 54px; padding: 0 28px; color: var(--dw-ink); font: 400 var(--dw-t-name)/1 var(--dw-serif); cursor: pointer; }
+.op-start.waiting { color: var(--dw-ink-3); }
+.op-find { position: absolute; top: 26px; right: 32px; } .op-find svg { width: 20px; height: 20px; }
+@media (max-height: 800px) { .op-title { bottom: 96px; } .op-title .dw-case { --w: clamp(230px, 34vh, 270px); } .op-title p, .op-ways { margin-top: 12px; } .op-start { min-height: 48px; } }
+
+/* A phone keeps the bottom for the row every view shares: 52px of glass, and the room under it. Nothing on the opening goes there. */
+.opening[data-shape='tall'] .op-title { left: 20px; right: 20px; bottom: calc(max(var(--row, 0px), 52px + max(16px, env(safe-area-inset-bottom))) + 16px); }
+.opening[data-shape='tall'] .dw-case { --w: 232px; }
+.opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 12px; }
+.opening[data-shape='tall'] .op-start { width: 100%; min-height: 48px; text-align: center; }
+.opening[data-shape='tall'] .op-haze { height: 120px; }
+.opening[data-shape='tall'] .op-year span { right: calc(60vw + 5px); text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
+/* 1900 goes under its line, clear of the names just above it. */
+.opening[data-shape='tall'] .op-year:first-of-type span { bottom: auto; top: .3rem; }
+.opening[data-shape='tall'] .op-seat:not(.right, .g3) span { top: calc(var(--r) + 3px); }
+.opening[data-shape='tall'] .op-seat.g3 span { left: calc(var(--r) + 5px); } .opening[data-shape='tall'] .op-seat.g3:not(.last) span { left: auto; right: calc(var(--r) + 3px); translate: 0 0; }
+/* With the browser's own bars showing a phone is short, so the words step closer together and the family keeps its room. */
+@media (max-height: 745px) { .opening[data-shape='tall'] .op-title { bottom: calc(max(var(--row, 0px), 52px + max(16px, env(safe-area-inset-bottom))) + 10px); } .opening[data-shape='tall'] .dw-case { --w: 176px; } .opening[data-shape='tall'] .op-title p, .opening[data-shape='tall'] .op-ways { margin-top: 7px; } .opening[data-shape='tall'] .op-start { min-height: 44px; } }
+
+/* A hand on the picture: the words step aside, and the map is under the finger as soon as it's there. */
+.held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }
+.held .op-title { pointer-events: none; }
+
+/* Setting off: the words go first, then the ground gives way to the map, and the family lands last. */
 .opening.leaving { pointer-events: none; }
-.leaving .op-title { opacity: 0; transition: opacity .16s ease; }
-.leaving .op-ground, .leaving .op-lines { opacity: 0; transition: opacity .42s ease; }
+.held .op-title p, .held .op-ways, .leaving .op-title p, .leaving .op-ways { opacity: 0; transition: opacity .16s ease; }
+.leaving .op-haze, .leaving .op-ground, .leaving .op-lines { opacity: 0; transition: opacity .42s ease; }
 /* The map has no thick line, so it goes first and leaves the same line as the map draws it. */
 .opening .op-run { transition: opacity .28s ease; } .opening.thin .op-run { opacity: 0; transition: opacity .28s ease; }
 .leaving .op-seat { will-change: transform; } .leaving .op-seat span, .leaving .op-seat.g3 { opacity: 0; transition: opacity .2s ease; }
 .leaving .op-people, .leaving .op-ties { opacity: 0; transition: opacity .24s ease .64s; }
-/* A hand on the picture: the words step aside, and the map is under the finger as soon as it's there. */
-.held .op-land, .held .op-lines, .held .op-seat { will-change: transform; }
-.held .op-title { opacity: 0; pointer-events: none; transition: opacity .16s ease; }
-.leaving.by-hand > * { opacity: 0; transition: opacity .2s ease; } .leaving.by-hand .op-lines, .leaving.by-hand .op-seat span, .leaving.by-hand .op-seat.g3 { transition: opacity .2s ease; }
-.op-title { position: absolute; left: 64%; bottom: clamp(1.4rem, 4.4vh, 3rem); width: min(29vw, 56vh); }
-.op-title h1 { color: var(--text); margin: 0; } .op-title .d-wordmark { width: 100%; }
-.op-title p { margin: .8rem 0 0; }
-.op-ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: 1.5rem; }
-.op-ways .d-btn { min-height: 3rem; padding-inline: 1.5rem; }
-/* A phone keeps the bottom for the row every view shares: 52px of glass, and the room under it. Nothing on the opening goes there. */
-.opening[data-shape='tall'] { --row: calc(52px + max(1rem, env(safe-area-inset-bottom))); }
-.opening[data-shape='tall'] .op-title { left: 1.4rem; right: 1.4rem; bottom: calc(var(--row) + 1rem); width: auto; }
-.opening[data-shape='tall'] .d-wordmark { width: min(100%, 18.5rem); }
-.opening[data-shape='tall'] .op-title p { margin-top: .6rem; } .opening[data-shape='tall'] .op-ways { margin-top: .9rem; } .opening[data-shape='tall'] .d-btn { width: 100%; }
-.opening[data-shape='tall'] .op-year span { right: auto; left: calc(60vw + .3rem); font-size: .9375rem; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
-.opening[data-shape='tall'] .op-seat img { box-shadow: 0 0 0 2px #fafbfa, 1px 3px 7px rgb(6 14 18 / .34); }
-.opening[data-shape='tall'] .op-seat span { font-size: .9375rem; letter-spacing: -.01em; }
-.opening[data-shape='tall'] .op-seat:not(.right, .g3) span { top: calc(var(--r) + .15rem); }
-.opening[data-shape='tall'] .op-seat.right span { left: calc(var(--r) + .4rem); }
-.opening[data-shape='tall'] .op-seat.g3 span { left: calc(var(--r) + .3rem); } .opening[data-shape='tall'] .op-seat.g3:not(.last) span { left: auto; right: calc(var(--r) + .2rem); translate: 0 0; }
-@media (max-height: 800px) { .opening[data-shape='wide'] .op-title { width: min(27vw, 50vh); bottom: 1.6rem; } .opening[data-shape='wide'] .op-title p { margin-top: .6rem; } .opening[data-shape='wide'] .op-ways { margin-top: 1.1rem; } }
-/* A phone with the browser's own bars showing is short, so the name steps down and the family keeps its room. */
-@media (max-height: 745px) { .opening[data-shape='tall'] .d-wordmark { width: 13rem; } .opening[data-shape='tall'] .op-title { bottom: calc(var(--row) + .6rem); } .opening[data-shape='tall'] .op-title p { margin-top: .3rem; } .opening[data-shape='tall'] .op-ways { margin-top: .5rem; } .opening[data-shape='tall'] .op-ways .d-btn { min-height: 2.75rem; } }
-@media (prefers-reduced-motion: reduce) { .opening.leaving * { transition: none; } }
+.leaving.by-hand > :not(.op-title, .op-find) { opacity: 0; transition: opacity .2s ease; } .leaving.by-hand .op-lines, .leaving.by-hand .op-seat span, .leaving.by-hand .op-seat.g3 { transition: opacity .2s ease; }
+@media (hover: hover) { .op-start:hover { color: #000; } }
+@media (prefers-reduced-motion: no-preference) { .op-start { transition: scale var(--dw-press) ease-out; } .op-start:active { scale: .96; } }
+@media (prefers-reduced-motion: reduce) { .opening.leaving *, .opening .op-run { transition: none !important; } }
