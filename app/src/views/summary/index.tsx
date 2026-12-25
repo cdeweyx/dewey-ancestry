@@ -22,7 +22,10 @@ export default function Summary(props: ViewProps) {
   }, [base, tryNo])
 
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of [...p.pictures, ...(p.sections ?? []).flatMap((s) => [...s.named.flatMap((n) => n.scan ?? []), ...(s.census?.pages ?? [])])]) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
-  const open = (p: StoryPicture) => { const x = whole.get((!small && p.wide.page) || p.id) ?? whole.get(p.id); return x ? () => openPicture([x], 0) : null }
+  const pictureOf = (p: StoryPicture) => whole.get((!small && p.wide.page) || p.id) ?? whole.get(p.id)
+  // The arrows go through the story's pictures, in the order it's told.
+  const all = useMemo(() => [...new Set([story?.cover, ...(story?.chapters ?? []).flatMap((c) => c.screens.flatMap((s) => [s.pic, s.also?.pic]))].flatMap((p) => (p && pictureOf(p)) || []))], [story, whole, small])
+  const open = (p: StoryPicture) => { const x = pictureOf(p); return x ? () => openPicture(all, all.indexOf(x)) : null }
   const room = useRoom(), pressed = useRef<Element | null>(null)
 
   // Somebody's page, or a search, takes the right side. The story slides left out from under it, at its own size, and the year it slides over fades out. Nothing moves up or down,
