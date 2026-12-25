@@ -194,7 +194,7 @@
 @container su (min-width: 560px) and (max-height: 480px) {
   .v-summary[class] .su-page { --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); --top: 62px; --under: 68px; }
   .v-summary[class] .su-page[data-cover] { --top: 20px; --under: 74px; }
-  .v-summary[class] .su-page[data-fits='false']:not([data-cover]) { --top: 92px; --under: 92px; } /* read by scrolling, so its first and last lines stop clear of the haze */
+  .v-summary[class] .su-page[data-fits='false']:not([data-cover]) { --top: 92px; --under: calc(var(--row, 98px) + 12px); } /* read by scrolling, so its first and last lines stop clear of the haze */
   .v-summary [data-flying] .su-lines { opacity: var(--late, 1); }
   .v-summary[class] .su-page .su-step { display: grid; grid-template: 1fr / minmax(0, 32cqw) minmax(0, 1fr); column-gap: 3.6cqw; align-items: center; justify-content: stretch; padding: var(--top) calc(var(--edge) + 72px) var(--under) var(--edge); }
   .v-summary[class] .su-page[data-cover] .su-step { padding-right: calc(var(--edge) + 24px); }
