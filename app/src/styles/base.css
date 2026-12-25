@@ -1,4 +1,3 @@
-@font-face { font-family: Bodoni; font-weight: 400 600; font-display: block; src: url('/fonts/bodoni.woff2') format('woff2'); }
 @font-face { font-family: Hanken; font-weight: 400 700; font-display: block; src: url('/fonts/hanken.woff2') format('woff2'); }
 
 :root {
@@ -39,7 +38,7 @@ body { background: #8fb0be; color: var(--cream); font: 450 1rem/1.45 Hanken, sys
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 ul, ol { list-style: none; padding: 0; }
-h1, h2 { font-family: Bodoni, Didot, serif; font-weight: 500; letter-spacing: -.012em; line-height: 1.06; text-wrap: balance; }
+h1, h2 { font-family: var(--dw-serif); font-weight: 400; line-height: 1.06; text-wrap: balance; }
 p, li, dd, small, figcaption { text-wrap: pretty; }
 h1:focus, h2:focus { outline: none; }
 h3 { font-size: var(--t-m); line-height: 1.25; text-wrap: balance; font-weight: 650; }
