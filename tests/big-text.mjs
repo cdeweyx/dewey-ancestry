@@ -25,6 +25,8 @@ try {
     })
     ok(!wrong.length, `${w}x${h}, text at ${size}%: ${wrong.join(', ') || 'every control is there and clear'}`); await c.close()
   }
+  // Until the lens has stood in one place for half a second.
+  const still = async (p) => { let was = null, same = 0; for (let i = 0; i < 60 && same < 3; i++) { await p.waitForTimeout(250); const at = await p.evaluate(() => document.querySelector('.over-years .dw-years-lens').getBoundingClientRect().top); same = at === was ? same + 1 : 0; was = at } }
   // The map's years are the same strip as every other view's: 84 wide, steps of 44, and a lens 5 in from the glass all round with 12 beside its word, or more in larger text.
   for (const [w, h] of [[1280, 720], [1440, 900]]) for (const size of [100, 150, 200]) {
     const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage()
@@ -32,10 +34,11 @@ try {
     await p.goto(`http://localhost:${port}/`); await p.waitForSelector('.over-years'); await p.waitForSelector('.sky.drawn', { state: 'attached', timeout: 60000 })
     const look = () => p.evaluate(() => {
       const q = (x) => document.querySelector(`.over-years ${x}`), box = (e) => e.getBoundingClientRect(), of = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }, glass = box(document.querySelector('.over-years')), lens = box(q('.dw-years-lens')), word = of(q('.dw-years-lens .dw-years-one')), all = [...document.querySelectorAll('.years-track > .dw-years-one')]
-      return { wide: glass.width, side: innerWidth - glass.right, gaps: [lens.left - glass.left, glass.right - lens.right, lens.top - glass.top, glass.bottom - lens.bottom], beside: Math.min(word.left - lens.left, lens.right - word.right), step: box(all[1]).top - box(all[0]).top, tall: lens.height, corners: [document.querySelector('.over-years'), q('.dw-years-lens')].map((e) => getComputedStyle(e).borderRadius).join(), fonts: new Set(all.map((e) => getComputedStyle(e).font)).size, word: q('.dw-years-lens').textContent }
+      return { wide: glass.width, side: innerWidth - glass.right, gaps: [lens.left - glass.left, glass.right - lens.right, lens.top - glass.top, glass.bottom - lens.bottom], beside: Math.min(word.left - lens.left, lens.right - word.right), step: box(all[1]).top - box(all[0]).top, tall: lens.height, corners: [document.querySelector('.over-years'), q('.dw-years-lens')].map((e) => getComputedStyle(e).borderRadius).join(), fonts: new Set(all.map((e) => getComputedStyle(e).font)).size, word: q('.dw-years-lens').textContent, marks: all.slice(0, 2).map((e) => e.textContent) }
     })
-    const near = (a, x) => Math.abs(a - x) < .6, today = await look(); await p.focus('.years-track'); await p.waitForTimeout(1200); await p.keyboard.press('Home'); await p.waitForFunction(() => document.querySelector('.over-years .dw-years-lens').textContent === document.querySelector('.years-track > .dw-years-one').textContent, null, { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(300); const back = await look()
-    const same = [today, back].every((x) => near(x.gaps[0], 5) && near(x.gaps[1], 5) && x.beside >= 11.5 && near(x.step, 44) && near(x.tall, 44) && near(x.side, 32) && x.corners === '27px,22px' && x.fonts === 1 && (size > 100 || x.wide >= 84 && x.wide < 86)) && near(today.gaps[3], 5) && back.gaps[2] < 12
+    // Home goes to the oldest birth, which can be between two hundreds: the lens rests that far along, with its own year.
+    const near = (a, x) => Math.abs(a - x) < .6, today = await look(); await p.focus('.years-track'); await p.waitForTimeout(1200); await p.keyboard.press('Home'); await still(p); const back = await look()
+    const same = [today, back].every((x) => near(x.gaps[0], 5) && near(x.gaps[1], 5) && x.beside >= 11.5 && near(x.step, 44) && near(x.tall, 44) && near(x.side, 32) && x.corners === '27px,22px' && x.fonts === 1 && (size > 100 || x.wide >= 84 && x.wide < 86)) && near(today.gaps[3], 5) && +back.word < +back.marks[1] && near(back.gaps[2], 5 + 44 * (back.word - back.marks[0]) / (back.marks[1] - back.marks[0]))
     ok(same, `${w}x${h}, text at ${size}%: the years are ${today.wide.toFixed(0)} wide, ${today.beside.toFixed(1)} beside ${today.word} and ${back.beside.toFixed(1)} beside ${back.word}${same ? '' : ` ${JSON.stringify([today, back])}`}`); await c.close()
   }
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }

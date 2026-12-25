@@ -90,8 +90,8 @@ try {
     // The top of a phone. The clock's own space can only be put on in Chrome's engine.
     const cdp = engine === 'chromium' ? await p.context().newCDPSession(p) : null, clock = cdp ? 59 : 0
     if (cdp) { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }); await W(p, 500) }
-    const veil = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.sky'), '::before'); return [c.content !== 'none', c.pointerEvents, c.backgroundImage].join(' ') })
-    ok(/^true none linear/.test(veil) && veil.includes(`${120 + clock}px`), `the map fades under the clock (${clock}px of its own space), and can still be pressed there`)
+    const veil = await p.evaluate(() => { const e = document.querySelector('.mist.is-top'), c = getComputedStyle(e), r = e.getBoundingClientRect(); return { shown: c.display === 'block' && c.visibility === 'visible', press: c.pointerEvents, top: r.top, tall: r.height, fades: /linear-gradient/.test(c.maskImage || c.webkitMaskImage) } })
+    ok(veil.shown && veil.press === 'none' && veil.top === 0 && veil.fades && Math.abs(veil.tall - clock - Math.min(96, height * 0.18)) < 1, `the map fades under the clock (${clock}px of its own space), and can still be pressed there (${JSON.stringify(veil)})`)
     await go(p, '#/everyone', 700); const head = await p.evaluate(() => { const y = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top); return { name: y('.name'), first: y('.view h1'), mask: getComputedStyle(document.querySelector('.view'), '::after').maskImage } })
     ok(head.name === 10 + clock && head.first === 88 + clock && head.mask.includes(`${62 + clock}px`) && head.mask.includes(`${102 + clock}px`) && head.mask.split('rgb').length >= 9, `a page starts under the name and fades by it (${head.name}, ${head.first})`)
     if (cdp && await pad()) { await go(p, '#/person/' + who.id, 1500); const [t] = (await pad()).split(','); ok(+t === 64 + clock, `with a page open, the map keeps a face clear of the name and the clock (${t})`) }
@@ -131,7 +131,7 @@ try {
     const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), round = r.bottom > innerHeight ? 0 : 28, x = Math.max(0, Math.ceil(r.left)) + round // inside its round corners, where the view can be seen
       document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - round - x, height: innerHeight - y } })
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
-    await p.evaluate((map) => document.head.insertAdjacentHTML('beforeend', `<style id="no-words">${map ? '' : '.view-in, '}.sheet-scroll { visibility: hidden !important }</style>`), v === 'places'); // its map goes on beside the page, as it should
+    await p.evaluate((map) => document.head.insertAdjacentHTML('beforeend', `<style id="no-words">${map ? '' : '.view-in, '}.sheet-scroll { visibility: hidden !important }</style>`), v === 'places' || (v === 'artifacts' && !small)); // its map goes on beside the page, as it should, and so do the pictures on the wall, down to the window's edge
     await W(p, 200); const none = await shot()
     const off = await differs(all, none); await p.evaluate(() => { document.querySelector('#no-bar').remove(); document.querySelector('#no-words').remove() })
     ok(foot.height > 50 && off < 9, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels)`)

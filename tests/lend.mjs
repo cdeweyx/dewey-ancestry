@@ -9,7 +9,7 @@ const drawn = (url) => { const [, w, h] = /lent-(\d+)-(\d+)/.exec(url).map(Numbe
 /** `change` may do something else to the family file on its way. */
 export const lend = async (p, change = (x) => x) => {
   await p.route(/\/data\/[^/]*\.json/, async (r) => {
-    const res = await r.fetch(), j = await res.json(), add = (id, who) => { if (who) who.pictures = [...(who.pictures ?? []), ...LENT.filter((x) => x.people[0] === id)] }
+    const res = await r.fetch(), j = await res.json(), add = (id, who) => { if (who) who.pictures = [...(who.pictures ?? []), ...structuredClone(LENT.filter((x) => x.people[0] === id))] }
     if (Array.isArray(j.people)) for (const x of j.people) add(x.id, /^p[1-4]$/.test(x.id) ? x : null); else for (const id of ['p1', 'p2', 'p3', 'p4']) if (j.people?.[id]?.pictures) add(id, j.people[id])
     if (j.format) j.views = { ...j.views, artifacts: 'parts/lent/' }
     await r.fulfill({ response: res, json: change(j) })

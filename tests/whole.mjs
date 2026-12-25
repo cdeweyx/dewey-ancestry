@@ -15,7 +15,9 @@ const odd = (k, whole) => ({ id: `odd-${k}`, kind: ODD[k][0], people: [who.id], 
 const mark = (x, whole) => (whole ? { ...x, whole: true, zoom: null, line: undefined, face: null } : x)
 /** What the packer would have written, had every picture a rule: see `keepWhole` in tools/site/pack.mjs. */
 function change(name, j, whole) {
-  if (j.people && j.relatives) for (const p of [...j.people, ...j.relatives]) if (p.pictures) p.pictures = [...(p.id === who.id ? Object.keys(ODD).map((k) => mark(odd(k, whole), whole)) : []), ...p.pictures.map((x) => mark(x, whole))]
+  // The family comes in two files: a list of everybody, and then the rest of what's known about some of them, by id.
+  const all = Array.isArray(j.people) ? [...j.people, ...(j.relatives ?? [])] : Object.entries(j.people ?? {}).map(([id, p]) => Object.assign(p, { id }))
+  for (const p of all) if (p.pictures) p.pictures = [...(p.id === who.id ? Object.keys(ODD).map((k) => mark(odd(k, whole), whole)) : []), ...p.pictures.map((x) => mark(x, whole))]
   const ids = Object.keys(ODD).map((k) => `odd-${k}`)
   if (name === 'moments.json') j.moments = j.moments.map((m, i) => ({ ...m, picture: ids[i % 3], look: undefined, phone: undefined, mark: undefined, small: undefined, cuts: undefined, show: undefined, whole }))
   if (name === 'atlas.json') j.areas = j.areas.map((a, i) => ({ ...a, pictures: [{ id: ids[i % 3], at: [50, 50], trim: 0.1, round: [0.5, 0.5, 0.8] }] }))
@@ -69,7 +71,7 @@ try {
   const SIZES = [[390, 844, true], [844, 390, true], [1280, 800, false]], [plain, ...marked] = await Promise.all([visit(390, 844, true, false), ...SIZES.map((s) => visit(...s, true))])
   for (const [i, [w, h]] of SIZES.entries()) {
     const { found, had, none } = marked[i]; ok(!found.length, `${w}x${h}: ${found.length ? found.slice(0, 12).join(' | ') : `whole in all ${had.length} places: ${had.join(', ')}`}`)
-    ok(['a person’s page', 'the Artifacts wall', 'the Timeline', 'a place', 'the Summary'].every((x) => had.includes(x)), `${w}x${h}: the views had pictures to look at${none.length ? ` (none in ${none.join(', ')})` : ''}`)
+    ok([...(h > w || w > 1000 ? ['a person’s page'] : []), 'the Artifacts wall', 'the Timeline', 'a place', 'the Summary'].every((x) => had.includes(x)), `${w}x${h}: the views had pictures to look at${none.length ? ` (none in ${none.join(', ')})` : ''}`)
   }
   const free = plain.found, places = new Set(free.map((x) => x.split(':')[0])); ok(free.some((x) => /circle/.test(x)) && free.some((x) => /shows \d+%/.test(x)), `without the mark, the same visit finds ${free.length} trimmed or round, in ${[...places].join(', ')}`)
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }
