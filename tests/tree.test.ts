@@ -147,6 +147,10 @@ test('a phone’s wheel names only the sides, inside their own pieces, and nothi
     for (const n of d.nodes as FanNode[]) if (n.slot?.back) for (const a of [n.wedge.a0, n.wedge.a1]) { const x = d.cx - Math.cos(a) * n.wedge.r1, y = d.cy - Math.sin(a) * n.wedge.r1; assert.ok(x > 0 && x < r.width && y > r.top - 3 && y < r.height - r.bottom + 3, `${who}: ${n.key} at ${r.width}`) }
   }
 })
+test('who somebody is stands alone in the tree and the fan: never whose', () => {
+  for (const [who, f, kin] of families) for (const p of [...f.people, ...f.beside]) assert.ok(!/^\S+’s (?:\d|great|grand|father|mother|parent|brother|sister|aunt|uncle)/.test(kin.word(p)), `${who}: ${kin.word(p)}`)
+  const kin = families[0][2], near = kin.slots.find((s) => s.back === 2)!; assert.match(kin.word(near.person), /^Grand/)
+})
 test('a step that’s only a family story is a broken line, on every size', () => {
   const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))
   assert.ok(story(treeLayout(kin, room(1440, 900), { focus: kin.slots.find((s) => s.back === 4 && ups(s).length)!.key })).length); assert.ok(story(phoneLayout(kin, { width: 390, top: 84, bottom: 20 })).length)

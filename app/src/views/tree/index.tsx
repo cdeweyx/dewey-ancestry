@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lifespan } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
-import { kin as kinTo } from '../../data/words.ts'
 import type { ViewProps } from '../view.ts'
 import { fanLayout } from './fan.ts'
 import { buildKin } from './kin.ts'
@@ -66,7 +65,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       openPerson(n.id); queueMicrotask(() => setTimeout(() => { upTo.current = undefined }, 300))
     },
     over(o) { setLead(undefined); setPath([o.id]) },
-    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kinTo(f, p), years(p)].filter(Boolean).join(', ') },
+    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kin.word(p), years(p)].filter(Boolean).join(', ') },
     sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
     empty() {},
     point(n) { setCard(n?.slot ? n.slot.person : null) },
@@ -118,7 +117,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       {phone && <button type="button" class={`dw dw-glass is-read dw-back tree-back${away ? ' is-on' : ''}`} inert={!away} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
         {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}Back to {kin.name(conor)}
       </button>}
-      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b>{[kin.word(card), years(card)].filter(Boolean).map((t) => <small key={t}>{t}</small>)}{sure && <small>{sure}</small>}</div>}
+      {fan && !small && card && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{[kin.word(card), years(card)].filter(Boolean).join(', ')}</small>{sure && <small>{sure}</small>}</div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
         {cardFace && <span class="dw-round"><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
         <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><small>{[years(card), sure].filter(Boolean).join(', ')}</small></span>

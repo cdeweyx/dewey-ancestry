@@ -257,7 +257,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
     const mid = (left + right) / 2, widths = topRow.reduce((n, c, i) => n + (i ? topRow[i - 1].hi + c.lo : 0), 0), more = Math.min(home ? 18 : 60, Math.max(0, (room2 - widths - topRow[0].lo - topRow.at(-1)!.hi) / Math.max(1, topRow.length)))
     const total = widths + more * (topRow.length - 1) + topRow[0].lo + topRow.at(-1)!.hi; let x1 = mid - total / 2 + topRow[0].lo
     topRow.forEach((c, i) => { if (i) x1 += topRow[i - 1].hi + c.lo + more; if (top) wishes.push({ a: [[at.get(c)!, 1]], is: x1, pull: 0.35 }) })
-    if (!home) { const f = at.get(cellOf.get(focus)!)!; wishes.push({ a: [[f, 1]], is: mid, pull: 0.2 }); rules.push({ a: [[f, -1]], least: -(right - wayWide) }) }
+    if (!home) { const f = at.get(cellOf.get(focus)!)!; wishes.push({ a: [[f, 1]], is: mid, pull: 4 }); rules.push({ a: [[f, -1]], least: -(right - wayWide) }) }
     for (const c of cells) { const [lo, hi] = topRow.includes(c) ? [c.lo, c.hi] : [c.half, c.half + (c.node.label!.then ? wide(c.node.label!.then, look.relation, 'plain') * 2 + 24 : 0) / 2]; rules.push({ a: [[at.get(c)!, 1]], least: left + lo }, { a: [[at.get(c)!, -1]], least: -(right - hi) }) }
     const x = cells.map(() => mid); for (const row of grid) row.forEach((c, i) => { x[at.get(c)!] = mid + (i - (row.length - 1) / 2) * 90 })
     // A brood too wide for the room runs past its edge, and everything else still holds

@@ -2,7 +2,7 @@
 // Nothing here knows about a screen, so any drawing of the family can start from it.
 import type { Family } from '../../data/family.ts'
 import { byBirth } from '../../data/family.ts'
-import { FAR, generation, kin as kinTo, kinWord, middleName, nameFor } from '../../data/words.ts'
+import { generation, kin as kinTo, middleName, nameFor, relationOf, whose } from '../../data/words.ts'
 import type { Person } from '../../data/types.ts'
 
 /** One place on the line. Somebody you come from twice has a place for each, and `again` marks the later ones. */
@@ -44,7 +44,7 @@ export interface Kin {
   /** the person on the line they hang from, and everybody between, closest to the line first */
   hangs(id: string): { slot: Slot; chain: Person[] } | null
   name(p: Person): string
-  /** who they are to Conor, short enough to stand by a name: "Grandmother", "10 generations back" */
+  /** who they are to Conor, by the word alone, since Conor is standing right there: "Grandmother", "16th great-grandfather" */
   word(p: Person): string
   /** the oldest year up somebody's line that has a source behind every step, or null */
   backTo(s: Slot): number | null
@@ -154,5 +154,5 @@ export function buildKin(f: Family): Kin {
   say('Also in the family', all)
 
   const byKey = new Map(slots.map((s) => [s.key, s]))
-  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : p.back !== null && p.back >= FAR ? kinTo(f, p) : kinWord(f, p)), backTo, reading }
+  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : kinTo(f, p).startsWith(whose(f)) ? relationOf(f, p) : kinTo(f, p)), backTo, reading }
 }
