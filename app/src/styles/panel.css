@@ -212,8 +212,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   /* Over a view the frame does both of these: it dims what's behind, and its own fade covers the end of the sheet. */
   [data-dim] :is(.view, .hud) > .sheet { --panel-end: #000; } [data-dim] :is(.view, .hud) > .sheet-dim { background: none; }
   .sheet-scroll { padding: 34px var(--panel-pad) var(--panel-fade); border-radius: var(--panel-round) var(--panel-round) 0 0; touch-action: pan-y; }
-  .sheet-x { background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
-  .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 38px; /* clear of the × */ }
+  .sheet-x { top: 14px; right: 16px; background: var(--dw-glass); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
+  .who { padding-right: 0; user-select: none; -webkit-user-select: none; } .who h2 { padding-right: 44px; } .who.has-face h2 { padding-right: 0; } .who-face { margin-top: 34px; /* 12 under the × */ }
   .sheet.is-past .sheet-scroll { --to: calc(62px + var(--name-high, 30px)); }
   .sheet-scroll > :not(.who) ~ :is(.family, .pictures, .life, .line-of) { margin-top: -5px; }
   .sheet-bar { display: block; position: absolute; left: 50%; top: 9px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
