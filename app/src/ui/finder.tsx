@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { cap, kinWord, lifespan, mainSpot, nameFor, relationWord, sayPlace } from '../data/family.ts'
+import { byBirth, cap, closeness, kinWord, lifespan, mainSpot, nameFor, relationWord, sayPlace } from '../data/family.ts'
 import { buildIndex, matched, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
 import { Print, tidy, trapTab } from './bits.tsx'
@@ -14,8 +14,8 @@ export function useFinder(f: Family) {
 
 interface Row { /** Nobody, when we know there was a grandfather and nothing about him. */ person: Person | null; kin: string; name: string; /** What matched, when it isn't on the row already: a place or a married name. Or a place, for somebody with too little else to tell them by. */ note: string }
 const NEAR = ['', 'Parents', 'Grandparents', 'Great-grandparents']
-/** Who comes after each generation, when the family has them. */
-const BESIDE: [string, (r: string) => boolean][] = [['Brothers and sisters', (r) => /^(half-|step-?)?(brother|sister)$/i.test(r)], ['Aunts and uncles', (r) => /^(aunt|uncle)$/i.test(r)]]
+/** Who comes after each generation, when the family has them: your own brothers and sisters, then your parents'. */
+const BESIDE = ['Brothers and sisters', 'Aunts and uncles']
 /** More rows than anybody scrolls through. The count still says how many there are. */
 const MOST = 300
 
@@ -32,8 +32,8 @@ export function Finder({ f, onOpen, onClose, onList, leaving = false }: { f: Fam
   const close = useMemo(() => [1, 2, 3].flatMap((n): Row[] => {
     const here = f.people.filter((p) => p.back === n && f.shown.includes(p)).map((person): Row => ({ person, name: nameFor(f, person), kin: '', note: '' }))
     const gone = f.people.filter((p) => p.back === n - 1).flatMap((p) => p.parents.filter((q) => !q.id && q.role !== 'parent').map((q): Row => ({ person: null, name: cap(relationWord(n, q.role).replace('Your ', '')), kin: '', note: '' })))
-    const beside = BESIDE[n - 1], also = beside ? f.shown.filter((p) => p.back === null && beside[1](p.relation)).map((person): Row => ({ person, name: nameFor(f, person), kin: '', note: '' })) : []
-    return [[NEAR[n], [...here, ...gone]] as const, [beside?.[0] ?? '', also] as const].flatMap(([say, rs]) => rs.map((r, i) => ({ ...r, kin: i ? '' : say })))
+    const also = !BESIDE[n - 1] ? [] : byBirth(f.shown.filter((p) => p.back === null && (Math.abs(closeness(f, p) - n - 0.2) < 0.01 || (n === 2 && /^(aunt|uncle)\b/i.test(p.relation))))).map((person): Row => ({ person, name: nameFor(f, person), kin: '', note: '' }))
+    return [[NEAR[n], [...here, ...gone]] as const, [BESIDE[n - 1] ?? '', also] as const].flatMap(([say, rs]) => rs.map((r, i) => ({ ...r, kin: i ? '' : say })))
   }), [f])
   const [rows, many]: [Row[], number] = useMemo(() => {
     if (!typed) return [close, 0]
