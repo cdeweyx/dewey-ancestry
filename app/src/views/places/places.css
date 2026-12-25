@@ -13,6 +13,8 @@
 /* How sure we are, once and quietly, after the words it's about. Pressed, it says what that means. */
 .v-places .pl .pl-told { position: relative; color: var(--dw-ink); font: 550 var(--dw-t-small)/1.4 var(--dw-sans); white-space: nowrap; }
 .v-places .pl .pl-told::before, .v-places .pl .pl-in::before { content: ''; position: absolute; inset: -12px -6px; }
+/* Names in a sentence can sit on lines right under each other, so each stops short of the next. */
+.v-places .pl .pl-in::before { inset: -9px -4px; }
 .v-places .pl-label { white-space: nowrap; }
 .v-places .pl-gap { word-spacing: .5em; }
 .v-places .pl-means { display: block; margin-top: var(--dw-2); color: var(--dw-ink-2); font: 400 var(--dw-t-small)/1.45 var(--dw-sans); }
@@ -119,7 +121,7 @@
 .v-places .pl-close:not(.dw-glass) { border-radius: 50%; }
 .v-places .pl-close > svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 /* Partway down, the name stays at the top. */
-.v-places .pl .pl-past { position: absolute; z-index: 1; inset: 0 0 auto; padding: 24px 72px 24px 36px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 27px 27px 0 0; background: linear-gradient(var(--panel-fill) calc(100% - 22px), transparent); opacity: 0; pointer-events: none; transition: opacity 150ms; }
+.v-places .pl .pl-past { position: absolute; z-index: 1; inset: 0 0 auto; padding: 24px 72px 48px 36px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 27px 27px 0 0; background: var(--panel-fill); mask: linear-gradient(black calc(100% - 40px), color-mix(in srgb, black 97%, transparent) calc(100% - 32px), color-mix(in srgb, black 86%, transparent) calc(100% - 24px), color-mix(in srgb, black 60%, transparent) calc(100% - 16px), color-mix(in srgb, black 22%, transparent) calc(100% - 8px), transparent); opacity: 0; pointer-events: none; transition: opacity 150ms; }
 .v-places .pl-sheet { --panel-fill: var(--sheet-end, var(--dw-glass-read)); }
 .v-places .pl-sheet.is-past > .pl-past { opacity: 1; }
 .v-places .pl-place { padding: 0 36px; }
@@ -141,7 +143,6 @@
 .v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
 .v-places .pl .pl-person[aria-current] { background: var(--dw-lens-pale); box-shadow: -10px 0 0 var(--dw-lens-pale), 10px 0 0 var(--dw-lens-pale); }
 .v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
-.v-places .pl-face { display: flex; align-items: center; gap: 7px; }
 .v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
 .v-places .pl .pl-more { min-height: 44px; font: 550 var(--dw-t-fact)/1.4 var(--dw-sans); }
@@ -166,15 +167,16 @@
   .v-places .pl-dim { z-index: 1; touch-action: none; }
   /* The frame's fades lie over the whole view, so a sheet goes above them and brings its own. Somebody's page goes above both. */
   .v-places:has(.pl-sheet):not(:has(.has-person)) { z-index: 1; }
+  .v-places .has-person > .pl-dim { visibility: hidden; } /* the frame dims it all behind somebody's page */
   .v-places[data-moved] .pl-dim { background: linear-gradient(color-mix(in srgb, var(--dw-ink) 34%, transparent) 0 0), linear-gradient(var(--dw-wall) var(--head-gone), transparent var(--head-clear)); }
   .v-places .pl .pl-sheet { z-index: 2; max-height: calc(100dvh - 64px - env(safe-area-inset-top)); background: var(--panel-fill); }
   .v-places .pl-sheet-in { padding: 31px 0 calc(var(--edge-of-bar) + 76px); scroll-padding-bottom: calc(var(--edge-of-bar) + 76px); }
   /* The words are gone by the row's top edge, in the sheet's own color. */
   .v-places .pl-sheet::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: var(--panel-fill); mask-image: var(--under-bar); }
-  .v-places .pl-grip { position: absolute; top: 0; left: 0; right: 0; height: 34px; touch-action: none; }
+  .v-places .pl-grip { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 34px; touch-action: none; }
   .v-places .pl-grip::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
   .v-places .pl .pl-close { top: 14px; right: 16px; }
-  .v-places .pl .pl-past { padding: 20px 72px 30px 20px; }
+  .v-places .pl .pl-past { padding: 20px 72px 48px 20px; }
   .v-places .pl-place { padding: 0 20px; }
   .v-places .pl-head { gap: 2px; touch-action: none; }
   .v-places .pl-head > :is(h1, .pl-back) { margin-right: 52px; }
@@ -185,16 +187,13 @@
   /* A name and who they are share a line when they fit, and a name on its own line keeps its second line close. */
   .v-places .pl .pl-person { min-height: 44px; padding-block: 8px; }
   .v-places .pl-who-is { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-  /* Whose picture it probably is goes right under it, like a caption, and the name has the whole first line. */
-  .v-places .pl-person:has(.pl-whose) > :is(.pl-who-is, .pl-face) { display: contents; }
-  .v-places .pl-person:has(.pl-whose) { row-gap: 3px; }
-  .v-places .pl-person:has(.pl-whose) .dw-name { grid-area: 1 / 1 / 2 / -1; padding-right: 46px; align-self: end; }
-  .v-places .pl-person:has(.pl-whose) .dw-round { grid-area: 1 / 2; justify-self: end; }
-  .v-places .pl-person:has(.pl-whose) .pl-who-is > .dw-small { grid-area: 2 / 1; align-self: start; }
-  .v-places .pl-person .pl-whose { grid-area: 2 / 2; align-self: start; text-align: right; }
 }
 @media (max-height: 480px) and (pointer: coarse) {
   .v-places .pl-first > .pl-shot { height: 50vh; }
+  /* Beside an open page the list still goes under the row, so the frame's fades stay over it and only the page goes above them. The frame dims nothing here, so the list stays as it was. */
+  .v-places:has(.pl-sheet):not(:has(.has-person)) { z-index: auto; }
+  .v-places { isolation: auto; }
+  .v-places .has-person > .pl-dim { visibility: visible; }
   /* On its side it stands beside the list, where somebody's page does, clear of the name and the row. */
   .v-places .pl .pl-sheet { inset: var(--panel-top) var(--panel-side) var(--panel-foot) auto; width: var(--panel-wide); max-height: none; border-radius: 28px; }
   .v-places .pl-sheet::after { content: none; }
