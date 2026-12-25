@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, toConor } from '../app/src/data/family.ts'
+import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, manOrWoman, nearestOnMap, otherNames, relationWord, sayPlace, saysMarried, toConor } from '../app/src/data/family.ts'
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
@@ -290,6 +290,12 @@ test('Conor has a first and last name like everybody else, and a middle one stil
 })
 test('a picture that isn’t the family’s says so, and every other kind keeps its own word', () => {
   assert.deepEqual(['From the time', 'Photo', 'Record', 'Drawing', 'Probably'].map(kindWord), ['Not from the family', 'Photo', 'Record', 'Drawing', 'Probably'])
+})
+test('a son or a daughter is one when a record beside a parent says so, and nobody is guessed at', () => {
+  const kid = (says?: string, more = {}) => ({ ...f.beside[0], id: 'kid', name: { full: 'Ada Reed', short: 'Ada Reed', first: 'Ada', last: 'Reed', known: true }, relation: 'A first cousin of Tom Reed', children: [], parents: [{ role: 'father', id: 'p1', ...(says ? { says } : {}) }], ...more }) as unknown as Person
+  assert.equal(manOrWoman(f, kid('"Reed, Tom", Head. / "ADA", Daughter, 12, born Ohio.')), 'woman'); assert.equal(manOrWoman(f, kid('"Ada B.", Son, 2.')), 'man')
+  for (const says of [undefined, '"Reed, Tom", Head. / "Will", Son, 12.', '"Ada", Lodger, 12.']) assert.equal(manOrWoman(f, kid(says)), null)
+  assert.equal(manOrWoman(f, kid('"Ada", Lodger, 12.', { relation: 'Married to Tom Reed' })), null); assert.equal(manOrWoman(f, f.get('you')!), 'man')
 })
 test('"his wife" and "her husband" with the name make a couple married, only when the line is about the two of them', () => {
   const who = (id: string, first: string, last: string, line = '', relation = 'Ancestor') => fit({ id, relation, name: { full: `${first} ${last}`.trim(), short: `${first} ${last}`.trim(), first, last, known: true }, parents: [], spouses: [], children: [], lines: line ? [{ text: line, label: 'On record', source: 'A page' }] : [] })

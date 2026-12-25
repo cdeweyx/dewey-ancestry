@@ -5,7 +5,7 @@ import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
 import type { Label, Person, Picture as Pic } from '../../data/types.ts'
 import { Columns, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
-import { PictureRow } from '../../ui/picture-row.tsx'
+import { PictureRow, whole } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
 import { Chain, HowWeKnow } from './chain.tsx'
 import { apartFrom } from './lives.ts'
@@ -92,8 +92,8 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
 const faded = (m: Moment, lit: ViewProps['lit']) => (lit && ![...m.people, ...(m.chain ?? []).map((l) => l.p)].some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
 /** A strip too thin to be cut this small says nothing, so the year stands there, as it does with no picture. */
 const standsIn = (m: Moment) => !m.pic || m.small === false
-/** The year is said once: here, or where the picture would be. */
-const under = (m: Moment) => apartFrom([standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', '), m.place || m.label === 'On record' ? '' : m.label ?? '')
+/** The year is said once: here, or where the picture would be. How sure we are waits for the words it's about, since beside a title alone it reads as doubt about the title. */
+const under = (m: Moment) => [standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', ')
 const inTitleCase = (s: string) => s.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase())
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
@@ -104,7 +104,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
   const lead = <>
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
-    <h2 class="dw-part" ref={heading} tabIndex={-1}>{tidy(t.title)}</h2>
+    <h2 class="dw-part" ref={heading} tabIndex={-1}>{whole(tidy(t.title))}</h2>
   </>
   // Years stand beside a name only when somebody else in the same story has it too.
   const apart = (p: Person) => (m.people.some((q) => q !== p && nameFor(f, q) === nameFor(f, p)) ? lifespan(p) || kinWord(f, p) : '')
