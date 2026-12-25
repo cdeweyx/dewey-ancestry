@@ -165,23 +165,23 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 /* ---- everyone's name on one page */
 .every { position: fixed; inset: 0; z-index: 5; /* under the bar and Find Someone */ overflow-y: auto; color-scheme: light; }
 .every-in { --side: calc((100vw - 1180px) / 2); margin: 0 max(190px, var(--side)) 0 max(0px, var(--side)); /* names stay clear of the search button */ padding: 26px 32px 140px; } .every-home { display: inline-flex; align-items: center; min-height: 48px; color: inherit; text-decoration: none; }
-.every h1 { font-weight: 400; letter-spacing: 0; margin: var(--dw-6) 0 var(--dw-5); }
-.every section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 var(--dw-6); margin-top: var(--dw-7); } .every h2 { font-weight: 400; letter-spacing: 0; padding-top: 6px; }
-.every ul { columns: 17rem 3; column-gap: var(--dw-6); } .every li { break-inside: avoid; }
+.every-in h1 { font-weight: 400; letter-spacing: 0; margin: var(--dw-6) 0 var(--dw-5); }
+.every-in section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0 var(--dw-6); margin-top: var(--dw-7); } .every-in h2 { font-weight: 400; letter-spacing: 0; padding-top: 6px; }
+.every-in ul { columns: 17rem 3; column-gap: var(--dw-6); } .every-in li { break-inside: avoid; }
 .every-out { margin-top: var(--dw-7); } .every-out a { text-decoration: none; min-height: 44px; }
-.every li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; width: 100%; min-height: var(--panel-row); padding: 7px 0; } .every li span { min-width: 0; overflow-wrap: break-word; } .every li .dw-small { line-height: 1.3; } .every .when { white-space: nowrap; }
+.every-in li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; width: 100%; min-height: var(--panel-row); padding: 7px 0; } .every-in li span { min-width: 0; overflow-wrap: break-word; } .every-in li .dw-small { line-height: 1.3; } .every-in .when { white-space: nowrap; }
 /* Names go out before the bar at the bottom, so nothing is read through it. */
 .every::after { content: ''; position: fixed; inset: auto 0 0; height: 130px; pointer-events: none; background: linear-gradient(transparent, var(--dw-wall-edge) 55%); }
-.every [aria-current] .dw-name { text-decoration: underline 1px; text-underline-offset: .22em; }
+.every-in [aria-current] .dw-name { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 @media (hover: hover) and (pointer: fine) {
   button.how-is:hover .dw-link, .act:hover .dw-link, .more-of:hover { text-decoration-color: currentColor; }
-  .row-of:is(button):hover .dw-name, .every li button:hover .dw-name, .find-near button:hover .dw-name { text-decoration: underline 1px; text-underline-offset: .2em; }
+  .row-of:is(button):hover .dw-name, .every-in li button:hover .dw-name, .find-near button:hover .dw-name { text-decoration: underline 1px; text-underline-offset: .2em; }
   .sheet-x:hover, .find-x:hover, .found li:hover { background: rgb(21 34 56 / .06); }
 }
 /* A title takes the focus so it's read out, and there's nothing on it to press. */
 :is(.sheet, .every) :is(h1, h2):focus-visible { outline: none; box-shadow: none; }
-:is(.sheet, .find, .every) button { outline-offset: 0; } .row-of:focus-visible, .every li button:focus-visible { border-radius: 6px; }
+:is(.sheet, .find, .every) button { outline-offset: 0; } .row-of:focus-visible, .every-in li button:focus-visible { border-radius: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   /* The field is already where it ends up. Only the glass behind the words grows into it. */
   .find:not(.is-phone) .find-field { transition: left var(--dw-open) var(--dw-ease); }
@@ -214,7 +214,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + 4rem); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
   .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
-  .every-in { margin: 0; padding: 16px 20px 120px; } .every section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
+  .every-in { margin: 0; padding: 16px 20px 120px; } .every-in section { grid-template-columns: minmax(0, 1fr); gap: var(--dw-2); margin-top: var(--dw-6); }
 }
 /* A phone on its side has the panel beside the view, and every row counts. */
 @media (max-height: 480px) and (min-width: 561px) {

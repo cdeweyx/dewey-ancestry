@@ -103,7 +103,9 @@ try {
   await g.goto(`${on}#/tree`); await g.waitForSelector('.view h1'); await g.click('.find-open'); await g.waitForSelector('.find-near li'); await W(g, 300)
   const alone = (q) => g.locator(q).evaluateAll((all) => [all.length, all.filter((x) => /^\W*(grand|step)?(father|mother|parent)\W*$/i.test(x.innerText)).length])
   const near = await alone('.find-near li'); await g.keyboard.type('grandfather'); await W(g, 500); const typed = await alone('.found li'); await go(g, '#/everyone', 900); const every = await alone('.every li')
-  ok(lone.length && [near, every].every((x) => x[0] > 1) && ![near, typed, every].some((x) => x[1]), `Find Someone and Everyone have no row for a missing parent of somebody living (${near} ${typed} ${every})`); await g.context().close()
+  ok(lone.length && [near, every].every((x) => x[0] > 1) && ![near, typed, every].some((x) => x[1]), `Find Someone and Everyone have no row for a missing parent of somebody living (${near} ${typed} ${every})`);
+  // Everyone's own layout stays out of a page that's open over it.
+  if (!touch) { await go(g, `#/everyone/${who.id}`, 1200); const over = await g.evaluate(() => { const s = document.querySelector('.every .sheet').getBoundingClientRect(), w = document.querySelector('.every .sheet-scroll').getBoundingClientRect(); return [Math.round(document.querySelector('.views').getBoundingClientRect().top - s.bottom), Math.round(s.width - w.width)] }); ok(over[0] >= 15 && over[1] === 0, `a page over Everyone stops above the bar and fills its panel (${over})`) } await g.context().close()
 
   // One view's files never come.
   const n = await fresh(); await n.goto(`${on}#/tree`); await n.waitForSelector('.view h1'); await n.route(/assets\/places-[^/]*\.js/, (r) => r.abort()); await go(n, '#/places', 1500)

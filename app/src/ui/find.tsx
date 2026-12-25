@@ -14,10 +14,11 @@ const FEW = 8, MOST = 300
 
 /** Conor's parents and grandparents. On a phone his parents are last, nearest the thumb. */
 function closest(f: Family, small: boolean): Person[] {
-  const me = f.get('you'), up = (ps: Person[]) => ps.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p, i, a) => f.shown.includes(p) && a.indexOf(p) === i)
+  const me = f.get('you'), up = (ps: Person[]) => ps.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p, i, a) => a.indexOf(p) === i)
   if (!me) return []
   const parents = up([me]), before = up(parents)
-  return small ? [...before, ...parents] : [...parents, ...before].slice(0, 5)
+  // Somebody living without a name isn't offered, and their own parents still are.
+  return (small ? [...before, ...parents] : [...parents, ...before].slice(0, 5)).filter((p) => f.shown.includes(p))
 }
 const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 /** Who they are to Conor and when they lived, then whatever tells them apart or says why they matched. */
