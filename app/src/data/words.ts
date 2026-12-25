@@ -43,7 +43,8 @@ const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
-const conor = (p: Person) => p.ownName ?? p.name.short
+/** A first and last name, like everybody else's. The middle one is only for searching. */
+const conor = (p: Person) => { const w = (p.ownName ?? p.name.short).split(/\s+/); return w.length > 2 ? `${w[0]} ${w.at(-1)}` : w.join(' ') }
 export { firstName }
 /** "Conor’s". */
 export const whose = (f: Pick<Family, 'get'>) => own(middleName(f))
@@ -119,3 +120,5 @@ export function nameFor(f: Family, p: Person): string {
   const kid = f.children(p.id).find((k) => k.name.known && k.id !== 'you'), as = kid?.parents.find((q) => q.id === p.id)?.role
   return kid ? `${cap(as ?? 'parent')} of ${kid.name.short}` : relationOf(f, p)
 }
+/** A photo kept with somebody that's of somebody else, where the caption says so first: "This isn't Walter". */
+export const notThem = (x: { caption?: string }) => /^This isn['’]t /.test(x.caption ?? '')
