@@ -24,7 +24,8 @@ import { fingerprint, traces } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
 import { buildFamily } from '../app/src/data/family.ts'
-import { hasAny, lineOf, surenessOf } from '../app/src/views/summary/story.ts'
+import { isBeside, onTop, roomIn, slideFor } from '../app/src/views/summary/room.ts'
+import { hasAny, linesOf, meetOf, surenessOf } from '../app/src/views/summary/story.ts'
 
 const box = mkdtempSync(path.join(os.tmpdir(), 'dewey-test-'))
 after(() => rmSync(box, { recursive: true, force: true }))
@@ -200,9 +201,9 @@ test('the story links only the people a screen lists, keeps the cover’s captio
 })
 test('a chapter ends with the line down to today only when the story asks, and it says the least sure step', async () => {
   const one = tale(screen()), asked = { ...one, chapters: [{ ...one.chapters[0], line: 'p4' }] }, made = await told(asked), f = buildFamily(made.site), c = JSON.parse(made.text).chapters[0]
-  const line = lineOf(f, c); assert.equal(line[0].person.id, 'p4'); assert.equal(line.at(-1)!.person.id, 'you')
+  const [line] = linesOf(f, c); assert.equal(line[0].person.id, 'p4'); assert.equal(line.at(-1)!.person.id, 'you')
   for (const [i, x] of line.slice(1).entries()) assert.ok(x.person.parents.some((q) => q.id === line[i].person.id), 'every step is parent to child')
-  assert.deepEqual(lineOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
+  assert.deepEqual(linesOf(f, JSON.parse((await told(one)).text).chapters[0]), [])
   const step = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } })
   assert.equal(surenessOf([step('a'), step('b', 'a', 'Probably'), step('c', 'b', 'On record')]), 'Probably')
   assert.equal(surenessOf([step('a'), step('b', 'a', 'On record')], [{ label: 'On record' }, { label: 'Probably' }, {}]), 'Probably', 'a line is never surer than its chapter')
@@ -221,11 +222,32 @@ test('a crop goes with the words it is for, whatever the order, and a long line 
   await assert.rejects(told(tale(screen({ kind: 'ink' })), { looks: { one: { phone: [[0.5, 0, 0.6, 0.1]] } } }), /isn't inside/)
   // A line cut from a page shows more of the page on a computer, only when the page is a find in this copy too.
   const line = async (id: string) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { page: { id, look: [0, 0.2, 1, 0.5], mark: [0, 0.4, 1, 0.1] } } } })).text).chapters[0].screens[0].pic
-  const more = await line('two'), alone = await line('nowhere'); assert.equal(more.id, 'one'); assert.deepEqual(more.wide.mark, [0, 0.4, 1, 0.2]); assert.equal(alone.wide.mark, undefined); assert.notDeepEqual(more.wide.sizes, alone.wide.sizes); assert.deepEqual(more.phone, alone.phone)
+  const more = await line('two'), alone = await line('nowhere'); assert.equal(more.id, 'one'); assert.deepEqual(more.wide.marks, [[0, 0.4, 1, 0.2]]); assert.equal(alone.wide.marks, undefined); assert.notDeepEqual(more.wide.sizes, alone.wide.sizes); assert.deepEqual(more.phone, alone.phone)
   assert.deepEqual([more.wide.page, more.phone.page, alone.wide.page], ['two', undefined, undefined], 'pressing it opens the page it shows')
   // The row that's about somebody is marked in every cut that has all of it, and in none that's only that row.
-  const marked = async (look: number[], mark: number[]) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look, mark } } })).text).chapters[0].screens[0].pic.wide.mark
-  assert.deepEqual(await marked([0, 0.2, 1, 0.4], [0, 0.3, 1, 0.1]), [0, 0.25, 1, 0.25]); assert.equal(await marked([0, 0.3, 1, 0.1], [0, 0.3, 1, 0.1]), undefined); assert.equal(await marked([0, 0.5, 1, 0.4], [0, 0.3, 1, 0.1]), undefined)
+  const marked = async (look: number[], mark: any[]) => JSON.parse((await told(tale(screen({ kind: 'ink' })), { looks: { one: { look, mark } } })).text).chapters[0].screens[0].pic.wide.marks
+  assert.deepEqual(await marked([0, 0.2, 1, 0.4], [0, 0.3, 1, 0.1]), [[0, 0.25, 1, 0.25]]); assert.deepEqual(await marked([0, 0.2, 1, 0.4], [[0, 0.2, 1, 0.1], [0, 0.4, 1, 0.1], [0, 0.9, 1, 0.1]]), [[0, 0, 1, 0.25], [0, 0.5, 1, 0.25]]); assert.equal(await marked([0, 0.3, 1, 0.1], [0, 0.3, 1, 0.1]), undefined); assert.equal(await marked([0, 0.5, 1, 0.4], [0, 0.3, 1, 0.1]), undefined)
+})
+test('two pictures can share a screen, and a private one never goes online with the public one', async () => {
+  const pair = (o: any = {}) => tale(screen({ kind: 'face', also: { find: 'three', caption: 'Porcupine second' }, ...o })), one = (x: any) => JSON.parse(x.text).chapters[0].screens[0]
+  assert.deepEqual([one(await told(pair(), { looks: { three: { look: [0, 0, 0.5, 0.5] } } })).also.pic.id, one(await told(pair(), { hosted: true })).also.caption], ['three', 'Porcupine second'])
+  await assert.rejects(told(pair({ also: { find: 'two' } }), { hosted: true }), /isn't going online/)
+  const up = await told(pair({ also: { find: 'two', caption: 'Porcupine second' }, hosted: { find: 'one', words: 'Public.' } }), { hosted: true }); assert.equal(one(up).also, undefined); assert.ok(!/orcupine|"two"/.test(everyWord(up.out)))
+})
+test('two lines meet at the first person they share, and lines that never part are one line', async () => {
+  const step = (id: string): any => ({ person: { id, parents: [] } }), ids = (l: any[]) => l.map((x) => x.person.id).join('')
+  const m = meetOf([['a', 'b', 'x', 'y'].map(step), ['c', 'x', 'y'].map(step)])!; assert.deepEqual([ids(m.sides[0]), ids(m.sides[1]), ids(m.on)], ['ab', 'c', 'xy'])
+  assert.equal(meetOf([['a', 'x'].map(step), ['x'].map(step)]), null); assert.equal(meetOf([['a'].map(step), ['b'].map(step)]), null); assert.equal(meetOf([['a'].map(step)]), null)
+  const one = tale(screen()), asked = (line: any) => told({ ...one, chapters: [{ ...one.chapters[0], line }] })
+  assert.deepEqual(JSON.parse((await asked(['p4', 'p194'])).text).chapters[0].line, ['p4', 'p194']); await assert.rejects(asked(['p4', 'p777']), /p777/); await assert.rejects(asked(['p1', 'p2', 'p4']), /more than two/)
+})
+test('the Summary’s column is 800 wide and 148 from the edge, a small picture has its words beside it, and an open page is cleared by 24', () => {
+  const cut = (w: number, h: number): any => ({ w, h, max: w }), at = (w: number) => roomIn(w, 900)
+  assert.deepEqual([1440, 1280].map((w) => { const r = at(w); return [Math.round(r.left), Math.round(r.end - r.left), Math.round(w - r.end), r.tall] }), [[492, 800, 148, 440], [438, 694, 148, 400]])
+  assert.deepEqual([cut(284, 403), cut(2000, 1200), cut(500, 400)].map((c) => isBeside(c, at(1440))), [true, false, false]); assert.equal(isBeside(cut(284, 403), at(800)), false, 'no room for the words there')
+  assert.deepEqual([1440, 1280].map((w) => Math.round(at(w).end - slideFor(at(w), 532).by)), [884, 724]); assert.deepEqual(slideFor(at(1440), 0), { by: 0, wide: null })
+  const thin = slideFor(at(1000), 532); assert.equal(Math.round(at(1000).left - thin.by + thin.wide!), 1000 - 532 - 24)
+  assert.deepEqual([cut(2000, 1100), cut(700, 340), cut(800, 1100)].map((c) => onTop(c, at(1440))), [true, false, false])
 })
 test('the same story keeps its name, and a held picture is made once', async () => {
   const story = tale(screen({ kind: 'ink' }), screen({ kind: 'ink, same picture held', words: 'Mary was 16.' })), a = await told(story), b = await told(story), s = JSON.parse(a.text).chapters[0].screens

@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { Icon } from '../../ui/icons.tsx'
-import { biggest, Ink, Note, srcset, Words } from './parts.tsx'
-import type { Step, Story, StoryPicture } from './story.ts'
+import { biggest, Ink, Meet, Note, srcset, Words } from './parts.tsx'
+import { onTop, useRoom, type Room } from './room.ts'
+import { least, linesOf, meetOf, surenessOf, type Step, type Story, type StoryPicture } from './story.ts'
 
 /** The same story on a TV, one screen at a time. A clicker, the arrow keys, Space or the buttons move it. Nothing moves by itself. */
 export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: { f: Family; story: Story; steps: Step[]; at: number; still: boolean; onStep(i: number): void; onLeave(chapter: string | null): void }) {
@@ -37,18 +38,23 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
     return () => { gone = true; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
   }, [])
   // The next picture is fetched while this one is up.
-  useEffect(() => { const n = steps.slice(at + 1).find((x) => x.is === 'screen' && x.pic && !(s.is === 'screen' && x.pic === s.pic)); if (n?.is === 'screen' && n.pic) { const i = new Image(); i.sizes = '90vw'; i.srcset = srcset(n.pic.wide) } }, [at])
+  useEffect(() => { const n = steps.slice(at + 1).find((x) => x.is === 'screen' && x.pic && !(s.is === 'screen' && x.pic === s.pic)); if (n?.is === 'screen' && n.pic) { const i = new Image(); i.sizes = '75vw'; i.srcset = srcset(n.pic.wide) } }, [at])
 
+  const room = useRoom(), count = `${at + 1} of ${steps.length}`, meets = s.is === 'screen' && !!s.also && s.chapter.screens.at(-1) === s.screen && meetOf(linesOf(f, s.chapter))
   return (
     <dialog class="su-present-on dw dw-wall" data-cover tabIndex={-1} ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
-      {s.is !== 'cover' && s.is !== 'year' && <p class="su-when">{s.chapter.year}</p>}
-      <div class="su-stage" aria-live="polite"><div class="su-now" key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)}>
-        {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} />}<div class="su-said"><p class="dw-person">{tidy(story.title)}</p><p class="su-opening dw-story">{tidy(story.opening)}</p>{story.cover?.caption && <p class="su-note dw-small">{tidy(story.cover.caption)}</p>}</div></>}
+      {s.is === 'screen' && <p class="su-when"><span>{s.chapter.year}</span> <span class="su-of">{tidy(s.chapter.title)}</span></p>}
+      <div class="su-stage" aria-live="polite"><div class={`su-now${s.is === 'cover' ? put(story.cover, room) : s.is === 'screen' ? s.also ? ' is-couple' : put(s.pic, room) : ''}`} key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)}>
+        {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} caption={story.cover.caption} />}<div class="su-said"><p class="dw-person">{tidy(story.title)}</p><p class="su-opening dw-story">{tidy(story.opening)}</p></div></>}
         {s.is === 'year' && <div class="su-said su-alone"><p class="su-year dw-year">{s.chapter.year}</p><p class="su-title dw-person">{tidy(s.chapter.title)}</p></div>}
-        {s.is === 'screen' && <>{s.pic && <Big pic={s.pic} />}<div class={s.pic ? 'su-said' : 'su-said su-alone'}><Ink lines={s.ink} /><Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} label={s.screen.label} /><Note caption={s.caption} kind={s.pic?.kind} /></div></>}
+        {s.is === 'screen' && <>
+          {s.pic && (s.also ? <div class="su-both"><Big pic={s.pic} caption={s.caption} /><Big pic={s.also.pic} caption={s.also.caption} /></div> : <Big pic={s.pic} ink={s.ink} caption={s.caption} />)}
+          <div class={s.pic ? 'su-said' : 'su-said su-alone'}>{!s.pic && <Ink lines={s.ink} />}<Words f={f} text={s.screen.words} at="" onPerson={null} big={!s.pic} />{s.screen.label && <p class="su-least dw-small">{tidy(s.screen.label)}</p>}
+            {meets && <Meet f={f} at="" onPerson={null} {...meets} sure={least(linesOf(f, s.chapter).map((l) => surenessOf(l, s.chapter.screens)))} />}</div></>}
       </div></div>
       <div class="su-keys dw-glass">
         <button onClick={() => move(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
+        <span class="su-count dw-small">{count}</span>
         <button onClick={() => move(1)} aria-disabled={at === steps.length - 1} aria-label="Next"><Icon name="next" /></button>
         <button onClick={leave} aria-label="Leave"><Icon name="close" /></button>
       </div>
@@ -56,5 +62,13 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
   )
 }
 
-/** The mark is drawn at the picture's own size, so it stays on its line however the picture is fitted. */
-const Big = ({ pic }: { pic: StoryPicture }) => <div class="su-big-shot" style={{ '--most': `${pic.wide.max}px`, '--ratio': pic.wide.w / pic.wide.h }}><img alt={tidy(pic.alt)} src={biggest(pic.wide)} srcset={srcset(pic.wide)} sizes="90vw" width={pic.wide.w} height={pic.wide.h} draggable={false} />{pic.wide.mark && <svg class="su-big-mark" aria-hidden="true" viewBox={`0 0 ${pic.wide.w} ${pic.wide.h}`}><rect x={pic.wide.mark[0] * pic.wide.w} y={pic.wide.mark[1] * pic.wide.h} width={pic.wide.mark[2] * pic.wide.w} height={pic.wide.mark[3] * pic.wide.h} /></svg>}</div>
+const put = (pic: StoryPicture | null, room: Room) => (pic ? onTop(pic.wide, room) ? ' is-top' : ' is-side' : '')
+/** A print on the wall, with what it is right under it. The marks are drawn at the picture's own size, so they stay on their lines however it's fitted. */
+const Big = ({ pic, ink, caption }: { pic: StoryPicture; ink?: string[]; caption?: string }) => {
+  const { wide: c } = pic
+  return <div class="su-big" style={{ '--most': `${c.max}px`, '--ratio': c.w / c.h, '--own': pic.own.join(' ') }}>
+    <div class="su-big-shot dw-print"><img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes="75vw" width={c.w} height={c.h} draggable={false} />
+      {c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%`, width: `${m[2] * 100}%`, height: `${m[3] * 100}%` }} />)}</div>
+    <Note ink={ink} caption={caption} kind={pic.kind} />
+  </div>
+}

@@ -2,10 +2,10 @@ import type { Family, Step as Kin } from '../../data/family.ts'
 import type { Label, PictureKind } from '../../data/types.ts'
 
 // The story as tools/site/story.mjs writes it. Every rule about what may be shown is settled there, so nothing here decides it.
-export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number; /** the row that's about somebody, as shares of this cut: left, top, width, height */ mark?: [number, number, number, number]; /** the page this one is cut from, when that's what is shown */ page?: string }
+export interface Cut { w: number; h: number; sizes: { w: number; src: string }[]; /** the widest it may be shown, in pixels */ max: number; /** the rows that are about somebody, as shares of this cut: left, top, width, height */ marks?: [number, number, number, number][]; /** the page this one is cut from, when that's what is shown */ page?: string }
 export interface StoryPicture { id: string; own: [number, number, number]; kind: PictureKind; alt: string; title: string; wide: Cut; phone: Cut }
-export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; words: string; ink?: string[]; label?: Label; /** how we know, for whoever presses the label */ source?: string }
-export interface Chapter { id: string; year: number; title: string; screens: Screen[]; /** who the line down to today starts with, when the story asks for one */ line?: string }
+export interface Screen { kind: 'ink' | 'face' | 'place' | 'words'; hold?: boolean; pic?: StoryPicture; caption?: string; /** a second picture beside the first, each half as wide */ also?: { pic: StoryPicture; caption: string }; words: string; ink?: string[]; label?: Label; /** how we know, for whoever presses the label */ source?: string }
+export interface Chapter { id: string; year: number; title: string; screens: Screen[]; /** who the line down to today starts with, when the story asks for one. Two people are two lines, and they meet on the way. */ line?: string | string[] }
 export interface Story { format: 1; title: string; opening: string; cover: (StoryPicture & { caption?: string; /** somebody's looking out of it, so nothing may cover it */ faces?: boolean }) | null; chapters: Chapter[] }
 
 const had = new Map<string, Promise<Story>>(), here = new Map<string, Story>()
@@ -21,24 +21,30 @@ export function loadStory(base: string): Promise<Story> {
 }
 
 /** One step of the presenting: the cover, a chapter's year, or one screen. A held screen keeps the picture before it. */
-export type Step = { is: 'cover' } | { is: 'year'; chapter: Chapter } | { is: 'screen'; chapter: Chapter; screen: Screen; pic: StoryPicture | null; ink?: string[]; caption?: string }
+export type Step = { is: 'cover' } | { is: 'year'; chapter: Chapter } | { is: 'screen'; chapter: Chapter; screen: Screen; pic: StoryPicture | null; also?: Screen['also']; ink?: string[]; caption?: string }
 export function stepsOf(s: Story): Step[] {
   return [{ is: 'cover' }, ...s.chapters.flatMap((chapter): Step[] => {
     let was: Screen | null = null
     return [{ is: 'year', chapter }, ...chapter.screens.map((screen): Step => {
       if (!screen.hold) was = screen
-      return { is: 'screen', chapter, screen, pic: was?.pic ?? null, ink: screen.ink ?? (screen.hold ? was?.ink : undefined), caption: was?.caption }
+      return { is: 'screen', chapter, screen, pic: was?.pic ?? null, also: was?.also, ink: screen.ink ?? (screen.hold ? was?.ink : undefined), caption: was?.caption }
     })]
   })]
 }
 
-/** The line that closes a chapter, oldest first. Only a chapter whose story names somebody has one. */
-export const lineOf = (f: Pick<Family, 'line'>, c: Pick<Chapter, 'line'>) => (c.line ? f.line(c.line).toReversed() : [])
+/** The lines that close a chapter, oldest first. Only a chapter whose story names somebody has one. */
+export const linesOf = (f: Pick<Family, 'line'>, c: Pick<Chapter, 'line'>) => [c.line ?? []].flat().map((id) => f.line(id).toReversed())
+/** Two lines up to where they meet, and the one line from there on. Null when they never do, or when one is only the end of the other. */
+export function meetOf([a, b]: Kin[][]): { sides: [Kin[], Kin[]]; on: Kin[] } | null {
+  if (!a || !b) return null
+  const has = (l: Kin[], x: Kin) => l.some((y) => y.person.id === x.person.id), one = a.filter((x) => !has(b, x)), two = b.filter((x) => !has(a, x)), on = a.filter((x) => has(b, x))
+  return one.length && two.length && on.length ? { sides: [one, two], on } : null
+}
+const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
+export const least = (said: (Label | '')[]) => said.reduce<Label | ''>((a, b) => (b && (!a || RANK.indexOf(b) > RANK.indexOf(a)) ? b : a), '')
 /** The least sure step on a line, in words. A line is never surer than the chapter it closes, since a screen can doubt what the tree takes as given. */
 export function surenessOf(line: Kin[], screens: Pick<Screen, 'label'>[] = []): Label | '' {
-  const RANK: Label[] = ['On record', 'In the family tree', 'Family story', 'Probably', "We don't know"]
-  const said = [...line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? []), ...screens.flatMap((s) => s.label ?? [])]
-  return said.reduce<Label | ''>((a, b) => (!a || RANK.indexOf(b) > RANK.indexOf(a) ? b : a), '')
+  return least([...line.slice(1).flatMap((x, i) => x.person.parents.find((q) => q.id === line[i].person.id)?.label ?? []), ...screens.flatMap((s) => s.label ?? [])])
 }
 
 /** Whether anybody Find Someone has found is in a chapter: named in its words, or on its line down to today. */

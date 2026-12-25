@@ -105,7 +105,10 @@
   {
    "year": 1950,
    "title": "The same street",
-   "line": "p1",
+   "line": [
+    "p4",
+    "p410"
+   ],
    "screens": [
     {
      "kind": "face",
@@ -153,7 +156,12 @@
       "p194"
      ],
      "hosted": null,
-     "removable": false
+     "removable": false,
+     "also": {
+      "find": "face-p1",
+      "caption": "Walter"
+     },
+     "caption": "The bench"
     }
    ]
   }
