@@ -186,9 +186,6 @@ try {
     ok(hunt.cols === cols && hunt.clear >= 16 && then.y === hunt.y && moved === hunt.y && then.left === hunt.left, `and for search, and a page opened from it moves nothing (${JSON.stringify([hunt, then])})`); await g.keyboard.press('Escape'); await W(g, 600)
   }
   if (!touch) await g.setViewportSize({ width, height })
-  // A page says how sure we are of somebody's years the same way Lives does, whatever the lines under it say.
-  { const weak = (x) => x.born?.label === 'Probably' && x.died && !x.living && x.back > 3, said = []; for (const x of site.people.filter(weak).slice(0, 4)) { await go(g, `#/everyone/${x.id}`, 500); said.push(await g.locator('.every .sheet .years').innerText()) }
-    ok(said.length > 0 && said.every((x) => /probably|family story/i.test(x)), `a page never leaves out that somebody's years are only probable (${said.length} looked at)`); await go(g, '#/everyone', 500) }
   // The × has clear space around it at every width and size of type: 12px from the portrait, and nothing of the name under it.
   if (small && height > width) {
     const near = [], face = site.people.find((x) => x.pictures.some((q) => q.face) && x.id !== 'you'); await go(g, `#/everyone/${face.id}`, 1200)
@@ -215,6 +212,13 @@ try {
   await go(t, '#/artifacts', 900); await t.locator('.ar-hung button').first().click(); await W(t, 1200); await read('a picture open'); const how = t.locator('button', { hasText: 'How We Know' }).first(); if (await how.count()) { await how.click(); await W(t, 200); await read('how we know') } await t.keyboard.press('Escape'); await W(t, 700)
   const kept = site.people.find((x) => x.id !== 'you' && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
   ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
+
+  // A page says how sure we are of somebody's years the same way Lives does, even when a line under it gives the same years on record.
+  { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && !x.near).slice(0, 3).map((x) => x.id)
+    const told = (id) => { const p = site.people.find((x) => x.id === id); return { text: `Lived from ${p.born.year} to ${p.died.year}.`, label: 'On record', source: 'A page' } }
+    await d.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), x = await res.json(); for (const id of whose) { const p = Array.isArray(x.people) ? x.people.find((y) => y.id === id) : x.people[id]; if (p?.born) p.born.label = 'Probably'; if (p?.lines) p.lines.unshift(told(id)) } await r.fulfill({ response: res, json: x }) })
+    await d.goto(`${on}#/timeline`); await d.waitForSelector('.view h1'); const said = []; for (const id of whose) { await go(d, `#/timeline?person=${id}`, 900); said.push(await d.locator('.sheet .years').innerText()) }
+    ok(said.length === 3 && said.every((x) => /^probably \d/i.test(x)), `a page never leaves out that somebody's years are only probable (${said})`); await d.context().close() }
 
   // One view's files never come.
   const n = await fresh(); await n.goto(`${on}#/timeline`); await n.waitForSelector('.view h1'); await n.route(/assets\/places-[^/]*\.js/, (r) => r.abort()); await go(n, '#/places', 1500)
