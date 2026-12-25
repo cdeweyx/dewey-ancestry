@@ -95,8 +95,9 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     // A person's page covers the right of the map, so the place that opened it slides clear.
     const held = right && !open ? marks.find((m) => m.id === pressed.current) : undefined, by = held ? Math.max(0, held.x + held.d / 2 + 60 - (W - right)) : 0
     if (by) { cam.x -= by; for (const m of marks) m.x -= by }
+    const over = looking || right
     // With a page open the map slides over, and a picture cut by the edge of the window would be a sliver with no name.
-    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > 4) : looking ? marks.filter((m) => m.x < W - looking) : marks
+    const seen = open ? marks.filter((m) => m.x - m.d / 2 > 4 && m.x - m.w / 2 > 4) : over ? marks.filter((m) => m.x < W - over) : marks
     const ships = routes.flatMap((r, i): Ship[] => {
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
       const thin = (small && r.line.narrow) || r.line, drop = home.k < 0.85 ? 11 : 0, l = { ...thin, way: thin.way.map(([x, y]): [number, number] => [x, y + drop]) }, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), probably = v.label !== 'On record', name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
@@ -107,7 +108,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       return [named(l.t)]
     })
     const sea = files.atlas.sea
-    return place({ id: open === 'crossings' ? open : 'all', cam, marks: seen, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : looking ? [W - looking, 0, W, H] : null)
+    return place({ id: open === 'crossings' ? open : 'all', cam, marks: seen, ships, sea: sea ? { name: sea.name, x: sea.x * cam.k + cam.x, y: sea.y * cam.k + cam.y } : null }, open ? [room[2], 0, W, H] : over ? [W - over, 0, W, H] : null)
   }
   /** Where every name goes, clear of the frame's own controls and of the words on the water. */
   function place(s: Scene, taken: Box | null): Scene {
