@@ -151,6 +151,10 @@ export function only(all: Piece[], sort: Sort): Piece[] {
   const had = kinds.get(all) ?? { photos: all.filter((x) => !isRecord(x.pic)), records: all.filter((x) => isRecord(x.pic)) }; kinds.set(all, had); return had[sort]
 }
 const kinds = new WeakMap<Piece[], { photos: Piece[]; records: Piece[] }>()
+/** Whether there are both photos and records, so there's something to choose between. */
+export const hasBoth = (all: Piece[]) => only(all, 'photos').length > 0 && only(all, 'records').length > 0
+/** What the wall shows when somebody asks for this. The other side when there's nothing on this one, so nobody lands on an empty wall. */
+export const sideOf = (all: Piece[], want: Sort): Sort => (!all.length || only(all, want).length ? want : want === 'photos' ? 'records' : 'photos')
 /** Finds a picture by any of the names it has in the family file. */
 export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id) || x.also.includes(id))
 

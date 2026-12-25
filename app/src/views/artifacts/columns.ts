@@ -157,7 +157,10 @@ export function layColumns(shapes: Shape[], room: number, sizes = COLUMNS): Row[
   const first = opening(items, room), rest = first ? items.slice(first.n) : items, out = trade(rest, room)
   if (first) out.unshift(first.t)
   return out.map(({ cols, ws, full }): Row => {
+    // A column can't be narrower than its words, so a tall print in one can stand above its row. It comes down to it, with a little wall beside it.
+    const hs = cols.map((c, n) => tall(c, ws[n])), slim = (n: number) => cols[n].length === 1 && ws[n] <= C.narrow + 0.01, rest = Math.max(0, ...hs.filter((_, n) => !slim(n)))
+    const down = (n: number, w: number, per: number) => (slim(n) && hs[n] > rest && rest > hs[n] * 0.8 ? Math.min(w, (rest - WHITE) / per) : w)
     const years = cols.flat().map(({ x }) => x.year).filter((y): y is number => typeof y === 'number')
-    return { full, year: years.length ? Math.max(...years) : null, cols: cols.map((c, n) => c.map(({ i, cap, per, words }): Cell => { const w = Math.min(ws[n] - WHITE, cap), mat = (ws[n] - WHITE - w) / 2; return { i, w, h: w * per, room: ws[n], words: words(ws[n]), ...(mat > 0.5 && { mat }) } })) }
+    return { full, year: years.length ? Math.max(...years) : null, cols: cols.map((c, n) => c.map(({ i, cap, per, words }): Cell => { const at = Math.min(ws[n] - WHITE, cap), mat = (ws[n] - WHITE - at) / 2, w = down(n, at, per); return { i, w, h: w * per, room: ws[n], words: words(ws[n]), ...(mat > 0.5 && { mat }) } })) }
   })
 }

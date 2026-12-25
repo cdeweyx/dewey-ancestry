@@ -139,7 +139,7 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 - **Only what has a year hangs here.** A guessed one hangs in its place and says "About 1900". One without a year is on the page of whoever is in it.
 - **The years run down the wall.** A row can hold them in any order, and nothing in it is more than 8 years newer than what's above. The first row is the one exception: it's the newest few, a face first, and its stones and records last.
 - **Small scans stay sharp,** since no picture passes half its own pixels. One that would stand under 200px tall may go 1.3 times past that. A small one gets more white on every side, so its print comes up to its row, and that's best under 20px. Or it shares a column.
-- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall. Only the last row may stop short.
+- **No holes.** Rows are chosen together, not one at a time, and a few pictures trade places when that fills a row better. They aim for 300px, or 115 when a row is all strips. A strip stays at least 59px tall. Only the last row may stop short, or one long clipping alone.
 - **A phone held sideways** has the same wall with lower rows, 185px or so.
 - **An open picture's card and a person's page are the same 500px,** so the picture never moves or gets covered when one takes the other's place.
 
