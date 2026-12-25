@@ -17,8 +17,8 @@ import './tree.css'
 const left = new Map<string, number>()
 /** Everybody arrives one after the other the first time, and never again. */
 let arrived = false
-/** Their years on a card, as their page has them: "1822 to 1896", a wider space, then "Family story". Nothing at all when we don't know any. */
-const Lived = ({ p }: { p: Person }) => { const { years, label } = yearsOf(p); return years ? <small>{years}{label && <><span class="tree-gap"> </span><span class="tree-sure">{label}</span></>}</small> : null }
+/** Their years on a card, as their page has them: "1822 to 1896" or "Probably 1822 to 1896". Nothing at all when we don't know any. */
+const Lived = ({ p }: { p: Person }) => { const { years } = yearsOf(p); return years ? <small>{years}</small> : null }
 /** Their face, in every size there is. */
 const faceOf = (p: Person) => { const face = picturesOf(p).find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null }
 /** The drawing keeps its shape down to this size, and past it the whole thing gets smaller. */
