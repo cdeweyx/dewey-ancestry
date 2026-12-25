@@ -63,11 +63,11 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
 }
 
 const put = (pic: StoryPicture | null, room: Room) => (pic ? onTop(pic.wide, room) ? ' is-top' : ' is-side' : '')
-/** A print on the wall, with what it is right under it. The marks are drawn at the picture's own size, so they stay on their lines however it's fitted. */
+/** A print on the wall, with what it is right under it. The marks are drawn at the picture's own size, so they stay on their lines however it's fitted. `src` comes last, or Safari fetches the biggest file as well. */
 const Big = ({ pic, ink, caption }: { pic: StoryPicture; ink?: string[]; caption?: string }) => {
   const { wide: c } = pic
   return <div class="su-big" style={{ '--most': `${c.max}px`, '--ratio': c.w / c.h, '--own': pic.own.join(' ') }}>
-    <div class="su-big-shot dw-print"><img alt={tidy(pic.alt)} src={biggest(c)} srcset={srcset(c)} sizes="75vw" width={c.w} height={c.h} draggable={false} />
+    <div class="su-big-shot dw-print"><img alt={tidy(pic.alt)} sizes="75vw" srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} draggable={false} />
       {c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%`, width: `${m[2] * 100}%`, height: `${m[3] * 100}%` }} />)}</div>
     <Note ink={ink} caption={caption} kind={pic.kind} />
   </div>
