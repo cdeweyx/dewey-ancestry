@@ -11,17 +11,20 @@ export interface Page {
   lines: [number, number, number, number][]
 }
 /** The files made for this view alone, by tools/artifacts/whole-pages.mjs. */
-export interface Made { pages: Record<string, Page>; /** where the family's own words start on a strip, 0 to 1 from its left end */ starts: Record<string, number>; /** the same for the smaller window on the wall, where the other spot would begin in the middle of a word */ leads: Record<string, number>; /** the row a record's title is about, or null when it's about the whole of it */ rows: Record<string, Row | null>; /** the family's own lines on a page, when the finds list also boxes the head of the page or boxes them loosely: which of its boxes, counting from 0, or a row read off by eye */ lines: Record<string, (number | Row)[]>; /** where each record or picture is from, for the line under its title */ places: Record<string, string>; /** the records a phone opens on, first to last, one to a row. A tall page shows only a part of itself there: how far down it starts, and how much of it shows, 0 to 1. */ first: Record<string, [number, number] | null> }
+export interface Made { pages: Record<string, Page>; /** where the family's own words start on a strip, 0 to 1 from its left end */ starts: Record<string, number>; /** the same for the smaller window on the wall, where the other spot would begin in the middle of a word */ leads: Record<string, number>; /** the row a record's title is about, or null when it's about the whole of it */ rows: Record<string, Row | null>; /** the family's own lines on a page, when the finds list also boxes the head of the page or boxes them loosely: which of its boxes, counting from 0, or a row read off by eye */ lines: Record<string, (number | Row)[]>; /** where each record or picture is from, for the line under its title */ places: Record<string, string>; /** the records a phone opens on, first to last, one to a row. A tall page shows only a part of itself there: how far down it starts, and how much of it shows, 0 to 1. */ first: Record<string, [number, number] | null>; /** pictures with a written rule about how they may be shown, like a team nobody can pick a face from. They only open whole: nothing marked, no closer look and no other page. */ together: string[] }
 /** A row on a picture, 0 to 1: x, y, width, height, and how far it drops from the picture's left end to its right, since pages lie crooked. */
 export type Row = [number, number, number, number, number]
-export const NONE: Made = { pages: {}, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {} }
+export const NONE: Made = { pages: {}, starts: {}, leads: {}, rows: {}, lines: {}, places: {}, first: {}, together: [] }
 
 /** Fetched once for the visit. With none, the view does without whole pages. */
 let had: Promise<Made> | null = null
-export const fetchMade = (base: string) => (had ??= fetch(`${base}index.json`).then((r) => (r.ok ? r.json() : NONE)).then((x) => ({ pages: x.pages ?? {}, starts: x.starts ?? {}, leads: x.leads ?? {}, rows: x.rows ?? {}, lines: x.lines ?? {}, places: x.places ?? {}, first: x.first ?? {} })).catch(() => { had = null; return NONE }))
+export const fetchMade = (base: string) => (had ??= fetch(`${base}index.json`).then((r) => (r.ok ? r.json() : NONE)).then((x) => ({ pages: x.pages ?? {}, starts: x.starts ?? {}, leads: x.leads ?? {}, rows: x.rows ?? {}, lines: x.lines ?? {}, places: x.places ?? {}, first: x.first ?? {}, together: x.together ?? [] })).catch(() => { had = null; return NONE }))
 
+const together = (made: Made, x: Piece) => x.says.some((y) => made.together.includes(y.id))
+/** The parts of a picture worth a closer look, each with its own button. */
+export const closerOf = (made: Made, x: Piece) => (together(made, x) ? [] : x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45))
 export const pageOf = (made: Made, x: Piece): Page | null => {
-  if (!x.says.every((y) => wholeIsOpen(y.year)) || x.pic.whole) return null
+  if (!x.says.every((y) => wholeIsOpen(y.year)) || x.pic.whole || together(made, x)) return null
   // With none of its lines the family's, it's another page of the same book.
   return x.says.map((y) => (made.lines[y.id]?.length === 0 ? undefined : made.pages[y.id])).find(Boolean) ?? null
 }
@@ -36,7 +39,7 @@ export const leadOf = (made: Made, x: Piece) => x.says.map((y) => made.leads[y.i
 export const firstOf = (made: Made, x: Piece) => { const all = Object.keys(made.first), n = all.findIndex((id) => x.says.some((y) => y.id === id)); return n < 0 ? undefined : { n, part: made.first[all[n]] } }
 /** The row its title is about, for the gold band. The rows somebody read off by eye come first, then the part the finds list says is worth going to. */
 export function rowOf(made: Made, x: Piece): Row | null {
-  if (x.pic.whole || x.pic.kind !== 'Record') return null
+  if (x.pic.whole || x.pic.kind !== 'Record' || together(made, x)) return null
   for (const y of x.says) if (y.id in made.rows) return made.rows[y.id]
   const z = x.pic.zoom
   return z && z[2] * z[3] < 0.45 ? [...z, 0] : null
