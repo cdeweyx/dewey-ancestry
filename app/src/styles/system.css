@@ -30,7 +30,7 @@
   --dw-page-top: 88px;
 
   --dw-glass: rgb(252 253 251 / .8);
-  --dw-glass-read: rgb(252 253 251 / .96);
+  --dw-glass-read: rgb(252 253 251); /* solid: at .985, dark words behind it still show */
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
   --dw-glass-fall: 1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165);
 
@@ -67,13 +67,13 @@
 .dw-bar > .dw-lens { position: absolute; inset-block: 5px; left: 0; width: var(--w); translate: var(--x) 0; border-radius: 999px; background: linear-gradient(#2f4742, var(--dw-lens) 85%); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16), inset 0 1.25px .5px rgb(255 255 255 / .3), 0 1px 3px rgb(10 30 25 / .4); }
 .dw-bar > [aria-current], .dw-bar > [aria-pressed='true'] { color: #fff; }
 /* A view's own choices, along the top: the same bar, smaller, with a pale lens. */
-.dw-bar.is-choice { height: 46px; }
+.dw-bar.is-choice { height: 46px; background: var(--dw-glass-read); }
 .dw-bar.is-choice > a, .dw-bar.is-choice > button { padding: 4px 18px 0; font-size: 1.118rem; color: var(--dw-ink); }
 .dw-bar.is-choice > .dw-lens { background: var(--dw-lens-pale); box-shadow: 1px 1px 4px rgb(20 35 55 / .12); }
 
 .dw-find { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 18px; color: var(--dw-ink); font: 450 var(--dw-t-fact)/1 var(--dw-sans); cursor: pointer; }
 /* The drawn glass is 19px across, or 21 in the round one, and the space round it in its own box doesn't count. */
-.dw-find .icon { width: 25px; height: 25px; margin: 0 -2.6px 0 -3.4px; }
+.dw-find .icon { width: 25px; height: 25px; margin: 0 -2.6px 0 -3.4px; translate: 0 -.75px; }
 .dw-find.is-open { width: 500px; background: var(--dw-glass-read); }
 
 /* It stops 16px above the bar, which never moves. */
