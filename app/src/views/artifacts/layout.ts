@@ -1,4 +1,4 @@
-import { ACROSS, AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from './look.ts'
+import { AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from './look.ts'
 
 /** What the layout needs to know about a picture, and nothing else. `cap` is the widest it may be. */
 export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null }
@@ -43,7 +43,7 @@ function breakUp(all: Shape[], room: number, s: Sizes, kind: 'pics' | 'ink', oth
       if (!r) break
       if (!r.full) { const h = Math.min(want * 1.12, most); r = { ...r, cells: r.cells.map((c) => cellAt(all[c.i], c.i, h, s.words)), h } }
       const off = Math.log(r.h / want), empty = r.full ? 0 : 1 - Math.min(1, total(r.cells, s.gap) / room)
-      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8 + apart(all, i, j) + Math.min(12, across(all, i, j, other) / ACROSS)
+      const cost = best[i] + 0.1 + off * off * 4 + 3 * uneven(r.cells, r.h) + (r.full ? 0 : 2) + empty * empty * 8 + apart(all, i, j) + Math.min(12, across(all, i, j, other) / s.across)
       if (cost < best[j]) { best[j] = cost; cut[j] = i; made[j] = r.slide ? { kind: 'slide', cells: [slideCell(all[i], i, room, s.ink.least)], full: true } : { kind, cells: r.cells, full: r.full } }
     }
   }

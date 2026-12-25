@@ -12,9 +12,11 @@ export interface Sizes {
   ink: { want: number; least: number; most: number }
   /** The narrowest a caption may be, whatever the print over it */
   words: number
+  /** This many years out of order cost a row 1, and stopping short of the edge costs 2. Fewer makes the years truer and the right edge rougher. */
+  across: number
 }
-export const WIDE: Sizes = { gap: 20, pic: { want: 300, least: 230, most: 390 }, ink: { want: 120, least: 74, most: 190 }, words: 112 }
-export const PHONE: Sizes = { gap: 14, pic: { want: 190, least: 120, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112 }
+export const WIDE: Sizes = { gap: 20, pic: { want: 300, least: 230, most: 390 }, ink: { want: 120, least: 74, most: 190 }, words: 112, across: 5 }
+export const PHONE: Sizes = { gap: 14, pic: { want: 190, least: 120, most: 460 }, ink: { want: 96, least: 72, most: 176 }, words: 112, across: 0.5 }
 /** Under this many pixels of room it's laid out as a phone. */
 export const PHONE_ROOM = 640
 /** How tall a strip stands on a phone, where only its first words fit. */
@@ -26,8 +28,6 @@ export const STRIP = 2
 export const THIN = 60
 /** A row that almost reaches the edge may open each gap by this much to get there. More than that and it ends short, with its gaps as they are. */
 export const LOOSE = 16
-/** This many years out of order cost a row 1, and stopping short of the edge costs 2. Fewer makes the years truer and the right edge rougher. */
-export const ACROSS = 5
 /** About how many pictures are laid out at once. More makes better rows and takes longer. */
 export const AT_ONCE = 14
 
