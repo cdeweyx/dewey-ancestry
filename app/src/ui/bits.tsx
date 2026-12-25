@@ -42,12 +42,16 @@ export const initials = (p: Person) => {
 /** In a list of people, the space where a face goes is always there, so names line up. With no photo it holds initials and never a drawn face. */
 export const FaceSlot = ({ p }: { p?: Person }) => p && faceOf(p)?.face ? <Face p={p} /> : <span class={`face initials${p?.name.known ? '' : ' unknown'}`} aria-hidden="true">{p && initials(p)}</span>
 
+// Safari doesn't give the focus to a button that's pressed, so the last one pressed is remembered here.
+let pressed: { on: HTMLElement | null; at: number } = { on: null, at: 0 }
+addEventListener('click', (e) => { pressed = { on: (e.target as Element | null)?.closest?.<HTMLElement>('button, a[href]') ?? null, at: performance.now() } }, true)
+
 /** Moves the reading position to what just opened, and hands it back when it closes. */
 export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
   const ref = useRef<T>(null)
   useEffect(() => {
     if (!on) return
-    const was = document.activeElement as HTMLElement | null
+    const now = document.activeElement as HTMLElement | null, was = now && now !== document.body ? now : performance.now() - pressed.at < 1000 ? pressed.on : now
     ref.current?.focus({ preventScroll: true })
     return () => { if (was?.isConnected && (document.activeElement === document.body || !document.activeElement)) was.focus({ preventScroll: true }) }
   }, [key, on])

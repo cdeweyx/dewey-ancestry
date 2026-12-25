@@ -336,7 +336,7 @@ export class Stage {
     const w = el.offsetWidth, h = el.offsetHeight, x1 = this.host.clientWidth - this.opts.inset.right - 32 - w, y1 = this.host.clientHeight - 110 - h, fit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
     let to = [fit(x < cx ? x - 20 - w : x + 20, 32, x1), fit(y - h, 88, y1)]
     if (!this.zoomed) { const free = skyOver(s!), clear = (l: number, t: number) => { for (let i = 0; i <= 6; i++) for (const v of [t - 14, t + h / 2, t + h + 14]) { const dx = l - 14 + ((w + 28) * i) / 6 - cx, dy = v - cy; if (Math.hypot(dx, dy) < free(Math.atan2(-dy, -dx)) * z) return false } return true }
-      let least = Infinity; for (let t = 88; t <= y1; t += 12) for (let l = 32; l <= x1; l += 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t)) { least = far; to = [l, t] } } }
+      let least = 160; /* any farther and it's not beside them */ for (let t = 88; t <= y1; t += 12) for (let l = 32; l <= x1; l += 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t)) { least = far; to = [l, t] } } }
     el.style.transform = `translate(${Math.round(to[0])}px,${Math.round(to[1])}px)`
   }
   private sliding = false

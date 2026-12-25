@@ -195,6 +195,9 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   const [inPlace] = useState(!!inPlaceOf) // taking over from the sheet on the ground, so it's simply there
   const { box, on, back } = usePull({ small, enter: !inPlace, shut: onClose, fill: true, leaving })
   const scroll = () => box.current?.querySelector<HTMLElement>(':scope > .sheet-scroll')
+  // Once the name has scrolled off, it stays at the top, smaller.
+  const [past, setPast] = useState(false)
+  const look = () => { const s = scroll(), h = s?.querySelector<HTMLElement>('h2'); if (s && h) setPast(h.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 24) }
   // The last person's words, taken just before they're replaced.
   const shown = useRef(id), old = useRef<{ nodes: Element[]; top: number; high: number } | null>(null)
   if (shown.current !== id) { const e = box.current, s = scroll(); if (e && s) { old.current = { nodes: [s], top: s.scrollTop, high: e.offsetHeight }; depths.set(shown.current, s.scrollTop) } shown.current = id }
@@ -202,6 +205,7 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     const o = old.current; old.current = null; if (o) { swap(box.current!, o); back() }
     // Walking on to somebody starts at their name. Going Back finds the page where it was left.
     if (!came.byPress) scroll()!.scrollTop = depths.get(id) ?? 0
+    look()
   }, [id])
   // The face opens into its picture, so a small copy of that is fetched as soon as the sheet has settled.
   useEffect(() => { const t = setTimeout(() => fetchEarly(box.current?.querySelector<HTMLElement>('.who-face') ?? null), 600); return () => clearTimeout(t) }, [id])
@@ -216,8 +220,9 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
   return (
     <>
       {small && <div class={`dw-dim sheet-dim${leaving ? ' leaving' : ''}`} onClick={onClose} />}
-      <section ref={box} inert={leaving || undefined} class={`sheet fill dw${inPlace ? ' in-place' : ''}`} aria-label={label} {...on}>
-        <Fragment key={id}><div class="sheet-scroll" tabIndex={-1} onScroll={(e) => depths.set(id, e.currentTarget.scrollTop)}>{head}{children}</div></Fragment>
+      <section ref={box} inert={leaving || undefined} class={`sheet fill dw${inPlace ? ' in-place' : ''}${past ? ' is-past' : ''}`} aria-label={label} {...on}>
+        <Fragment key={id}><div class="sheet-scroll" tabIndex={-1} onScroll={(e) => { depths.set(id, e.currentTarget.scrollTop); look() }}>{head}{children}</div></Fragment>
+        <p class="sheet-name dw-part" aria-hidden="true">{label}</p>
         <i class="sheet-bar" aria-hidden="true" />
         <button class="sheet-x dw-tap" onClick={onClose} aria-label={closeText}><Icon name="close" /></button>
       </section>

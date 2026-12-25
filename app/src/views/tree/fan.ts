@@ -45,7 +45,7 @@ export function fanLayout(kin: Kin, room: Room, wheel = false): FanScene {
   cut(kin.you, start, start + turn)
 
   interface Put { lines: string[]; size: number; w: number; h: number; face: number; at: Spot }
-  const put = (s: Slot, lines: string[], size: number, face: number): Put => { const each = lines.map((t) => wide(t, size, s.person.name.known ? 'name' : 'plain')), w = Math.max(...each), h = lines.length * size * look.lead; return { lines, size, w, h, face, at: roomFor(wedges.get(s)!, each, h, face, s.back <= 4, wheel ? 5 : 3) } }
+  const put = (s: Slot, lines: string[], size: number, face: number, spare = wheel ? 5 : 3): Put => { const each = lines.map((t) => wide(t, size, s.person.name.known ? 'name' : 'plain')), w = Math.max(...each), h = lines.length * size * look.lead; return { lines, size, w, h, face, at: roomFor(wedges.get(s)!, each, h, face, s.back <= 4, spare) } }
   const best = (all: Put[]) => all.reduce((a, b) => (b.at.z < a.at.z * 0.98 ? b : a)), said = new Map<Slot, Put>()
   // Everybody in the first four rings is named from the start, each ring at one size and none bigger than the ring inside it. A phone's wheel names the three sides.
   let top = 99
@@ -54,7 +54,8 @@ export function fanLayout(kin: Kin, room: Room, wheel = false): FanScene {
     // on one line or two, and without a middle name before anything smaller
     const ways = (s: Slot, size: number, pic: boolean) => {
       const name = kin.name(s.person), two = s.person.name.known ? twoLines(name) : twoHalves(name), short = s.person.name.known && two.length > 1 ? [two[0].split(' ')[0], two[1]] : two, f = pic ? face(s) : 0
-      let last: Put | null = null; for (const lines of wheel ? [two] : back > 2 ? [two, short] : [[name], two, short]) { last = put(s, lines, size, f); if (last.at.z === 1) return last } return last!
+      // some air around it if there is any
+      let last: Put | null = null; for (const spare of wheel ? [5] : [8, 3]) for (const lines of wheel ? [two] : back > 2 ? [two, short] : [[name], two, short]) { last = put(s, lines, size, f, spare); if (last.at.z === 1) return last } return last!
     }
     const row = kin.slots.filter((s) => s.back === back), sizes: [number, boolean][] = []
     for (const pic of [true, false]) for (let size = full; size >= look.fanLeast; size -= 0.5) sizes.push([size, pic])

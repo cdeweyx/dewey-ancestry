@@ -1,13 +1,13 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
-import { lifespan, nameFor } from '../data/family.ts'
+import { nameFor } from '../data/family.ts'
 import { kinLine } from '../data/words.ts'
 import type { Label, Person } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
 import { loadLanding, type LandStep, type OnTheGround, type Words } from '../landing.ts'
 import { tidy, useFocusHere } from './bits.tsx'
-import { Told } from './person.tsx'
+import { Told, Years } from './person.tsx'
 import { Icon } from './icons.tsx'
 import { Grip, edge, usePull } from './sheet.tsx'
 
@@ -106,7 +106,7 @@ export function Ground({ f, p, still, small, part, onLeave, onShown, onRisen, sh
         <button class="btn back-btn" onClick={back}><Icon name={step === 'land' ? 'up' : 'back'} />Back</button>
         {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={nameFor(f, p)} back={inked.current} ink={() => now.current === 'ink'}>
           <div class="sheet-scroll">
-            <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p>{(p.born || p.died) && <p class="dw-fact">{lifespan(p)}</p>}</div></header>
+            <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person">{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p><Years p={p} /></div></header>
             {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'See the Record' : 'Find the Name'}</span></button></div>}
             {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">Map</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
             {words && <div class="tolds">{lines.map((l, i) => <Told key={`${step} ${i}`} class="dw-caption" text={l.text} label={l.label.replace('’', "'") as Label} source={l.source} />)}</div>}
