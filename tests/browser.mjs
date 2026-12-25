@@ -58,7 +58,7 @@ try {
   await p.keyboard.press('Enter'); await p.waitForTimeout(3500); ok(/person/.test(await hash(p)), 'Enter opens them'); await tidy(p, 'a person')
   await p.goBack(); await p.waitForTimeout(1500); ok(!/person/.test(await hash(p)), 'Back closes the person')
 
-  await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/nobody called/i.test(await p.locator('.find-results').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  await p.keyboard.press('/'); await p.waitForSelector('.find.is-open'); await p.keyboard.type('zzzzqq'); await p.waitForTimeout(300); ok(/nothing found/i.test(await p.locator('.find-results').innerText()), 'a name that isn’t there says so'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
   await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(!(await p.locator('.find.is-open').count()), 'Escape clears it, then closes it')
 
   const by = (f) => P.find(f), odd = {
