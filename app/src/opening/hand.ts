@@ -3,7 +3,9 @@
 import type { Pose, Spot } from './scene.ts'
 
 export interface Eye { x: number; z: number; d: number }
-const FOV = Math.tan((18 * Math.PI) / 180), Y = 0.08
+/** How high the map's ground is, where it's flat. */
+export const GROUND = 0.08
+const FOV = Math.tan((18 * Math.PI) / 180), Y = GROUND
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const ss = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 /** The map's own tilt: less steeply down as it comes closer, and on a phone a little steeper on the way from the opening's height. */

@@ -33,3 +33,5 @@
 .told-says { display: block; font-size: var(--t-s); line-height: 1.4; color: var(--cream-2); } .page .told-says { color: var(--ink-2); } .told-says:not(:empty) { margin-bottom: .4rem; }
 .kin-none { justify-content: center !important; }
 .phone-page { position: fixed; inset: 0; margin: auto; width: min(32rem, calc(100vw - 1.5rem)); height: fit-content; max-height: calc(100dvh - 1.5rem); overflow: auto; padding: var(--s-6); }
+/* The map's own names wait until the opening has gone. */
+.sky .flight-labels { transition: opacity .3s; } .sky.under .flight-labels { opacity: 0; transition: none; }
