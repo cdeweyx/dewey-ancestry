@@ -66,7 +66,7 @@ try {
   // Nothing to press is under 44, no text is under 15, and it all fits.
   const tight = await p.evaluate(() => [...document.querySelectorAll('.views a, .pair a, .row a, .find-open, .name')].flatMap((e) => { const r = e.getBoundingClientRect(), z = parseFloat(getComputedStyle(e).fontSize); const h = e.closest('.dw-bar')?.getBoundingClientRect().height ?? r.height; return r.width >= 44 && h >= 44 && (z >= 15 || !e.innerText) && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight ? [] : [`${e.innerText || 'find'} ${Math.round(r.width)}x${Math.round(r.height)} at ${z}px`] })); ok(!tight.length, `everything in it is big enough and on the screen ${tight}`)
   const lens = () => p.evaluate(() => [...document.querySelectorAll('.dw-bar')].filter((b) => b.checkVisibility() && b.querySelector('.dw-lens') && b.querySelector('[aria-current]')).map((b) => { const l = b.querySelector('.dw-lens').getBoundingClientRect(), a = b.querySelector('[aria-current]').getBoundingClientRect(); return Math.round(Math.max(Math.abs(l.left - a.left), Math.abs(l.width - a.width))) }))
-  await go(p, '#/timeline', 900); const under = await lens(); ok(under.length > 0 && under.every((x) => x <= 1), `the lens is under the lit word (${under})`)
+  await go(p, '#/timeline', 900); const under = await lens(); ok(wordy.length > 0 && under.every((x) => x <= 1), `the lens is under the lit word (${under})`)
   // Nothing in the frame lies on anything else in it.
   const crossed = () => p.evaluate(() => { const all = [...document.querySelectorAll('.name, .pair, .views, .find, .row > *')].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => [e.className || e.tagName, e.getBoundingClientRect()]), hit = []; for (const [i, [n, a]] of all.entries()) for (const [m, c] of all.slice(i + 1)) if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) hit.push(`${n} on ${m}`); return hit })
   for (const at of ['#/', '#/tree', '#/artifacts', '#/places']) { await go(p, at, 700); const hit = await crossed(); if (hit.length) ok(false, `${at}: ${hit}`) }
@@ -128,7 +128,7 @@ try {
   }
 
   // Under an open page's last line there's nothing to read: not its own words, and not the view's. The view is scrolled until some of its words are right there.
-  const under = []
+  const wordy = []
   for (const v of [...views, 'everyone']) {
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
     await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200)
@@ -138,7 +138,7 @@ try {
     const there = v !== 'places' && await p.evaluate((foot) => {
       const box = document.querySelector('.view-in'), near = () => [...(box?.querySelectorAll('*') ?? [])].filter((e) => !e.closest('.sheet') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 2)).map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.right > foot.x + 20 && r.left < foot.x + foot.width - 20), y = foot.y + 22
       for (const r of near().sort((a, b) => Math.abs(a.top - y) - Math.abs(b.top - y)).slice(0, 12)) { const was = box.scrollTop; box.scrollTop += r.top - y; if (Math.abs(box.scrollTop - was - (r.top - y)) < 2) return true; box.scrollTop = was } return false
-    }, foot); if (there) { under.push(v); await W(p, 400) }
+    }, foot); if (there) { wordy.push(v); await W(p, 400) }
     // The wall's pictures go down to the window's edge on a computer, behind the glass. Words don't, so there it's only the words that are looked for.
     if (v === 'artifacts' && !small) await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-prints">.ar-wall .dw-print { visibility: hidden !important }</style>'))
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
@@ -147,7 +147,7 @@ try {
     const off = await differs(all, none); await p.evaluate(() => { for (const x of ['#no-bar', '#no-words', '#no-prints']) document.querySelector(x)?.remove() })
     ok(foot.height > 50 && off < 9, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels${there ? ', with words of its own there' : ''})`)
   }
-  ok(under.length > 0, `and some views had words to put there (${under.join(', ')})`)
+  ok(wordy.length > 0, `and some views had words to put there (${wordy.join(', ')})`)
 
   // A person's page over that view.
   if (list) {
