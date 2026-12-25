@@ -24,6 +24,7 @@ The map is the first view, called Overview, and it's where everybody lands. Five
   - **Something that covers the whole page** (a picture opened up, the Summary at full screen) gets `data-cover` on its element while it's there. The name, the six names, the choices and Find Someone hide, and a phone keeps its row.
   - **A sheet of your own** on a phone: call `setSheet(true)` when it opens and `setSheet(false)` when it closes. The name and the two choices dim with the page behind it and can't be pressed, and the row stays bright on top of the sheet. The page behind is yours to dim, with `dw-dim`. A person's page does all of this itself. Inside a sheet, the words are gone by the row's top edge: lay the sheet's own color over its end with `mask-image: var(--under-bar)`.
   - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the first 64px free under the clock, for the name and the choice: `calc(64px + env(safe-area-inset-top))`.
+- **Finding something besides a person:** `offer(rows)` gives Find Someone your view's own rows (a place, say), each with a name, a few words under it and what a press does. Up to two show above the people, once what's typed starts a word in the name. Call `offer(null)` on the way out.
 - **A person's page, a picture, Find Someone:** they open over any view and close back to it. `inset` says how many pixels an open page or an open search takes at the right (a computer) or the bottom (a phone), so your view can slide out from under it. It's zero when neither is open, and on a phone when the page covers most of the screen.
 - **Opening a picture:** `openPicture(list, i)`, with the pictures of your view in its own order, since the arrows go through them. It opens the way Artifacts does, whichever view it's in, and closes back to the same spot. Put `data-pic={pic.id}` on the button that shows it, and it grows out of there.
 - **Who's being looked for:** `lit` is everybody who matches what's typed in Find Someone. Keep them bright and fade the rest back a little. It's `null` when nobody is being looked for.
@@ -41,6 +42,8 @@ Everything is in `app/src/views/<your view>/`. You edit nothing outside it.
 | Anything else | Your own parts and styles. Bring styles in from `index.tsx` |
 
 If it needs files made ahead of time, put them in `parts/views/<your view>/` in the data folder, and they arrive as `base`. They go in the hosted copy only with a `hosted-ok` file beside them. They're packed once the view is on, and a build stops if a view that's on takes `base` and its folder isn't there. For a private look before that, add `--every-view`.
+
+**To show part of a scan, let the site cut it.** Anything in those files with a `picture` and a `look` (a computer's part), `phone` (a phone's parts) or `small` (a row's) gets `cuts` beside them: small files with only that ink, so nobody downloads a whole page to see a strip. `tools/site/cuts.mjs` makes them from pictures already in that copy, and checks each one's ink against its picture before a build replaces the old one. `ui/columns.tsx` and `ui/picture-row.tsx` show them.
 
 ## Rules
 

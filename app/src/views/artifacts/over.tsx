@@ -17,12 +17,13 @@ const inside = ([l, t, r, b]: Edges, on: DOMRect): Edges => [Math.max(l, on.left
 
 /** Where a page shows this picture. Null when it shows something else, like a face or a line cut out of it, or when too little of it can be seen. */
 function placeOf(e: HTMLElement, x: Piece): Box | null {
-  const img = e.querySelector('img'); if (!img?.naturalWidth || Math.abs(img.naturalWidth / img.naturalHeight / x.shape - 1) > 0.03) return null
+  const img = e.querySelector('img'), [cx, cy, cw, ch] = img?.dataset.part?.split(' ').map(Number) ?? [0, 0, 1, 1] // a strip in its own file: the whole picture is around it
+  if (!img?.naturalWidth || Math.abs((img.naturalWidth / cw) / (img.naturalHeight / ch) / x.shape - 1) > 0.03) return null
   const r = img.getBoundingClientRect(), s = getComputedStyle(img), [px, py] = s.objectPosition.split(' ').map((n) => (n.endsWith('%') ? parseFloat(n) / 100 : 0.5))
   // All of it, even when it's drawn larger than its frame.
   const w = s.objectFit === 'cover' ? Math.max(r.width, r.height * x.shape) : s.objectFit === 'contain' ? Math.min(r.width, r.height * x.shape) : r.width, h = w / x.shape
-  const all = { x: r.left + (r.width - w) * px, y: r.top + (r.height - h) * (py ?? 0.5), w, h }
-  let shows: Edges = [Math.max(all.x, r.left), Math.max(all.y, r.top), Math.min(all.x + w, r.right), Math.min(all.y + h, r.bottom)]
+  const all = img.dataset.part ? { x: r.left - (cx * r.width) / cw, y: r.top - (cy * r.width) / cw / x.shape, w: r.width / cw, h: r.width / cw / x.shape } : { x: r.left + (r.width - w) * px, y: r.top + (r.height - h) * (py ?? 0.5), w, h }
+  let shows: Edges = [Math.max(all.x, r.left), Math.max(all.y, r.top), Math.min(all.x + all.w, r.right), Math.min(all.y + all.h, r.bottom)]
   for (let up = img.parentElement; up && up !== document.body; up = up.parentElement) if (getComputedStyle(up).overflow !== 'visible') shows = inside(shows, up.getBoundingClientRect())
   shows = inside(shows, new DOMRect(0, 0, innerWidth, innerHeight))
   const wide = shows[2] - shows[0], high = shows[3] - shows[1], own = e.getBoundingClientRect()
