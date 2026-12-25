@@ -1,5 +1,6 @@
+import { type Family, firstName, manOrWoman } from './family.ts'
 import type { Label, Person, Spot, When } from './types.ts'
-import { dayOf, yearOf } from './words.ts'
+import { dayOf, nowhereFor, yearOf } from './words.ts'
 
 export interface Moment { year: number | null; when: string; text: string; label: Label; source: string }
 
@@ -9,8 +10,9 @@ const RANK: Record<string, number> = { born: 0, baptized: 1, home: 2, journey: 2
 /** "Born May 4 in Merrow Harbor, Maine." The year stands in its own column. A day in a church book is the baptism's. */
 const onDay = (verb: string, w: When | null, place = '') => { const day = w && dayOf(w), church = !!day && /^baptized/i.test(w!.text); return `${verb}${day && !church ? ` ${day}` : ''}${place && ` in ${place}`}${church ? `, baptized ${day}` : ''}.` }
 
-/** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. */
-export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
+/** One life in order: the checked lines and what the tree says, oldest first. Nothing without a year is given one. A birth or a death with only a year, and no
+ *  source to show, isn't a row: the year is beside the name, with how sure we are. `nowhere` is which of the two nobody has a place for. */
+export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[]; nowhere: ('born' | 'died')[] } {
   const tree: Label = 'In the family tree'
   const rows: (Moment & { rank: number })[] = []
   const said = (kind: string, year: number | null, place: string) => p.lines.some((l) =>
@@ -29,8 +31,11 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
     last = s
     rows.push(row)
   }
-  if (p.born && !p.places.some((s) => s.kind === 'born') && !said('born', null, '-')) rows.push({ year: p.born.year, when: yearOf(p.born), text: `${onDay('Born', p.born)}${p.living ? '' : ' We don’t know where.'}`, label: p.born.label ?? tree, source: p.born.source ?? '', rank: 0 })
-  if (p.died && !p.places.some((s) => s.kind === 'died') && !said('died', null, '-')) rows.push({ year: p.died.year, when: yearOf(p.died), text: `${onDay('Died', p.died)} We don’t know where.`, label: p.died.label ?? tree, source: p.died.source ?? '', rank: 4 })
+  const nowhere = (['born', 'died'] as const).filter((k) => nowhereFor(p, k))
+  for (const k of nowhere) {
+    const w = p[k]!, verb = k === 'born' ? 'Born' : 'Died', text = onDay(verb, w)
+    if (text !== `${verb}.` || w.source) rows.push({ year: w.year, when: yearOf(w), text, label: w.label ?? tree, source: w.source ?? '', rank: RANK[k] })
+  }
   for (const l of p.lines) rows.push({ year: l.year ?? null, when: l.year ? ((w) => (w?.year === l.year ? yearOf(w!) : String(l.year)))(/^Born\b/.test(l.text) ? p.born : /^Died\b/.test(l.text) ? p.died : null) : '', text: l.text, label: l.label, source: l.source ?? '', rank: /^Born\b/.test(l.text) ? 0 : /^Died\b/.test(l.text) ? 4 : RANK.line })
 
   const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year! || a.rank - b.rank)
@@ -39,7 +44,17 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
   return {
     dated: dated.filter((r) => { const k = `${r.when}|${r.text}`; if (seen.has(k)) return false; seen.add(k); return true }).map(strip),
     undated: rows.filter((r) => r.year === null).map(strip),
+    nowhere: p.living ? [] : nowhere,
   }
+}
+
+/** "We don't know where Amos was born or where he died." It ends a life that has something else in it. With nothing else to say, or when a line says it already, it's left out. */
+export function whereNot(f: Pick<Family, 'site'>, p: Person): string {
+  const { dated, undated, nowhere } = lifeInOrder(p), open = nowhere.filter((k) => !p.lines.some((l) => (k === 'born' ? /don['’]t know [^.]*where\b[^.]*\b(born|came from)\b/i : /don['’]t know [^.]*where\b[^.]*\bdied\b/i).test(l.text)))
+  if (!open.length || !dated.length && !undated.length) return ''
+  const is = manOrWoman(f, p), they = is === 'man' ? 'he' : is === 'woman' ? 'she' : '', name = firstName(p) || they
+  const was = { born: 'was born', died: 'died' }
+  return name && `We don’t know where ${name} ${open.length < 2 ? was[open[0]] : they ? `was born or where ${they} died` : 'was born or died'}.`
 }
 
 /** With no story and only a fact or two, the facts are the story: they read as a sentence under the name, with no heading over them.

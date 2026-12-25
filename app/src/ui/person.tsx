@@ -1,7 +1,7 @@
 import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, doubtOf, heardDoubt, toConor } from '../data/family.ts'
-import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
+import { fewDates, lifeInOrder, type Moment, opening, shortLife, whereNot } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
 import { apart, firstName, fromTo, keptAt, kindWord, kinLine, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
@@ -118,12 +118,13 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   // The red line stands right under the family unless a story, pictures or years come between them.
   const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
   // With no story the dates are the story, so they come before the family.
-  const dates = !short && some && <Dates p={p} called={nameFor(f, p)} onPicture={onPicture} />
+  const dates = !short && some && <Dates f={f} p={p} called={nameFor(f, p)} onPicture={onPicture} />
   return (
     <>
       <Ink f={f} p={p} onPicture={onPicture} />
       {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} />}
       {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} near={p.near} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} near={p.near} />)}</div>)}
+      {short && whereNot(f, p) && <p class="dw-story">{whereNot(f, p)}</p>}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
       <FamilyOf f={f} p={p} onOpen={onOpen} line={next} />
@@ -131,7 +132,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
       <Pictures f={f} p={p} onPicture={onPicture} />
       {p.story && dates}
       {!next && <Line f={f} p={p} onOpen={onOpen} />}
-      {!some && !p.story && !p.living && <p class="dw-fact">We haven’t found anything else yet.</p>}
+      {!some && !p.story && !p.living && !p.born && !p.died && <p class="dw-fact">We haven’t found anything else yet.</p>}
       {(onLand && landing || onSee) && <div class="acts-of">
         {onLand && landing && <button class="act dw-fact" onClick={onLand}><span class="dw-link">Go Down to {landing.place}</span></button>}
         {onSee && <button class="act dw-fact" onClick={onSee}><span class="dw-link">See on the Map</span></button>}
@@ -192,9 +193,9 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
 }
 
 /** A few dates, then the whole life. A label that's the same for all of them is said once, after the last one. */
-function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of the page */ called: string; onPicture: Props['onPicture'] }) {
+function Dates({ f, p, called, onPicture }: { f: Family; p: Person; /** The name at the top of the page */ called: string; onPicture: Props['onPicture'] }) {
   const { dated, undated } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
-  const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length
+  const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length, not = all || !left ? whereNot(f, p) : ''
   // A section goes in the order of the life, after everything from its year or earlier.
   const show: (Moment | { year: number; section: Section })[] = all ? [...dated] : [...few]
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
@@ -207,6 +208,7 @@ function Dates({ p, called, onPicture }: { p: Person; /** The name at the top of
       <ol class="dates">
         {show.map((m, i) => 'section' in m ? <li key={m.section.id} class="is-part"><Named s={m.section} onPicture={onPicture} /></li> : row(m, `${i} ${m.text}`))}
         {all && undated.map((m, i) => row(m, `no ${i}`))}
+        {not && <li key="where"><span class="dw-fact when" /><p class="dw-caption">{not}</p></li>}
       </ol>
       <div class="told">
         <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">The Whole Life</span></button>}</div>
