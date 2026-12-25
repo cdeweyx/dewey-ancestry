@@ -61,6 +61,8 @@ export interface Picture {
   zoom: [number, number, number, number] | null
   /** what the picture shows, when its title and caption don't say it plainly enough */
   alt?: string
+  /** what we covered or cut away before showing it */
+  cut?: string
   license?: { name: string; url: string }
   /** its license allows no changes: never cropped, tinted or cut to a shape */
   whole?: boolean

@@ -121,7 +121,9 @@ export function sizeNote(text) {
   const parts = str(text).split(/(?<=[.!?])\s+/).filter(Boolean)
   const about = parts.filter((s) => /\bpixels?\b|\b(show|keep) it\b|\bon this Mac\b/i.test(s))
   const n = about.map((s) => /([\d,]+)\s*pixels?/i.exec(s)?.[1]).find(Boolean)
-  return { max: n ? Number(n.replace(/,/g, '')) : null, missing: parts.filter((s) => !about.includes(s)).join(' ') }
+  // What we covered or cut away isn't an open question. It goes beside the picture, where somebody looking at a plain box sees why.
+  const cut = parts.filter((s) => !about.includes(s) && /^(We (also )?(left|cropped) out|We show two parts|This is two pieces|One column of the card isn['’]t shown|It['’]s covered with)\b/i.test(s))
+  return { max: n ? Number(n.replace(/,/g, '')) : null, missing: parts.filter((s) => !about.includes(s) && !cut.includes(s)).join(' '), ...(cut.length ? { cut: cut.join(' ') } : {}) }
 }
 /** A record's small picture shows the person's own line, not the printed top of the form: one square cut and one twice as wide. */
 async function lineCuts(file, zoom, out) {

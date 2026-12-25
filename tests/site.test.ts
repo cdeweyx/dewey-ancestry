@@ -144,6 +144,7 @@ test('a section stays in one place in one life, and a hosted build leaves it out
 test('a note about size becomes a limit, and never reaches the page', () => {
   assert.deepEqual(sizeNote('The date is a guess. The scan is small, so show it no wider than about 1,300 pixels.'), { max: 1300, missing: 'The date is a guess.' })
   assert.deepEqual(sizeNote('It is a stamp, so show it small.'), { max: null, missing: '' })
+  assert.deepEqual(sizeNote('One column of the card isn\'t shown. It\'s covered with a plain box. Nobody knows the date.'), { max: null, missing: 'Nobody knows the date.', cut: 'One column of the card isn\'t shown. It\'s covered with a plain box.' })
   assert.deepEqual(sizeNote('The other half is torn off.'), { max: null, missing: 'The other half is torn off.' })
 })
 
