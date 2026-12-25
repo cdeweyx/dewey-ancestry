@@ -10,6 +10,11 @@ interface RawChain { title: string; text: string; label?: string | null; chain?:
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
 interface Raw extends RawChain { id: string; year: number; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; /** the same thing told with a shorter chain */ other?: RawChain }
 export interface Told { title: string; text: string; label: Label | null; /** the overlapping lives that stand where its picture would be, the latest first */ chain: Lived[] | null }
+/** The words in two pieces, so the label after them never starts a line alone: everything, and the last word. An initial stays with the name it belongs to. */
+export function lastWord(words: string): [string, string] {
+  const s = words.replace(/ (?=\p{Lu}\.)/gu, '\u00a0'), at = Math.max(s.lastIndexOf(' '), s.lastIndexOf('-')) + 1
+  return [s.slice(0, at), s.slice(at)]
+}
 export interface Moment extends Told { id: string; year: number; date: string; place: string; /** what its picture is a picture of */ from: string; people: Person[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; other: Told | null }
 const number = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n)
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]

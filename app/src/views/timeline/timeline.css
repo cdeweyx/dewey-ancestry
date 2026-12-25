@@ -42,7 +42,8 @@
 .v-timeline .tl-sure button { position: relative; margin-left: .35em; white-space: nowrap; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .v-timeline .tl-stories .tl-sure button { font-weight: 400; color: var(--dw-ink-3); }
 .v-timeline .tl-sure button::before { content: ''; position: absolute; inset: -13px -10px; }
-.v-timeline .tl-means { display: block; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
+.v-timeline .tl-last { white-space: nowrap; }
+.v-timeline .tl-means { display: block; white-space: normal; font: 450 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-2); }
 .v-timeline .tl-means:not(:empty) { margin-top: 8px; }
 .v-timeline .tl li { transition: opacity var(--dw-press); }
 .v-timeline .tl li.tl-faded { opacity: .4; }

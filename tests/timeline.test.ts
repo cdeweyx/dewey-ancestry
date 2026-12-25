@@ -11,7 +11,7 @@ import { allLives, apart, beside, besideOf, called, chain, closeFamily, company,
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf } from '../app/src/ui/fit.ts'
-import { frameFor, readMoments } from '../app/src/views/timeline/moments.ts'
+import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
 
@@ -262,4 +262,8 @@ test('a print beside the year is as wide as the column or half of it, and never 
   assert.equal(fitOf(3000, 2200).width, 340, 'too tall to fill it at 400 high, so it takes half')
   assert.equal(fitOf(300, 90).width, 306); assert.equal(fitOf(1200, 300, 280).width, 280, 'its widest size'); assert.equal(fitOf(3000, 2200, null, 560).half, false)
   assert.deepEqual(partOf([0.25, 0.5, 0.5, 0.25]), { '--dw-x': '-50%', '--dw-y': '-200%', '--dw-w': '200%', '--dw-h': '400%' })
+})
+test('the last word keeps the label beside it, and an initial stays with its name', () => {
+  assert.deepEqual(lastWord('She signed as Ann B. Then she left.'), ['She signed as Ann\u00a0B. Then she ', 'left.'])
+  assert.deepEqual(lastWord('The roll has her as Ann B.'), ['The roll has her as ', 'Ann\u00a0B.']); assert.deepEqual(lastWord('Kit’s great-grandmother.'), ['Kit’s great-', 'grandmother.']); assert.deepEqual(lastWord('Gone.'), ['', 'Gone.'])
 })

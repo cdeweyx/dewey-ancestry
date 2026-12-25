@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lifespan, type Family } from '../../data/family.ts'
 import type { Person } from '../../data/types.ts'
-import { sureOfYears } from '../../data/words.ts'
-import { truth } from '../../ui/person.tsx'
+import { sayYears } from '../../data/words.ts'
 import type { ViewProps } from '../view.ts'
 import { Crowd, nearest, type Spot } from './crowd.ts'
 import { beside, called, centuries, closeFamily, company, pack, scaleFor, together, type Bar, type Kin, type Life } from './lives.ts'
@@ -12,8 +11,8 @@ interface Props extends Pick<ViewProps, 'f' | 'setPath' | 'openPerson' | 'person
 type Row = Kin
 
 const plainYears = (p: Person) => (p.living && !p.born ? '' : lifespan(p))
-/** Somebody's years, and how sure we are of them when no record gives them: "1822 to 1896, Probably". Never on a living person. */
-const yearsOf = (p: Person) => { const sure = p.living ? '' : truth(sureOfYears(p)); return [plainYears(p), sure].filter(Boolean).join(', ') }
+/** Somebody's years, and how sure we are of them when no record gives them: "Probably 1822 to 1896". Never how sure on a living person. */
+const yearsOf = (p: Person) => (p.living ? '' : sayYears(p)) || plainYears(p)
 /** The path to somebody in this half of the view. */
 export const livesPath = (id: string, risen = false) => ['lives', id, ...(risen ? ['family'] : [])]
 

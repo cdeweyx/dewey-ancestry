@@ -7,7 +7,7 @@ import { partOf } from '../../ui/fit.ts'
 import { PictureRow } from '../../ui/picture-row.tsx'
 import type { ViewProps } from '../view.ts'
 import { Chain, HowWeKnow } from './chain.tsx'
-import { frameFor, type Moment } from './moments.ts'
+import { frameFor, lastWord, type Moment } from './moments.ts'
 import { Years } from './choice.tsx'
 import { MomentSheet } from './sheet.tsx'
 
@@ -90,7 +90,7 @@ interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson'
 /** One moment. On a computer the year, the title and the people hold still beside the picture and the words. On a phone it all goes down one edge. */
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
   const [short, setShort] = useState(false), t = short && m.other ? m.other : m, turn = m.other && (short ? m : m.other)
-  const [why, setWhy] = useState(false)
+  const [why, setWhy] = useState(false), [rest, last] = lastWord(tidy(t.text))
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
   const lead = <>
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
@@ -102,7 +102,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
     {m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)}
   </>
   const more = <>
-    <p class="dw-story">{tidy(t.text)} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</p>
+    <p class="dw-story">{rest}<span class="tl-last">{last} {t.label && <Sure label={t.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
     {why && t.chain?.some((l) => l.why) && <HowWeKnow lives={t.chain} openPicture={openPicture} />}
     {turn && <button class="tl-link" onClick={() => { setShort(!short); setWhy(false) }}><span>{inTitleCase(`${turn.title}${turn.label ? `, ${turn.label}` : ''}`)}</span></button>}
   </>
