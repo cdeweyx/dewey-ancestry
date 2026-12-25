@@ -4,7 +4,6 @@ import { nameFor, nearestOnMap, stopAt } from './data/family.ts'
 import { getRest, isFull } from './data/rest.ts'
 import type { Person, Picture } from './data/types.ts'
 import { createPlainFlight } from './flight/plain.ts'
-import { inWindow } from './under.ts'
 import type { CreateFlight, Flight, FlightView, Inset } from './flight/types.ts'
 import { hasLand, sizeNow, still } from './still.ts'
 import { loadLanding } from './landing.ts'
@@ -259,7 +258,7 @@ export function App({ f: family }: { f: Family }) {
   /** Down over the exact town the landing opens on, and still sinking when it's done. */
   const goLow = (id: string, instant = false) => loadLanding(f.site.parts.landing!).then((L) => fly((x) => { tellInset(); return x.goTo(id, { instant, low: true, place: L.town(id) ?? f.site.landings[id]?.at ?? undefined }) })).catch(() => {}) // the ground says so itself if it can't open
   /** The flight's canvas, for the ground to carry on from. Only when it's really down there. */
-  const join = () => { const x = (globalThis as any).__flight; return state === 'ok' && flight.current && canvas.current && x?.cam?.d < 5.6 ? inWindow(canvas.current, x) : null }
+  const join = () => { const x = (globalThis as any).__flight; return state === 'ok' && flight.current && canvas.current && x?.cam?.d < 5.6 ? { canvas: canvas.current, flight: x } : null }
 
   /** Somebody who isn't on the map stands with the closest person who is, and the label names them both. */
   const toPerson = (x: Flight, p: Person, instant = false) => {
