@@ -2,7 +2,7 @@
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
-const [engine = 'chromium', shots] = process.argv.slice(2), server = await startServer({ root: 'build/sample', port: 4333, stay: true }), url = 'http://localhost:4333/?views'
+const [engine = 'chromium', shots] = process.argv.slice(2), port = Number(process.env.PORT ?? 4333), server = await startServer({ root: 'build/sample', port, stay: true }), url = `http://localhost:${port}/?views`
 const b = await (process.env.BROWSER_AT ? pw[engine].connect(process.env.BROWSER_AT) : pw[engine].launch()), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, W = (p, n) => p.waitForTimeout(n)
 const fresh = async (width, height, touch, text = 100) => {
   const p = await (await b.newContext({ viewport: { width, height }, hasTouch: touch, deviceScaleFactor: 2, ...(touch && engine === 'chromium' ? { isMobile: true } : {}) })).newPage(); p.setDefaultTimeout(9000)
@@ -30,6 +30,15 @@ try {
     await p.evaluate(() => { location.hash = '#/places' }); await p.waitForSelector('.v-places .dw-pic-row').catch(() => {}); await W(p, 900)
     const q = await rows(p, '.v-places'); ok(q.length > 0 && !q.some((x) => x.hit || x.off), `${at}: Places’ rows too (${q.length})`); if (q.length) { await p.locator('.v-places .dw-pic-row').first().scrollIntoViewIfNeeded(); await W(p, 300) } await see(p, `places-${w}-${text}`)
     await p.context().close()
+  }
+  for (const text of [100, 200]) {
+    const p = await fresh(1280, 720, false, text), at = `1280 by 720, ${text}% text`; await p.goto(`${url}#/timeline`); await p.waitForSelector('.tl-stories > li'); await W(p, 900)
+    const y = await p.evaluate(() => {
+      const box = (x) => x.getBoundingClientRect(), ink = (x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect() }, glass = box(document.querySelector('.tl-years')), all = [...document.querySelectorAll('.tl-years button')].map(ink)
+      const right = Math.max(...[...document.querySelectorAll('.tl-stories .dw-columns > :last-child')].map((x) => box(x).right)), over = [...document.querySelectorAll('.tl-stories .dw-columns')].filter((c) => [...c.firstElementChild.querySelectorAll('.dw-year [aria-hidden], h2')].some((x) => ink(x).right > box(c.lastElementChild).left)).length
+      return { wide: Math.round(glass.width), in_: Math.round(Math.min(...all.map((r) => Math.min(r.left - glass.left, glass.right - r.right)))), clear: Math.round(glass.left - right), over, sideways: document.querySelector('.view-in').scrollWidth > document.querySelector('.view-in').clientWidth }
+    })
+    ok(y.in_ >= 5 && (text !== 100 || y.wide === 62), `${at}: the years fit their glass (${y.wide} wide, ${y.in_} to spare)`); ok(y.clear >= 8 && !y.over && !y.sideways, `${at}: the words end ${y.clear} clear of them, and ${y.over} titles run into the words`); await see(p, `years-${text}`); await p.context().close()
   }
   for (const [name, w, h, touch] of [['a phone', 390, 844, true], ['a computer', 1440, 900, false]]) {
     const p = await fresh(w, h, touch); let gone = true, asked = 0
