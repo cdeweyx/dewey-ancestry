@@ -9,7 +9,7 @@ import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
 import { called, dated, gather, halves, named, only, piecesFor, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { closerOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
-import { COLUMNS, EDGE, LIFT, LINES_TALL, PART_TALL, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
+import { COLUMNS, EDGE, LIFT, LINES_TALL, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
 
 const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
@@ -249,13 +249,19 @@ test('a record opens on the part of its page around the family’s lines, all of
     const [x, y, pw, ph] = p.at, tall = (ph * 1.25 * p.wide) / pw
     assert.ok(x >= 0 && y >= 0 && x + pw <= 1.000001 && y + ph <= 1.000001, `${at}: past the page`)
     assert.ok(l[0] >= x - 1e-9 && l[1] >= y - 1e-9 && l[0] + l[2] <= x + pw + 1e-9 && l[1] + l[3] <= y + ph + 1e-9, `${at}: a line is cut off`)
-    assert.ok(p.wide <= w && tall <= h * PART_TALL + 0.01, `${at}: bigger than its frame`); assert.ok(p.wide / pw <= width + 0.01, `${at}: past its own pixels`)
+    assert.ok(p.wide <= w && tall <= h + 0.01, `${at}: bigger than its frame`); assert.ok(p.wide / pw <= width + 0.01, `${at}: past its own pixels`)
     assert.ok(l[3] / ph <= LINES_TALL * 1.06, `${at}: the gold is most of it`)
   }
 })
 test('a record’s part starts a little higher than its middle, with its lines still in it', () => {
   const l: Row = [0.1, 0.4, 0.7, 0.04, 0], page = sheetOf([[0.1, 0.4, 0.7, 0.04]]), [a, b] = [0, LIFT].map((up) => partOf(page, [l], 834, 706, false, up)!), px = (a.at[1] - b.at[1]) * 1.25 * (b.wide / b.at[2])
   assert.ok(Math.abs(px - LIFT) < 0.01, `${px}`); assert.deepEqual(a.at[3], b.at[3]); assert.ok(b.at[1] + b.at[3] >= 0.44)
+})
+test('a record’s part fills its frame, and stops in the white between two lines when that’s close', () => {
+  const l: Row = [0.1, 0.4, 0.7, 0.04, 0], page = sheetOf([[0.1, 0.4, 0.7, 0.04]]), of = (white?: Page['white']) => partOf({ ...page, white }, [l], 834, 706, false, LIFT)!, all = of(), end = all.at[1] + all.at[3], px = all.at[2] / (1.25 * all.wide)
+  assert.ok(Math.abs(all.at[3] / px - 706) < 0.01, 'as tall as its frame'); const ends = (white: Page['white']) => { const p = of(white); assert.deepEqual([p.at[0], p.at[1], p.at[2]], [all.at[0], all.at[1], all.at[2]]); return Math.round((end - p.at[1] - p.at[3]) / px) }
+  assert.equal(ends([[end - 60 * px, end - 40 * px], [end - 20 * px, end - 12 * px], [end + 4 * px, end + 9 * px]]), 12, 'under the last whole line'); assert.equal(ends([[end - 5 * px, end + 5 * px]]), 0, 'already in the white')
+  assert.equal(ends([[end - 90 * px, end - (UP_TO_WHITE + 1) * px]]), 0, 'too far up'); assert.equal(ends([]), 0)
 })
 test('a census opens on the names, and a record that is most of its page opens by itself', () => {
   const row: Row = [0.05, 0.5, 0.9, 0.02, 0], page = sheetOf([[0.05, 0.5, 0.9, 0.02]]), all = partOf(page, [row], 834, 706)!.at, names = partOf(page, [row], 834, 706, true)!.at

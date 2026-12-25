@@ -248,7 +248,7 @@ It opens over the page you were on, which blurs by 7px under ink at 90%, so noth
 
 - **One frame for everything,** so nothing jumps as somebody steps through. The picture is on the left, in an 844 by 716 space that starts 32px in and 88px down, with its top level with the words. The words are where a person's page would be: 500px wide, 88px down, 32px from the right.
 - **A photo** is as large as that space and its own pixels allow.
-- **A record** fills the width of that space with the part of its real page around the family's lines, and the gold band (34% here) on those lines. A thin strip on its own is hard to read and leaves the screen empty.
+- **A record** fills that space with the part of its real page around the family's lines, and the gold band (34% here) on those lines. It ends between two lines of the page, never halfway through one, when there's white to end in. A thin strip on its own is hard to read and leaves the screen empty.
 - **The words,** in order: the title at 27px, the year and place, the sentence, the people in it, then Whole Page (for a record) and How We Know, both underlined.
 - **The arrows** are 44px glass circles, side by side at the bottom middle of the screen, where the bar was. They stay there whatever's open, so somebody can keep pressing one. With a person's page over the picture, pressing one closes that page and goes to the next picture.
 - **The ×** is 44px to press and sits at the top right of what it closes. Over a picture or a phone's sheet it has its own glass circle. On a computer's panel and in open search it's bare, since that's already glass.
