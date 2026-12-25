@@ -149,7 +149,8 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **The row:** 52px tall, 16px in from the sides, in the same place in every view: Map, Tree, Artifacts, Story, 20px words with about 10px either side, under the same dark lens. Search is its own 52px glass circle, 10px to the right. Both step aside only while somebody types.
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
-- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px.
+- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 98px.
+- **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .96. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
 - **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.

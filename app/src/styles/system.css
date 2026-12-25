@@ -26,6 +26,9 @@
 
   --dw-1: 4px; --dw-2: 8px; --dw-3: 12px; --dw-4: 18px; --dw-5: 26px; --dw-6: 36px; --dw-7: 48px; --dw-8: 80px;
 
+  /* Where a view's first words start, clear of the name and the choices. A phone adds the clock's space. */
+  --dw-page-top: 88px;
+
   --dw-glass: rgb(252 253 251 / .8);
   --dw-glass-read: rgb(252 253 251 / .96);
   --dw-glass-edge: inset 0 0 0 .75px rgb(21 34 56 / .1), inset .6px 1.2px 0 #fff;
@@ -111,6 +114,7 @@
 .dw-pic-row .dw-print > img { width: 96px; height: 74px; object-fit: cover; }
 /* A phone, held either way. The same words as `small` in settings.ts. */
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+  :root { --dw-page-top: calc(88px + env(safe-area-inset-top)); }
   .dw { --dw-t-person: 1.824rem; --dw-t-part: 1.47rem; --dw-t-story: 1.235rem; }
   .dw-bar { height: 52px; }
   .dw-bar > a, .dw-bar > button { flex: 1 0 auto; padding: 1px clamp(7px, 2.6vw, 11px) 0; font-size: clamp(1.118rem, 5.2vw, 1.176rem); }
