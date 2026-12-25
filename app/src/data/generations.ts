@@ -24,7 +24,7 @@ export function generations(f: Family): Group[] {
   for (let n = 1; n <= last; n++) {
     level = level.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p) => p.back === n && !seen.has(p) && seen.add(p))
     put(`${cap(relationWord(n, 'parent'))}s`, [...level, ...f.people.filter((p) => p.back === n && !seen.has(p) && seen.add(p))].filter((p) => f.shown.includes(p)))
-    put(BESIDE[n] ?? 'Beside them', beside(n, (at) => n > 1 || at >= 1.5))
+    put(BESIDE[n] ?? 'Their families', beside(n, (at) => n > 1 || at >= 1.5))
   }
   const there = new Set(out.flatMap((g) => g.people)); put('More of the family', [...near.keys()].filter((p) => !there.has(p)))
   return out

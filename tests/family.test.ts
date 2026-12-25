@@ -5,7 +5,7 @@ import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot,
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -281,4 +281,10 @@ test('Everyone starts with Conor and any brothers and sisters, and whoever marri
   assert.equal(g[1].say, 'Parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
   const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
   assert.equal(generations(f)[0].say, 'Wren')
+})
+test('Conor has a first and last name like everybody else, and a middle one still finds him', () => {
+  const me = { ...f.get('you')!, ownName: 'Robin Amos Merrow' }, g = { ...f, get: (id: string) => (id === 'you' ? me : f.get(id)) } as typeof f
+  assert.deepEqual([nameFor(g, me), callThem(me), firstName(me), middleName(g)], ['Robin Merrow', 'Robin Merrow', 'Robin', 'Robin'])
+  assert.equal(nameFor(g, { ...me, ownName: 'Robin Merrow' }), 'Robin Merrow')
+  assert.equal(search(buildIndex(g), 'robin amos')[0].person.id, 'you')
 })

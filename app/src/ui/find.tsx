@@ -33,7 +33,7 @@ function about(f: Family, h: Hit, twin: boolean): { who: string; when: string; w
  * it is behind it. On a phone it takes the screen, with the field on the keyboard and the best match at the top.
  */
 export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryone, onLit, onInset }: {
-  f: Family; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; onEveryone(): void
+  f: Family; open: boolean; small: boolean; inert?: boolean; onOpen(): void; onClose(): void; onPick(id: string): void; /** Nothing on Everyone itself */ onEveryone: (() => void) | null
   /** Everybody who matches, so a view can keep them bright, or null when nobody is being looked for */ onLit(ids: ReadonlySet<string> | null): void
   /** The room it takes at the right, the same way an open page says so */ onInset(i: Partial<Inset>): void
 }) {
@@ -76,7 +76,7 @@ export function Find({ f, open, small, inert, onOpen, onClose, onPick, onEveryon
     else if (e.key === 'Enter' && picked && !e.isComposing) { e.preventDefault(); onPick(picked.id) }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q ? type('') : onClose() }
   }
-  const everyone = <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
+  const everyone = onEveryone && <button class="act dw-fact find-all" onClick={onEveryone}><span class="dw-link">See Everyone</span></button>
   return (
     <div class={`find dw${small ? ' is-phone' : ''}${here ? ' is-here' : ''}${open ? ' is-open' : ''}`} role="search" aria-label="Find someone" inert={inert || undefined} ref={box}
       onKeyDown={(e) => { if (e.key === 'Escape' && open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onClose() } }}>

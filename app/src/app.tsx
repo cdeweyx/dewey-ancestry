@@ -433,8 +433,8 @@ export function App({ f: family }: { f: Family }) {
       {full && view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onSheet={setSheet} onPicture={picture} />}
 
       {showing && <Show steps={steps} at={showAt} onStep={showStep} onLeave={endShow} onBand={tellInset} />}
-      {full && every && <Everyone f={f} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
-      {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture'} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={() => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
+      {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { setStarted(true); go({ at: 'person', id }) }} onPicture={picture} />}
+      {finds && <Find f={f} small={small} open={over?.is === 'find'} inert={over?.is === 'picture'} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {top?.is === 'picture' && <Viewer leaving={leaving} key={`${top.list[top.i]?.id} ${showing ? top.list[top.i]?.only ?? '' : ''}`} list={top.list} start={top.i} still={s.still} showing={showing} onClose={() => (showing ? endShow() : setOver(null))} />}
     </>
   )
