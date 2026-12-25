@@ -5,7 +5,7 @@ import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot,
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
+import { apart, fromTo, generation, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -281,4 +281,7 @@ test('Everyone starts with Conor and any brothers and sisters, and whoever marri
   assert.equal(g[1].say, 'Parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
   const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
   assert.equal(generations(f)[0].say, 'Wren')
+})
+test('a picture that isn’t the family’s says so, and every other kind keeps its own word', () => {
+  assert.deepEqual(['From the time', 'Photo', 'Record', 'Drawing', 'Probably'].map(kindWord), ['Not from the family', 'Photo', 'Record', 'Drawing', 'Probably'])
 })

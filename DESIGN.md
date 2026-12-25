@@ -260,7 +260,7 @@ The same painted land and sea as the Overview, seen from straight above, still a
 - **The years** down the right pick a century: the circles go to that century's counts, a place with nobody leaves, and so do the other ships.
 - **A place open** is the same map, closer. A town is a gold dot. A place known only by its district says "Around", over a soft patch of gold with no edge. The biggest town gets its dot and name first, and a smaller one that would touch either waits until you're closer. A bigger dot means more people, and no count goes on it: people who lived in two towns count in both, so the numbers wouldn't add up to the place's.
 - **Its page,** in the same order on a computer and a phone: the name, the country and years, one picture edge to edge with its caption, the closest people, All 40 People, the chapter, Where They Went, then Next.
-- **A place's picture** is often of the place, not of the family. Its caption says where and when, and "From the time" goes beside it.
+- **A place's picture** is often of the place, not of the family. Its caption says where and when, and "Not from the family" goes beside it.
 - **People we can't put on the map** are one underlined line at the bottom left ("4 People Not on the Map"). It opens their names.
 
 ## Motion
