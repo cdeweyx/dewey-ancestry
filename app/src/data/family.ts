@@ -1,5 +1,5 @@
 import type { Person, Site, Spot } from './types.ts'
-import { apart, callThem, cap, kin, nameFor, own } from './words.ts'
+import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
@@ -247,7 +247,7 @@ const MANY = 6
 /** The people around somebody: the family they were born into, the family they had, and with a big family the rest of it, folded by kind.
  *  Whoever leads to Conor always shows. With the red line right under them, `line` leaves that one to it, so nobody is named twice in a row. */
 export function around(f: Family, p: Person, line = false): Kin[][] {
-  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, person.born || person.died ? apart(f, person) : ''].filter(Boolean).join(', ') })
+  const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, person.born || person.died ? lower(apart(f, person)) : ''].filter(Boolean).join(', ') })
   const steps = toConor(f, p), next = steps[steps.length - 2]?.person, rest: Kin[] = []
   const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
   // A parent nobody knows leaves no gap.

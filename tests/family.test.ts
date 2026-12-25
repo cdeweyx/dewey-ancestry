@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace, toConor } from '../app/src/data/family.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sureOfYears } from '../app/src/data/words.ts'
+import { apart, fromTo, generation, kin, kinInside, kinLine, kinWord, middleName, nameFor, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -60,6 +60,12 @@ test('years say how sure we are once, with the less certain of the two', () => {
   const p = (b?: string, d?: string) => ({ born: { year: 1, about: false, text: '1876', label: b }, died: d === 'none' ? null : { year: 2, about: false, text: '1951', label: d } }) as unknown as Person
   assert.equal(sureOfYears(p()), null); assert.equal(sureOfYears(p('Probably')), 'Probably'); assert.equal(sureOfYears(p('Probably', 'Family story')), 'Family story')
   assert.equal(sureOfYears(p('Family story', 'none')), 'Family story'); assert.equal(sureOfYears(p('On record', 'Probably')), 'Probably'); assert.equal(sureOfYears({ born: null, died: null } as Person), null)
+})
+test('Probably goes before the years and any other label after them, for every view', () => {
+  const p = (b?: string, d?: string, about = '') => ({ living: false, born: { year: 1912, about: false, text: `${about}1912`, label: b }, died: { year: 2009, about: false, text: '2009', label: d } }) as unknown as Person
+  assert.equal(sayYears(p()), '1912 to 2009'); assert.equal(sayYears(p('Probably')), 'Probably 1912 to 2009'); assert.equal(sayYears(p('Probably', undefined, 'about ')), 'Probably about 1912 to 2009')
+  assert.equal(sayYears(p('Family story')), '1912 to 2009, Family story'); assert.equal(sayYears(p('Probably', 'In the family tree')), '1912 to 2009, Family story')
+  assert.deepEqual(yearsOf(p('Family story')), { years: '1912 to 2009', label: 'Family story' }); assert.equal(sayYears({ ...p('Probably'), died: null }), 'Probably born 1912'); assert.equal(sayYears({ ...p(), born: null, died: null }), '')
 })
 test('dates never fill in what we don’t know', () => {
   const p = (born: any, died: any) => lifespan({ living: false, born, died } as Person)

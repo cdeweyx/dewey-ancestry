@@ -82,18 +82,13 @@
 .dw-round.is-small { --d: 34px; }
 .dw-round.is-small::before, .dw-round.is-small::after { display: none; }
 
-/* A chapter of the Summary, or a moment on the Timeline: the year and title hold still on the left while the pictures go by. The right side leaves room for the years. */
-.dw-chapter { display: grid; grid-template-columns: 344px minmax(0, 700px); column-gap: 36px; padding: 0 122px 0 clamp(32px, 7.8vw, 112px); }
-.dw-held { position: sticky; top: 120px; align-self: start; }
-.dw-chapter .dw-story { max-width: 620px; }
 /* A picture open: the page behind goes soft and dark. Over the live map it only goes darker, since blurring the map is slow. */
 .dw-over { position: fixed; inset: 0; background: rgb(21 34 56 / .8); backdrop-filter: blur(7px); }
 .dw-over.is-map { background: rgb(21 34 56 / .9); backdrop-filter: none; }
 
-/* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. is-full lets it reach all of it, for the Summary and the Timeline on a computer. */
-.dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * var(--of, .5) * 1px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
+/* A photo or a record: its real shape, a white edge, one shadow. Set --px to the file's own width in pixels, so it's never drawn past half of it. */
+.dw-print { display: block; box-sizing: border-box; max-width: calc(var(--px, 9999) * .5px + 10px); padding: 5px; background: #fff; box-shadow: 0 1px 2px rgb(20 35 55 / .18), 2px 5px 12px rgb(20 35 55 / .16); }
 .dw-print > img { display: block; width: 100%; height: auto; }
-@media (min-width: 701px) { .dw-print.is-full { --of: 1; } }
 
 /* The row on a record that's about somebody. It multiplies, so the ink under it stays as dark as it was. */
 .dw-mark { background: var(--dw-mark); mix-blend-mode: multiply; pointer-events: none; }
@@ -115,8 +110,6 @@
 /* Most people have no picture, and then the words have the whole width. */
 .dw-card:not(:has(.dw-round)), .dw-pic-row:not(:has(.dw-print)) { grid-template-columns: 1fr; }
 @media (max-width: 700px) {
-  .dw-chapter { display: block; padding: 0 20px; }
-  .dw-held { position: static; }
   .dw { --dw-t-person: 1.824rem; --dw-t-part: 1.47rem; --dw-t-story: 1.235rem; }
   .dw-bar { height: 52px; }
   .dw-bar > a, .dw-bar > button { flex: 1 0 auto; padding: 0 clamp(7px, 2.6vw, 11px); font-size: clamp(1.118rem, 5.2vw, 1.176rem); }
