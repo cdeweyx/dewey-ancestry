@@ -35,6 +35,10 @@ export function App({ f }: { f: Family }) {
   // the opening has stopped moving, or somebody presses Start here.
   const [cover, setCover] = useState<'up' | 'wanted' | 'fading' | 'gone'>(route.at === 'above' ? 'up' : 'gone')
   const [quiet, setQuiet] = useState(route.at !== 'above')
+  // Everybody sees the whole family from above first. Nothing moves until the opening has settled, and nothing flies in unless
+  // they press Start here: a hand on the picture gets the map right where it is.
+  const [settledOnce, setSettledOnce] = useState(false)
+  const flyIn = useRef(true)
   const [state, setState] = useState<FlightState>('loading')
   const [, setPart] = useState(0)
   const [slow, setSlow] = useState(false)
@@ -201,7 +205,7 @@ export function App({ f }: { f: Family }) {
     if (route.at !== 'above') { setQuiet(true); if (cover === 'up') setCover('gone'); return }
     if (cover !== 'wanted') return
     setQuiet(true)
-    if (state !== 'ok' || !land0 || !flight.current) return
+    if (state !== 'ok' || !land0 || !flight.current || !settledOnce) return
     const x = flight.current, at = POSE[innerWidth < innerHeight ? 'tall' : 'wide']
     let here = true
     // The flight wakes at the opening's own view, so what's under the fade is the same place.
@@ -211,12 +215,12 @@ export function App({ f }: { f: Family }) {
       requestAnimationFrame(() => requestAnimationFrame(() => { if (here) setCover('fading') }))
     })
     return () => { here = false }
-  }, [cover, state, land0, route.at])
+  }, [cover, state, land0, route.at, settledOnce])
   useEffect(() => {
     if (cover !== 'fading') return
     setStarted(true)
     if (!history.state?.over) canvas.current?.focus({ preventScroll: true })
-    if (live.current.route.at === 'above') flight.current?.home(s.still ? { instant: true } : {})
+    if (flyIn.current && live.current.route.at === 'above') flight.current?.home(s.still ? { instant: true } : {})
     const t = setTimeout(() => setCover('gone'), s.still ? 0 : HAND)
     return () => clearTimeout(t)
   }, [cover])
@@ -300,7 +304,7 @@ export function App({ f }: { f: Family }) {
       </div>
       <p class="sr" role="status">{say}</p>
 
-      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} onSettled={() => setQuiet(true)} onStart={() => setCover('wanted')} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} />}
+      {!list && cover !== 'gone' && <Opening f={f} state={state} still={s.still} waiting={cover === 'wanted'} leaving={cover === 'fading'} where={where} onSettled={() => { setSettledOnce(true); setQuiet(true) }} onStart={(stay) => { flyIn.current = !stay; setCover('wanted') }} onFind={() => setOver({ is: 'find' })} onList={() => go({ at: 'list', id: null })} />}
 
       {!list && started && <main class={`hud${person && !showing && route.at === "person" ? " with-person" : ""}`} id="main" inert={!!over || undefined}>
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} part={showing ? groundPart : undefined} showing={showing} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { if (showing) return; const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}

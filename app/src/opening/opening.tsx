@@ -18,7 +18,7 @@ const YEARS = [1900, 1800, 1700, 1600]
 /** How big a face is, half across: You, parents, grandparents, the ones who crossed, and a brother or sister. */
 const SIZE = { wide: [44, 40, 35, 27, 29], tall: [24, 22, 20, 15, 17] }
 
-export interface OpeningProps { f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string, below: string): (Spot & { r: number }) | null; onStart(): void; onFind(): void; onList(): void; onSettled(): void }
+export interface OpeningProps { f: Family; state: 'loading' | 'ok' | 'bad'; still: boolean; waiting: boolean; leaving: boolean; /** Where the map has somebody's face right now, on the screen */ where(id: string, below: string): (Spot & { r: number }) | null; /** With `stay`, the map takes over right where it is */ onStart(stay?: boolean): void; onFind(): void; onList(): void; onSettled(): void }
 
 export function Opening({ f, state, still, waiting, leaving, where, onStart, onFind, onList, onSettled }: OpeningProps) {
   const [box, setBox] = useState({ W: innerWidth, H: innerHeight })
@@ -88,8 +88,8 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
   })
   const besides = !rows || !scene ? [] : seats.filter((s) => s.kind === 'beside')
   const near = !rows || !scene ? [] : scene.lines.filter((l) => l.near)
-  // It's the map's own first second, so reaching for the map starts it too. Nobody has to find the button.
-  const reach = (e: Event) => { if (state !== 'bad' && !waiting && !leaving && !(e.target as HTMLElement).closest('.op-title')) onStart() }
+  // It's the map's own first second, so reaching for the map starts it too. Nobody has to find the button, and the view doesn't move.
+  const reach = (e: Event) => { if (state !== 'bad' && !waiting && !leaving && !(e.target as HTMLElement).closest('.op-title')) onStart(true) }
   return (
     <main onWheel={reach} onPointerDown={reach} class={`opening d-paper${leaving ? ' leaving' : ''}`} id="main" data-shape={shape}>
       <div class="op-ground" aria-hidden="true">
@@ -109,7 +109,7 @@ export function Opening({ f, state, still, waiting, leaving, where, onStart, onF
         <h1><Wordmark title={f.site.title} /></h1>
         <p class="d-read">{WORDS.line}</p>
         <div class="op-ways">
-          <button class={`d-btn d-onmap${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={state === 'bad' ? onList : onStart}>{WORDS.start}</button>
+          <button class={`d-btn d-onmap${waiting ? ' waiting' : ''}`} aria-busy={waiting} onClick={() => (state === 'bad' ? onList() : onStart())}>{WORDS.start}</button>
           <button class="d-text d-onmap" onClick={onFind}><span>{WORDS.find}</span></button>
           <button class="d-text d-onmap" onClick={onList}><span>{WORDS.all}</span></button>
         </div>
