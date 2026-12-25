@@ -126,8 +126,9 @@ export default {
       for (const [k, v] of Object.entries(HEADERS)) headers.set(k, v)
       headers.delete('Access-Control-Allow-Origin')
       headers.set('Cache-Control', file.status !== 200 && file.status !== 304 ? 'no-store' : FIXED.test(url.pathname) ? 'private, max-age=31536000, immutable' : 'private, no-cache')
-      // "no-transform" stops Cloudflare from adding its visitor-counting script to the page.
-      if ((headers.get('Content-Type') ?? '').startsWith('text/html')) headers.set('Cache-Control', 'private, no-cache, no-transform')
+      // "no-transform" stops Cloudflare from adding its visitor-counting script to the page. "no-store" is for Back after signing out: a
+      // browser shows a kept page without asking, so the page itself is never kept. It's 9 KB, and everything large still is.
+      if ((headers.get('Content-Type') ?? '').startsWith('text/html')) headers.set('Cache-Control', 'private, no-store, no-transform')
       return new Response(file.body, { status: file.status, headers })
     } catch {
       return answer(500, 'Something went wrong')

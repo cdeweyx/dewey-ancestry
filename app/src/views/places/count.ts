@@ -58,6 +58,8 @@ export interface Way { way: [number, number][]; t: number; dy: number; drop?: nu
 export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[]; /** its list, or the ship itself, best first. Never another ship like it */ pictures?: string[] }
 /** A ship somebody was on where the record isn't about the crossing. It gets the record's own sentence, and never a line on the map. */
 export interface Ship { id: string; ship: string; year: number; label: Label; people: string[]; pictures?: string[] }
+/** Where to cut a ship's list, and which lines are the family's, each in shares of the picture. `of` is part of its file's name, so a picture that's been cut again since never gets gold on somebody else's line. */
+export interface Cut { of: string; /** the top and the height that show */ keep: [number, number]; /** the same, with more to read under it */ short?: [number, number]; /** left, top, width and height */ lines?: [number, number, number, number][] }
 export interface Port { name: string; at: [number, number] }
 export interface Atlas {
   areas: AreaRule[]; parts: PartRule[]; voyages: Voyage[]; ships?: Ship[]
@@ -65,6 +67,8 @@ export interface Atlas {
   first?: string
   /** The side a smaller place's name goes, when it can */
   sides?: Record<string, 'r' | 'l' | 'b' | 't'>
+  /** How each ship's list is cut, by the picture's id */
+  cuts?: Record<string, Cut>
   /** What the open water says, on lines of its own */
   sea?: { name: string[]; x: number; y: number }
 }

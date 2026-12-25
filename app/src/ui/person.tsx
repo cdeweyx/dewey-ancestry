@@ -4,7 +4,7 @@ import { type Family, type Kin, type Near, around, toConor } from '../data/famil
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
-import { apart, firstName, fromTo, keptAt, kindWord, kinLine, middleName, nameFor, notThem, own, yearsOf } from '../data/words.ts'
+import { apart, firstName, fromTo, keptAt, kindWord, kinLine, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
 import { picturesOf } from '../data/chapters.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
@@ -228,7 +228,7 @@ function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): v
       <Why why={s.why} missing={s.missing} />
       {c && <div class="named-count">
         {c.text && <p class="dw-caption">{tidy(c.text)}{(s.named.length > 0 || c.label !== s.label) && sure(c.label)}</p>}
-        {c.pages.length > 0 && <div class="acts-of">{c.pages.map((g, i) => <Page key={g.id} say={i === 0 ? `See the ${c.year} Page` : c.pages.length > 2 ? `Page ${i + 1}` : 'The Next Page'} onPress={() => onPicture(c.pages, i)} />)}</div>}
+        {c.pages.length > 0 && <div class="acts-of">{pagesSaid(c).map((say, i) => <Page key={c.pages[i].id} say={say} onPress={() => onPicture(c.pages, i)} />)}</div>}
         <Why why={c.why} missing={c.missing} />
       </div>}
     </section>
