@@ -26,7 +26,7 @@ export function YearBar({ first, year, onYear, upright, even = false }: { /** Ev
   // The flight paints the glass under this, and needs its real corner in px at every size of window and text.
   const box = useRef<HTMLDivElement>(null)
   const [clear, setClear] = useState(upright ? 40 : 80) // how many years the bead covers to each side, so a number never shows half behind it
-  useLayoutEffect(() => { const e = box.current!, tell = () => { e.dataset.g = `${Math.min(e.offsetWidth, e.offsetHeight) / 2},.7,.42`; setClear(((upright ? 1.9 : 4.3) * parseFloat(getComputedStyle(document.documentElement).fontSize) * (NOW - start)) / Math.max(1, upright ? bar.current!.offsetHeight : bar.current!.offsetWidth)) }; tell(); const o = new ResizeObserver(tell); o.observe(e); return () => o.disconnect() }, [upright])
+  useLayoutEffect(() => { const e = box.current!, tell = () => { e.dataset.g = `${Math.min(e.offsetWidth, e.offsetHeight) / 2}${even ? ',.9' : ',.7'},.42`; setClear(((upright ? 1.9 : 4.3) * parseFloat(getComputedStyle(document.documentElement).fontSize) * (NOW - start)) / Math.max(1, upright ? bar.current!.offsetHeight : bar.current!.offsetWidth)) }; tell(); const o = new ResizeObserver(tell); o.observe(e); return () => o.disconnect() }, [upright, even])
   const word = shown >= 2000 ? 'Today' : String(shown)
   return (
     <div class={`years-bar pane${upright ? ' upright' : ''}`} style={even ? { '--steps': ticks.length } : undefined} ref={box}>
