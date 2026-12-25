@@ -6,7 +6,7 @@ import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layColumns } from '../app/src/views/artifacts/columns.ts'
 import { layPhone, sizesFor, tallOf, total, type Row as WallRow, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { linesAt, wordsOf } from '../app/src/views/artifacts/measure.ts'
-import { called, gather, halves, named, only, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
+import { called, dated, gather, halves, named, only, saysMore, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { goldOf, leadOf, partOf, startOf, pageOf, rowOf, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { COLUMNS, EDGE, LIFT, LINES_TALL, PART_TALL, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
@@ -142,6 +142,14 @@ test('the line under a title says the year, and who, when the title leaves it ou
   assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911\u00a0 From the time')
 })
 
+test('a title gives up the date at its end, however it’s said, and the line under it keeps what that says', () => {
+  const at = (title: string, year: number | null = 1904, about = false) => { const x = dated(title, year, about); return `${x.title} | ${x.when}` }
+  for (const [end, when] of [[', 1904', '1904'], [' in 1904', '1904'], [' (1904)', '1904'], [', about 1904', 'About 1904'], [' about 1904', 'About 1904'], [' in about 1904', 'About 1904'], [', around 1904', 'About 1904'], [', circa 1904', 'About 1904'], [', c. 1904', 'About 1904'], [' (about 1904)', 'About 1904'], [', probably 1904', 'Probably 1904'], [', probably about 1904', 'Probably about 1904'], [', before 1904', 'Before 1904'],
+    [', 1904 to 1906', '1904 to 1906'], [' from 1904 to 1906', '1904 to 1906'], [', 1903-1906', '1903 to 1906'], [', 1904\u201306', '1904 to 1906'], [', about 1904 to 1906', 'About 1904 to 1906'], [' between 1900 and 1906', 'Between 1900 and 1906'], [', 1904 or 1905', '1904 or 1905'], [', June 1904', 'June 1904'], [', June 5, 1904', 'June 5, 1904'], [' in the summer of 1904', 'Summer of 1904']]) assert.equal(at(`The old river${end}`), `The old river | ${when}`)
+  assert.equal(at('The old river, 1904', 1904, true), 'The old river | About 1904'); assert.equal(at('The old river, 1904 to 1906', 1904, true), 'The old river | About 1904 to 1906')
+  for (const t of ['The old river, 1911', 'The old river, about 1911', 'A letter from 1904', 'The class of 1904', 'The 1904 flood', '1904', 'River lot 1904']) assert.equal(at(t), `${t} | 1904`)
+  assert.equal(at('The old river, 1904', null), 'The old river, 1904 | ')
+})
 test('on a card everybody has the name on their own page, and the one everybody is related to has only their first', () => {
   const name = (first: string, middle: string) => ({ full: `${first} ${middle} Merrow`, short: `${first} Merrow`, first, last: 'Merrow', known: true })
   const f = family([{ ...person('you', [pic('two', 900, 700, { kind: 'Photo', title: '', people: ['you', 'p1'] })]), ownName: 'Robin Ash Merrow', living: true, back: 0 }, { ...person('p1', []), name: name('Walter', 'Lee') }, { ...person('p2', []), name: name('Ada', 'May') }, { ...person('p3', []), name: name('Ada', 'Jane') }])
