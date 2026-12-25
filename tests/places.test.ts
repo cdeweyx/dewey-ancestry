@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { type Dot, lay, leanFor, slideFor } from '../app/src/views/places/lay.ts'
-import { cantPlace, leaving, nearest, opening, sailings, shotBrief, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { cantPlace, leaving, nearest, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 import { offered } from '../app/src/data/search.ts'
 // @ts-expect-error a plain script
 import { ashore, shipsAshore } from '../tools/places/water.mjs'
@@ -175,12 +175,10 @@ test('past the great-grandparents, the people Conor comes from go before their b
   const got = nearest({ get: (id) => all.find((p) => p.id === id) }, all.map((p) => ({ person: p, spots: [], from: null, to: null, next: null })))
   assert.deepEqual(got.map((s) => s.person.id), ['grand', 'aunt', 'great', 'old', 'far', 'sister of an ancestor'])
 })
-test('on a phone a caption with a year doesn’t also say it’s from the time', () => {
-  const look = (title: string, label: string | null) => ({ pic: { title, label, kind: 'From the time' }, shot: null, land: null }) as unknown as Parameters<typeof shotBrief>[0]
-  assert.deepEqual(shotBrief(look('The harbor in the 1890s', 'From the time')), ['The harbor in the 1890s'])
-  const undated = look('The harbor', 'From the time'); assert.equal(shotBrief(undated).length, 2); assert.deepEqual(shotBrief(undated), shotParts(undated))
-  assert.deepEqual(shotBrief(look('The harbor in the 1890s', null)), ['The harbor in the 1890s'])
-  assert.deepEqual(shotBrief(look('The harbor in 1890', 'Probably')), ['The harbor in 1890', 'Probably'])
+test('a picture that isn’t the family’s says so, with a year or without', () => {
+  const look = (title: string, label: string | null) => ({ pic: { title, label, kind: 'From the time' }, shot: null, land: null }) as unknown as Parameters<typeof shotParts>[0]
+  for (const title of ['The harbor in the 1890s', 'The harbor']) for (const label of ['From the time', null]) assert.equal(shotParts(look(title, label)).length, 2)
+  assert.deepEqual(shotParts(look('The harbor in 1890', 'Probably')), ['The harbor in 1890', 'Probably'])
 })
 test('no ship’s line crosses land, in any size of window', () => {
   // A made-up island in the middle of a made-up sea, with a harbor on each side.
