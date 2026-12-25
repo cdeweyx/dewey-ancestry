@@ -1,5 +1,7 @@
 // Makes the pictures of the land for the Places view, from two public-domain sources: NOAA's ETOPO 2022 heights and Natural Earth's shores,
 // rivers and lakes. Both are downloaded as whole files, so no request says where the family lived. The site only ever loads the results.
+//   heights: https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/15s/15s_surface_elev_gtif (N30 to N75, W135 to E000)
+//   shapes: https://naciscdn.org/naturalearth/10m (physical and cultural)
 //   node tools/places/land.mjs --heights <folder of ETOPO 15s surface tiles> --shapes <folder of Natural Earth .shp and .dbf> [--only id,kind] [--to folder]
 // "map" is the one picture the computer's map is. For each place in atlas.json, "close" is what the map moves in to, from its `map`, "land" is the
 // place's own picture and "round" is the one in a circle.
