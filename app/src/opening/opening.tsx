@@ -6,7 +6,7 @@ import { Case } from '../ui/case.tsx'
 import { Icon } from '../ui/icons.tsx'
 import type { Eye } from './hand.ts'
 import { closer, hold, seenFrom, under } from './hand.ts'
-import { BESIDE, build, draw, FACE, GAP, match, nameOf, POSE, run, tie, unitOf, yearAt } from './scene.ts'
+import { BESIDE, build, draw, FACE, match, nameOf, POSE, run, tie, unitOf, yearAt } from './scene.ts'
 import type { Row, Spot } from './scene.ts'
 import '../styles/system.css'
 import '../styles/opening.css'
@@ -164,14 +164,14 @@ export function Opening({ framed, f, state, still, waiting, leaving, where, onSt
     return () => cancelAnimationFrame(raf)
   }, [leaving])
 
-  // Faces for the closest family, and for the two who left Norway. A place where nobody is known stays quiet: no word, no line.
+  // Faces for the closest family, and for the two who left Norway. Somebody nobody knows isn't in the picture at all.
   const seats = !rows || !scene ? [] : rows.flatMap((r, i) => {
     const p = f.get(r[0]), crossed = !!(r[6] & FACE), beside = !!(r[6] & BESIDE)
-    if (!p || r[6] & GAP || !(r[2] <= 2 || crossed)) return []
+    if (!p || !(r[2] <= 2 || crossed)) return []
     const face = faceOf(p)?.face
     if ((crossed || beside) && !face) return []
-    // Everybody goes by their own name, the one the tree starts from too, since the whole family opens this.
-    const name = firstName(p) || p.relation
+    // Everybody goes by their own name, never by what they are to somebody, the one the tree starts from too, since the whole family opens this.
+    const name = firstName(p)
     // On a computer, whoever stands at either end of a row has their name on the outside. On a phone only a brother or sister does, where there's room.
     const row = rows.filter((q) => q[2] === r[2]).map((q) => q[3]), last = r[3] === Math.max(...row)
     const end = r[2] > 2 ? '' : shape === 'tall' ? (beside && !r[2] && last ? ' right' : '') : r[3] === Math.min(...row) ? ' left' : last ? ' right' : ''

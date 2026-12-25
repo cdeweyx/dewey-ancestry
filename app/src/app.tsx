@@ -53,6 +53,7 @@ export function App({ f }: { f: Family }) {
   const [tryNo, setTry] = useState(0)
   const views = useMemo(viewStore, []) // ten times a second while it flies, so only the few words that show it redraw
   const [landed, setLanded] = useState(false)
+  const ground0 = f.site.tree?.ground // the land with nobody on it, the same picture the opening stands on
   const [drawn, setDrawn] = useState(false)
   const [bare, setBare] = useState(false) // the still is gone, once the land has faded in over it
   const [learn, setLearn] = useState(s.learned ? 3 : 0)
@@ -136,7 +137,7 @@ export function App({ f }: { f: Family }) {
           return pic.max && x.w < 300 ? { src, max: Math.round(x.w / 4.6) } : src // a small print stays small enough to be sharp
         },
         record: (id) => { const r = f.site.records?.[id]; return r ? { ...r, src: new URL(r.src, document.baseURI).href } : null },
-        quality: small ? 'light' : 'full', reduced: s.still || !!f.site.opening, onProgress: setPart, // the still is the way in, so the land doesn't need its own fade
+        quality: small ? 'light' : 'full', reduced: s.still || !!ground0, onProgress: setPart, // the still is the way in, so the land doesn't need its own fade
       })
       if (gone) return fl.destroy()
       flight.current = fl; flown.current = ''
@@ -168,7 +169,7 @@ export function App({ f }: { f: Family }) {
   }, [state])
   useEffect(() => { if (!land0 || drawn) return; const t = setTimeout(() => setDrawn(true), started ? 0 : 700); return () => clearTimeout(t) }, [land0, started])
   useEffect(() => { if (!drawn) return; const t = setTimeout(() => setBare(true), 400); return () => clearTimeout(t) }, [drawn])
-  const [calm, setCalm] = useState(!!f.site.opening)
+  const [calm, setCalm] = useState(!!ground0)
   useEffect(() => { if (!land0) return; const t = setTimeout(() => setCalm(false), 1200); return () => clearTimeout(t) }, [land0])
   useEffect(() => { flight.current?.setReduced(s.still || calm) }, [s.still, state, calm])
   useEffect(() => {
@@ -357,8 +358,8 @@ export function App({ f }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/list">Read the family as a list</a>
-      <div data-state={state} class={`sky${drawn || !f.site.opening ? ' drawn' : ''}${covered ? ' covered' : ''}`} inert={covered || undefined}>
-        {cover === 'gone' && !bare && !away && f.site.opening && <picture><source media="(max-aspect-ratio: 1/1)" srcset={f.site.opening.tall} /><img class="first-view" alt="" src={f.site.opening.wide} fetchpriority="high" /></picture>}
+      <div data-state={state} class={`sky${drawn || !ground0 || cover !== 'gone' ? ' drawn' : ''}${covered ? ' covered' : ''}`} inert={covered || undefined}>
+        {cover === 'gone' && !bare && !away && ground0 && <picture><source media="(max-aspect-ratio: 1/1)" srcset={ground0.tall} /><img class="first-view" alt="" src={ground0.wide} fetchpriority="high" /></picture>}
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} role="application" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. There’s also a list of everyone.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>

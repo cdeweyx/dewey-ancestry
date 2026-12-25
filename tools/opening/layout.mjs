@@ -30,8 +30,8 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000, f
       if (a.kid) { again.push({ p: a, c: p, story }); continue }
       Object.assign(a, { kid: p, role: q.role, story }); p.up.push(a)
     }
-    // A missing parent of somebody close is a real place in the tree, so it's kept as an empty one.
-    if (p.g < 2 && p.g > 0) for (const role of ['father', 'mother']) if (!p.up.some((a) => a.role === role) && p.up.length === 1 && p.up[0].role !== role) { const gap = { id: `gap-${p.id}-${role}`, g: p.g + 1, gap: true, raw: { places: [] }, up: [], kid: p, role, story: false }; p.up.push(gap); P.push(gap); by.set(gap.id, gap) }
+    // When only the mother or the father of somebody close is known, the other isn't here at all. The one we know stands alone.
+    if (p.g === 1 && p.up.length === 1 && p.up[0].role !== 'parent') p.up[0].alone = true
   }
   P.sort((a, b) => a.g - b.g)
   if (P[0].up.length === 2 && P[0].up.every((a) => a.role === 'parent')) { P[0].up[0].side = 0; P[0].up[1].side = 1 }
@@ -46,10 +46,10 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000, f
     p.year = y; p.guess = !p.raw.born
     p.z = p.g < 4 ? near.z[p.g] : Math.max(zOf(y), near.z[4] - (p.g < 5 ? 0 : -1.4))
   }
-  for (const p of [...P].reverse()) p.n = (p.gap ? 0 : 1) + p.up.reduce((s, a) => s + a.n, 0)
+  for (const p of [...P].reverse()) p.n = 1 + p.up.reduce((s, a) => s + a.n, 0)
   P[0].x = near.you; P[0].fix = true
   // When only one parent is known, they stand right over their child, and nothing marks the other.
-  for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + (p.kid.up.some((a) => a.gap) ? 0 : 1) * near.off[p.g - 1][p.g < 2 || side(p) === side(p.kid) ? 0 : 1] * (side(p) ? 1 : -1); p.fix = true }
+  for (const p of P) if (p.g > 0 && p.g < 4) { p.x = p.kid.x + (p.alone ? 0 : 1) * near.off[p.g - 1][p.g < 2 || side(p) === side(p.kid) ? 0 : 1] * (side(p) ? 1 : -1); p.fix = true }
   for (const p of P) p.want = p.fix ? p.x : p.want ?? (p.kid.land === p.land ? p.kid.want : STRIP[p.land]()[0] + 3)
 
   // Who stands four back in America keeps their place in the family more than their exact town, the same as in the flight.
@@ -127,7 +127,7 @@ export function layout(family, { shape = 'wide', inland = null, rounds = 6000, f
 
   // Your brother or sister, and one for each of your parents: only somebody with the same two parents, and a picture.
   const beside = []
-  for (const b of P.filter((p) => p.g < 2 && p.up.length === 2 && !p.up.some((a) => a.gap))) {
+  for (const b of P.filter((p) => p.g < 2 && p.up.length === 2)) {
     const r = (family.relatives ?? []).find((r) => !by.has(r.id) && face(r.id) && b.up.every((a) => (r.parents ?? []).some((q) => q.id === a.id)))
     if (r) beside.push({ id: r.id, g: b.g, raw: r, kid: b, x: b.x + near.beside[b.g] * (b.g && b.side === 1 ? -1 : 1), z: near.z[b.g], n: 0, beside: true, land: 0 })
   }
@@ -160,4 +160,4 @@ function settle(P) {
 }
 
 /** The numbers the screen needs, small and with no names in them. Links point from a person to the one below them. */
-export const packed = ({ people }) => { const at = new Map(people.map((p, i) => [p, i])), r = (v, k = 1000) => Math.round(v * k) / k; return people.map((p) => [p.gap ? '' : p.id, p.kid ? at.get(p.kid) : -1, p.g, r(p.x), r(p.z), p.n, (p.story ? 1 : 0) | (p.gap ? 2 : 0) | (p.kid && p.kid.land !== p.land ? 4 : 0) | (p.beside ? 8 : 0) | (p.face ? 16 : 0)]) }
+export const packed = ({ people }) => { const at = new Map(people.map((p, i) => [p, i])), r = (v, k = 1000) => Math.round(v * k) / k; return people.map((p) => [p.id, p.kid ? at.get(p.kid) : -1, p.g, r(p.x), r(p.z), p.n, (p.story ? 1 : 0) | (p.alone ? 2 : 0) | (p.kid && p.kid.land !== p.land ? 4 : 0) | (p.beside ? 8 : 0) | (p.face ? 16 : 0)]) }

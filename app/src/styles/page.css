@@ -1,7 +1,6 @@
 /* ---- the opening: the real first view, sharp, with only the words shaded */
-.sky.behind .flight { filter: none; scale: 1; }
 .first-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sky.behind .flight, .first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
+.first-view { animation: drift 26s cubic-bezier(.3, 0, .3, 1) infinite alternate; transform-origin: 50% 62%; }
 @keyframes drift { from { transform: scale(1.001) } to { transform: scale(1.045) } }
 .sky .flight { opacity: 0; transition: opacity .26s ease; } .sky.drawn .flight { opacity: 1; }
 .load { transition: opacity .2s; } .load.done { opacity: 0; }

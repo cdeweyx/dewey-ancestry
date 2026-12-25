@@ -3,7 +3,7 @@
 
 /** id, who they lead to (a row number), generation, map x, map z, people carried, marks */
 export type Row = [string, number, number, number, number, number, number]
-export const STORY = 1, GAP = 2, SEA = 4, BESIDE = 8, FACE = 16
+export const STORY = 1, ALONE = 2, SEA = 4, BESIDE = 8, FACE = 16
 export type ShapeName = 'wide' | 'tall'
 export interface Pose { x: number; z: number; d: number; pitch: number; up: number }
 
@@ -39,7 +39,7 @@ export interface Spot { x: number; y: number }
 /** From You back across the ocean, then on for as long as every link is proven. Whoever has the most family behind them leads. */
 export function runOf(rows: Row[]) {
   const back = (i: number) => { const v = [i]; while (rows[v[0]][1] >= 0) v.unshift(rows[v[0]][1]); return v }
-  const proven = (i: number) => back(i).every((j) => !(rows[j][6] & (STORY | GAP | BESIDE)))
+  const proven = (i: number) => back(i).every((j) => !(rows[j][6] & (STORY | BESIDE)))
   const most = (v: number[]) => v.reduce((a, b) => (a < 0 || rows[b][5] > rows[a][5] ? b : a), -1)
   const all = rows.map((_, i) => i).filter((i) => i > 0 && proven(i))
   let at = most(all.filter((i) => rows[i][6] & SEA))
@@ -96,10 +96,10 @@ export function build(rows: Row[], shape: ShapeName, W: number, H: number): Scen
   const flat = rows.map((r) => project(pose, W, H, r[3], r[4]))
   const spots = rows.map((r, i) => (r[2] < 3 ? { x: flat[i].x, y: high[r[2]] } : { x: flat[i].x, y: flat[i].y }))
   // A grandparent whose other half isn't known stands right over their child on the screen, whatever the camera's angle.
-  rows.forEach((r, i) => { if (r[2] === 2 && !(r[6] & BESIDE) && rows.some((q) => q[1] === r[1] && q[6] & GAP)) spots[i].x = spots[r[1]].x })
+  rows.forEach((r, i) => { if (r[6] & ALONE) spots[i].x = spots[r[1]].x })
   const trail = runOf(rows), lines: Line[] = []
   rows.forEach((p, i) => {
-    if (p[1] < 0 || p[6] & (BESIDE | GAP)) return
+    if (p[1] < 0 || p[6] & BESIDE) return
     const c = rows[p[1]], sea = !!(p[6] & SEA), near = p[2] < 3
     let at = new Float32Array((N + 1) * 2), k = 1.3
     if (near) at = nearLine(spots[p[1]], spots[i], clear, underName(shape, unit))
