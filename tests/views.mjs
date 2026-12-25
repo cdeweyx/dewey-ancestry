@@ -3,6 +3,7 @@
 import * as pw from 'playwright'
 import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
+import { lend } from './lend.mjs'
 
 const [urlIn, engine = 'chromium', size = '1280x800'] = process.argv.slice(2)
 let server = null, url = urlIn
@@ -130,7 +131,10 @@ try {
   // Under an open page's last line there's nothing to read: not its own words, and not the view's. The view is scrolled until some of its words are right there.
   // A phone's page goes on below its row, from its top, and it's looked at once more with the fade taken away, when that has to show.
   const wordy = []
+  // The made-up wall is too short to bring a caption down there on a computer, so it's lent more pictures, in a window of its own.
+  const own = p, lent = small || urlIn ? p : await fresh(); if (lent !== p) { await lend(lent); await lent.goto(`${on}#/artifacts`); await lent.waitForSelector('.ar-hung button') }
   for (const v of [...views, 'everyone']) {
+    const p = v === 'artifacts' ? lent : own
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
     await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200); if (small) await p.evaluate(() => { document.querySelector('.view .sheet-scroll').scrollTop = 0 })
     // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
@@ -149,6 +153,7 @@ try {
     const off = await differs(all, none), would = await differs(bare, none); await p.evaluate(() => { for (const x of ['#no-bar', '#no-words', '#no-fade', '#no-prints']) document.querySelector(x)?.remove() })
     ok(foot.height > 50 && off < 9 && (!(small || there) || would > 500), `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels${small || there ? `, and ${would} without its fade` : ''}${there ? ', with words of its own there' : ''})`)
   }
+  if (lent !== own) await lent.context().close()
   ok(wordy.length > 0, `and some views had words to put there (${wordy.join(', ')})`)
 
   // A person's page over that view.

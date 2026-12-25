@@ -1,6 +1,6 @@
 // The narrowest phones, 320 to 360 wide: node tests/narrow.mjs [site folder] [chromium|webkit]
 // The site's name, the choice beside it, Find Someone and the row are all on the screen, clear of each other, with every word inside its own button, on all six views and in larger text.
-// It proves itself: without the rule for phones under 360, the name and the choice have to touch at 320.
+// It proves itself: without the rule for phones under 360, the name and the choice have to touch at 320, where Summary and Timeline are the widest choice.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -30,7 +30,7 @@ try {
     for (const v of VIEWS) { await p.evaluate((x) => { location.hash = `#/${x}` }, v); await p.waitForTimeout(500); wrong.push(...(await p.evaluate(look)).map((x) => `${v || 'map'}: ${x}`)) }
     ok(!wrong.length, `${wide} wide, ${size || 'usual'} text, ${VIEWS.length} views: ${wrong.join(', ') || 'every control is there and clear'}`)
   }
-  await p.evaluate(() => { document.documentElement.style.fontSize = ''; location.hash = '#/artifacts' }); await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(500)
+  await p.evaluate(() => { document.documentElement.style.fontSize = ''; location.hash = '#/timeline' }); await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(500)
   const gone = await p.evaluate(() => { let n = 0; const strip = (l) => { for (let i = l.cssRules.length - 1; i >= 0; i--) { const r = l.cssRules[i]; if (/359(\.\d+)?px/.test(r.conditionText ?? '')) { l.deleteRule(i); n++ } else if (r.cssRules?.length && r.deleteRule) strip(r) } }; for (const s of document.styleSheets) try { strip(s) } catch { /* a sheet from elsewhere */ } return n })
   await p.waitForTimeout(300); ok(gone > 0 && (await p.evaluate(look)).includes('the name and the choice touch'), `and without the rule for narrow phones this check stops it (${gone} taken out)`)
 } catch (e) { ok(false, `stopped: ${e.message.split('\n')[0]}`) } finally { await b.close(); await server?.close?.() }

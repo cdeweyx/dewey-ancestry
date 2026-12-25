@@ -41,7 +41,7 @@ try {
   await first.click(); await p.waitForSelector('.ar-open'); await W(p, 700)
   ok((await hash(p)).endsWith(`/${encodeURIComponent(id)}`) && await p.evaluate(() => document.activeElement?.tagName) === 'H2', 'a picture opens, with its title in focus and its own address'); ok(await big(p), 'and it’s as big as its frame')
   const tight = await p.evaluate(() => [...document.querySelectorAll('.ar-open button, .ar-open a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 24) }).length); ok(!tight, `everything to press in it is big enough (${tight})`)
-  if (!small) { for (const k of ['/', 'Meta+k']) { await p.keyboard.press(k); await W(p, 300) } ok(!await p.locator('.find.is-open').count(), 'Find Someone is put away under a picture, and so are its keys') }
+  if (!touch) { for (const k of ['/', 'Meta+k']) { await p.keyboard.press(k); await W(p, 300) } ok(!await p.locator('.find.is-open').count(), 'Find Someone is put away under a picture, and so are its keys') }
   await p.keyboard.press('Escape'); ok(await shut(p) && !(await hash(p)).includes(encodeURIComponent(id)), 'Escape puts it back'); ok(await depth() === was, 'and the wall hasn’t moved'); ok(await first.evaluate((e) => e === document.activeElement), 'and what opened it has the focus')
   await p.goForward(); await p.waitForSelector('.ar-open'); await W(p, 500); await p.goBack(); ok(await shut(p), 'Forward opens it and Back closes it')
   await first.click(); await W(p, 500); const steps = await p.evaluate(() => history.length)
