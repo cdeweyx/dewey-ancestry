@@ -4,7 +4,7 @@ import { picturesOf } from '../../data/chapters.ts'
 import type { Person } from '../../data/types.ts'
 import { byBirth } from '../../data/family.ts'
 import { cap, yearOf } from '../../data/words.ts'
-import { countUp, deep, grow, heights, ups, type Branch } from './forest.ts'
+import { countUp, deep, grow, heights, steep, ups, type Branch } from './forest.ts'
 import type { Kin, Slot } from './kin.ts'
 import { shape } from './lines.ts'
 import { look, twoLines, wide } from './look.ts'
@@ -219,20 +219,24 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
   let bs: Branch[] = [], gap: number = look.twigGap[1], hs = heights(roots, forestH)
   const spread = (g: number) => { gap = g; bs = roots.map((s) => grow(s, hs, forestH + 40, g)); for (const c of topRow) c.lo = c.hi = c.half; for (const b of bs) { const c = cellOf.get(b.root)!; c.lo = Math.max(c.half, g - b.lo); c.hi = Math.max(c.half, b.hi + g) } return topRow.reduce((n, c, i) => n + c.lo + c.hi + (i ? look.apart * 0.5 : 0), 0) }
   const widest = () => { let [lo, hi] = look.twigGap as readonly number[]; if (spread(hi) > wideFor) { for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (spread(m) > wideFor) hi = m; else lo = m } spread(lo) } }
-  if (roots.length) widest()
+  /** Where a join comes out wide and flat, whoever's over it goes higher, and everybody over them, as far as there's height for it. */
+  const rise = () => { const floors = new Map<Slot, number>(); for (let i = 0; i < 3 && steep(bs, hs, floors); i++) { for (let part = 1; part > 0.2; part -= 0.25) { const to = heights(roots, forestH, new Map([...floors].map(([s, v]) => [s, v * part]))); if (Math.max(...to.values()) <= forestH + 1) { hs = to; spread(gap); break } } } }
+  if (roots.length) { widest(); rise() }
   if (!t.last && topRow.reduce((n, c) => n + c.lo + c.hi, 0) > room2 + 1) return null
 
   // ---- side by side: rules nobody breaks, then the shape we'd like
   const grid = [...low.slice().reverse(), ...rows], cells = grid.flat(), at = new Map(cells.map((c, i) => [c, i]))
   const wayWide = look.stepFace[0] + 12 + Math.max(0, ...steps.map((s) => (typeof s === 'number' ? 0 : wide(kin.name(s.person), look.stepName) + 10 + wide(kin.word(s.person), look.relation, 'plain'))))
+  let between = look.couples
   const solve = () => {
     const rules: Rule[] = [], wishes: Wish[] = [], paired = new Set(links.flatMap((l) => (l.is === 'pair' ? [l.parents.join(), [...l.parents].reverse().join()] : [])))
     for (const h of homes) if (h.parents.length === 2) paired.add(h.parents.map((p) => p.node.key).join())
+    const wed = new Set([...paired].flatMap((k) => k.split(',')))
     for (const row of grid) row.forEach((c, i) => {
       if (!i) return
       const b = row[i - 1], tie = paired.has(`${b.node.key},${c.node.key}`), leg = (x: Cell) => (x.node.kind === 'name' ? x.half : x.node.r) + look.off
       const beside = b.node.label!.then ? wide(b.node.label!.then, look.relation, 'plain') + 12 : 0
-      const names = Math.max(b.half + c.half + look.apart, tie ? leg(b) + leg(c) + look.bar : 0) + beside, least = row === topRow ? Math.max(names, b.hi + c.lo) : names
+      const names = Math.max(b.half + c.half + (!tie && wed.has(b.node.key) && wed.has(c.node.key) ? between : look.apart), tie ? leg(b) + leg(c) + look.bar : 0) + beside, least = row === topRow ? Math.max(names, b.hi + c.lo) : names
       rules.push({ a: [[at.get(c)!, 1], [at.get(b)!, -1]], least })
       if (!row.some((x) => x.node.slot) || !b.node.slot || !c.node.slot) wishes.push({ a: [[at.get(c)!, 1], [at.get(b)!, -1]], is: names + (tie ? 10 : 4), pull: 0.12 })
     })
@@ -268,11 +272,11 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
     cells.forEach((c, i) => { c.node.x = x[i] })
     return !crowd && rules.every((r) => r.a.reduce((n, [i, k]) => n + x[i] * k, 0) > r.least - 1.5)
   }
-  const settle = () => { let ok = solve(); while (!ok && roots.length && gap > look.twigGap[0] + 0.1) { spread(Math.max(look.twigGap[0], gap * 0.8)); ok = solve() } return ok }
+  const settle = () => { let ok = solve(); if (!ok && between > look.apart) { between = look.apart; ok = solve() } while (!ok && roots.length && gap > look.twigGap[0] + 0.1) { spread(Math.max(look.twigGap[0], gap * 0.8)); ok = solve() } return ok }
   let fits = settle()
   if (!fits && !t.last) return null
   // Now that everybody has a side, the rows can move up or down to where they really fit, and the branches with them
-  if (!home && top) for (let i = 0; i < 2; i++) { const was = forestH; if (!stack(true)) return null; if (!roots.length || Math.abs(was - forestH) < 0.5) break; hs = heights(roots, forestH); widest(); fits = settle(); if (!fits && !t.last) return null }
+  if (!home && top) for (let i = 0; i < 2; i++) { const was = forestH; if (!stack(true)) return null; if (!roots.length || Math.abs(was - forestH) < 0.5) break; hs = heights(roots, forestH); widest(); rise(); fits = settle(); if (!fits && !t.last) return null }
   if (!home && top && !stack(true)) return null
   const y0 = rows[0][0].node.y
 

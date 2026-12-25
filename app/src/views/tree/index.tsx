@@ -87,7 +87,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
     empty() {},
     point(n) { setCard(n?.slot ? n.slot.person : null) },
-    face(n) { const p = f.get(n.id!); return p ? faceOf(p) : null },
+    face(n) { const p = f.get(n.id!); return (p && picturesOf(p).find((x) => x.face)?.face) || null },
   }
 
   // ---- the drawing
@@ -102,7 +102,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     const d = drawn.current, cut = !!d && (d.w !== size.w || d.h !== size.h || d.small !== small); drawn.current = { w: size.w, h: size.h, small }
     s.still = still; if (!d && arrived) s.quick = true; arrived = true
     s.tip = tip.current
-    s.show(scene, { picked: (fan ? card?.id : null) ?? person, inset, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(card?.id ?? (slides ? undefined : person))?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
+    s.show(scene, { picked: (fan ? card?.id : null) ?? person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(card?.id ?? (slides ? undefined : person))?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
   }, [scene, person, inset, lit, still, card])
   useEffect(() => { if (start) stage.current?.back() }, [start])
   useEffect(() => { if (!fan) setCard(null) }, [fan])
@@ -152,6 +152,8 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     </>
   )
 }
+/** A page that's closing gives the room back at once, so the family comes back with it. */
+const NOTHING = { right: 0, bottom: 0 }
 /** On a phone turned sideways, the room at the right for the card. */
 const BESIDE = 300
 /** Where a press is about to take the tree, in the moment before the page opens. */

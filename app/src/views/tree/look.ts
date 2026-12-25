@@ -20,19 +20,19 @@ export const look = {
   /** from a round picture down to the name under it, and between a line's end and what it leads to */
   underFace: 9, off: 7, besideDot: 10, kinFace: 0.84,
   /** least room between two people side by side, and the least a line between a couple can be */
-  apart: 24, bar: 20,
+  apart: 24, bar: 20, /** and between two couples */ couples: 40,
   /** from the bottom of a name down to where the children's line turns, and from there to the child */
   over: 9, under: 16, corner: 12, brothers: 3,
   // ---- the way down to Conor: how far apart, and half a picture, for a short one and a long one
   step: [46, 33] as const, stepFace: [19, 14] as const, stepName: 20, long: 4, fold: 7,
   // ---- the bare branches. On the opening tree they take this much of the screen, so both sides of the family read as one tree
   homeWide: 0.6,
-  twigGap: [4, 14] as const, twigUp: 8, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3.4, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.62,
+  twigGap: [4, 14] as const, twigUp: 8, /** and the least that may be, when somebody under it has to go higher */ twigLeast: 4, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3, /** a join this wide rises at least this much of its width, so it never looks like bent pipe */ joinWide: 60, joinRise: 0.2, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.62,
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
   phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 118, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
   /** a computer's: the middle, then each ring, Conor's picture and name, and by how far back somebody is, their picture and name */
-  hole: 60, rings: [120, 104, 82, 90, 38, 31, 11, 10.2, 9.3, 8.5, 7.6, 6.8, 5.9, 5, 4.2, 3.4, 3.2], conor: 54, conorName: 24, fanFaces: [28, 26], fanNames: [21, 20, 19, 16.5], fanDeep: 16, fanLeast: 15, fanGap: 6,
+  hole: 60, rings: [120, 104, 82, 90, 38, 31, 11, 10.2, 9.3, 8.5, 7.6, 6.8, 5.9, 5, 4.2, 3.4, 3.2], conor: 54, conorName: 24, fanFaces: [28, 26], fanNames: [21, 20, 19, 16.5], fanDeep: 16, fanLeast: 15, fanGap: 6, /** how far a name stays from the edges of its slice, and the least when there's no room */ fanClear: [8, 3] as const,
   /** how much of the room two parents share equally, by how far back their child is: nearly all of it while there are names to fit */
   fanEven: [1, 0.92, 1, 0.6, 0.12],
   /** a phone's: the middle, the parents, and the sides with their names in. Then the rest, which grow or shrink to fill the screen */
@@ -44,8 +44,13 @@ export const look = {
   /** while somebody's picked: how far everybody else's color goes back, and how strongly their name and picture stay */
   faded: 0.42, fadedName: 0.66, fadedFace: 0.5,
 
+  // ---- beside an open page: how far the people who matter stay from it, and how near the first name may come to the left of the screen
+  clearOfPage: 24, fromLeft: 20,
+  /** the card in the fan: how near and how far it may be from what it's about, how far beside a picture, and half the bar at the foot, which it may hang beside but not over */
+  card: { off: [18, 60], beside: 20, bar: 360 } as const,
+
   // ---- movement: how long a spring takes to answer, and how much it holds back (1 never passes its mark)
-  move: { go: [0.55, 1], slide: [0.5, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,
+  move: { go: [0.55, 1], slide: [0.5, 1], /** with a page as it opens and closes */ open: [0.28, 1], shut: [0.17, 1], fade: [0.24, 1], run: [0.6, 1], hot: [0.2, 1], each: 0.034 } as const,
 }
 
 const table = (t: Record<number, string>) => { const m = new Map<string, number>(); for (const [w, s] of Object.entries(t)) for (const c of s) m.set(c, Number(w) / 1000); return m }

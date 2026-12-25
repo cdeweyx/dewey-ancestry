@@ -14,6 +14,10 @@
 .v-tree .tree-foot.is-on { opacity: 1; }
 .v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
+/* Closer, names and faces are gone before they reach the controls, the way a page's words are. */
+.v-tree .tree-glass { position: absolute; inset: 0; pointer-events: none; }
+.v-tree .tree-glass button { pointer-events: auto; }
+.v-tree .tree-glass.is-near { mask-image: linear-gradient(to bottom, color-mix(in srgb, transparent var(--near), black) var(--head-gone), black var(--head-clear), black calc(100% - var(--edge-of-bar) - 72px), color-mix(in srgb, transparent var(--near), black) calc(100% - var(--edge-of-bar))); }
 
 /* Everybody in the fan with no room for a name: nothing to see until a keyboard gets there. */
 .v-tree .tree-quiet { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: none; }
@@ -27,11 +31,12 @@
 .v-tree .tree-line { display: block; font-size: var(--s); line-height: .98; }
 .v-tree .is-plain .tree-line { font-family: var(--dw-sans); font-weight: 450; color: var(--dw-ink-2); }
 .v-tree .tree-sub { display: block; white-space: pre-line; font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
-.v-tree .tree-then { white-space: nowrap; position: absolute; left: calc(100% + 12px); top: calc(var(--s) * .98 - 17px); font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
+.v-tree .tree-then { white-space: nowrap; position: absolute; left: calc(100% + 12px); top: calc(var(--s) * .98 - 21.5px); font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
 .v-tree .at-right { display: flex; align-items: baseline; gap: 10px; width: auto; translate: 0 -50%; text-align: left; }
 .v-tree .at-right .tree-then { position: static; }
 .v-tree .is-link .tree-line { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.v-tree .at-piece { translate: -50% -50%; rotate: var(--turn, 0rad); scale: var(--k, 1); pointer-events: none; }
+/* However close it is, a name stays as near its picture. */
+.v-tree .at-piece { translate: -50% calc(-50% - (1 - var(--k, 1)) * var(--hang, 0px)); rotate: var(--turn, 0rad); scale: var(--k, 1); pointer-events: none; }
 /* Beside whoever's pointed at in the fan */
 .v-tree .tree-tip { position: absolute; inset: 0 auto auto 0; z-index: 2; display: grid; gap: 3px; padding: 15px 22px 14px 20px; border-radius: 22px; pointer-events: none; white-space: nowrap; }
 .v-tree .tree-tip b { font: 400 25px/1.05 var(--dw-serif); }

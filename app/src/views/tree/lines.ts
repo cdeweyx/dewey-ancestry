@@ -1,9 +1,9 @@
 // The lines themselves, as corners or points, from wherever everybody happens to be. The drawing uses it on people in motion, and the checks on people at rest.
-import { look } from './look.ts'
+import { look, wide } from './look.ts'
 import type { Link, Node } from './scene.ts'
 
 export type Pt = [number, number]
-/** The room somebody takes, as far as a line cares: up to where it stops over them, to each side, with their name, and down to under their name. */
+/** The room somebody takes, as far as a line cares: up to where it stops over them, to each side of the word it points at, to the side of the widest one, and down to under their name. */
 export interface Shape { up: number; side: number; reach: number; foot: number }
 export interface Spot extends Shape { key: string; x: number; y: number }
 /** `round` lines turn with a small corner. `kid` or `parent` is whose piece it is, when it's one person's. */
@@ -13,7 +13,7 @@ export function shape(n: Node): Shape {
   const l = n.label
   if (!l) return { up: n.r, side: n.r, reach: n.r, foot: n.r }
   if (l.at === 'right' || l.at === 'piece') return { up: n.r, side: n.r, reach: n.r, foot: n.r }
-  if (l.at === 'row') { const side = l.w / 2 + look.off; return { up: l.size * 0.5 + look.off - 2, side, reach: side, foot: l.h - l.size * look.lead * 0.5 } }
+  if (l.at === 'row') { const reach = l.w / 2 + look.off; return { up: l.size * 0.5 + look.off - 2, side: wide(l.lines[0], l.size, l.face) / 2 + look.off, reach, foot: l.h - l.size * look.lead * 0.5 } }
   const gap = n.kind === 'face' ? look.off : 0
   return { up: n.r + gap, side: n.r + gap, reach: Math.max(n.r + gap, l.w / 2), foot: n.r + look.underFace + l.h }
 }
