@@ -71,7 +71,7 @@
 
 /* ---- the years */
 .v-summary .years { position: fixed; z-index: 2; right: 24px; top: max(96px, calc(50vh - var(--n) * 22px - 5px)); width: 62px; }
-.v-summary .years ol { position: relative; max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: none; list-style: none; padding: 5px; width: 62px; box-sizing: border-box; border-radius: 31px; }
+.v-summary .years ol { position: relative; max-height: calc(100vh - 210px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; padding: 5px; width: 62px; box-sizing: border-box; border-radius: 31px; }
 .v-summary .years ol::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 44px; border-radius: 22px; background: var(--dw-lens-pale); translate: 0 calc(var(--at) * 44px); opacity: 0; }
 .v-summary .years ol[data-on='true']::before { opacity: 1; }
 .v-summary .years a { position: relative; display: grid; place-items: center; height: 44px; font: 400 var(--dw-t-fact)/1 var(--dw-serif); color: var(--dw-ink); text-decoration: none; border-radius: 22px; }
