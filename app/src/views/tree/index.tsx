@@ -102,7 +102,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     const s = stage.current; if (!s || !scene || !size) return
     const d = drawn.current, cut = !!d && (d.w !== size.w || d.h !== size.h || d.small !== small); drawn.current = { w: size.w, h: size.h, small }
     s.still = still; if (!d && arrived) s.quick = true; arrived = true
-    s.tip = tip.current
+    s.tip = tip.current; s.ends = { top: head.current!.offsetHeight, foot: head.current!.offsetWidth }
     s.show(scene, { picked: (fan ? card?.id : null) ?? person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(card?.id ?? (slides ? undefined : person))?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
   }, [scene, person, inset, lit, still, card])
   useEffect(() => { if (start) stage.current?.back() }, [start])
