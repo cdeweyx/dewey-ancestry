@@ -9,7 +9,8 @@
   --chapters: 190px;         /* one chapter to the next */
   scroll-padding: var(--dw-page-top) 0 var(--row, 98px); /* what gets the focus is never behind the name or the bar */
 }
-.v-summary .su-page { min-height: 100%; box-sizing: border-box; padding-block: var(--dw-columns-top) 9rem; }
+/* What's pressed on a name reaches 8px past it, and that never makes the page scroll sideways. */
+.v-summary .su-page { overflow-x: clip; min-height: 100%; box-sizing: border-box; padding-block: var(--dw-columns-top) 9rem; }
 .v-summary :is(h1, h2):focus { outline: none; box-shadow: none; }
 
 /* ---- a picture: its own shape, no wider than its own pixels, with its own color underneath until it's here */
@@ -100,7 +101,7 @@
 .v-summary .su-join { display: block; flex: none; width: 58px; height: calc(var(--row) * 2); overflow: visible; }
 .v-summary .su-join path { fill: none; stroke: var(--dw-red); stroke-width: var(--red); vector-effect: non-scaling-stroke; }
 .v-summary .su-join.su-downward { display: none; }
-.v-summary .su-kids { display: flex; flex: 0 1 auto; gap: 28px; white-space: nowrap; }
+.v-summary .su-kids { display: flex; flex: 0 1 auto; gap: 28px; }
 .v-summary .su-kids::before { content: ''; flex: 0 1 64px; min-width: 10px; height: var(--red); margin: calc(var(--row) - var(--red) / 2) -20px 0 0; background: var(--dw-red); }
 .v-summary .su-kids li::after { display: none; }
 .v-summary .su-kids li { min-height: calc(var(--row) * 2); }
@@ -110,13 +111,16 @@
 .v-summary .su-named { position: relative; display: inline-flex; align-items: center; }
 .v-summary .su-rest li::before { content: ''; width: 25px; height: 2.4px; margin-inline: 0 10px; border-radius: 1px; background: var(--dw-red); }
 .v-summary .su-rest li:not(:last-child)::after { width: 0; margin-inline: 0 10px; }
+/* The names here never break, and `dw-name` would let them. */
+.v-summary .su-meet[data-down='false'] .dw-name { text-wrap: nowrap; }
 /* Down it: a column of names for each side, over their children. */
 .v-summary .su-meet[data-down='true'] { flex-direction: column; align-items: stretch; }
 .v-summary [data-down='true'] .su-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .v-summary [data-down='true'] .su-sides ol { flex-direction: column; height: auto; white-space: normal; }
 .v-summary [data-down='true'] .su-sides li { flex-direction: column; text-align: center; overflow-wrap: anywhere; }
-.v-summary [data-down='true'] .su-sides li::after { width: var(--red); height: 12px; min-width: 0; margin: 0; }
+.v-summary .su-down.su-met [data-down='true'] .su-sides li:nth-child(n)::after { width: var(--red); height: 12px; min-width: 0; margin: 0; }
 .v-summary [data-down='true'] .su-sides li:last-child::after { flex: 1 0 12px; }
+.v-summary .su-met:has([data-down='true']) .su-least { text-align: center; }
 .v-summary [data-down='true'] .su-join { width: 100%; height: 44px; }
 .v-summary [data-down='true'] .su-across { display: none; }
 .v-summary [data-down='true'] .su-join.su-downward { display: block; }
@@ -173,6 +177,8 @@
   .v-summary [data-small='true'] .su-cover:has(.su-shot)::before { display: none; }
   .v-summary [data-small='true'] .su-screen:is(.is-wide, .is-side) .su-under, .v-summary [data-small='true'] .su-cover-words { padding: 0; }
   .v-summary [data-small='true'] .su-of-cover { padding-inline: 0; }
+  /* A couple is as wide as their two pictures, which are about square and as tall as there's room for. */
+  .v-summary [data-small='true'] .su-screen.is-couple { grid-template-columns: repeat(2, minmax(0, calc(var(--tall) * 1.034 + 10px))); }
 }
 
 /* ---- Full Screen, for a whole room, so it's larger than the page. A big picture goes over its words, and a smaller one stands beside them. */

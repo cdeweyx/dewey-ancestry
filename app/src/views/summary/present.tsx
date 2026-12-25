@@ -44,7 +44,7 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
   return (
     <dialog class="su-present-on dw dw-wall" data-cover tabIndex={-1} ref={box} aria-label={tidy(story.title)} onCancel={(e) => { e.preventDefault(); leave() }}>
       {s.is === 'screen' && <p class="su-when"><span>{s.chapter.year}</span> <span class="su-of">{tidy(s.chapter.title)}</span></p>}
-      <div class="su-stage" aria-live="polite"><div class={`su-now${s.is === 'cover' ? put(story.cover, room) : s.is === 'screen' ? s.also ? ' is-couple' : put(s.pic, room) : ''}`} key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)}>
+      <div class="su-stage" aria-live="polite"><div class={`su-now${s.is === 'cover' ? put(story.cover, room) : s.is === 'screen' ? s.also ? ' is-couple' : put(s.pic, room) : ''}`} key={s.is === 'screen' && s.screen.hold ? `held-${at}` : at} data-still={still || (s.is === 'screen' && !!s.screen.hold)} style={sizeOf(s.is === 'cover' ? story.cover : s.is === 'screen' ? s.pic : null)}>
         {s.is === 'cover' && <>{story.cover && <Big pic={story.cover} caption={story.cover.caption} />}<div class="su-said"><p class="dw-person">{tidy(story.title)}</p><p class="su-opening dw-story">{tidy(story.opening)}</p></div></>}
         {s.is === 'year' && <div class="su-said su-alone"><p class="su-year dw-year">{s.chapter.year}</p><p class="su-title dw-person">{tidy(s.chapter.title)}</p></div>}
         {s.is === 'screen' && <>
@@ -63,10 +63,12 @@ export function Present({ f, story, steps, at: asked, still, onStep, onLeave }: 
 }
 
 const put = (pic: StoryPicture | null, room: Room) => (pic ? onTop(pic.wide, room) ? ' is-top' : ' is-side' : '')
+/** The widest the picture may be and its shape. The styles make its column from them, so the words under it are as wide as it is. */
+const sizeOf = (pic: StoryPicture | null) => (pic ? { '--most': `${pic.wide.max}px`, '--ratio': pic.wide.w / pic.wide.h } : undefined)
 /** A print on the wall, with what it is right under it. The marks are drawn at the picture's own size, so they stay on their lines however it's fitted. `src` comes last, or Safari fetches the biggest file as well. */
 const Big = ({ pic, ink, caption }: { pic: StoryPicture; ink?: string[]; caption?: string }) => {
   const { wide: c } = pic
-  return <div class="su-big" style={{ '--most': `${c.max}px`, '--ratio': c.w / c.h, '--own': pic.own.join(' ') }}>
+  return <div class="su-big">
     <div class="su-big-shot dw-print"><img alt={tidy(pic.alt)} sizes="75vw" srcset={srcset(c)} src={biggest(c)} width={c.w} height={c.h} draggable={false} />
       {c.marks?.map((m) => <i key={m[1]} class="dw-mark" aria-hidden="true" style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%`, width: `${m[2] * 100}%`, height: `${m[3] * 100}%` }} />)}</div>
     <Note ink={ink} caption={caption} kind={pic.kind} />
