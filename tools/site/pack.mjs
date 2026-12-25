@@ -59,7 +59,7 @@ export function listPictures(people, finds, dirs, off = []) {
   const inReady = (f, id) => findFile(dirs, f, id)
   const found = (finds?.items ?? []).map((x) => {
     if (!KINDS.includes(x.kind)) throw new Error(`Item ${x.id} has a kind we don't use`)
-    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: str(x.source), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), where: x.hosting ? 'this Mac only' : x.where }
+    return { from: inReady(x.file, x.id), face: typeof x.face === 'string' && x.kind === 'Photo' && x.people?.length === 1 ? inReady(x.face, x.id) : null, id: x.id, kind: x.kind, people: x.people ?? [], title: str(x.title), caption: str(x.caption), ...(x.alt ? { alt: str(x.alt) } : {}), why: str(x.why), sure: str(x.sure), label: str(x.label) || null, missing: str(x.missing), source: credit(x), ...licenseOf(x.rights), url: x.url ?? null, year: x.year ?? null, about: !!x.about, zoom: x.zoom ?? null, reads: str(x.reads), where: x.hosting ? 'this Mac only' : x.where }
   })
   const stem = (f) => path.basename(f).replace(/\.[^.]*$/, '')
   const pulled = new Set([...off, ...(finds?.pulled ?? [])].map(String))
@@ -108,6 +108,14 @@ async function writeSizes(file, out, widths) {
   }
   return { width, height, sizes }
 }
+/** A Creative Commons picture names its license and links to it. "ND" means no changed versions, so it's only ever shown whole. */
+export function licenseOf(rights) {
+  const m = /\bCC (BY(?:-(?:NC|ND|SA))*) (\d\.\d)\b/.exec(str(rights))
+  return m ? { license: { name: m[0], url: `https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/deed.en` }, ...(/ND/.test(m[1]) ? { whole: true } : {}) } : {}
+}
+/** Norway's archive asks for its website in the credit as well. */
+export const credit = (x) => /credit nasjonalarkivet \/ digitalarkivet/i.test(str(x.rights)) && !/digitalarkivet/i.test(str(x.source)) ? `${str(x.source)}, through Digitalarkivet` : str(x.source)
+
 /** The finds list says how wide a small scan may be shown, in words. Take the number out, and leave the notes a reader needs. */
 export function sizeNote(text) {
   const parts = str(text).split(/(?<=[.!?])\s+/).filter(Boolean)
@@ -154,7 +162,7 @@ const spotOf = (name, id, everyone) => {
   return near ? { lat: near.lat, lon: near.lon, name, close: 'town' } : null
 }
 
-export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, pitches = {}, opener = null }) {
+export async function pack({ family, finds = null, show = [], title, dirs, parts, dist, out, hosted = false, known = {}, off = [], crops = {}, pitches = {}, opener = null, birthNameOnly = [] }) {
   if (family.format !== 1) throw new Error("The family file isn't format 1")
   const everyone = [...family.people, ...(family.relatives ?? [])]
   const ids = new Set(everyone.map((p) => p.id))
@@ -162,9 +170,22 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const people = family.people.map(cleanPerson)
   const relatives = (family.relatives ?? []).map(cleanPerson)
 
+  for (const p of [...people, ...relatives]) if (birthNameOnly.includes(p.id)) p.birthNameOnly = true
+
   let pictures = listPictures(everyone, finds, dirs, off)
   const left = hosted ? pictures.filter((x) => x.where !== HOSTED) : []
+  const faceIn = (l, id) => l.find((x) => x.face && x.people.includes(id))?.id
+  const all = pictures
   if (hosted) pictures = pictures.filter((x) => x.where === HOSTED)
+  const marked = (dir) => !!dir && existsSync(path.join(dir, 'hosted-ok'))
+  // The opening still has the nearest faces in it. If one of them is held back, the hosted build needs a still of its own, taken
+  // from a hosted build that had these same faces. `opening-hosted.json` says which ones it was taken with.
+  const near = (l) => Object.fromEntries(people.filter((p) => (p.back ?? 9) <= 2).map((p) => [p.id, faceIn(l, p.id) ?? null]))
+  const sameFaces = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const taken = hosted && opener && existsSync(path.join(opener, 'opening-hosted.json')) ? read(path.join(opener, 'opening-hosted.json')) : null
+  const still = !hosted ? 'opening' : !marked(opener) ? null : sameFaces(near(all), near(pictures)) ? 'opening' : taken && sameFaces(taken, near(pictures)) ? 'opening-hosted' : null
+  const openingOk = !!still
+  if (hosted && opener && !still) console.warn(`Left out the opening still. It needs one taken from this build, saved with ${JSON.stringify(near(pictures))}`)
 
   const tmp = `${out}.next`
   rmSync(tmp, { recursive: true, force: true })
@@ -208,20 +229,21 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
     if (name === 'landing') landings = Object.fromEntries(Object.entries(readLandings(from)).filter(([id]) => ids.has(id)).map(([id, v]) => [id, { level: str(v.level) || 'place', place: str(v.place), pitch: pitches[v.place]?.pitch ?? 48, at: spotOf(str(v.place), id, everyone) }]))
   }
 
-  // The first view as a still, on screen before the maps are. It has the family's faces in it, so it's this Mac only.
-  if (!hosted && opener && ['wide', 'tall'].every((k) => existsSync(path.join(opener, `opening-${k}.webp`)))) {
+  // The first view as a still, on screen before the maps are. It has the family's faces in it, so a hosted build needs its folder marked.
+  if (openingOk && opener && ['wide', 'tall'].every((k) => existsSync(path.join(opener, `${still}-${k}.webp`)))) {
     opening = {}
-    for (const k of ['wide', 'tall']) { const from = path.join(opener, `opening-${k}.webp`), hash = createHash('sha256').update(readFileSync(from)).digest('hex').slice(0, 16); opening[k] = `img/${hash}-0.webp`; cpSync(from, path.join(tmp, opening[k])) }
+    for (const k of ['wide', 'tall']) { const from = path.join(opener, `${still}-${k}.webp`), hash = createHash('sha256').update(readFileSync(from)).digest('hex').slice(0, 16); opening[k] = `img/${hash}-0.webp`; cpSync(from, path.join(tmp, opening[k])) }
   }
 
-  // Small prints of records, for people with no photo. They're this Mac only until somebody says otherwise.
+  // Small prints of records, for people with no photo. A hosted build needs their folder marked, and leaves out any print made from a picture that isn't going up.
   let records = {}
   const prints = parts?.records
-  if (!hosted && prints && existsSync(path.join(prints, 'index.json'))) {
+  if ((!hosted || marked(prints)) && prints && existsSync(path.join(prints, 'index.json'))) {
     const folder = `parts/records-${stamp(prints)}`
-    records = Object.fromEntries(Object.entries(read(path.join(prints, 'index.json'))).filter(([id, r]) => ids.has(id) && !off.includes(r.find) && existsSync(path.join(prints, path.basename(r.file)))).map(([id, r]) => [id, { src: `${folder}/${path.basename(r.file)}`, w: r.w, h: r.h, title: str(ready.find((x) => x.id === r.find && x.people.includes(id))?.title || r.title), label: label(ready.find((x) => x.id === r.find && x.people.includes(id))?.label || r.label), year: r.year ?? null }]))
+    records = Object.fromEntries(Object.entries(read(path.join(prints, 'index.json'))).filter(([id, r]) => ids.has(id) && !off.includes(r.find) && (!hosted || ready.some((x) => x.id === r.find)) && existsSync(path.join(prints, path.basename(r.file)))).map(([id, r]) => [id, { src: `${folder}/${path.basename(r.file)}`, w: r.w, h: r.h, title: str(ready.find((x) => x.id === r.find && x.people.includes(id))?.title || r.title), label: label(ready.find((x) => x.id === r.find && x.people.includes(id))?.label || r.label), year: r.year ?? null }]))
     mkdirSync(path.join(tmp, folder), { recursive: true })
     for (const r of Object.values(records)) cpSync(path.join(prints, path.basename(r.src)), path.join(tmp, r.src))
+    if (hosted) cpSync(path.join(prints, 'hosted-ok'), path.join(tmp, folder, 'hosted-ok'))
   }
 
   // The showing can say {people} and {first}, so its numbers are always the family file's own.
@@ -231,7 +253,8 @@ export async function pack({ family, finds = null, show = [], title, dirs, parts
   const site = { format: 1, title, madeUp: family.madeUp === true, hosted, made: family.made, people, relatives, landings, records, opening, show: steps, parts: has }
   writeFileSync(path.join(tmp, 'data/site.json'), JSON.stringify(site))
 
-  const wrong = verify(tmp, { everyone, macOnly: [...left.flatMap((x) => [x.from, x.face]), ...heldBack.flatMap((x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => findFile(dirs, y.file, y.id)))].filter((f) => f && existsSync(f)), known })
+  const heldPrints = hosted && prints && existsSync(path.join(prints, 'index.json')) ? Object.values(read(path.join(prints, 'index.json'))).filter((r) => !ready.some((x) => x.id === r.find)).map((r) => path.join(prints, path.basename(r.file))).filter((f) => existsSync(f)) : []
+  const wrong = verify(tmp, { everyone, heldPrints, openingOk, macOnly: [...left.flatMap((x) => [x.from, x.face]), ...heldBack.flatMap((x) => [...(x.named ?? []), ...(x.census?.pages ?? [])].filter((y) => y.file).map((y) => findFile(dirs, y.file, y.id)))].filter((f) => f && existsSync(f)), known })
   if (wrong.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`Stopped, nothing was replaced:\n- ${wrong.join('\n- ')}`) }
 
   const old = `${out}.old`
@@ -265,7 +288,7 @@ if (import.meta.main) {
     const watch = Object.fromEntries(Object.entries(known).filter(([id]) => !looked.includes(id)))
     const family = read(path.join(DATA, 'family/family.json'))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
-    console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records') }, dist, out, hosted, known: watch, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
+    console.log(await pack({ family, finds: maybe(path.join(DATA, 'finds/finds.json'), null), show: maybe(path.join(DATA, 'site-content/show.json'), []), title: content.title, birthNameOnly: content.birthNameOnly, dirs: { photos: path.join(DATA, 'family'), finds: path.join(DATA, 'finds') }, parts: { flight: content.flight === false && !next ? null : path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records') }, dist, out, hosted, known: watch, opener: path.join(DATA, 'site-content'), pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), crops: maybe(path.join(DATA, 'site-content/faces.json'), {}), off: [...(keepOff.pulled ?? []), ...(keepOff.waiting ?? [])] }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!hosted && !next) { const { makeApp } = await import('./mac-app.mjs'); console.log(await makeApp(path.join(DATA, 'Dewey Ancestry.app'), out)) }

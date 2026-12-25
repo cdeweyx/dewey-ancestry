@@ -111,6 +111,7 @@ h4 { font-size: var(--t); font-weight: 600; margin: var(--s-4) 0 var(--s-2); col
 .pics img.tall { object-position: 50% 0; } .pics img.mid { object-position: 50% 60%; }
 .pics img.whole, .pics img.line { border-radius: .2rem; box-shadow: var(--sheet-of-paper); }
 .pics img.whole { width: auto; max-width: 100%; max-height: 13rem; aspect-ratio: auto; object-fit: contain; justify-self: start; background: none; }
+.pics li img.as-is { width: auto; max-width: 100%; max-height: none; aspect-ratio: auto; object-fit: contain; border-radius: 0; }
 .pics li:only-child img { aspect-ratio: auto; max-height: 20rem; object-fit: contain; object-position: 0 50%; background: none; width: auto; max-width: 100%; justify-self: start; }
 .pics li.strip img { aspect-ratio: auto; max-height: none; width: 100%; }
 .pics span { display: block; font-size: var(--t-s); line-height: 1.35; text-wrap: pretty; }

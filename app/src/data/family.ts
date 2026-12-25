@@ -148,7 +148,7 @@ function parentsIn(site: Site) {
 export function otherNames(f: Pick<Family, 'site' | 'get' | 'children'>, p: Person): { last: string; say: string }[] {
   const { mothers, fathers } = parentsIn(f.site)
   const she = mothers.has(p.id) || /mother|aunt|sister/i.test(p.relation) || p.spouses.some((id) => fathers.has(id))
-  if (!she || !p.name.known) return []
+  if (!she || !p.name.known || p.birthNameOnly) return []
   const out = new Map<string, string>()
   for (const id of p.spouses) {
     const s = f.get(id); if (!s?.name.last || s.name.last === p.name.last) continue
@@ -178,3 +178,15 @@ export function nearestOnMap(f: Family, p: Person): Person | null {
 
 /** What to call somebody in a sentence or on a button. */
 export const callThem = (p: Person) => (p.id === 'you' ? 'You' : p.name.known ? p.name.short : p.living ? 'Someone living' : 'Name not known')
+
+/** Brothers and sisters, only when the tree has them. Somebody who shares one parent counts, and we don't say which. */
+export const siblingsOf = (f: Family, p: Person) => [...new Set(p.parents.flatMap((q) => (q.id ? f.children(q.id) : [])))].filter((x) => x.id !== p.id)
+/** "Sister" or "Brother" when the tree says which, from their own relation or from being somebody's mother or father. */
+export function siblingWord(f: Family, p: Person): string {
+  const { mothers, fathers } = parentsIn(f.site)
+  if (mothers.has(p.id) || /^(half-)?sister\b|^(great-)*aunt\b/i.test(p.relation)) return 'Sister'
+  if (fathers.has(p.id) || /^(half-)?brother\b|^(great-)*uncle\b/i.test(p.relation)) return 'Brother'
+  return 'Brother or sister'
+}
+/** How near a relative beside the line is, so a sister comes before a parent's cousin. */
+export const nearness = (p: Person) => { const i = [/^(half-)?(sister|brother)\b/i, /^(aunt|uncle)\b/i, /^first cousin\b/i, /^married/i, /^great-(aunt|uncle)\b/i].findIndex((r) => r.test(p.relation)); return i < 0 ? 9 : i }
