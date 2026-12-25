@@ -66,7 +66,7 @@ One look for the whole site: old maps, a family's pictures, and glass to steer b
 
 Steps: 4, 8, 12, 18, 26, 36, 48, 80.
 
-- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px. The years sit 24px from the right.
+- Controls sit 26px from the top and 26px from the bottom. The left and right margins are 32px, for the years too, so they line up under Find Someone.
 - Inside a panel, 36px on every side. Between parts of a page, 48.
 - Rows in a panel are 39px apart on a computer and at least 44px on a phone.
 - Space separates things. No lines between rows, no boxes around groups, no cards inside panels.
@@ -81,9 +81,9 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 | Something you read from: a panel, open search and its results | The same at .96, never under .9 | 28px corners |
 
 - **Edge:** a hair of ink all round (`inset 0 0 0 .75px rgb(21 34 56 / .1)`) and white where the light lands (`inset .6px 1.2px 0 #fff`).
-- **Shadow:** `1px 2px 3px rgb(20 35 55 / .16), 3px 7px 16px rgb(20 35 55 / .18)`.
+- **Shadow:** `1px 2px 2px rgb(20 35 55 / .17), 3px 16px 14px -2px rgb(20 35 55 / .165)`.
 - **On the map** the map draws the glass from `data-g`, and the fill on the page goes clear. The drawn glass uses the same tint: at least 62% for a control, and 80% when it sits over sea or another dark part. Don't use `backdrop-filter` over the map.
-- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, fade the last 140px of the page to the wall. At the top it's gone by 80px down, so no words show beside the controls.
+- **On a plain page** the fill, edge and shadow are enough, so it needs no blur. Where a page scrolls under the bar, it's gone by the bar's top edge and clear 72px above that. The wall covers it, or the sheet's own color inside a sheet. At the top it's gone by 80px down, so no words show beside the controls.
 - At most six pieces of glass on a computer and four on a phone. Keep them where names don't go.
 
 ## Finding your way
@@ -92,7 +92,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 - **The six views** are one bar in the bottom middle, 54px tall: Overview, Tree, Artifacts, Timeline, Places, Summary. The chosen word sits under the dark lens. It never moves: things people press shouldn't slide away.
 - **A view's own choices** (Tree or Fan) are the same bar, 46px tall with a pale lens, in the top middle. They stay put too, since a panel starts below them.
 - **Find Someone** is top right, 48px tall, with a magnifying glass. It opens into a 500px field that keeps the same right edge. Results open below it.
-- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
+- **The years** run down the right edge in one glass strip, 62px wide with 42px steps. The steps are even, one a century and one for today, with 34px at each end. Their glass is at .9, since they stand over the sea and the pale lens has to show. They run the way the page runs: on the map up is further back, so 1400 is at the top. Artifacts is the one that runs newest first, page and strip both, so it opens on the family's faces. They go away while a panel is open.
 
 ## The name
 
@@ -127,7 +127,7 @@ Photos and records everywhere, panels included: the real shape, square corners, 
 
 Never draw a print wider than half its own pixels. A small photo stays small: on a phone, photos under 700 pixels wide go two to a row. A strip that can't reach 120px tall is shown at the height it can, beside others like it.
 
-**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels (`is-full`). Look at each one in a browser, and shrink any that look soft.
+**One exception:** in the Summary and the Timeline on a computer, a print can be as wide as its own full pixels. Look at each one in a browser, and shrink any that look soft.
 
 **The row that matters** on a record gets a pale gold band behind the ink (`dw-mark`). It never covers the handwriting.
 
@@ -149,7 +149,8 @@ The same pieces, sized for a thumb. Margins are 16px for glass and 20px for word
 - **The row:** 52px tall, 16px in from the sides, in the same place in every view: Map, Tree, Artifacts, Story, 20px words with about 10px either side, under the same dark lens. Search is its own 52px glass circle, 10px to the right. Both step aside only while somebody types.
 - **A view's two choices:** top right, 44px tall, 18px words, pale lens.
 - **The name:** the same cloth case at 144 wide, 16px from the left, level with the choices. The cloth is solid, so it reads over a map or a photo with nothing behind it. What you press is 44px tall.
-- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px.
+- **Under the clock:** the map and any photo at the top fade into the wall over their first 120px, counted from below the clock's own space. A page's words are gone by 62px below that space and clear by 98px.
+- **Where a page starts:** `--dw-page-top`, 88px below the clock's space, the same in every view.
 - **The card:** 12px above the row and as wide as the row and search together. 96px tall, 26px corners, glass at .96. A 64px round picture, the name at 25px, then the relation and the years at 15px. The whole card is one thing to press.
 - **A person's sheet:** full width, 28px top corners, the same glass, over the view darkened with 34% ink. A 92px round picture, the name at 31px, and a 44px glass circle with the × at the top right. Family rows are 44px.
 - **The picture row,** for Places and the Timeline alike: a 106 by 84 print, 18px of space, the title at 22px and the facts under it at 15px. Rows are 102px apart, with no lines between them.
@@ -185,17 +186,19 @@ Press the branches over somebody and the tree moves up to them. It's the same dr
 
 - **On a computer** it's half a wheel, opening upward from the bar, with Conor's 108px picture at the bottom middle. Each ring is one generation further back, and the rings get thinner as they go. **On a phone** it's the whole wheel with Conor in the center.
 - **Three colors, one for each side we know,** at about the same width each. A side nobody knows gets no slice, no word and no gap. Each ring back is a little paler.
-- **Names are always level,** never turned to follow the ring. The first four rings are all named, each ring at one size and never bigger than the ring inside it: 19px, then 16 in the fourth. A name keeps 8px clear of its slice's edges. Further back nobody is, so a bare slice never looks like a mistake. Parents and grandparents have their pictures. If a name in the first four rings doesn't fit, make the ring thicker. Never drop it.
+- **Names are always level,** never turned to follow the ring. On a computer the first four rings are all named, each ring at one size and never bigger than the ring inside it: 19px, then 16 in the fourth. A name keeps 8px clear of its slice's edges. Further back nobody is, so a bare slice never looks like a mistake. Parents and grandparents have their pictures. If a name in the first four rings doesn't fit, make the ring thicker. Never drop it.
 - **Pointing at somebody,** or pressing them, puts a gold dot on their slice and a card beside it: the name at 25px, the relation and years, and a truth label if there's doubt. The slices from them to Conor keep their full color, with one red edge around all of them together. Everybody else pales, names and faces both. Past the seventh ring the slices are slivers, so the edge gives way to one 3px red line out to the dot.
 - **Red is only that edge.** Never fill a slice with it. The edge is broken (`--dw-told`) around a step that's only Family story.
 
+- **On a phone** only the three grandparents are named, inside their slices. Everybody else's name comes up on the card when they're pressed. The red edge gives way to the 3px line after the fifth ring, not the seventh.
+
 ## The Summary and the Timeline
 
-Both are one long page on the same two columns, so going between them feels like turning a page (`dw-chapter`, `dw-held`).
+Both are one long page on the same two columns, so going between them feels like turning a page. They share `dw-columns`: `Columns` and `Print` in `ui/columns.tsx`.
 
 - **The left column** starts 112px in. It holds the big year (120px in the Summary, 72px in the Timeline) and the title at 27px. It stays put while that chapter's or moment's pictures go by, so nobody loses the year.
 - **The right column** starts 492px in and is 700px wide. A picture comes first, then the sentence at 22px on 30px lines, 620px wide at most. The truth label follows the last word. In the Timeline nothing goes under a picture, since the title and the sentence already say what it is. In the Summary a caption is there only when it says something they don't.
-- **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 440px. They can reach their own full pixels here (`is-full`).
+- **Pictures come in two widths,** the whole column or half of it, and share its left edge, so the page has a steady right edge too. Nothing is taller than 400px, except the Summary's opening picture. They can reach their own full pixels here.
 - **A record is cut to the lines the story is about,** at whole lines of writing, with the gold band on the one that matters. A thin strip gets a few lines around it. If a tear or a seam runs through the page, cut above it. The whole page opens when it's pressed.
 - **In the Timeline,** the people in a moment sit under its title with a 34px picture right after a name that has one, so the names line up. There's 92px between one moment and the next. Stories or Lives is the view's own choice, in the top middle.
 - **The Summary opens** on one family picture as wide as the column, with everybody's shoulders in it. Beside it are the title at 72px on two lines, the opening sentence, and Full Screen. The sentence doesn't count the stories, since that number changes. (Not Present: next to a row of years, that reads as today.) It ends on the red line of names, at 21px, from the oldest person down to Conor.
@@ -219,7 +222,7 @@ The same painted land and sea as the Overview, seen from straight above, still a
 
 - **The land** runs off the screen or fades into the haze. It never ends in a square edge.
 - **America and Europe** are closer together than they are. A soft band of the same haze lies where the ocean was cut, with no hard line in it, and it's gone before the bar. "The Atlantic, shortened" is set once, on open water.
-- **Twelve places** are round pictures, picked for how much they matter to the family and not only by count. Each has a real picture. They're, wider the more people lived there: 6.1 times the square root of the count, and never under 26 or over 78, from the middle to the edge. The same rule in every century, so a size always means the same number. The name is under it, or beside it where a ship's line is in the way, with the count in Hanken 15.
+- **Twelve places** are round pictures, picked for how much they matter to the family and not only by count. Each has a real picture, and it's wider the more people lived there: 6.1 times the square root of the count, and never under 26 or over 78, from the middle to the edge. The same rule in every century, so a size always means the same number. The name is under it, or beside it where a ship's line is in the way, with the count in Hanken 15.
 - **Every other place** is a small gold dot with its name at 17px. When a name would touch something, it moves to another side of its dot. If no side is free, the dot goes too, until you're closer. A place with fewer than five people waits until you're closer or pick its century, so the first look stays calm.
 - **The crossings** are red with a pale casing, and they stay on water. One ends in a dot only if a record says where it landed. The rest fade away before the haze, never a cut end. One that's only Probably is broken and says so.
 - **The years** down the right pick a century: the circles go to that century's counts, a place with nobody leaves, and so do the other ships.

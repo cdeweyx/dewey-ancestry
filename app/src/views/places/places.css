@@ -71,12 +71,12 @@
 .v-places .pl-sea { position: absolute; left: 0; top: 0; pointer-events: none; }
 .v-places .pl-sea > span { position: relative; left: 0; display: block; width: max-content; translate: -50% -50%; }
 
-.v-places .pl-ages { position: absolute; z-index: 3; right: 24px; top: 50%; translate: 0 -50%; display: grid; width: 62px; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; margin: 0; padding: 4px 0; box-sizing: border-box; background: color-mix(in srgb, var(--dw-glass-read) 60%, var(--dw-glass)); animation: places-in 150ms both; }
+.v-places .pl-ages { position: absolute; z-index: 3; right: 32px; top: 50%; translate: 0 -50%; display: grid; width: 62px; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; min-inline-size: 0; margin: 0; padding: 4px 0; box-sizing: border-box; background: color-mix(in srgb, var(--dw-glass-read) 60%, var(--dw-glass)); animation: places-in 150ms both; }
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .v-places .pl-ages > label { position: relative; display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 .v-places .pl-ages input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.v-places .pl-ages span { display: grid; place-items: center; width: 52px; height: 40px; border-radius: 999px; font: 400 1.118rem/1 var(--dw-serif); color: var(--dw-ink); }
-.v-places .pl-ages input:checked + span { background: var(--dw-lens-pale); }
+.v-places .pl-ages span { display: grid; place-items: center; width: 54px; height: 40px; padding-top: 4px; box-sizing: border-box; border-radius: 999px; font: 400 1.118rem/1 var(--dw-serif); color: var(--dw-ink); }
+.v-places .pl-ages input:checked + span { background: var(--dw-lens-pale); box-shadow: 0 1px 4px color-mix(in srgb, var(--dw-ink) 16%, transparent); }
 .v-places .pl-ages input:focus-visible + span { outline: 2px solid var(--dw-ink); outline-offset: 1px; }
 .v-places .pl .pl-lost { position: absolute; z-index: 3; left: var(--side); bottom: 30px; min-height: 44px; font: 550 var(--dw-t-small)/1.4 var(--dw-sans); text-shadow: 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 8px var(--cream), 0 0 13px var(--cream); }
 
@@ -92,7 +92,7 @@
 .v-places .pl-list > :is(.pl-rows, section) { margin-inline: 20px; }
 .v-places .pl .pl-first { position: relative; display: block; width: 100%; }
 .v-places .pl-first > .pl-shot { height: 356px; }
-.v-places .pl-first::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 104px; background: linear-gradient(color-mix(in srgb, var(--dw-wall) 72%, transparent), transparent); }
+.v-places .pl-first::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(120px + env(safe-area-inset-top)); background: linear-gradient(color-mix(in srgb, var(--dw-wall) 90%, transparent), transparent); }
 .v-places .pl-first-say { display: grid; gap: 4px; padding: 9px 20px 0; }
 .v-places .pl-first-say > .dw-person { margin-top: 10px; font-size: 2rem; }
 .v-places .pl-list > .pl-rows { display: grid; gap: 18px; margin-top: 28px; }
@@ -107,7 +107,7 @@
 
 /* ---- one place: the same page in a phone's sheet and in the glass beside the map */
 .v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: 88px; right: 32px; bottom: 96px; width: var(--panel); border-radius: 28px; }
+.v-places .pl .pl-sheet:not(.dw-sheet) { position: fixed; top: var(--dw-page-top); right: 32px; bottom: 96px; width: var(--panel); border-radius: 28px; }
 .v-places .pl-sheet-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 0 48px; scrollbar-width: none; }
 .v-places .pl-sheet:not(.dw-sheet) > .pl-sheet-in { mask: linear-gradient(black calc(100% - 60px), transparent); }
 .v-places .pl .pl-close { position: absolute; z-index: 2; top: 16px; right: 10px; }
@@ -158,8 +158,13 @@
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   .v-places { --side: 20px; isolation: isolate; }
   .v-places .pl-dim { z-index: 1; touch-action: none; }
+  /* The frame's fades lie over the whole view, so a sheet goes above them and brings its own. Somebody's page goes above both. */
+  .v-places:has(.pl-sheet):not(:has(.has-person)) { z-index: 1; }
+  .v-places[data-moved] .pl-dim { background: linear-gradient(color-mix(in srgb, var(--dw-ink) 34%, transparent) 0 0), linear-gradient(var(--dw-wall) var(--head-gone), transparent var(--head-clear)); }
   .v-places .pl .pl-sheet { z-index: 2; max-height: calc(100dvh - 64px - env(safe-area-inset-top)); background: var(--panel-fill); }
-  .v-places .pl-sheet-in { padding: 31px 0 calc(var(--row, 0px) + 36px); scroll-padding-bottom: calc(var(--row, 0px) + 12px); }
+  .v-places .pl-sheet-in { padding: 31px 0 calc(var(--edge-of-bar) + 76px); scroll-padding-bottom: calc(var(--edge-of-bar) + 76px); }
+  /* The words are gone by the row's top edge, in the sheet's own color. */
+  .v-places .pl-sheet::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: var(--panel-fill); mask-image: var(--under-bar); }
   .v-places .pl-grip { position: absolute; top: 0; left: 0; right: 0; height: 34px; touch-action: none; }
   .v-places .pl-grip::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
   .v-places .pl .pl-close { top: 14px; right: 16px; }
@@ -216,7 +221,7 @@
 }
 /* A computer with no room for the map gets the list, in one column. */
 @media (min-width: 761px) and (min-height: 481px) {
-  .v-places .pl-list { max-width: 720px; margin-inline: auto; padding: 104px 0 140px; }
+  .v-places .pl-list { max-width: 720px; margin-inline: auto; padding: var(--dw-page-top) 0 140px; }
 }
 /* Goudy's own 1 looks like a capital I, and `font:` above resets the kind of number. */
 .v-places .pl.dw * { font-variant-numeric: lining-nums; }

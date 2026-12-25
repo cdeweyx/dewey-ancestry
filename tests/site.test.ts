@@ -10,7 +10,13 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
-import { credit, licenseOf, listPictures, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+import { credit, licenseOf, listPictures, lostMark, pack, sizeNote, unsettled } from '../tools/site/pack.mjs'
+// @ts-expect-error plain scripts
+import { listFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
+// @ts-expect-error plain scripts
+import { split } from '../tools/site/split.mjs'
+import { nearestSea, seaIn } from '../app/src/views/sea.ts'
+import { addRest } from '../app/src/data/rest.ts'
 // @ts-expect-error plain scripts
 import { packChapters, readChapters } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
@@ -24,7 +30,8 @@ const samples = path.resolve(import.meta.dirname, '../samples')
 const sample = () => JSON.parse(readFileSync(path.join(samples, 'family.json'), 'utf8'))
 const dist = path.join(box, 'dist')
 mkdirSync(dist)
-writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title>')
+writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>x</title><script type="module" src="./a.js"></script>')
+writeFileSync(path.join(dist, 'a.js'), '1')
 const finds = path.join(box, 'finds')
 mkdirSync(path.join(finds, 'ready'), { recursive: true })
 for (const [n, c] of [['one', '#a33'], ['two', '#3a3'], ['three', '#33a']]) await sharp({ create: { width: 900, height: 700, channels: 3, background: c } }).withExif({ IFD0: { Copyright: 'camera-secret' } }).jpeg().toFile(path.join(finds, `ready/${n}.jpg`))
@@ -42,6 +49,37 @@ test('a label or a picture changes on the next build, and nothing is left behind
   assert.ok(!all(b.out).some((f) => f.includes(gone)))
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
   assert.deepEqual(pics(c).map((x: any) => x.id), ['two'])
+})
+test('a picture only one story uses keeps its mark, and a build that loses it stops', async () => {
+  const list = { items: [item('one'), item('two', { wall: false })] }, { site } = await make({ finds: list }), pics = site.people.find((p: any) => p.id === 'p2').pictures
+  assert.deepEqual(pics.map((x: any) => [x.id, x.wall]), [['one', undefined], ['two', false]]); assert.deepEqual(lostMark(site, list), [])
+  delete pics[1].wall; assert.deepEqual(lostMark(site, list), ['two'])
+})
+test('the family file comes in two parts, and together they’re the whole of it', async () => {
+  const { out, site } = await make({ finds: { items: [item('one'), item('two'), item('three', { wall: false })] } }), names = readdirSync(path.join(out, 'data'))
+  const read = (kind: string) => JSON.parse(readFileSync(path.join(out, 'data', names.find((n) => n.startsWith(`${kind}-`))!), 'utf8'))
+  const first = read('first'), rest = read('rest')
+  assert.equal(first.rest, `data/${names.find((n) => n.startsWith('rest-'))}`)
+  // The first part has every name, date, place and link, and nothing a page would say.
+  for (const [i, p] of site.people.entries()) for (const k of ['id', 'name', 'places', 'spouses', 'children', 'back', 'relation']) assert.deepEqual(first.people[i][k], p[k])
+  assert.ok(first.people.every((p: any) => !p.lines.length && !p.story && p.pictures.every((x: any) => x.face && x.sizes.length === 1 && !x.caption)))
+  assert.ok(first.people.find((p: any) => p.id === 'p2').pictures.length === 1)
+  delete first.rest; addRest(first, rest); assert.deepEqual(first, site)
+  assert.deepEqual(split(site).rest, rest)
+})
+test('a first visit asks for everything at once, only what its screen needs, and stops the build when it’s too heavy', async () => {
+  const parts = path.join(box, 'parts-first'), flight = path.join(parts, 'flight'); mkdirSync(flight, { recursive: true })
+  for (const [n, size] of [['flight.js', 10], ['both.bin', 2000], ['small.webp', 3000], ['big.webp', 90_000]] as const) writeFileSync(path.join(flight, n), 'x'.repeat(size))
+  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'both.bin', 'small.webp'], computer: ['flight.js', 'both.bin', 'big.webp'] }))
+  const { out } = await make({ parts: { flight } }), on = (who: string) => weigh(out, who).files.map((f: any) => path.basename(f[0]))
+  const html = readFileSync(path.join(out, 'index.html'), 'utf8')
+  assert.ok(html.indexOf('data-family') < html.indexOf('<script type="module"') && html.includes(`media="${PHONE}"`))
+  assert.ok(on('phone').includes('small.webp') && !on('phone').includes('big.webp') && on('computer').includes('big.webp') && !on('computer').includes('small.webp'))
+  assert.deepEqual(tooHeavy(out), [])
+  assert.match(tooHeavy(out, { phone: 3, computer: 6000 }).join(), /first visit on a phone is \d+ KB, over the 3 KB/)
+  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'gone.bin'], computer: ['flight.js'] }))
+  await assert.rejects(make({ parts: { flight } }), /gone\.bin at the start, and it isn't there/)
+  assert.throws(() => listFirst('<title>x</title>', { family: 'x' }), /no script/)
 })
 test('picture files say nothing: no names, no camera details', async () => {
   const { out } = await make({ finds: { items: [item('one')] } })
@@ -282,4 +320,9 @@ test('a chapter with something wrong in it stops the build', () => {
   assert.throws(() => go({ ...c, slug: 'Not Plain' }), /short name/)
   assert.throws(() => go({ ...c, paragraphs: [{ text: 'x', claims: [{ says: 'x', label: 'Maybe', source: '', people: [] }] }] }), /not a label/)
   assert.deepEqual(go({ ...c, about: ['p194'] })[0].about, ['p194'], 'the file can say whose page it’s on')
+})
+test('the name’s strip comes from the coast: nearest to 60% sea, or the first free spot with none', () => {
+  const sea = [40, 90, 120, 255], land = [230, 215, 175, 255]
+  assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
+  assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })

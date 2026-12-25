@@ -61,7 +61,7 @@ export default function PlacesView(v: ViewProps) {
   const map = !small && !!files.lands && places.areas.length > 0 && wide, common = { f, small, places, files, person, lit, heading: null, onPlace: go, onPerson: openPerson, onPicture: openPicture }
   const open = crossing ? <Crossings key="crossings" {...common} /> : lost ? <Somewhere key="somewhere" {...common} /> : area && <PlacePage key={page} {...common} area={area} part={part} />
   return (
-    <div class={`dw pl${map ? ' has-map' : ''}`} ref={root} style={{ '--panel': `${side}px` } as CSSProperties}>
+    <div class={`dw pl${map ? ' has-map' : ''}${person ? ' has-person' : ''}`} ref={root} style={{ '--panel': `${side}px` } as CSSProperties}>
       <div inert={(!!page && !map) || undefined}>
         <h1 class="pl-quiet" ref={heading} tabIndex={-1}>Places</h1>
         {!map && <List f={f} places={places} files={files} lit={lit} onPlace={(id) => go([id])} />}

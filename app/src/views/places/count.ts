@@ -129,7 +129,7 @@ export function inOrder(places: Spot[]): Spot[] {
   const at = (s: Spot) => s.year ?? (rank(s) < 2 ? -Infinity : rank(s) > 2 ? Infinity : null)
   return places.filter((s) => at(s) !== null).sort((a, b) => (at(a) === at(b) ? 0 : at(a)! - at(b)!) || rank(a) - rank(b))
 }
-const yearsOf = (spots: Spot[]) => spots.flatMap((s) => [s.year, s.until].filter((y): y is number => y != null))
+const numbersIn = (spots: Spot[]) => spots.flatMap((s) => [s.year, s.until].filter((y): y is number => y != null))
 const ends = (ys: number[]): [number | null, number | null] => (ys.length ? [Math.min(...ys), Math.max(...ys)] : [null, null])
 /** Oldest first. Somebody with no year here goes by when they were born, then last. */
 const oldest = (a: Stay, b: Stay) => (a.from ?? a.person.born?.year ?? 9999) - (b.from ?? b.person.born?.year ?? 9999)
@@ -168,9 +168,9 @@ function partsOf(atlas: Atlas, id: string, stays: Stay[]): Part[] {
     else p.stays.push({ ...stay, spots: [s] })
   }
   for (const p of out.values()) {
-    for (const s of p.stays) [s.from, s.to] = ends(yearsOf(s.spots))
+    for (const s of p.stays) [s.from, s.to] = ends(numbersIn(s.spots))
     p.stays.sort(oldest);
-    [p.from, p.to] = ends(p.stays.flatMap((s) => yearsOf(s.spots)))
+    [p.from, p.to] = ends(p.stays.flatMap((s) => numbersIn(s.spots)))
   }
   // Two towns with one name each say their state too: "Newport, Rhode Island".
   const found = [...out.values()], same = new Map<string, number>()
@@ -194,14 +194,14 @@ export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_
       let area = areas.get(id)
       if (!area) areas.set(id, (area = { id, name: rule.name, country: rule.country, wide: !!rule.wide, pictured: !!rule.pictures?.length, first: atlas.first === id, stays: [], from: null, to: null, runs: [], parts: [] }))
       const last = order.findLastIndex((s) => at.get(s)!.id === id), then = last < 0 ? undefined : order[last + 1]
-      const [from, to] = ends(yearsOf(spots))
+      const [from, to] = ends(numbersIn(spots))
       area.stays.push({ person, spots, from, to, next: then ? { area: at.get(then)!.id, year: then.year, kind: then.kind } : null })
     }
   }
   for (const a of areas.values()) {
     a.stays.sort(oldest)
     a.runs = runsOf(a.stays);
-    [a.from, a.to] = ends(a.stays.flatMap((s) => yearsOf(s.spots)))
+    [a.from, a.to] = ends(a.stays.flatMap((s) => numbersIn(s.spots)))
     a.parts = partsOf(atlas, a.id, a.stays)
   }
   const list = [...areas.values()].sort((a, b) => Number(a.wide) - Number(b.wide) || b.stays.length - a.stays.length || a.name.localeCompare(b.name))
