@@ -35,6 +35,16 @@ function useRoom(box: RefObject<HTMLElement | null>, wanted: boolean) {
   }, [wanted])
 }
 
+/** By keyboard, whoever has the focus is in sight, clear of the bar and the names at the top. Safari goes by where a name would be in one long column, and there are up to three. */
+const inSight = (e: FocusEvent & { currentTarget: HTMLElement }) => {
+  const box = e.currentTarget, on = e.target as HTMLElement
+  requestAnimationFrame(() => {
+    if (document.activeElement !== on || !on.matches(':focus-visible')) return
+    const r = on.getBoundingClientRect(), s = getComputedStyle(box), high = r.top - parseFloat(s.scrollPaddingTop), low = r.bottom - (innerHeight - parseFloat(s.scrollPaddingBottom))
+    if (high < 0) box.scrollTop += high; else if (low > 0) box.scrollTop += Math.min(low, high)
+  })
+}
+
 /** Everybody's name on one plain page. It's only made when somebody asks for it, and it's the page for a keyboard or a screen reader. */
 export function Everyone({ f, id, chapter, small, canFly, inert, searching, onOpen, onClose, onChapter, onSee, onPicture }: { f: Family; id: string | null; chapter?: string; small: boolean; canFly: boolean; inert: boolean; /** Search is open at the right of it */ searching: boolean; onOpen(id: string): void; onClose(): void; onChapter(slug: string | null): void; onSee(id: string): void; onPicture(l: Picture[], i: number): void }) {
   const groups = useMemo(() => generations(f), [f]), p = f.get(id)
@@ -43,7 +53,7 @@ export function Everyone({ f, id, chapter, small, canFly, inert, searching, onOp
   const top = useFocusHere<HTMLHeadingElement>('everyone', !p)
   return (
     <main class="view every dw dw-wall" id="main" inert={inert || undefined}>
-      <div class="view-in every-in" ref={box} onScroll={ends} inert={(p && small) || undefined}>
+      <div class="view-in every-in" ref={box} onScroll={ends} onFocusIn={inSight} inert={(p && small) || undefined}>
         <h1 class="dw-person" ref={top} tabIndex={-1}>Everyone</h1>
         {id && !p && <p class="dw-fact" role="alert">We can’t find that person.</p>}
         {groups.map((g) => <section key={g.say + g.people[0].id}><h2 class="dw-part">{g.say}</h2>
