@@ -11,7 +11,8 @@ import * as pw from 'playwright'
 
 const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), HERE = import.meta.dirname, T = mkdtempSync(path.join(tmpdir(), 'tabs-')), WORD = 'three made up words'
 const door = readFileSync(process.env.DOOR ?? path.join(HERE, '../host/src/worker.js'), 'utf8')
-  .replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}').replace(/^import PAGE .*$/m, () => `const PAGE = ${JSON.stringify(readFileSync(path.join(HERE, '../host/src/sign-in.html'), 'utf8'))}`)
+  .replace(/^import .*cloudflare:workers.*$/m, 'class DurableObject {}').replace(/^import (\w+) from '\.\/open\/.*$/gm, 'const $1 = new Uint8Array([1, 2, 3])') // the picture and icon a shared link shows, which this never asks for
+  .replace(/^import PAGE .*$/m, () => `const PAGE = ${JSON.stringify(readFileSync(path.join(HERE, '../host/src/sign-in.html'), 'utf8'))}`)
 writeFileSync(path.join(T, 'door.mjs'), door); const worker = (await import(pathToFileURL(path.join(T, 'door.mjs')))).default
 const PASSWORD_KEY = randomBytes(32).toString('hex'), KIND = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' }
 const env = {
