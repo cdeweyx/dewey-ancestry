@@ -14,6 +14,8 @@ export interface Piece {
   /** Everything said about it. A page two families are on has a reading for each. */
   says: Picture[]
   people: string[]
+  /** Ids of closer cuts of this same photo, so a link to one opens this */
+  also: string[]
   title: string
   /** "About 1890", or nothing when nobody knows */
   when: string
@@ -25,6 +27,10 @@ export interface Piece {
   /** Width over height */
   shape: number
   strip: boolean
+  /** A gravestone, which never opens a wall */
+  stone: boolean
+  /** A photo of somebody in the family, which opens one */
+  face: boolean
   /** The widest it may be on the wall */
   cap: number
   /** Said beside the year when it isn't certain, or when it's only from the time */
@@ -71,7 +77,12 @@ export function gather(f: Family, dense = 1): Piece[] {
   const all = [...files.values()]
   // A round face cut from a picture of two people isn't another picture.
   const cut = new Set(all.flat().filter((x) => x.id.startsWith('with-')).flatMap((x) => x.people.map((p) => `face-${p}`)))
-  return all.filter((says) => !says.every((x) => cut.has(x.id))).map((had): Piece => {
+  // Neither is one person cut out of a photo that hangs here with everybody in it. It has the same proof, and the same caption but for the names left out.
+  const wider = (x: Picture) => all.find((had) => had.every((y) => y.id !== x.id) && had.some((y) => x.kind === 'Photo' && y.kind === 'Photo' && x.why && y.why === x.why && y.year === x.year && x.caption && y.caption !== x.caption && y.caption.endsWith(` ${x.caption}`) && y.width * y.height > x.width * x.height))
+  const inside = new Map<Picture[], string[]>()
+  for (const says of all) { const w = says.map(wider); if (w.every(Boolean)) inside.set(w[0]!, [...(inside.get(w[0]!) ?? []), ...says.map((x) => x.id)]) }
+  const gone = new Set([...inside.values()].flat())
+  return all.filter((says) => !says.every((x) => cut.has(x.id) || gone.has(x.id))).map((had): Piece => {
     const says = [...had].sort((a, b) => b.people.length - a.people.length), pic = says[0]
     const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
     const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
@@ -82,7 +93,7 @@ export function gather(f: Family, dense = 1): Piece[] {
     const label = (['Family story', 'Probably', "We don't know", 'From the time'] as const).find((l) => says.some((x) => x.label === l)) ?? null
     const when = year === null ? '' : `${pic.about ? 'About ' : ''}${year}`
     return {
-      id: pic.id, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, cap: widest(pic, dense),
+      id: pic.id, also: inside.get(had) ?? [], label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
       when, under: [when, whoUnder(f, people, title, pic, label)].filter(Boolean).join(', '),
     }
   }).sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0)
@@ -91,7 +102,7 @@ export function gather(f: Family, dense = 1): Piece[] {
 /** A picture from the time, or a drawing, goes with the photos, so a phone's two choices leave nothing out. */
 export const only = (all: Piece[], sort: Sort) => (sort === 'all' ? all : all.filter((x) => isRecord(x.pic) === (sort === 'records')))
 /** Finds a picture by any of the names it has in the family file. */
-export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id))
+export const named = (all: Piece[], id: string) => all.findIndex((x) => x.says.some((y) => y.id === id) || x.also.includes(id))
 
 /** Fifty years at a time, newest first, for the headings on a phone. Those without a year come last. */
 export function halves(all: Piece[]): { label: string; pieces: Piece[] }[] {

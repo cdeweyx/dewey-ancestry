@@ -5,7 +5,7 @@ import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { layWall, sizesFor, total, type Cell, type Row } from './layout.ts'
 import { EDGE, LOOSE, NEAR, PHONE_ROOM } from './look.ts'
-import { startOf, type Made } from './made.ts'
+import { leadOf, type Made } from './made.ts'
 import { centuryOf, halves, type Piece, type Sort } from './pieces.ts'
 
 /** The smallest file that's still sharp this wide. */
@@ -68,7 +68,7 @@ function Line({ row, pieces, room, made, hidden, lit, onOpen }: { row: Row; piec
   const gap = sizesFor(room).gap, tall = Math.max(...row.cells.map((c) => c.h)), wide = total(row.cells, gap)
   return (
     <div class="line" role="presentation" ref={el} data-year={row.year ?? ''} style={{ gap: `${gap}px`, justifyContent: !row.full && room - wide <= LOOSE * (row.cells.length - 1) ? 'space-between' : undefined }}>
-      {row.cells.map((c) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={startOf(made, x)} near={near} hidden={hidden === x.id} dim={!!lit && !x.people.some((id) => lit.has(id))} onOpen={() => onOpen(x.id)} /> })}
+      {row.cells.map((c) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={leadOf(made, x)} near={near} hidden={hidden === x.id} dim={!!lit && !x.people.some((id) => lit.has(id))} onOpen={() => onOpen(x.id)} /> })}
     </div>
   )
 }

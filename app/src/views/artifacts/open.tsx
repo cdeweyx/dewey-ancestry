@@ -8,7 +8,7 @@ import { altFor, MEANS, Round, tidy, trapTab } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
 import { EDGE } from './look.ts'
-import { pageOf, rowOf, startOf, type Made, type Row } from './made.ts'
+import { leadOf, pageOf, rowOf, startOf, type Made, type Row } from './made.ts'
 import type { Piece } from './pieces.ts'
 import { Band, Stage, type Box, type StageHandle } from './stage.tsx'
 import { sharpest } from './wall.tsx'
@@ -49,17 +49,17 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
 
   // Growing out of the wall on a phone, and going back to it. It goes over the sheet, as a window, since only a part of a strip shows at both ends.
   const flight = useRef<Moving[]>([])
-  const fly = (a: DOMRect | null, b: DOMRect | null, end: () => void) => {
+  const fly = (a: DOMRect | null, b: DOMRect | null, back: boolean, end: () => void) => {
     flight.current.forEach((m) => m.stop()); flight.current = []
     const win = root.current?.querySelector<HTMLElement>('.flying'), pic = win?.querySelector('img')
     if (!a || !b || !win || !pic) return end()
-    const s0 = startOf(made, x), share = (r: DOMRect) => { const w = r.height * x.shape; return Math.min(Math.max(0, s0 * w - 8), Math.max(0, w - r.width)) / w * 1000 }
+    const share = (r: DOMRect, wall: boolean) => { const w = r.height * x.shape; return Math.min(Math.max(0, (wall ? leadOf : startOf)(made, x) * w - 8), Math.max(0, w - r.width)) / w * 1000 }
     win.style.display = 'block'
     flight.current = [
       settle(win, [a.left, a.top, a.width, a.height], [b.left, b.top, b.width, b.height], [], ([l, t, w, h]) => ({ left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` }), () => { win.style.display = 'none'; flight.current = []; end() }, 14),
-      settle(pic, [share(a)], [share(b)], [], ([s]) => ({ transform: `translateX(${-s / 10}%)` }), undefined, 14),
+      settle(pic, [share(a, !back)], [share(b, back)], [], ([s]) => ({ transform: `translateX(${-s / 10}%)` }), undefined, 14),
     ]
-    Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b) / 10}%)`
+    Object.assign(win.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); pic.style.transform = `translateX(${-share(b, back) / 10}%)`
   }
   /** Where the picture sits on the sheet, or will once the sheet has come up. */
   const spot = (landed = false) => { const e = slides ? ink.current! : root.current!.querySelector('.held')!, r = e.getBoundingClientRect(), leaf = e.closest<HTMLElement>('.leaf')!; return new DOMRect(r.x, r.y - (landed ? leaf.getBoundingClientRect().top - leaf.offsetTop : 0), r.width, r.height) }
@@ -74,7 +74,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       first.current = false
       dim.current?.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE })
       if (still) { root.current!.querySelector('.shown')?.animate({ opacity: [0, 1] }, STILL); return }
-      if (small) { const a = windowOnWall(); if (a) { showIt(false); fly(a, spot(true), () => showIt(true)) } } else stage.current?.comeFrom(onWall(root.current!, x))
+      if (small) { const a = windowOnWall(); if (a) { showIt(false); fly(a, spot(true), false, () => showIt(true)) } } else stage.current?.comeFrom(onWall(root.current!, x))
       return
     }
     const w = way.current; way.current = null
@@ -100,7 +100,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       root.current!.querySelectorAll('.fades').forEach((e) => e.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }))
       if (!to && small) { setTimeout(done, still ? STILL : 300); return } // the sheet takes it down
       if (!to) { root.current!.querySelector('.shown')?.animate({ opacity: 0 }, { duration: ms, easing: LEAVE, fill: 'forwards' }).finished.then(done, () => {}); return }
-      if (small) { fly(spot(), to as DOMRect, done); showIt(false) } else stage.current?.goTo(to as Box, done)
+      if (small) { fly(spot(), to as DOMRect, true, done); showIt(false) } else stage.current?.goTo(to as Box, done)
     })
     return () => { gone = true; clearTimeout(t); cancelAnimationFrame(frame) }
   }, [leaving])
@@ -202,7 +202,7 @@ function About({ f, x, page, whole, small, onWhole, onLook, openPerson }: { f: F
           {(y.source || y.url) && <p class="dw-small">{tidy(y.source)} {y.url && <a class="dw-link" href={y.url} target="_blank" rel="noreferrer">See the source</a>}{y.license && <> <a class="dw-link" href={y.license.url} target="_blank" rel="noreferrer">{y.license.name}</a></>}</p>}
         </div>
       ))}</div>}
-      {reads.length > 0 && p.kind === 'Record' && <div class="typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(r)}</p>)}</div>}
+      {reads.length > 0 && p.kind === 'Record' && <div class="typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>}
       {p.cut && <p class="dw-small dw-quiet">{tidy(p.cut)}</p>}
     </>
   )

@@ -5,7 +5,7 @@ import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
 import { layWall, sizesFor, total, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
-import { pageOf, rowOf, type Made } from '../app/src/views/artifacts/made.ts'
+import { leadOf, startOf, pageOf, rowOf, type Made } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { EDGE, STRIP, THIN } from '../app/src/views/artifacts/look.ts'
 
@@ -71,7 +71,7 @@ test('gravestones hang with the records, a face with no title stays off, and a f
 test('the gold band goes on the row the title is about, and nowhere else', () => {
   const zoom: Picture['zoom'] = [0.1, 0.2, 0.5, 0.1]
   const all = gather(family([person('p1', [pic('read', 900, 200, { zoom }), pic('listed', 900, 1200, { zoom }), pic('all', 900, 400, { zoom: [0, 0, 1, 1] }), pic('about-it-all', 900, 500, { zoom }), pic('plain', 900, 300), pic('licensed', 900, 700, { zoom, whole: true }), pic('photo', 900, 600, { kind: 'Photo', zoom })])]))
-  const made: Made = { pages: {}, starts: {}, rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
+  const made: Made = { pages: {}, starts: {}, leads: {}, rows: { read: [0, 0.6, 1, 0.2, 0.01], 'about-it-all': null } }, row = (id: string) => rowOf(made, all[named(all, id)])
   assert.deepEqual(row('read'), [0, 0.6, 1, 0.2, 0.01], 'read off by eye'); assert.deepEqual(row('listed'), [...zoom, 0], 'from the finds list')
   for (const id of ['all', 'about-it-all', 'plain', 'licensed', 'photo']) assert.equal(row(id), null, id)
 })
@@ -86,13 +86,13 @@ test('a record about somebody living is never shown, and their photos are', () =
 test('a census page from 1950 or later is never shown whole', () => {
   for (const year of [1950, 1951, 2009, null, undefined]) assert.equal(wholeIsOpen(year), false, `${year}`)
   for (const year of [1949, 1940, 1642]) assert.equal(wholeIsOpen(year), true, `${year}`)
-  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, rows: {} }
+  const page = { width: 10, height: 10, sizes: [{ w: 10, src: 'a.webp' }], at: null, lines: [] }, made: Made = { pages: { c50: page, c40: page }, starts: {}, leads: {}, rows: {} }
   const all = gather(family([person('p1', [pic('c50', 900, 200, { year: 1950 }), pic('c40', 900, 300, { year: 1940 })])]))
   assert.equal(pageOf(made, all[named(all, 'c50')]), null, 'even if somebody made the file'); assert.equal(pageOf(made, all[named(all, 'c40')]), page)
 })
 
 test('a strip never shares a row of writing with one from another age', () => {
-  const strip = (year: number): Shape => ({ shape: 5, strip: true, cap: 900, year }), photo = (year: number): Shape => ({ shape: 1.4, strip: false, cap: 2000, year })
+  const strip = (year: number): Shape => ({ shape: 5, strip: true, cap: 900, year }), photo = (year: number): Shape => ({ shape: 1.4, strip: false, cap: 2000, year, face: true })
   const all = [strip(2009), ...[2008, 2006, 2005, 2003].map(photo), ...[1920, 1920, 1918, 1910, 1910, 1906, 1900].map(strip)].sort((a, b) => b.year! - a.year!)
   for (const room of [700, 1000, 1211, 1500]) for (const r of layWall(all, room)) {
     const years = r.cells.map((c) => all[c.i].year!)
@@ -129,6 +129,33 @@ test('rows of pictures and rows of writing keep close to each other in time', ()
     let least = Infinity
     for (const r of layWall(all, room)) for (const c of r.cells) { const y = all[c.i].year!; assert.ok(y - least <= 14, `${room}: ${y} comes after ${least}`); least = Math.min(least, y) }
   }
+})
+
+test('one person cut out of a photo doesn’t hang beside it, and a link to the cut opens the photo', () => {
+  const why = 'Named by a cousin', all = gather(family([
+    person('p1', [pic('both', 630, 470, { kind: 'Photo', year: 2003, why, caption: 'Walter and Ada at dinner, fall 2003.', people: ['p1', 'p2'] })]),
+    person('p2', [pic('ada', 330, 380, { kind: 'Photo', year: 2003, why, caption: 'Ada at dinner, fall 2003.', people: ['p2'] }), pic('garden', 330, 380, { kind: 'Photo', year: 2003, why, caption: 'Ada in the garden, fall 2003.', people: ['p2'] })]),
+  ]))
+  assert.deepEqual(all.map((x) => x.id).sort(), ['both', 'garden']); assert.equal(named(all, 'ada'), named(all, 'both'))
+})
+test('a gravestone never opens a wall: faces do, in a full row, or else the newest record that isn’t one', () => {
+  const stone = (year: number): Shape => ({ shape: 0.6, strip: false, cap: 1200, year, stone: true }), face = (year: number): Shape => ({ shape: 1.5, strip: false, cap: 2000, year, face: true }), note = (year: number): Shape => ({ shape: 5, strip: true, cap: 400, year })
+  const all = [stone(2011), note(2009), ...[2009, 2009, 2008, 2008, 2003].map(face), stone(2002), note(2001), ...[1990, 1980, 1970].map(face)], records = all.filter((x) => !x.face)
+  for (const room of [350, 700, 1000, 1211, 1700]) {
+    const wall = layWall(all, room), list = layWall(records, room)
+    assert.ok(wall[0].cells.every((c) => all[c.i].face), `${room}`); if (room > 640) assert.ok(wall[0].full, `${room}`)
+    assert.equal(all[wall[0].cells[0].i].year, 2009); assert.equal(records[list[0].cells[0].i].year, 2009); assert.ok(list[0].cells.every((c) => !records[c.i].stone))
+    assert.deepEqual(wall.flatMap((r) => r.cells.map((c) => c.i)).sort((a, b) => a - b), all.map((_, i) => i))
+  }
+})
+test('on a phone a strip that nearly fits shows whole, and a longer one is a window onto its start', () => {
+  const strip = (shape: number) => ({ shape, strip: true, cap: 4000, year: 1900 }), cell = (shape: number) => layWall([strip(shape)], 350)[0].cells[0]
+  for (const shape of [2.4, 3.8, 4.6]) assert.ok(cell(shape).w <= 340.01, `${shape} fits`)
+  assert.ok(cell(4.6).h >= 72); assert.ok(cell(6).w > 340)
+})
+test('the wall may start a strip at another spot, and does without one when there’s none', () => {
+  const all = gather(family([person('p1', [pic('a', 900, 100), pic('b', 900, 90)])])), made: Made = { pages: {}, starts: { a: 0.5, b: 0.2 }, leads: { a: 0 }, rows: {} }, at = (id: string) => all[named(all, id)]
+  assert.deepEqual([startOf(made, at('a')), leadOf(made, at('a')), leadOf(made, at('b'))], [0.5, 0, 0.2])
 })
 
 // The real list, when somebody points at it: DEWEY_SITE=<data folder>/site/next/data/site.json. It prints counts and nothing else.

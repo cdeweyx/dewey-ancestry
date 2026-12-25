@@ -1,7 +1,7 @@
 import { AT_ONCE, EDGE, PHONE, PHONE_ROOM, SLIDE, THIN, WIDE, type Sizes } from './look.ts'
 
 /** What the layout needs to know about a picture, and nothing else. `cap` is the widest it may be. */
-export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null }
+export interface Shape { shape: number; strip: boolean; cap: number; year?: number | null; /** A gravestone, which never opens a wall */ stone?: boolean; /** A photo of somebody, which opens one when there is one */ face?: boolean }
 /** The picture itself is `w` by `h`. `room` is the width its print and its words take together. */
 export interface Cell { i: number; w: number; h: number; room: number }
 export interface Row { kind: 'pics' | 'ink' | 'slide'; cells: Cell[]; /** from edge to edge */ full: boolean; /** its newest year */ year?: number | null }
@@ -90,8 +90,30 @@ function spells(all: Shape[], wide: number[]): number[][] {
   return out
 }
 
-/** The whole wall, newest first: rows of pictures and rows of writing, each in its place in time. */
+/** What hangs in the first row. The wall opens on faces, the newest ones, or with none on the newest record that isn't a gravestone, and on a
+ *  computer they fill the row. A phone only steps in when a gravestone would be first. */
+function opening(all: Shape[], room: number, s: Sizes): Row | null {
+  const phone = room < PHONE_ROOM, faces = all.some((x) => x.face), may = all.map((_, i) => i).filter((i) => (faces ? all[i].face && !all[i].strip : !all[i].stone))
+  if (!may.length || phone && !all[0].stone) return null
+  const strip = all[may[0]].strip, from = may.filter((i) => all[i].strip === strip).slice(0, 8), shapes = from.map((i) => all[i]), size = strip ? s.ink : s.pic
+  if (phone) return lay([shapes[0]], room, s).map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: from[0] })) }))[0]
+  let best: Row | null = null, least = Infinity
+  for (let n = 1; n <= from.length; n++) {
+    const r = fill(shapes, 0, n, room, s, strip ? size.least : size.least * 0.8, size.most); if (!r) break
+    const cost = (r.full ? 0 : 10 + 100 * (1 - total(r.cells, s.gap) / room)) + Math.log(r.h / size.want) ** 2 * 4 + 3 * uneven(r.cells, r.h)
+    if (cost < least) { least = cost; best = { kind: strip ? 'ink' : 'pics', cells: r.cells.map((c) => ({ ...c, i: from[c.i] })), full: r.full, year: all[from[0]].year ?? null } }
+  }
+  return best
+}
+
+/** The whole wall: the row it opens on, then everything else, newest first. */
 export function layWall(all: Shape[], room: number, s = sizesFor(room)): Row[] {
+  const first = opening(all, room, s); if (!first) return lay(all, room, s)
+  const used = new Set(first.cells.map((c) => c.i)), rest = all.map((_, i) => i).filter((i) => !used.has(i))
+  return [first, ...lay(rest.map((i) => all[i]), room, s).map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, i: rest[c.i] })) }))]
+}
+/** Newest first: rows of pictures and rows of writing, each in its place in time. */
+function lay(all: Shape[], room: number, s: Sizes): Row[] {
   const slide = room < PHONE_ROOM
   // A row of writing keeps to its own time. Wide pictures too few to fill one there hang with the rest, and so do one or two in a small collection.
   const wide = all.map((_, i) => i).filter((i) => all[i].strip), few = wide.length < 4 && wide.length < all.length / 4 && wide.every((i) => all[i].shape < 5)
@@ -99,8 +121,10 @@ export function layWall(all: Shape[], room: number, s = sizesFor(room)): Row[] {
   const lines = slide ? [] : few ? [] : spells(all, wide).filter(fills), inLines = new Set(slide ? wide : lines.flat())
   const pick = all.map((_, i) => i).filter((i) => !inLines.has(i))
   const yearsOf = (g: number[]) => [...new Set(g.map((i) => all[i].year).filter((y): y is number => typeof y === 'number'))]
-  const ink: Row[] = slide ? wide.map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, Math.max(THIN, Math.min(SLIDE, (4 * room) / all[i].shape)))], full: true })) : lines.flatMap((g) => run(all, g, room, s, 'ink', yearsOf(pick)))
+  const ink: Row[] = slide ? wide.map((i) => ({ kind: 'slide', cells: [slideCell(all[i], i, room, windowTall(all[i], room, s))], full: true })) : lines.flatMap((g) => run(all, g, room, s, 'ink', yearsOf(pick)))
   return [...run(all, pick, room, s, 'pics', yearsOf(slide ? wide : lines.flat())), ...ink].map((r) => ({ r, y: when(all, r) })).sort((a, b) => b.y - a.y || 0).map(({ r, y }) => ({ ...r, year: y === -Infinity ? null : y }))
 }
+/** How tall a strip stands on a phone. One that nearly fits shows whole, a little lower, since a window onto it would start or end inside a word. */
+const windowTall = (x: Shape, room: number, s: Sizes) => { const whole = (room - 2 * EDGE) / x.shape; return whole >= s.ink.least ? whole : Math.max(THIN, Math.min(SLIDE, (4 * room) / x.shape)) }
 /** A window as wide as the row onto a strip that's tall enough to read. `w` is the whole strip's width, and `room` the window's. */
 function slideCell(x: Shape, i: number, room: number, tall: number): Cell { const w = Math.min(Math.max(tall * x.shape, room - 2 * EDGE), x.cap); return { i, w, h: w / x.shape, room: Math.min(room, w + 2 * EDGE) } }
