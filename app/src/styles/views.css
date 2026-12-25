@@ -69,7 +69,7 @@ html:has([data-cover]) :is(.pair, .views, .views-find) { visibility: hidden; }
   /* Somebody's page dims all that's behind it. */
   .view::before, .hud::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgb(21 34 56 / .34); opacity: 0; transition: opacity .26s; } .hud::before { z-index: auto; }
   [data-dim] :is(.view, .hud)::before { opacity: 1; }
-  .is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto -3px auto 0; top: 50%; height: calc(var(--w) * 47 / 196); translate: 0 -50%; border-radius: 2px; }
+  .is-dim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(21 34 56 / .34); } .name.is-dim::after { inset: auto 0; top: 50%; height: calc(var(--w) * 47 / 196); translate: 0 -50%; border-radius: 2px; }
   .framed .opening { padding-bottom: calc(var(--foot) + 2.6rem); } .framed .opening .acts > .btn:not(.main) { display: none; }
   .view-in { padding-bottom: var(--row, 0px); scroll-padding-bottom: var(--row, 0px); }
   /* An open page goes on behind the row, with room left at its end. */
