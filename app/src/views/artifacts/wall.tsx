@@ -3,7 +3,7 @@ import { createContext } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Picture } from '../../data/types.ts'
 import { tidy } from '../../ui/bits.tsx'
-import { layWall, sizesFor, total, type Cell, type Row } from './layout.ts'
+import { layWall, sizesFor, tallOf, total, type Cell, type Row } from './layout.ts'
 import { EDGE, LOOSE, NEAR, PHONE_ROOM } from './look.ts'
 import { leadOf, type Made } from './made.ts'
 import { centuryOf, halves, type Piece, type Sort } from './pieces.ts'
@@ -65,10 +65,15 @@ function Hung({ x, c, tall, slide, start, near, hidden, dim, onOpen }: { x: Piec
 function Line({ row, pieces, room, made, hidden, lit, onOpen }: { row: Row; pieces: Piece[]; room: number; made: Made; hidden: string | null; lit: ReadonlySet<string> | null; onOpen(id: string): void }) {
   const el = useRef<HTMLDivElement>(null), watch = useContext(Watch), [near, setNear] = useState<Near>(0)
   useEffect(() => (watch ? watch(el.current!, setNear) : undefined), [watch])
-  const gap = sizesFor(room).gap, tall = Math.max(...row.cells.map((c) => c.h)), wide = total(row.cells, gap)
+  const hang = (c: Cell, tall: number) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={leadOf(made, x)} near={near} hidden={hidden === x.id} dim={!!lit && !x.people.some((id) => lit.has(id))} onOpen={() => onOpen(x.id)} /> }
+  const gap = sizesFor(room).gap, tall = Math.max(...row.cells.map(tallOf)), wide = total(row.cells, gap)
   return (
     <div class="line" role="presentation" ref={el} data-year={row.year ?? ''} style={{ gap: `${gap}px`, justifyContent: !row.full && room - wide <= LOOSE * (row.cells.length - 1) ? 'space-between' : undefined }}>
-      {row.cells.map((c) => { const x = pieces[c.i]; return <Hung key={x.id} x={x} c={c} tall={tall} slide={row.kind === 'slide'} start={leadOf(made, x)} near={near} hidden={hidden === x.id} dim={!!lit && !x.people.some((id) => lit.has(id))} onOpen={() => onOpen(x.id)} /> })}
+      {row.cells.map((c) => {
+        if (!c.under) return hang(c, tall)
+        // Two strips in one column. The lower one stands on the same line as the pictures beside it.
+        return <div key={pieces[c.i].id} class="stack" role="presentation" style={{ width: `${c.room}px` }}><div class="stack-top" role="presentation" style={{ minHeight: `${tall - c.under.h}px` }}>{hang(c, c.h)}</div>{hang({ ...c.under, room: c.room }, c.under.h)}</div>
+      })}
     </div>
   )
 }

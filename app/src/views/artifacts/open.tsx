@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
-import type { Picture } from '../../data/types.ts'
-import { kin, nameFor } from '../../data/words.ts'
+import type { Person, Picture } from '../../data/types.ts'
+import { cap, kinWord, nameFor, whose } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { altFor, MEANS, Round, tidy, trapTab } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
@@ -175,6 +175,8 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
 /** With a place there's room to say it, so a doubt goes after the sentence instead. */
 const Title = ({ x, title, place }: { x: Piece; title: { current: HTMLHeadingElement | null }; place?: string }) => { const under = place ? [x.when, place].filter(Boolean).join(', ') : x.under; return <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{under && <p class="dw-fact">{tidy(under)}</p>}</> }
 
+/** The relation in a list is only the word for it: "3rd great-grandmother". */
+const alone = (f: Family, p: Person) => { const k = kinWord(f, p), its = `${whose(f)} `; return k.startsWith(its) ? cap(k.slice(its.length)) : k }
 /** What it is, who's in it, how we know, and last the words on it. On a phone the people come first, right under the ink. */
 function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }: { f: Family; x: Piece; page: boolean; whole: boolean; small: boolean; place: string; onWhole(): void; onLook: ((z: NonNullable<Picture['zoom']>) => void) | null; openPerson(id: string): void }) {
   const [why, setWhy] = useState(false), p = x.pic, looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
@@ -183,7 +185,7 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
   const sure = place && x.label && x.under.includes(x.label) ? x.label : null
   const typed = reads.length > 0 && p.kind === 'Record' && <div class="typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
-  const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kin(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
+  const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(alone(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
     <>
       {small && who}

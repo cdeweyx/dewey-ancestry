@@ -30,6 +30,10 @@ export const THIN = 60
 export const READS = 120
 /** A row that almost reaches the edge may open each gap by this much to get there. More than that and it ends short, with its gaps as they are. */
 export const LOOSE = 16
+/** Two strips this many years apart or less may stand one over the other beside taller pictures. `words` is the room for the first one's words and the space after them, `least` how thin either may get, and `wide` the narrowest that keeps those words short. */
+export const STACK = { years: 3, words: 78, least: 59, wide: 250 }
+/** A picture leaves a hole when it's under this share of its row's height with this much empty wall over it, or when there's `big` empty wall over it whatever its share. The first `early` pictures of a wall never leave one when there's any other way. */
+export const HOLE = { share: 0.55, area: 12000, big: 32000, early: 5 }
 /** About how many pictures are laid out at once. More makes better rows and takes longer. */
 export const AT_ONCE = 14
 

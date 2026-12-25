@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { buildFamily } from '../app/src/data/family.ts'
 import type { Person, Picture, Site } from '../app/src/data/types.ts'
-import { layWall, sizesFor, total, type Shape } from '../app/src/views/artifacts/layout.ts'
+import { holeOver, layWall, sizesFor, tallOf, total, type Shape } from '../app/src/views/artifacts/layout.ts'
 import { gather, halves, named, only, type Piece } from '../app/src/views/artifacts/pieces.ts'
 import { goldOf, leadOf, partOf, startOf, pageOf, rowOf, type Made, type Page, type Row } from '../app/src/views/artifacts/made.ts'
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
@@ -23,7 +23,7 @@ function check(pieces: Piece[], room: number, thinOk = 0) {
     assert.ok(r.cells.length, at)
     assert.ok(wide <= room + 0.5, `${at} is ${wide.toFixed(1)} wide`)
     if (!r.full) short++; else if (r.kind !== 'slide') assert.ok(wide >= room - 0.5, `${at} stops short at ${wide.toFixed(1)}`)
-    for (const c of r.cells) {
+    for (const c of r.cells.flatMap((c) => (c.under ? [c, { ...c.under, room: c.room }] : [c]))) {
       const x = pieces[c.i]; seen.push(c.i)
       assert.ok(Math.abs(c.w / c.h - x.shape) < 1e-6 * x.shape + 1e-9, `${at}: a picture lost its shape`)
       assert.ok(c.w <= x.cap + 0.01, `${at}: bigger than it may be`)
@@ -102,14 +102,14 @@ test('a strip never shares a row of writing with one from another age', () => {
 
 test('the line under a title says the year, and who, when the title leaves it out', () => {
   const who = (id: string, first: string, pictures: Picture[] = []): Person => ({ ...person(id, pictures), name: { full: `${first} Merrow`, short: `${first} Merrow`, first, last: 'Merrow', known: true } })
-  const under = (title: string, more: Partial<Picture> & { people?: string[] } = {}) => { const x = gather(family([who('p1', 'Walter', [pic('x', 900, 700, { title, ...more })]), who('p2', 'Ada'), who('p3', 'Cyntha')]))[0]; return [x.title, x.under] }
-  assert.deepEqual(under('On a swing', { year: 2009 }), ['On a swing', '2009, Walter'])
-  assert.deepEqual(under('Laughing, 2003', { year: 2003, about: true }), ['Laughing', 'About 2003, Walter'])
+  const under = (title: string, more: Partial<Picture> & { people?: string[] } = {}) => { const x = gather(family([who('p1', 'Walter', [pic('x', 900, 700, { title, ...more })]), who('p2', 'Ada'), who('p3', 'Harriett')]))[0]; return [x.title, x.under] }
+  assert.deepEqual(under('In the garden', { year: 2009 }), ['In the garden', '2009, Walter'])
+  assert.deepEqual(under('Waving, 2003', { year: 2003, about: true }), ['Waving', 'About 2003, Walter'])
   assert.deepEqual(under('Walter in 2008', { year: 2008 }), ['Walter', '2008'])
-  assert.deepEqual(under('Walter at 14', { year: 1900, label: 'Probably' }), ['Walter at 14', '1900, Probably Walter'])
-  assert.deepEqual(under('Cynthia and Ada at home', { year: 1870, label: 'Probably', people: ['p1', 'p2', 'p3'] }), ['Cynthia and Ada at home', '1870, Probably Cyntha and Ada'])
-  assert.deepEqual(under('The carpenter', { year: 1916, label: 'Probably', people: ['p1', 'p2'] }), ['The carpenter', '1916, Probably Walter and Ada'])
-  assert.deepEqual(under('Walter, probably, driving a truck', { year: 1935, label: 'Probably' })[1], '1935', 'said once')
+  assert.deepEqual(under('Walter at school', { year: 1900, label: 'Probably' }), ['Walter at school', '1900, Probably Walter'])
+  assert.deepEqual(under('Harriet and Ada at home', { year: 1870, label: 'Probably', people: ['p1', 'p2', 'p3'] }), ['Harriet and Ada at home', '1870, Probably Harriett and Ada'])
+  assert.deepEqual(under('The baker', { year: 1916, label: 'Probably', people: ['p1', 'p2'] }), ['The baker', '1916, Probably Walter and Ada'])
+  assert.deepEqual(under('Walter, probably, rowing a boat', { year: 1935, label: 'Probably' })[1], '1935', 'said once')
   assert.deepEqual(under('Bess Tull, from Walter\'s home', { kind: 'Photo', year: 1927, label: 'Probably' })[1], '1927', 'a photo of somebody else never says it’s Walter')
   assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900, Probably Walter')
   assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911, From the time')
@@ -156,6 +156,20 @@ test('on a phone a strip that nearly fits shows whole, and a longer one is a win
 test('the wall may start a strip at another spot, and does without one when there’s none', () => {
   const all = gather(family([person('p1', [pic('a', 900, 100), pic('b', 900, 90)])])), made: Made = { pages: {}, starts: { a: 0.5, b: 0.2 }, leads: { a: 0 }, rows: {}, lines: {}, places: {} }, at = (id: string) => all[named(all, id)]
   assert.deepEqual([startOf(made, at('a')), leadOf(made, at('a')), leadOf(made, at('b'))], [0.5, 0, 0.2])
+})
+
+test('two strips close in time share a column, so nothing near the top of the wall leaves a hole', () => {
+  const strip = (year: number, shape: number, cap: number): Shape => ({ shape, strip: true, cap, year }), face = (year: number, shape = 1.5): Shape => ({ shape, strip: false, cap: 1600, year, face: true })
+  const stone: Shape = { shape: 0.6, strip: false, cap: 1200, year: 2011, stone: true }, all = [stone, strip(2009, 4.9, 590), ...[2009, 2009, 2009, 2008, 2008].map((y) => face(y)), face(2008, 0.8), strip(2006, 6.5, 390), ...[2006, 2003, 2001, 1990, 1985, 1970].map((y) => face(y))]
+  let stacked = 0
+  for (let room = 700; room <= 1560; room += 20) for (const [n, r] of layWall(all, room).entries()) {
+    const tall = Math.max(...r.cells.map(tallOf)); if (n < 2) assert.ok(!r.cells.some((c) => holeOver(c, tall)), `row ${n} at ${room}`)
+    for (const c of r.cells) if (c.under) { stacked++; assert.deepEqual([all[c.i].year, all[c.under.i].year], [2009, 2006], 'the newer one on top') }
+  }
+  assert.ok(stacked > 5); assert.ok(layWall([strip(2009, 5, 600), face(2009), strip(1990, 5, 600), face(1990)], 1000).every((r) => r.cells.every((c) => !c.under)), 'never from two different times')
+})
+test('no `font:` in this view’s styles, since it puts back the old numbers where a 1 looks like an I', () => {
+  assert.doesNotMatch(readFileSync(new URL('../app/src/views/artifacts/artifacts.css', import.meta.url), 'utf8'), /font:(?! inherit)/)
 })
 
 const sheetOf = (lines: Page['lines'], width = 4000, height = 5000, at: Page['at'] = null): Page => ({ width, height, sizes: [{ w: width, src: 'a.webp' }], at, lines })

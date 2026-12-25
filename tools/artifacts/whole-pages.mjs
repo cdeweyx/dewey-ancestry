@@ -89,7 +89,7 @@ if (lookAt) {
     if (!(key in was)) { const got = await whereIs(await page.look(), [...lines, ...all], shown); was[key] = got.score > 0.8 ? got.box.map((v) => +v.toFixed(5)) : null; console.log(x.id, was[key] ? 'found on its page' : 'has no one place on its page', got.score.toFixed(2)) }
     notes[key] = was[key]
     // Two boxes or more and the picture was pieced together, so it has no one place, however well the head of the page lines up.
-    index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: lines.length > 1 ? null : was[key], lines }
+    index[x.id] = { width: page.width, height: page.height, sizes: page.sizes, at: x.lines.length > 1 ? null : was[key], lines }
   }
   const todo = list.filter((x) => passed[x.id]); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()) }))
   // Written by hand after looking: where the family's words start on each strip, where the wall's narrower window starts when that would cut a word, and the row each title is about.

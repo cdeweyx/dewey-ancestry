@@ -47,13 +47,13 @@ export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title
 export const isRecord = (x: Picture) => x.kind === 'Record' || isStone(x)
 
 const list = (all: string[]) => (all.length < 3 ? all.join(' and ') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`)
-/** Where a title says a first name, or null. Old papers spell loosely, so Cynthia's title still names a Cyntha. */
+/** Where a title says a first name, or null. Old papers spell loosely, so Harriet's title still names a Harriett. */
 function saidAt(title: string, names: string[]): { at: number; own: boolean } | null {
   for (const m of title.matchAll(/[\p{L}]+/gu)) if (names.some((n) => n && (n === m[0] || n.length > 5 && m[0].length > 5 && n.slice(0, 5) === m[0].slice(0, 5)))) return { at: m.index, own: /^['’]s?(?!\p{L})/u.test(title.slice(m.index + m[0].length)) }
   return null
 }
 /** Who the line under a title has to name. "Probably" says who it's about, since alone it leaves people asking "probably what?". And a
- *  title that names nobody, like "On a swing", gets the name of whoever is in it. */
+ *  title that names nobody, like "In the garden", gets the name of whoever is in it. */
 function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
   if (label && label !== 'Probably') return label
   if (label && /\bprobably\b/i.test(title)) return ''

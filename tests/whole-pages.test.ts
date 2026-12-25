@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 // @ts-expect-error plain scripts
-import { MOST_BYTES, onlyOf, pageOf, whichPages } from '../tools/artifacts/which-pages.mjs'
+import { DATA } from '../tools/site/data-folder.mjs'
+// @ts-expect-error plain scripts
+import { mayGo, MOST_BYTES, onlyOf, pageOf, whichPages } from '../tools/artifacts/which-pages.mjs'
 
 // Made-up finds. A whole page goes in the hosted copy, so this decides what leaves this Mac.
 const find = (id: string, more = {}) => ({ id, year: 1880, where: 'hosted too', ...more })
@@ -23,10 +27,24 @@ test('a census page from 1950 on, one that isn’t ready and one with no page ne
 })
 test('a page we held back goes only with a yes, and only as its covered copy', () => {
   const held = (id: string, online?: object, more = {}) => whole(id, { status: 'cover first', online, ...more }), covered = { go: true, file: 'finds/whole/a.jpg' }
-  const all = [held('a', covered), held('b'), held('c', { go: false, file: 'finds/whole/c.jpg' }), held('d', { go: true }), whole('e', { online: { go: false } }), whole('f', { status: 'hold', online: covered })]
+  const all = [held('a', covered), held('b'), held('c', { go: false, file: 'finds/whole/c.jpg' }), held('d', { go: true }), whole('e', { online: { go: false } }), whole('f', { status: 'hold', online: { go: 'yes', file: 'finds/whole/f.jpg' } })]
   assert.deepEqual(ids(['a', 'b', 'c', 'd', 'e', 'f'].map((x) => find(x)), all), ['a'])
   assert.equal(pageOf(all[0]).file, 'finds/whole/a.jpg', 'never the page with nothing covered')
   assert.deepEqual(ids([find('a'), find('g', { where: 'this Mac only' })], [all[0], whole('g', { pages: all[0].pages })]), [], 'and not when somebody else’s find on it stays here')
+})
+test('a whole page goes online only with a yes: every other mark, a new one and none at all are a no', () => {
+  const here = find('x'), mac = find('x', { where: 'this Mac only' }), ok = (f: object | undefined, more: object) => mayGo(f, whole('x', more)), yes = { go: true, file: 'finds/whole/x.jpg' }
+  assert.equal(ok(here, {}), true); assert.equal(ok(here, { status: 'cover first', online: yes }), true)
+  for (const status of ['hold', 'keep cut down', 'no whole page', 'cover first', 'a mark nobody has seen', '', null, undefined]) assert.equal(ok(here, { status }), false, `${status}`)
+  assert.equal(ok(mac, {}), false, 'ready, but its find stays on this Mac'); assert.equal(ok(undefined, {}), false, 'no find at all'); assert.equal(ok(here, { online: { go: false } }), false)
+  for (const online of [{ go: true }, { file: yes.file }, { go: 'true', file: yes.file }, null]) assert.equal(ok(here, { status: 'cover first', online }), false, JSON.stringify(online))
+})
+// The real lists, on the Mac that has them. A count says nothing about anybody. When it changes, look at what came or went before changing it here.
+const lists = ['finds.json', 'whole-pages.json'].map((n) => path.join(DATA, 'finds', n))
+test('108 whole pages may go online', { skip: !lists.every((f) => existsSync(f)) }, () => {
+  const [finds, pages] = lists.map((f) => JSON.parse(readFileSync(f, 'utf8')).items), of = new Map(finds.map((x: { id: string }) => [x.id, x]))
+  assert.equal(pages.filter((x: { id: string }) => mayGo(of.get(x.id), x)).length, 108)
+  assert.ok(whichPages(finds, pages).every((x: { id: string }) => mayGo(of.get(x.id), x)))
 })
 test('what was written by hand about a find goes only when the find does', () => {
   assert.deepEqual(onlyOf({ a: 0.1, b: [0, 0.5, 1, 0.1, 0], c: null }, new Set(['a', 'c'])), { a: 0.1, c: null })
