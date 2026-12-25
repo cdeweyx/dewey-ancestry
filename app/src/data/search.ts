@@ -17,7 +17,7 @@ export function buildIndex(f: Family): Index {
   // Somebody nobody could name can't be found by name, so they aren't here.
   return [...(you ? [you] : []), ...f.shown.filter((p) => p.name.known)].map((p) => ({
     person: p,
-    name: p.name.known ? words(p.id === 'you' ? `${p.name.full} ${p.ownName ?? ''} me myself` : p.name.full + ' ' + p.name.short) : [],
+    name: p.name.known ? words(p.id === 'you' ? `${p.ownName ?? ''} ${p.name.full} me myself` : /* his middle name finds him, though no page shows it */ p.name.full + ' ' + p.name.short) : [],
     short: words(p.id === 'you' ? `${p.ownName ?? p.name.full} me myself` : p.name.known ? p.name.short : ''),
     other: otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })),
     place: words(p.places.map((s) => s.name).join(' ')),

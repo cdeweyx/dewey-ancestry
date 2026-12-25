@@ -5,11 +5,13 @@ import { around, buildFamily, childOf, closeness, firstName, lifespan, mainSpot,
 import { generations } from '../app/src/data/generations.ts'
 import { picturesOf } from '../app/src/data/chapters.ts'
 import { fewDates, lifeInOrder, opening, shortLife } from '../app/src/data/life.ts'
-import { apart, fromTo, generation, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, pagesSaid, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
+import { apart, callThem, fromTo, generation, kin, kindWord, kinInside, kinLine, kinWord, middleName, nameFor, notThem, pagesSaid, relationOf, side, sayYears, sureOfYears, yearsOf } from '../app/src/data/words.ts'
 import { buildIndex, fold, matched, near, nearest, off, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
+// @ts-expect-error a plain script
+import { isTitled } from '../tools/site/chapters.mjs'
 
 const raw = JSON.parse(readFileSync(new URL('../samples/family.json', import.meta.url), 'utf8'))
 const fit = (p: unknown): Person => ({ ...cleanPerson(p), pictures: [] })
@@ -281,6 +283,18 @@ test('Everyone starts with Conor and any brothers and sisters, and whoever marri
   assert.equal(g[1].say, 'Parents'); assert.deepEqual(names(1).slice(0, 2), ['dad', 'step'])
   const every = g.flatMap((x) => x.people); assert.equal(new Set(every).size, every.length); assert.equal(every.length, all.shown.length + 1, 'nobody is left out or said twice')
   assert.equal(generations(f)[0].say, 'Wren')
+})
+test('Conor has a first and last name like everybody else, and a middle one still finds him', () => {
+  const me = { ...f.get('you')!, ownName: 'Robin Amos Merrow' }, g = { ...f, get: (id: string) => (id === 'you' ? me : f.get(id)) } as typeof f
+  assert.deepEqual([nameFor(g, me), callThem(me), firstName(me), middleName(g)], ['Robin Merrow', 'Robin Merrow', 'Robin', 'Robin'])
+  assert.equal(nameFor(g, { ...me, ownName: 'Robin Merrow' }), 'Robin Merrow')
+  assert.equal(search(buildIndex(g), 'robin amos')[0].person.id, 'you')
+  const two = { ...me, ownName: 'Robin Merrow', name: { ...me.name, full: 'Robin Amos Merrow' } }, h = { ...f, get: (id: string) => (id === 'you' ? two : f.get(id)) } as typeof f
+  assert.equal(nameFor(h, two), 'Robin Merrow'); assert.equal(search(buildIndex(h), 'amos')[0].person.id, 'you')
+})
+test('every heading on Everyone is in title case, and a caption that says it isn’t them takes no label', () => {
+  for (const g of generations(f)) assert.ok(isTitled(g.say.replace(/^\d+\w\w /, '')), g.say)
+  assert.ok(notThem({ caption: 'This isn’t Walter. It’s his brother.' }) && notThem({ caption: "This isn't Walter." }) && !notThem({ caption: 'Walter at home.' }))
 })
 test('a picture that isn’t the family’s says so, and every other kind keeps its own word', () => {
   assert.deepEqual(['From the time', 'Photo', 'Record', 'Drawing', 'Probably'].map(kindWord), ['Not from the family', 'Photo', 'Record', 'Drawing', 'Probably'])

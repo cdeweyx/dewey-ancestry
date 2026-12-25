@@ -292,10 +292,11 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
     // "William's mother" is a riddle on William's own page, and so is a child who's only named further down, by the red line.
     const riddle = (line && both === next) || [p, ...p.parents.flatMap((q) => f.get(q.id) ?? [])].some((x) => firstName(x) === firstName(both))
     const they = row(w, riddle ? `Had a ${{ man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, both) ?? '']} with ${first}` : `${own(firstName(both))} ${is}`)
+    if (riddle) { wed.push(they); continue } // that says it by itself, so they come first, like a husband or a wife
     const last = here.findLast((k) => k.person.parents.some((q) => q.id === w.id))?.person
     if (last) beside.set(last, [...(beside.get(last) ?? []), they]); else other.push(they)
   }
   // Somebody who's there because of a child stands right after the children they had.
-  down.push(...wed, ...here.flatMap((k) => [k, ...(beside.get(k.person) ?? [])]), ...other)
-  return [up, down].map((g) => g.filter((r) => !line || 'more' in r || r.person !== next)).concat([rest]).filter((g) => g.length)
+  down.push(...wed, ...here.flatMap((k) => [k, ...(beside.get(k.person) ?? [])]), ...other, ...rest)
+  return [up, down].map((g) => g.filter((r) => !line || 'more' in r || r.person !== next)).filter((g) => g.length)
 }
