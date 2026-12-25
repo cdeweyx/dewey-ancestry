@@ -127,21 +127,27 @@ try {
     await p.click('.find-open'); await p.waitForSelector('.find.is-open'); await W(p, 300); ok(!(await p.locator('.row').isVisible()), 'the row steps aside for Find someone'); await p.goBack(); await W(p, 600); ok(await p.locator('.row').isVisible(), 'and comes back')
   }
 
-  // Under an open page's last line there's nothing to read: not its own words, and not the view's.
+  // Under an open page's last line there's nothing to read: not its own words, and not the view's. The view is scrolled until some of its words are right there.
+  const under = []
   for (const v of [...views, 'everyone']) {
     await go(p, '#/' + v, 700); await p.evaluate(() => { const e = document.querySelector('.view-in'); if (e && e.scrollHeight > e.clientHeight + 300) e.scrollTop = 140 })
     await go(p, v === 'everyone' ? `#/everyone/${who.id}` : `#/${v}?person=${who.id}`, 1200)
     // From the page's own blank, 12px above its edge, to the bottom of the screen. A phone's page goes on below the screen, so there it's from the top of the row.
     const foot = await p.evaluate(() => { const r = document.querySelector('.view .sheet').getBoundingClientRect(), row = document.querySelector('.row')?.getBoundingClientRect(), y = Math.ceil(r.bottom > innerHeight ? row.top : r.bottom - 12), round = r.bottom > innerHeight ? 0 : 28, x = Math.max(0, Math.ceil(r.left)) + round // inside its round corners, where the view can be seen
       document.head.insertAdjacentHTML('beforeend', '<style id="no-bar">.views, .row, .find { visibility: hidden !important }</style>'); return { x, y, width: Math.min(innerWidth, Math.floor(r.right)) - round - x, height: innerHeight - y } })
+    const there = v !== 'places' && await p.evaluate((foot) => {
+      const box = document.querySelector('.view-in'), near = () => [...(box?.querySelectorAll('*') ?? [])].filter((e) => !e.closest('.sheet') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 2)).map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.right > foot.x + 20 && r.left < foot.x + foot.width - 20), y = foot.y + 22
+      for (const r of near().sort((a, b) => Math.abs(a.top - y) - Math.abs(b.top - y)).slice(0, 12)) { const was = box.scrollTop; box.scrollTop += r.top - y; if (Math.abs(box.scrollTop - was - (r.top - y)) < 2) return true; box.scrollTop = was } return false
+    }, foot); if (there) { under.push(v); await W(p, 400) }
     // The wall's pictures go down to the window's edge on a computer, behind the glass. Words don't, so there it's only the words that are looked for.
     if (v === 'artifacts' && !small) await p.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style id="no-prints">.ar-wall .dw-print { visibility: hidden !important }</style>'))
     const shot = () => p.screenshot({ clip: foot }), all = await shot()
     await p.evaluate((map) => document.head.insertAdjacentHTML('beforeend', `<style id="no-words">${map ? '' : '.view-in, '}.sheet-scroll { visibility: hidden !important }</style>`), v === 'places'); // its map goes on beside the page, as it should
     await W(p, 200); const none = await shot()
     const off = await differs(all, none); await p.evaluate(() => { for (const x of ['#no-bar', '#no-words', '#no-prints']) document.querySelector(x)?.remove() })
-    ok(foot.height > 50 && off < 9, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels)`)
+    ok(foot.height > 50 && off < 9, `nothing shows under the foot of a page over ${v} (${foot.height}px, ${off} pixels${there ? ', with words of its own there' : ''})`)
   }
+  ok(under.length > 0, `and some views had words to put there (${under.join(', ')})`)
 
   // A person's page over that view.
   if (list) {
