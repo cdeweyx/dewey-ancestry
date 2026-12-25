@@ -336,8 +336,9 @@ export class Stage {
     const w = el.offsetWidth, h = el.offsetHeight, x1 = this.host.clientWidth - this.opts.inset.right - 32 - w, y1 = this.host.clientHeight - 110 - h, fit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
     let to = [fit(x < cx ? x - 20 - w : x + 20, 32, x1), fit(y - h, 88, y1)]
     if (!this.zoomed) { const free = skyOver(s!), clear = (l: number, t: number, by: number) => { for (let i = 0; i <= 6; i++) for (const v of [t - by, t + h / 2, t + h + by]) { const dx = l - by + ((w + 2 * by) * i) / 6 - cx, dy = v - cy; if (Math.hypot(dx, dy) < free(Math.atan2(-dy, -dx)) * z) return false } return true }
-      // any farther than this and it's not beside them. In a tight corner it may come closer to the family, never to them
-      for (const by of [14, 4]) { let least = 160; for (let t = 88; t <= y1; t += 12) for (let l = x1; l >= 32; l -= 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t, by)) { least = far; to = [l, t] } } if (least < 160) break } }
+      // It hangs close by if it can. In a tight corner it may come nearer the family, or farther from the point, and at worst it's right over the point.
+      if (Math.hypot(Math.max(to[0] - x, 0, x - to[0] - w), Math.max(to[1] - y, 0, y - to[1] - h)) < 18) to[1] = y - h - 18 < 88 ? y + 18 : y - h - 18
+      for (const [by, most] of [[14, 160], [4, 160], [4, 240]]) { let least = most; for (let t = 88; t <= y1; t += 12) for (let l = x1; l >= 32; l -= 12) { const far = Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h)); if (far >= 18 && far < least && clear(l, t, by)) { least = far; to = [l, t] } } if (least < most) break } }
     el.style.transform = `translate(${Math.round(to[0])}px,${Math.round(to[1])}px)`
   }
   private sliding = false
