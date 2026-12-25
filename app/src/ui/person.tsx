@@ -2,7 +2,7 @@ import { type ComponentChildren, Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { type Kind, around, callThem, cap, isSolid, lifespan, nameFor, nearestOnMap, saysMarried } from '../data/family.ts'
-import { lifeInOrder, type Moment } from '../data/life.ts'
+import { lifeInOrder, type Moment, shortLife } from '../data/life.ts'
 import type { Label, ParentLink, Person, Picture as Pic, Section } from '../data/types.ts'
 import { Face, MEANS, Picture, Print, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { isStill } from '../motion.ts'
@@ -66,10 +66,13 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee }: Omit<Prop
   // Far back, every line rests on the same thing. Say it once, at the end.
   const lines = [...life.dated, ...life.undated]
   const from = lines.length > 1 && lines[0].source && lines.every((m) => m.source === lines[0].source) ? lines[0].source : ''
+  const short = shortLife(p), alike = !!short && short.every((m) => m.label === short[0].label && m.source === short[0].source)
   const spot = onLand !== undefined && whoseSpot(f, p)
   return (
     <>
       {p.story && <div class="story"><p class="d-read">{tidy(p.story.text)}</p><Sure label={firstHand(p.story.source) ? null : p.story.label} source={p.story.source} /></div>}
+      {short && (alike ? <div class="story"><p class="d-read">{tidy(short.map((m) => m.text).join(' '))}</p><Sure label={firstHand(short[0].source) ? null : short[0].label} source={short[0].source} /></div>
+        : <div class="story short">{short.map((m, i) => <div key={i}><p class="d-read">{tidy(m.text)}</p><Sure label={firstHand(m.source) ? null : m.label} source={m.source} /></div>)}</div>)}
       {(onLand && landing || onSee) && <div class="acts">
         {onLand && landing && <button class="d-text" onClick={onLand}><span>Go down to {landing.place}</span></button>}
         {onSee && <button class="d-text" onClick={onSee}><span>See on the map</span></button>}
@@ -78,7 +81,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee }: Omit<Prop
       <LineFaces f={f} p={p} onOpen={onOpen} />
       <FamilyOf f={f} p={p} onOpen={onOpen} />
       <Pictures p={p} onPicture={onPicture} />
-      {lines.length > 0 || p.sections?.length ? <Part say="Life">
+      {short ? null : lines.length > 0 || p.sections?.length ? <Part say="Life">
         <ol class="life-of">
           {dated.map((m, i) => 'section' in m ? <li key={i} class="part-of"><People s={m.section} onPicture={onPicture} /></li> : <li key={i}><span class="when d-year">{m.when}</span><Said m={m} once={from} /></li>)}
           {life.undated.map((m, i) => <li key={`no-${i}`}><span class="when d-year d-quiet">{i ? '' : 'No year'}</span><Said m={m} once={from} /></li>)}

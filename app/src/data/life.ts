@@ -37,3 +37,12 @@ export function lifeInOrder(p: Person): { dated: Moment[]; undated: Moment[] } {
     undated: rows.filter((r) => r.year === null).map(strip),
   }
 }
+
+/** With no story and only a fact or two, the facts are the story: they read as a sentence under the name, with no heading over them.
+ *  Null when there's more to tell, or when one of them has a year the page doesn't already show beside the name. */
+export function shortLife(p: Person): Moment[] | null {
+  const { dated, undated } = lifeInOrder(p), all = [...dated, ...undated]
+  if (p.story || p.sections?.length || !all.length || all.length > 2) return null
+  if (dated.some((m) => !(/^Born\b/.test(m.text) && m.when === p.born?.text) && !(/^Died\b/.test(m.text) && m.year === p.died?.year))) return null
+  return all
+}

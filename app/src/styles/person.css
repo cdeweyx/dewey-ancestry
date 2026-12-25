@@ -42,7 +42,7 @@
 .life-of > li { display: grid; grid-template-columns: var(--hang) minmax(0, 1fr); column-gap: var(--s-4); align-items: baseline; } .life-of > li > :only-child { grid-column: 1 / -1; }
 .life-of .when { text-align: left; white-space: normal; } .life-of .when::first-letter { text-transform: uppercase; }
 .said { font: 430 var(--f-name)/1.45 var(--name); letter-spacing: -.008em; color: var(--text); max-width: 34em; }
-.sure { font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-3); margin-top: .15rem; max-width: 38em; } .story .sure { margin-top: var(--s-2); }
+.sure { font: 450 var(--f-small)/1.45 var(--plain); color: var(--text-3); margin-top: .15rem; max-width: 38em; } .story .sure { margin-top: var(--s-2); } .short { display: grid; gap: var(--s-4); }
 .sure-is { position: relative; font: 550 var(--f-small)/1.45 var(--plain); color: var(--text-2); text-align: left; text-underline-offset: .22em; text-decoration-thickness: 1px; } .sure-is::before { content: ''; position: absolute; inset: -.75rem -.5rem; }
 .sure-is + .sure-from { margin-left: .6rem; }
 .sure-is:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 3px; } .sure-is:active { color: var(--text); }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { around, buildFamily, closeness, lifespan, mainSpot, nearestOnMap, otherNames, relationWord, sayPlace } from '../app/src/data/family.ts'
-import { lifeInOrder } from '../app/src/data/life.ts'
+import { lifeInOrder, shortLife } from '../app/src/data/life.ts'
 import { buildIndex, fold, matched, near, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
@@ -130,4 +130,15 @@ test('the family around somebody is named once each, and never guessed', () => {
   const half = f.people.find((p) => (p.back ?? 0) > 1 && p.parents.filter((q) => q.id).length === 1)!, none = f.people.find((p) => (p.back ?? 0) > 1 && p.parents.every((q) => !q.id))!
   assert.match(around(f, half).find((k) => !k.who[0].person)!.who[0].name, /great-grand|Grand/)
   assert.deepEqual(around(f, none)[0], { say: 'Parents', who: [{ person: null, name: 'We don’t know' }] })
+})
+
+test('a fact or two reads as a sentence, and no year gets lost', () => {
+  const said = (year: number | null, text: string) => ({ year, text, label: 'Family story', source: 'The family tree' })
+  const p = (lines: unknown[], more = {}) => ({ ...f.beside[0], born: { year: 1721, about: true, text: 'about 1721' }, died: { year: 1790, about: false, text: '1790' }, places: [], story: null, sections: [], lines, ...more }) as Person
+  const two = [said(1721, 'Born at Alder farm.'), said(1790, 'Died at Alder farm.')]
+  assert.equal(shortLife(p(two))?.length, 2)
+  assert.equal(shortLife(p([...two, said(1750, 'Bought the mill.')])), null)
+  assert.equal(shortLife(p([said(1750, 'Bought the mill.')], { born: null, died: null })), null)
+  assert.equal(shortLife(p(two, { story: two[0] })), null)
+  assert.equal(shortLife(p([said(null, 'We don’t know when or where.')], { born: null, died: null }))?.length, 1)
 })
