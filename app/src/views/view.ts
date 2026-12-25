@@ -25,6 +25,8 @@ export interface ViewProps {
   inset: { right: number; bottom: number }
   /** Everybody who matches what's typed in Find Someone, to keep bright while the rest fade back a little. Null when nobody is being looked for. */
   lit: ReadonlySet<string> | null
+  /** Says that a sheet of the view's own is open, or closed again. On a phone the name and the two choices then dim with the page behind it, and can't be pressed. A person's page says so itself. */
+  setSheet(open: boolean): void
   /** A phone */
   small: boolean
   /** Less motion was asked for */

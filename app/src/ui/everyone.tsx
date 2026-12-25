@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks'
 import { type Family, closeness, lifespan } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
-import { generation, kinWord, nameFor } from '../data/words.ts'
+import { apart, generation, kinWord, lower, nameFor } from '../data/words.ts'
 import { tidy, useFocusHere } from './bits.tsx'
 import { Page } from './page.tsx'
 
@@ -31,12 +31,13 @@ export function Everyone({ f, id, chapter, small, canFly, inert, onOpen, onClose
       <div class="every-in" inert={(p && small) || undefined}>
         <a class="every-home dw-part" href="#/">{f.site.title}</a>
         <h1 class="dw-person" ref={top} tabIndex={-1}>Everyone</h1>
-        {id && !p && <p class="dw-fact" role="alert">We can’t find that person. The link may be old.</p>}
+        {id && !p && <p class="dw-fact" role="alert">We can’t find that person.</p>}
         {groups.map((g) => <section key={g.say + g.people[0].id}><h2 class="dw-part">{g.say}</h2>
-          <ul>{g.people.map((x) => { const when = x.born || x.died ? lifespan(x) : ''; return <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{tidy([g.beside ? kinWord(f, x) : '', when].filter(Boolean).join('. '))}</span></button></li> })}</ul>
+          <ul>{g.people.map((x) => { const when = x.born || x.died ? lifespan(x) : ''; return <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{g.beside ? <>{tidy(kinWord(f, x))}{when && <>, <span class="when">{lower(when)}</span></>}</> : when || tidy(apart(f, x))}</span></button></li> })}</ul>
         </section>)}
+        {f.site.hosted && <p class="every-out"><a class="act dw-small" href="/sign-out"><span class="dw-link">Sign Out</span></a></p>}
       </div>
-      {p && <Page f={f} p={p} chapter={chapter} small={small} closeText="Close and go back to everyone" onClose={onClose} onChapter={onChapter} onInset={() => {}} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />}
+      {p && <Page f={f} p={p} chapter={chapter} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={() => {}} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />}
     </main>
   )
 }

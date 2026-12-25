@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
-import type { Person, Picture } from '../../data/types.ts'
-import { cap, kinWord, nameFor, whose } from '../../data/words.ts'
+import type { Picture } from '../../data/types.ts'
+import { kinWord, nameFor } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { altFor, MEANS, Round, tidy } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
@@ -111,7 +111,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   // Under somebody's page it's out of reach, a moment later, so that page can first see what opened it.
   const [covered, setCovered] = useState(false)
   useLayoutEffect(() => { if (!under) { setCovered(false); return } const t = setTimeout(() => setCovered(true), 100); return () => clearTimeout(t) }, [under])
-  const stepped = useRef(0)
+  const stepped = useRef(0), flat = useFlat()
   useEffect(() => {
     if (under || leaving) return
     const k = (e: KeyboardEvent) => {
@@ -151,8 +151,8 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   const close = <button class="x dw-glass dw-tap fades" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
   const about = { f, x, page: !!page, whole, small, place: small ? '' : placeOf(made, x), onWhole: () => turn(!whole), onLook: slides || page ? null : look, openPerson }
   return (
-    <div ref={root} class={`open ${small ? 'is-small' : 'is-wide'}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover inert={leaving || (under && covered) || undefined}>
-      <div class="dim fades" ref={dim} onClick={onClose} />
+    <div ref={root} class={`open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (under && covered) || undefined}>
+      <div class={`fades ${small ? 'dw-dim' : 'dw-over'}`} ref={dim} onClick={onClose} />
       {small ? (
         <Leaf leaving={leaving} onClose={onClose} close={close}>
           <header class="words"><Title x={x} title={title} /></header>
@@ -166,6 +166,12 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
   )
 }
 
+/** A phone held sideways, where the ink has the whole screen and nothing of the frame's may lie on it. */
+function useFlat() {
+  const m = useMemo(() => matchMedia('(max-height: 480px) and (orientation: landscape) and (pointer: coarse)'), []), [flat, set] = useState(m.matches)
+  useEffect(() => { const f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  return flat
+}
 /** On a phone it's a sheet, the same as a person's: it comes up from the bottom, and a pull down from its top closes it. */
 function Leaf({ leaving, onClose, close, children }: { leaving: boolean; onClose(): void; close: ComponentChildren; children: ComponentChildren }) {
   const { box, on } = usePull({ small: true, fill: true, enter: true, shut: onClose, quit: () => true, leaving })
@@ -194,8 +200,6 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
 /** With a place there's room to say it, so a doubt goes after the sentence instead. */
 const Title = ({ x, title, place }: { x: Piece; title: { current: HTMLHeadingElement | null }; place?: string }) => { const under = place ? [x.when, place].filter(Boolean).join(', ') : x.under; return <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{under && <p class="dw-fact">{tidy(under)}</p>}</> }
 
-/** The relation in a list is only the word for it: "3rd great-grandmother". */
-const alone = (f: Family, p: Person) => { const k = kinWord(f, p), its = `${whose(f)} `; return k.startsWith(its) ? cap(k.slice(its.length)) : k }
 /** What it is, who's in it, how we know, and last the words on it. On a phone the people come first, right under the ink. */
 function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }: { f: Family; x: Piece; page: boolean; whole: boolean; small: boolean; place: string; onWhole(): void; onLook: ((z: NonNullable<Picture['zoom']>) => void) | null; openPerson(id: string): void }) {
   const [why, setWhy] = useState(false), p = x.pic, looks = onLook && !whole ? x.says.filter((y) => y.zoom && y.zoom[2] * y.zoom[3] < 0.45) : []
@@ -204,7 +208,7 @@ function About({ f, x, page, whole, small, place, onWhole, onLook, openPerson }:
   const sure = place && x.label && x.under.includes(x.label) ? x.label : null
   const typed = reads.length > 0 && p.kind === 'Record' && <div class="typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
-  const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(alone(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
+  const who = x.people.length > 0 && <ul class="people" aria-label="Who’s in it">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(nameFor(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
     <>
       {small && who}

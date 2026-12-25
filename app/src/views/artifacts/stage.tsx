@@ -208,7 +208,7 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
 }
 
 /** Pale gold on the row the title is about. It leans the way the row does. */
-export const Band = ({ row: [x, y, w, h, drop], shape }: { row: Row; shape: number }) => <span class="band" aria-hidden="true" style={{ left: `${x * 100}%`, top: `${(y + drop * x) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, transform: drop ? `skewY(${Math.atan(drop / shape)}rad)` : undefined }} />
+export const Band = ({ row: [x, y, w, h, drop], shape }: { row: Row; shape: number }) => <span class="band dw-mark" aria-hidden="true" style={{ left: `${x * 100}%`, top: `${(y + drop * x) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, transform: drop ? `skewY(${Math.atan(drop / shape)}rad)` : undefined }} />
 
 /** Its small copy is already here from the wall, so it shows at once and the sharp one lands on top. */
 function Pic({ pic, src }: { pic: Picture; src: string }) {

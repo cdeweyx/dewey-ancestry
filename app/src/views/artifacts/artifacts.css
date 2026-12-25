@@ -2,11 +2,11 @@
 .v-artifacts button { font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
 
 /* ---- the wall. Its right edge leaves room for the years */
-.v-artifacts .wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: 96px 140px; }
+.v-artifacts .wall { max-width: 1680px; margin: 0 auto; padding: 0; margin-inline: clamp(32px, 6.3vw, 120px) max(118px, 9.6vw); padding-block: var(--dw-page-top) 140px; }
 .v-artifacts .line { display: flex; align-items: flex-start; margin-bottom: 34px; }
 .v-artifacts .hung { flex: none; min-width: 0; }
 /* Tab never leaves a picture under the controls. */
-.v-artifacts .hung button { scroll-margin-block: 96px 110px; display: block; width: 100%; padding: 0; border: 0; background: none; }
+.v-artifacts .hung button { scroll-margin-block: 116px 154px; display: block; width: 100%; padding: 0; border: 0; background: none; }
 .v-artifacts .stack { flex: none; }
 .v-artifacts .stack-top { display: flex; align-items: flex-end; box-sizing: border-box; padding-bottom: 16px; }
 .v-artifacts .shelf { display: flex; align-items: flex-end; margin-bottom: 9px; }
@@ -28,8 +28,8 @@
 .v-artifacts .years button[aria-current] { background: var(--dw-lens-pale); }
 
 /* ---- one picture open */
-.v-artifacts .open { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
-.v-artifacts .dim { position: fixed; inset: 0; background: color-mix(in srgb, var(--dw-ink) 80%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+/* Over the frame's fades. Under somebody's page on a phone it goes back below them, so it dims with the rest. */
+.v-artifacts .open { position: fixed; z-index: 2; inset: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
 .v-artifacts .shown, .v-artifacts .words { position: relative; }
 .v-artifacts .words { overflow-wrap: anywhere; }
 .v-artifacts .stage { position: relative; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -42,7 +42,7 @@
 .v-artifacts .held img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; -webkit-user-drag: none; }
 .v-artifacts .cut { position: absolute; inset: 0; }
 .v-artifacts .edge { position: absolute; inset: -5px; }
-.v-artifacts .band { position: absolute; transform-origin: 0 0; background: color-mix(in srgb, var(--dw-dot) 26%, transparent); pointer-events: none; animation: artifacts-band var(--dw-open) var(--dw-ease); }
+.v-artifacts .band { position: absolute; transform-origin: 0 0; animation: artifacts-band var(--dw-open) var(--dw-ease); }
 @keyframes artifacts-band { from { opacity: 0; } }
 .v-artifacts .was, .v-artifacts .sides { position: absolute; inset: 0; pointer-events: none; }
 .v-artifacts .sides img { position: absolute; }
@@ -58,7 +58,7 @@
 .v-artifacts .is-wide .words { position: fixed; top: 88px; right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
 .v-artifacts .is-wide .words h2 { padding-right: 36px; }
 .v-artifacts .is-wide .x { position: fixed; top: 104px; right: 42px; }
-.v-artifacts .is-wide .band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); mix-blend-mode: multiply; }
+.v-artifacts .is-wide .band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }
 
 /* ---- the words */
 .v-artifacts .words h2 { outline: none; box-shadow: none; }
@@ -83,10 +83,12 @@
 .v-artifacts .flying { display: none; position: fixed; z-index: 1; overflow: hidden; }
 .v-artifacts .flying.is-print { outline: 5px solid white; }
 .v-artifacts .flying img { display: block; width: auto; height: 100%; max-width: none; }
+.v-artifacts .is-small.is-under { z-index: 0; }
 .v-artifacts .is-small { --ink: 268px; --least: 120px; --across: 400vw; overflow: hidden; }
-.v-artifacts .is-small .dim { background: color-mix(in srgb, var(--dw-ink) 34%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .v-artifacts .leaf { position: fixed; inset: max(64px, calc(env(safe-area-inset-top) + 20px)) 0 -4rem; border-radius: 28px 28px 0 0; background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }
-.v-artifacts .leaf .sheet-scroll { display: flex; flex-direction: column; gap: 0; height: 100%; box-sizing: border-box; padding: 32px 0 calc(4rem + var(--row, 0px) + 26px); overflow: hidden auto; border-radius: inherit; }
+.v-artifacts .leaf .sheet-scroll { display: flex; flex-direction: column; gap: 0; height: 100%; box-sizing: border-box; padding: 32px 0 calc(4rem + var(--row, 0px) + 64px); overflow: hidden auto; border-radius: inherit; }
+/* The words are gone by the row's top edge, in the sheet's own color. */
+.v-artifacts .leaf::after { content: ''; position: absolute; z-index: 1; inset: 0 0 4rem; pointer-events: none; background: var(--sheet-end, var(--dw-glass-read)); mask-image: var(--under-bar); }
 .v-artifacts .grab { position: absolute; z-index: 1; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
 .v-artifacts .leaf .words { flex: none; margin: 0 20px; }
 .v-artifacts .leaf header.words { padding-right: 62px; min-height: 44px; margin-bottom: 14px; }
@@ -107,7 +109,7 @@
 .v-artifacts .window { position: absolute; inset-block: -4px; box-sizing: border-box; border: 2px solid var(--dw-ink); border-radius: 6px; }
 
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
-  .v-artifacts .wall { margin-inline: 20px; padding-block: calc(84px + env(safe-area-inset-top)) 40px; }
+  .v-artifacts .wall { margin-inline: 20px; padding-block: var(--dw-page-top) 40px; }
   .v-artifacts .wall h2 { margin: 36px 0 10px; }
   .v-artifacts .wall section:first-child h2 { margin-top: 0; }
   .v-artifacts .line { margin-bottom: 20px; }
@@ -121,6 +123,7 @@
   .v-artifacts .leaf .shown { order: -1; display: grid; align-content: center; min-height: var(--ink); margin-bottom: 18px; }
   .v-artifacts .is-small .stage { width: 100%; height: var(--ink); margin: 0; }
   .v-artifacts .rail, .v-artifacts .grab { display: none; }
+  .v-artifacts .leaf::after { mask-image: none; top: auto; height: var(--row, 0px); }
   .v-artifacts .is-small .x { position: fixed; top: 18px; right: calc(20px + env(safe-area-inset-right)); }
   .v-artifacts .leaf .words { margin-inline: calc(20px + env(safe-area-inset-left)); }
 }

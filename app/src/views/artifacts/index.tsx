@@ -14,7 +14,7 @@ function useDense() {
 }
 
 /** Every photo and record the family has, on one wall. The address is #/artifacts, then photos or records, then a picture's id when one is open. */
-export default function Artifacts({ f, path, setPath, person, openPerson, small, still, base, lit, heading }: ViewProps) {
+export default function Artifacts({ f, path, setPath, person, openPerson, small, still, base, lit, setSheet, heading }: ViewProps) {
   const dense = useDense(), all = useMemo(() => gather(f, dense), [f, dense])
   const picked = path[0] === 'photos' || path[0] === 'records' ? path[0] : null, id = path[picked ? 1 : 0], found = id ? named(all, id) : -1
   // A phone always shows one or the other, and the frame has the choice between them.
@@ -28,6 +28,9 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   if (one && last !== one) setLast(one)
   const shown = one ?? last
   const list = useMemo(() => (shown && !pieces.includes(shown) ? only(all, isRecord(shown.pic) ? 'records' : 'photos') : pieces), [all, pieces, shown])
+
+  // On a phone it's a sheet, so the name and the two choices dim with the wall behind it.
+  useEffect(() => { setSheet(!!one) }, [!!one])
 
   const pre = picked ? [picked] : [], stepped = useRef(false)
   const open = (x: string) => { stepped.current = true; setPath([...pre, x]) }

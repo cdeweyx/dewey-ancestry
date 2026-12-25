@@ -1,3 +1,4 @@
+import { picturesOf } from '../data/chapters.ts'
 import type { Label, Person, Picture as Pic } from '../data/types.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
@@ -9,14 +10,14 @@ export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g,
 export const Truth = ({ label }: { label: Label }) => <span class={`truth t-${MARK[label]}`}><i aria-hidden="true" />{tidy(label)}</span>
 
 /** What each label means, for when somebody presses one. */
-export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, and none says it outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It was typed into the tree, and we haven’t checked it against a record.' }
+export const MEANS: Record<Label, string> = { 'On record': 'Somebody has read a record that says so.', Probably: 'The records point that way, but none says so outright.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
 export function Picture({ pic, width, alt, class: cls }: { pic: Pic; width: string; alt: string; class?: string }) {
   const [bad, setBad] = useState(false)
   if (bad) return <span class={`no-pic ${cls ?? ''}`} role="img" aria-label={alt}>The picture didn’t load</span>
   return <img class={cls} alt={alt} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} sizes={width} width={pic.width} height={pic.height} loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} />
 }
 
-export const faceOf = (p: Person) => p.pictures.find((x) => x.face) ?? null
+export const faceOf = (p: Person) => picturesOf(p).find((x) => x.face) ?? null
 /** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
 export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind))
 export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
@@ -42,12 +43,16 @@ export const initials = (p: Person) => {
 /** In a list of people, the space where a face goes is always there, so names line up. With no photo it holds initials and never a drawn face. */
 export const FaceSlot = ({ p }: { p?: Person }) => p && faceOf(p)?.face ? <Face p={p} /> : <span class={`face initials${p?.name.known ? '' : ' unknown'}`} aria-hidden="true">{p && initials(p)}</span>
 
+// Safari doesn't give the focus to a button that's pressed, so the last one pressed is remembered here.
+let pressed: { on: HTMLElement | null; at: number } = { on: null, at: 0 }
+addEventListener('click', (e) => { pressed = { on: (e.target as Element | null)?.closest?.<HTMLElement>('button, a[href]') ?? null, at: performance.now() } }, true)
+
 /** Moves the reading position to what just opened, and hands it back when it closes. */
 export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
   const ref = useRef<T>(null)
   useEffect(() => {
     if (!on) return
-    const was = document.activeElement as HTMLElement | null
+    const now = document.activeElement as HTMLElement | null, was = now && now !== document.body ? now : performance.now() - pressed.at < 1000 ? pressed.on : now
     ref.current?.focus({ preventScroll: true })
     return () => { if (was?.isConnected && (document.activeElement === document.body || !document.activeElement)) was.focus({ preventScroll: true }) }
   }, [key, on])

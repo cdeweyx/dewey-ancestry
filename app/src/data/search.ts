@@ -1,6 +1,6 @@
 import type { Family } from './family.ts'
 import { closeness, mainSpot, otherNames, sayPlace } from './family.ts'
-import { kinWord } from './words.ts'
+import { relationOf } from './words.ts'
 import type { Person } from './types.ts'
 
 const FOLD: Record<string, string> = { ø: 'o', å: 'a', æ: 'ae', ð: 'd', þ: 'th', ß: 'ss', ł: 'l' }
@@ -21,7 +21,7 @@ export function buildIndex(f: Family): Index {
     short: words(p.id === 'you' ? `${p.ownName ?? p.name.full} me myself` : p.name.known ? p.name.short : ''),
     other: otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })),
     place: words(p.places.map((s) => s.name).join(' ')),
-    relation: words(kinWord(f, p)),
+    relation: words(relationOf(f, p)),
     near: closeness(f, p),
     years: [p.born?.text, p.died?.text].filter(Boolean).join(' '),
   }))

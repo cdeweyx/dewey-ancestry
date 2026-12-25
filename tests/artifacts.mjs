@@ -7,7 +7,8 @@ const [urlIn, engine = 'chromium', size = '1440x900'] = process.argv.slice(2)
 let server = null, url = urlIn
 if (!url) { server = await startServer({ root: 'build/sample', port: 4331, stay: true }); url = 'http://localhost:4331/' }
 const [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), on = `${url}?views#/artifacts`
-const b = await pw[engine].launch(), bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
+// Whoever opened a browser and is watching its memory can lend it.
+const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const fresh = async (more = {}) => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: 2, ...more })).newPage(); p.said = []; p.on('pageerror', (e) => p.said.push(e.message)); return p }
 const W = (p, n) => p.waitForTimeout(n), hash = (p) => p.evaluate(() => location.hash)
 const shut = (p) => p.waitForFunction(() => !document.querySelector('.open'), null, { timeout: 3000 }).then(() => true, () => false)

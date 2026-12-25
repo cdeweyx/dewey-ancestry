@@ -111,7 +111,7 @@ export function Wall({ pieces, sort, made, hidden, inert, lit, years, children, 
 function Years({ wall, stops, inert }: { wall: { current: HTMLElement | null }; stops: string[]; inert: boolean }) {
   const [now, setNow] = useState(stops[0])
   const first = (stop: string) => [...wall.current!.querySelectorAll<HTMLElement>('.line')].find((r) => r.dataset.year && centuryOf(+r.dataset.year) === stop)
-  const TOP = 96 // where the first row sits, clear of the controls
+  const TOP = 116 // clear of the fade under the controls
   useEffect(() => {
     const box = wall.current!.closest<HTMLElement>('.view-in')!; let frame = 0
     const look = () => { frame = 0; const top = box.getBoundingClientRect().top + box.clientHeight * 0.4; let at = stops[0]; for (const s of stops) { const r = first(s); if (r && r.getBoundingClientRect().top <= top) at = s } setNow(at) }

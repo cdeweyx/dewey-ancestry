@@ -121,6 +121,8 @@ export interface Site {
   opening?: { wide: string; tall: string } | null
   show: ShowStep[]
   parts: { flight: string | null; landing: string | null }
+  /** Where the rest of the family file is, when this is only its first part */
+  rest?: string
   /** The folder of files made for one view alone, by the view's id */
   views?: Record<string, string>
 }
