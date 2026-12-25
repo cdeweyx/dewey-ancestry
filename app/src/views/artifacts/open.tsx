@@ -148,7 +148,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
       <button class="dw-glass dw-tap" aria-label="Next" aria-disabled={!next || undefined} onClick={() => go(1)}><Icon name="next" /></button>
     </nav>
   )
-  const close = <button class="x dw-glass dw-tap fades" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+  const close = <button class={`x dw-tap fades${small ? ' dw-glass' : ''}`} aria-label="Close" onClick={onClose}><Icon name="close" /></button>
   const about = { f, x, page: !!page, whole, small, place: small ? '' : placeOf(made, x), onWhole: () => turn(!whole), onLook: slides || page ? null : look, openPerson }
   return (
     <div ref={root} class={`open ${small ? 'is-small' : 'is-wide'}${under ? ' is-under' : ''}`} role="dialog" aria-label={tidy(x.title)} aria-modal={!small && !under ? 'true' : undefined} tabIndex={-1} data-cover={!small || flat || undefined} inert={leaving || (under && covered) || undefined}>

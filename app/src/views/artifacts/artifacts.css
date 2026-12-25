@@ -57,7 +57,7 @@
 .v-artifacts .is-wide .shown { position: fixed; inset: 88px calc(var(--card) + 64px) 96px 32px; }
 .v-artifacts .is-wide .words { position: fixed; top: 88px; right: 32px; width: var(--card); max-height: calc(100dvh - 120px); box-sizing: border-box; padding: 32px 36px 22px; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; }
 .v-artifacts .is-wide .words h2 { padding-right: 36px; }
-.v-artifacts .is-wide .x { position: fixed; top: 104px; right: 42px; }
+.v-artifacts .is-wide .x { position: fixed; top: 100px; right: 44px; border-radius: 50%; background: none; }
 .v-artifacts .is-wide .band { background: color-mix(in srgb, var(--dw-dot) 34%, transparent); }
 
 /* ---- the words */
@@ -128,6 +128,7 @@
   .v-artifacts .leaf .words { margin-inline: calc(20px + env(safe-area-inset-left)); }
 }
 @media (hover: hover) {
+  .v-artifacts .is-wide .x:hover { background: color-mix(in srgb, var(--dw-ink) 6%, transparent); }
   .v-artifacts .hung button:hover .dw-caption, .v-artifacts .people button:hover .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
   .v-artifacts .ways button:hover .dw-link { text-decoration-color: currentColor; }
   .v-artifacts .years button:not([aria-current]):hover { background: color-mix(in srgb, var(--dw-lens-pale) 50%, transparent); }
