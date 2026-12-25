@@ -26,14 +26,14 @@ export const biggest = (c: Cut) => c.sizes[c.sizes.length - 1].src
 /** How a picture sits on a computer: a line of ink across the page, a big one across it, or beside its words. */
 export const shapeOf = (c: Cut) => (c.w / c.h >= 3 ? 'strip' : c.w / c.h >= 1.6 && c.max >= 1000 ? 'wide' : 'side')
 /** On a computer a picture fills the column or half of it (`fitOf`). The cover may be a little taller. */
-export const fits = (c: Cut, tall = 440) => fitOf(c.w, c.h, c.max < c.w ? c.max : null, tall)
+export const fits = (c: Cut, tall = 400) => fitOf(c.w, c.h, c.max < c.w ? c.max : null, tall)
 /** A few words can be larger, but never as large as the chapter's title. */
 const FEW = 8
 export const isFew = (t: string) => piecesOf(t).map((x) => (typeof x === 'string' ? x : x.name)).join('').split(/\s+/).filter(Boolean).length <= FEW
 
 /** One picture, at its own shape and never past its own size. It's fetched about a screen ahead, and its place is held in its own color. */
 export function Shot({ pic, small, first, bare, onOpen }: { pic: StoryPicture; small: boolean; first?: boolean; /** edge to edge, with no white edge of its own */ bare?: boolean; onOpen: (() => void) | null }) {
-  const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 440), box = useRef<HTMLDivElement>(null)
+  const c = small ? pic.phone : pic.wide, fit = small ? null : fits(c, first ? 505 : 400), box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(!!first), [bad, setBad] = useState(false)
   useEffect(() => near ? undefined : whenNear(box.current!, () => setNear(true)), [near])
   const print = bare ? 'frame' : 'frame dw-print', inside = (

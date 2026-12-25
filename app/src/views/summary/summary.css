@@ -2,7 +2,7 @@
    year holds still on the left while its pictures go by on the right, each as wide as the column or half of it. */
 .v-summary {
   --dw-columns-top: 132px;   /* where the year holds, and where a chapter starts */
-  --tall: min(440px, 62vh);  /* the tallest a picture gets */
+  --tall: min(400px, 62vh);  /* the tallest a picture gets */
   --between: 92px;           /* one screen to the next */
   --chapters: 190px;         /* one chapter to the next */
   scroll-padding: 88px 0 var(--row, 98px); /* what gets the focus is never behind the name or the bar */
@@ -51,7 +51,7 @@
 .v-summary .chapter:first-of-type { margin-top: 130px; }
 .v-summary h2 { font-weight: 400; }
 .v-summary h2 span { display: block; }
-.v-summary h2 .year { margin-left: -.09em; font-size: min(var(--dw-t-year), 11vw); }
+.v-summary h2 .year { font-size: min(var(--dw-t-year), 11vw); }
 .v-summary .half .shot { width: min(50%, calc(var(--most) + 10px), calc(var(--tall) * var(--ratio) + 10px)); }
 .v-summary .screen + .screen { margin-top: var(--between); }
 .v-summary .screen.hold { margin-top: var(--dw-5); }
