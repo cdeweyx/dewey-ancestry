@@ -1,6 +1,6 @@
 import type { Picture as Pic } from '../data/types.ts'
 import { Picture, tidy } from './bits.tsx'
-import { partOf, windowOn } from './fit.ts'
+import { partOf, staysWhole, windowOn } from './fit.ts'
 import '../styles/system.css'
 import '../styles/columns.css'
 import '../styles/picture-row.css'
@@ -21,6 +21,8 @@ interface Props {
   stand?: string
   onPress(): void
 }
+/** A title with its short hyphenated words in one piece, so "Ninety-eight" never breaks after its hyphen. */
+export const whole = (t: string) => t.split(/(\s+)/).map((x) => (staysWhole(x) ? <span class="dw-whole">{x}</span> : x))
 /** That part of the scan, and nothing around it. */
 function Window({ pic, cut }: { pic: Pic; cut: [number, number, number] }) {
   const part = windowOn(cut, pic.width / pic.height, WIDE / HIGH)
@@ -30,6 +32,6 @@ function Window({ pic, cut }: { pic: Pic; cut: [number, number, number] }) {
 export const PictureRow = ({ title, under, pic, cut, stand, onPress }: Props) => (
   <button class={`dw-pic-row${pic || stand ? '' : ' is-bare'}`} onClick={onPress}>
     {pic ? <span class={`dw-print${pic.whole ? ' is-whole' : pic.kind === 'Photo' && pic.height > pic.width * 1.2 ? ' is-tall' : ''}`}>{cut && !pic.whole ? <Window pic={pic} cut={cut} /> : <Picture pic={cutOf(pic)} alt="" width={`${WIDE}px`} />}</span> : stand ? <span class="dw-pic-stand" aria-hidden="true">{stand}</span> : null}
-    <span class="dw-pic-say"><span class="dw-pic-title">{tidy(title)}</span>{under && <span class="dw-small">{tidy(under)}</span>}</span>
+    <span class="dw-pic-say"><span class="dw-pic-title">{whole(tidy(title))}</span>{under && <span class="dw-small">{tidy(under)}</span>}</span>
   </button>
 )

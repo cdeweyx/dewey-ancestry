@@ -12,4 +12,6 @@
 .dw-pic-stand { font: 400 var(--dw-t-person)/1 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink-2); }
 .dw-pic-say { display: grid; gap: 4px; min-width: 0; }
 .dw-pic-title { font: 400 1.294rem/1.12 var(--dw-serif); font-variant-numeric: lining-nums; color: var(--dw-ink); text-wrap: balance; overflow-wrap: break-word; }
+/* In one piece on its line, unless the line itself is too short for it. */
+.dw-whole { display: inline-block; max-width: 100%; }
 @media (max-width: 374px) { .dw-pic-row { gap: 14px; } }

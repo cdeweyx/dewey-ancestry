@@ -10,7 +10,7 @@ import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 import { allLives, apart, apartFrom, beside, besideOf, called, chain, closeFamily, company, inOrder, opensOn, pack, rowWords, scaleFor, shared, shorter, together } from '../app/src/views/timeline/lives.ts'
 // @ts-expect-error a plain script
 import { chainMoment, cleanMoments, copyMoments, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
-import { fitOf, partOf, windowOn } from '../app/src/ui/fit.ts'
+import { fitOf, partOf, staysWhole, windowOn } from '../app/src/ui/fit.ts'
 import { CLEAR, EDGE, floorFor, slideBy, yearCut } from '../app/src/views/timeline/slide.ts'
 import { frameFor, lastWord, readMoments } from '../app/src/views/timeline/moments.ts'
 // @ts-expect-error a plain script
@@ -311,4 +311,7 @@ test('a print beside the year is as wide as the column or half of it, and never 
 test('the last word keeps the label beside it, and an initial stays with its name', () => {
   assert.deepEqual(lastWord('She signed as Ann B. Then she left.'), ['She signed as Ann\u00a0B. Then she ', 'left.'])
   assert.deepEqual(lastWord('The roll has her as Ann B.'), ['The roll has her as ', 'Ann\u00a0B.']); assert.deepEqual(lastWord('Kit’s great-grandmother.'), ['Kit’s great-', 'grandmother.']); assert.deepEqual(lastWord('Gone.'), ['', 'Gone.'])
+})
+test('a short hyphenated word stays in one piece, and a long one may break', () => {
+  assert.deepEqual(['Ninety-eight', 'Winston-Salem,', 'great-grandmother', 'hours', '-', 'extraordinarily-long-word', '“Ninety-eight'].map(staysWhole), [true, true, false, false, false, false, true])
 })
