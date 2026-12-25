@@ -1,0 +1,63 @@
+/* The tree and the fan. What stands where, and every size, comes from look.ts. This is only how it looks. */
+.v-tree .tree-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.v-tree:has(.tree-host) { overflow: hidden; }
+.v-tree:has(.tree-host.is-tall) { overflow: hidden auto; scroll-snap-type: y proximity; position: relative; }
+.v-tree:has(.is-wheel) { padding-bottom: 0; }
+.v-tree .tree-host { position: relative; height: 100%; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Names are drawn to fit, so a phone set to larger text gets it on the card and the page. Two fingers make all of it bigger. */
+.v-tree .tree-host.is-tall { touch-action: pan-y pinch-zoom; }
+.v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
+/* How much room the clock takes at the top, and the row at the foot, for the drawing to read. */
+.v-tree .tree-room { position: absolute; width: env(safe-area-inset-top, 0px); height: var(--row, 0px); visibility: hidden; }
+/* Away from Conor the wall itself covers the page up to just over the way back, so it never lies on a face. */
+.v-tree .tree-foot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 200ms ease-out; mask-image: linear-gradient(to top, black calc(var(--row, 0px) + 50px), transparent calc(var(--row, 0px) + 92px)); }
+.v-tree .tree-foot.is-on { opacity: 1; }
+.v-tree .tree-lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+.v-tree .tree-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
+
+/* Everybody in the fan with no room for a name: nothing to see until a keyboard gets there. */
+.v-tree .tree-quiet { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: none; }
+
+/* A person: a button the size of their name and picture, moved by where they stand. */
+.v-tree .tree-p { position: absolute; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--dw-ink); opacity: var(--a, 1); cursor: pointer; font: 400 21px/1 var(--dw-serif); font-synthesis: none; -webkit-tap-highlight-color: transparent; }
+.v-tree .tree-p:hover, .v-tree .tree-p:focus-visible { z-index: 1; }
+.v-tree .tree-face { position: absolute; left: calc(var(--ox) - var(--d) / 2); top: calc(var(--oy) - var(--d) / 2); }
+.v-tree .tree-face.is-lost { visibility: hidden; }
+.v-tree .tree-words { position: absolute; left: calc(var(--ox) + var(--dx)); top: calc(var(--oy) + var(--dy)); width: var(--w); translate: -50% 0; text-align: center; white-space: nowrap; }
+.v-tree .tree-line { display: block; font-size: var(--s); line-height: .98; }
+.v-tree .is-plain .tree-line { font-family: var(--dw-sans); font-weight: 450; color: var(--dw-ink-2); }
+.v-tree .tree-sub { display: block; white-space: pre-line; font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
+.v-tree .tree-then { white-space: nowrap; position: absolute; left: calc(100% + 12px); top: calc(var(--s) * .98 - 17px); font: 450 15px/19px var(--dw-sans); color: var(--dw-ink-2); }
+.v-tree .at-right { display: flex; align-items: baseline; gap: 10px; width: auto; translate: 0 -50%; text-align: left; }
+.v-tree .at-right .tree-then { position: static; }
+.v-tree .is-link .tree-line { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.v-tree .at-piece { translate: -50% -50%; rotate: var(--turn, 0rad); scale: var(--k, 1); pointer-events: none; }
+/* Beside whoever's pointed at in the fan */
+.v-tree .tree-tip { position: absolute; inset: 0 auto auto 0; z-index: 2; display: grid; gap: 3px; padding: 15px 22px 14px 20px; border-radius: 22px; pointer-events: none; white-space: nowrap; }
+.v-tree .tree-tip b { font: 400 25px/1.05 var(--dw-serif); }
+.v-tree .tree-tip small { font: 450 15px/1.3 var(--dw-sans); color: var(--dw-ink-2); }
+.v-tree .tree-over { position: absolute; padding: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* The first time, faces arrive from Conor outward. After that only words change, in place. */
+.v-tree .is-new { animation: tree-fade 200ms ease-out both; }
+.v-tree .is-going { animation: tree-fade 200ms ease-out reverse both; }
+.v-tree .is-arriving .tree-words { animation: tree-fade 260ms ease-out var(--wait) both; }
+.v-tree .is-arriving .tree-face { animation: tree-arrive 620ms linear(0, .13 6%, .42 14%, .74 23%, .96 32%, 1.05 41%, 1.06 48%, 1.03 60%, 1 76%, 1) var(--wait) both; }
+@keyframes tree-fade { from { opacity: 0; } }
+@keyframes tree-arrive { from { opacity: 0; scale: .5; } 30% { opacity: 1; } }
+.v-tree .is-still .is-arriving .tree-face { animation: tree-fade 150ms ease-out both; }
+.v-tree .is-still .is-arriving .tree-words { animation-delay: 0ms; animation-duration: 150ms; }
+
+/* On a phone: where a scroll may come to rest, the way home, and the card for whoever's under the thumb. */
+.v-tree .tree-rests { position: absolute; inset: 0 0 auto; height: 0; pointer-events: none; }
+.v-tree .tree-rests i { position: absolute; width: 1px; height: 1px; scroll-snap-align: start; scroll-margin-top: calc(72px + env(safe-area-inset-top)); }
+.v-tree .tree-rests .is-foot { scroll-snap-align: end; }
+.v-tree .tree-back { position: fixed; left: 50%; bottom: var(--row, 12px); z-index: 2; translate: -50% 12px; opacity: 0; white-space: nowrap; transition: opacity 200ms ease-out, translate var(--dw-close) var(--dw-ease), scale var(--dw-press) ease-out; }
+.v-tree .tree-back.is-on { translate: -50% 0; opacity: 1; }
+.v-tree .tree-card { position: fixed; left: 16px; right: 16px; bottom: var(--row, 12px); z-index: 2; width: auto; color: var(--dw-ink); animation: tree-rise 260ms var(--dw-ease) both; }
+.v-tree .tree-card.is-beside { left: auto; width: var(--beside); }
+.v-tree .tree-card-words { display: grid; gap: 3px; }
+.v-tree .tree-card-words b { font: 400 25px/1.05 var(--dw-serif); }
+.v-tree .tree-card-words small { font: 450 15px/1.25 var(--dw-sans); color: var(--dw-ink-2); }
+@keyframes tree-rise { from { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .v-tree .tree-back, .v-tree .tree-card { translate: -50% 0; transition: opacity 150ms; } .v-tree .tree-card { translate: none; animation: tree-fade 150ms both; } }
