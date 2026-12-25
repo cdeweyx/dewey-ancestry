@@ -2,6 +2,8 @@
 
 The hosted copy is at `ancestry.conordewey.com`, behind one shared password. The Mac copy keeps working on its own and doesn't need it.
 
+It sits at the root of its own address, so the app's addresses stay relative (`base: './'` in the Vite config). `conordewey.com/projects/dewey-ancestry` only forwards to it, and that forward belongs to the Personal Website project.
+
 ## How the password works
 
 A small program on Cloudflare (`host/src/worker.js`) runs before every file. Without the password a visitor gets the sign-in page or a plain refusal, and no page, script, picture or data file.
