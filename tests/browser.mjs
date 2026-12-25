@@ -30,7 +30,7 @@ const looks = (p) => p.evaluate(() => {
   for (const e of document.querySelectorAll('button, a, input, summary')) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e)
     if (!r.width || s.visibility === 'hidden' || +s.opacity === 0 || e.closest('[inert]') || e.classList.contains('skip')) continue
-    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent).trim().slice(0, 40)
+    const name = (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.placeholder || e.textContent.trim() || [...e.querySelectorAll('img')].map((i) => i.alt).join(' ')).trim().slice(0, 40)
     if (!name) out.push('a button with no name')
     if (!e.closest('.sheet-scroll, .rows, .find-results, .menu, .page, .every') && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push(`off the edge: ${name}`)
     if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && e.tagName === 'BUTTON') out.push(`cut off: ${name}`)
