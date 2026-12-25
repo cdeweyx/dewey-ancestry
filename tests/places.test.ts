@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { type Dot, lay, leanFor, slideFor } from '../app/src/views/places/lay.ts'
-import { aboard, cantPlace, leaving, nearest, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { aboard, cantPlace, leaving, nearest, nextSay, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 import { offered } from '../app/src/data/search.ts'
 // @ts-expect-error a plain script
 import { ashore, shipsAshore } from '../tools/places/water.mjs'
@@ -231,4 +231,12 @@ test('a place is offered first when its name is typed', () => {
   const rows = [{ name: 'Mistvale' }, { name: 'North Mistvale' }, { name: 'Somewhere in Norway', as: 'Norway' }, { name: 'Ashport' }]
   assert.deepEqual(offered(rows, 'mis').map((r) => r.name), ['Mistvale', 'North Mistvale']); assert.deepEqual(offered(rows, 'm'), []); assert.deepEqual(offered(rows, 'nor').map((r) => r.name), ['North Mistvale', 'Somewhere in Norway'])
   assert.deepEqual(offered(rows, 'some'), []); assert.deepEqual(offered(rows, 'north mist').map((r) => r.name), ['North Mistvale']); assert.deepEqual(offered(null, 'mis'), [])
+})
+
+test('where somebody went reads as a sentence, in a place we can name and in one we only know roughly', () => {
+  const went = (kind: string, year: number | null) => ({ next: { kind, year } }) as unknown as Parameters<typeof nextSay>[0]
+  assert.equal(nextSay(went('home', 1827), 'Ohio'), 'in Ohio by 1827')
+  assert.equal(nextSay(went('home', 1827), 'somewhere in Ohio'), 'somewhere in Ohio by 1827')
+  assert.equal(nextSay(went('died', 1840), 'somewhere in Ohio'), 'died somewhere in Ohio, 1840')
+  assert.equal(nextSay(went('buried', null), 'Ohio'), 'buried in Ohio')
 })
