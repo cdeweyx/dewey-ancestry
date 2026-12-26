@@ -11,6 +11,8 @@ export const PERSON = {
   places: { kind: true, year: true, until: true, about: true, name: true, lat: true, lon: true, close: true, label: SURE, unsure: true },
   proof: { level: true, weakest: SURE },
   story: { text: true, label: SURE, source: true, unsure: true },
+  enslaved: { name: true, says: true },
+  spelled: true,
   lines: { text: true, label: SURE, source: true, year: true, unsure: true },
   photo: { ...picture, full: true, together: true, more: { ...picture, full: 'The finds list has the whole picture' }, rights: 'For whoever decides where a picture can go', find: 'The finds list has that picture itself', maxWidth: 'The finds list says how wide it can be' },
   pages: { file: true, free: true, what: true, shows: true, label: SURE, unsure: true, from: true, year: true, zoom: true, reads: true, where: true, hosting: true },

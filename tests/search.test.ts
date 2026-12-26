@@ -31,6 +31,16 @@ test('part of a name finds everybody it starts', () => {
   // The end of a name isn't the start of one.
   assert.deepEqual(ids(index, 'arrow'), [])
 })
+test('somebody the family enslaved is found by name, on the page that names them', () => {
+  const named = indexOf(made('amos', 'Amos Farrow', '3rd great-uncle', { enslaved: [{ name: 'Silas', says: 'enslaved Silas' }, { name: 'Juno', says: 'enslaved Juno' }] }))
+  for (const [q, say] of [['Silas', 'enslaved Silas'], ['juno', 'enslaved Juno'], ['sila', 'enslaved Silas']]) { const [hit] = search(named, q); assert.equal(hit?.person.id, 'amos', q); assert.equal(hit.also, say) }
+  assert.equal(search(named, 'amos')[0].also, '')
+})
+test('another way a name is written finds them, and the row says so', () => {
+  const written = indexOf(made('cath', 'Catherine Farrow', '9th great-grandmother', { spelled: ['Katrin Farrough'] }))
+  for (const q of ['katrin', 'Katrin Farrow', 'Katrin Farrough']) { const [hit] = search(written, q); assert.equal(hit?.person.id, 'cath', q); assert.equal(hit.also, 'also written Katrin Farrough') }
+  assert.equal(search(written, 'catherine')[0].also, '')
+})
 test('Norwegian letters are found typed plainly, and typed as they are', () => {
   for (const q of ['bjorkas', 'Bjørkås', 'BJØRKÅS', 'bjørkas']) assert.equal(ids(index, q)[0], 'torvald', q)
   for (const q of ['ase saether', 'Åse Sæther', 'åse', 'saeth']) assert.equal(ids(index, q)[0], 'ase', q)
