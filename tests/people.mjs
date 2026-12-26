@@ -7,7 +7,7 @@ import { startServer } from '../server/server.mjs'
 
 const port = +(process.env.PORT ?? 4329), engine = process.argv[2] ?? 'chromium', b = await pw[engine].launch(), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 await startServer({ root: 'build/sample', port, stay: true })
-// From the top of the line down, and only two of its links say why we aren't sure. Every one has a label, and that changes nothing.
+// From the top of the line down, two of its links say why we aren't sure. Every one has a label, and that changes nothing.
 const WHY = ['Two men had that name.', null, null, 'Two families lived there.'], LABEL = ['Probably', 'On record', 'Probably', 'Family story'], raw = JSON.parse(readFileSync('build/sample/data/site.json', 'utf8')), fam = buildFamily(raw), low = fam.people.find((p) => p.name.known && toConor(fam, p).length === 7), way = toConor(fam, low).map((x) => x.person.id).reverse()
 for (const [i, unsure] of WHY.entries()) for (const p of raw.people) if (p.id === way[i + 1]) for (const q of p.parents) if (q.id === way[i]) { q.label = LABEL[i]; if (unsure) q.unsure = unsure; else delete q.unsure }
 const doubted = new Map(raw.people.filter((p) => way.includes(p.id)).map((p) => [p.id, p.parents]))
@@ -18,10 +18,12 @@ try {
     await p.route(/data\/[\w-]+\.json/, async (r) => { const got = await r.fetch(), j = await got.json().catch(() => null); return j?.relatives ? r.fulfill({ response: got, json: more(j) }) : j?.people ? r.fulfill({ response: got, json: { ...j, people: Object.fromEntries(Object.entries(j.people).map(([id, x]) => [id, doubted.has(id) ? { ...x, parents: doubted.get(id) } : x])) } }) : r.fulfill({ response: got }) })
     await p.goto(`http://localhost:${port}/?views#/everyone`); await p.waitForSelector('.every li'); await p.waitForFunction(() => document.querySelectorAll('.every li').length > 1000, null, { timeout: 20000 })
     const hash = () => p.evaluate(() => location.hash), W = (n) => p.waitForTimeout(n), type = async (q) => { await p.locator('.find input').fill(q); await W(250) }, chosen = () => p.locator('.found [aria-selected=true]').count()
-    // The red line is whole all the way down, and a "?" sits on it only at the two links that say why.
+    // The red line is whole all the way down. A "?" is only on the pages of the two people a link is about: at the first step on the parent's, beside the parent on the child's.
     await p.evaluate((x) => { location.hash = x }, `#/everyone/${low.id}`); await p.waitForSelector('.every .line-of li'); await W(800)
     const got = await p.evaluate(() => { const rows = [...document.querySelectorAll('.every .line-of li')]; return { marks: rows.map((r) => r.querySelectorAll('.dw-unsure').length).join(''), said: document.querySelector('.every .line-of').innerText, dashed: rows.some((r) => ['::before', '::after'].some((x) => /dash|repeating/.test(getComputedStyle(r, x).borderStyle + getComputedStyle(r, x).backgroundImage))) } })
-    ok(got.marks === '100100' && !got.dashed && !/probably|family story|on record/i.test(got.said), `${at}: the red line is whole, with a mark at the two links that say why (${got.marks})`)
+    ok(got.marks === '100000' && !got.dashed && !/probably|family story|on record/i.test(got.said), `${at}: the red line is whole, with a mark at its first step and none for a doubt farther down (${got.marks})`)
+    const page = []; for (const id of way.slice(1, -1)) { await p.evaluate((x) => { location.hash = x }, `#/everyone/${id}`); await W(700); page.push(await p.evaluate(() => { const n = (s) => [...document.querySelectorAll(`.every ${s} .dw-unsure`)].filter((e) => e.checkVisibility()).length; return `${n('.family')}${n('.line-of')}` })) }
+    ok(page.join() === '10,00,01,10,00', `${at}: and going down the line, only the child in one, and the parent and the child in the other, have one too, once each (family then line: ${page.join()})`)
     // A name breaks only between its words, however long one of them is.
     await p.evaluate(() => { location.hash = '#/everyone/long-name' }); await W(800)
     const name = await p.evaluate(() => { const h = document.querySelector('.every .who h2'), t = h.firstChild, at = (i, j) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, j); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size }; let i = 0; return { says: h.textContent, lines: h.textContent.split(' ').map((w) => { const n = at(i, i + w.length); i += w.length + 1; return n }).join(), over: h.scrollWidth - h.clientWidth } })

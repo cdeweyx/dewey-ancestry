@@ -169,7 +169,7 @@ export function childOf(f: Family, p: Person): string {
   const is = manOrWoman(f, p)
   return `${is === 'man' ? 'Son' : is === 'woman' ? 'Daughter' : 'Child'} of ${who}`
 }
-/** Whose child somebody is, in a word or two, for a step on the red line: "Walter’s son". */
+/** Whose child somebody is, in a word or two, for the first step on the red line: "Walter’s son". */
 export const stepWord = (f: Family, parent: Person, child: Person) => { const who = firstName(parent), is = { man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, child) ?? '']; return who ? `${who}’s ${is}` : is[0].toUpperCase() + is.slice(1) }
 /** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
 export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]

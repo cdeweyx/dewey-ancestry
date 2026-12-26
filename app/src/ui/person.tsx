@@ -3,7 +3,7 @@ import { type Family, type Kin, type Near, around, stepWord, toConor, unsureStep
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
-import { apart, firstName, fromTo, keptAt, kinLine, longest, lower, middleName, nameFor, own, pagesSaid, unsureYears, yearsOf } from '../data/words.ts'
+import { apart, cap, firstName, fromTo, keptAt, kinLine, longest, lower, middleName, nameFor, own, pagesSaid, unsureYears, yearsOf } from '../data/words.ts'
 import { picturesOf } from '../data/chapters.ts'
 import { papersIn } from '../data/papers.ts'
 import { ARRIVE, CALM, STILL, isStill } from '../motion.ts'
@@ -56,7 +56,7 @@ export function Told({ text, source, unsure, pics = [], onPicture = () => {}, cl
 const Sources = ({ of, pics, onPicture }: { of: Pick<Moment, 'when' | 'text' | 'source'>[]; pics: Pic[]; onPicture: Props['onPicture'] }) => {
   const groups = new Map<string, typeof of>()
   for (const m of of) if (m.source) groups.set(m.source, [...(groups.get(m.source) ?? []), m])
-  return <ul>{[...groups].map(([source, ms]) => { const what = ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => x && a.indexOf(x) === i).join(', '); return <li key={source}>{what && <b>{what}</b>}<span><Source text={source} pics={pics} onPicture={onPicture} /></span></li> })}</ul>
+  return <ul>{[...groups].map(([source, ms]) => { const what = ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => x && a.indexOf(x) === i).join(', '); return <li key={source}>{what && <b>{cap(what)}</b>}<span><Source text={source} pics={pics} onPicture={onPicture} /></span></li> })}</ul>
 }
 /** How we know, for a page with no list of dates to say it under. */
 export const Known = ({ of, pics = [], onPicture = () => {} }: { of: Pick<Moment, 'when' | 'text' | 'source'>[]; pics?: Pic[]; onPicture?: Props['onPicture'] }) => { const { on, press } = useHow(of.some((m) => m.source)); return press && <div class="told">{press}{on && <div class="how-says dw-small"><Sources of={of} pics={pics} onPicture={onPicture} /></div>}</div> }
@@ -171,18 +171,18 @@ function Line({ f, p, onOpen, onPicture }: { f: Family; p: Person; onOpen(id: st
   const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   if (!lineShows(f, p)) return null
   const fold = !all && down.length > 7, at = down.map((_, i) => i), show = fold ? [...at.slice(0, 3), null, ...at.slice(-3)] : at
-  /** Why we aren't sure of the way into a row. The first row's step is from the person whose page it is, and the fold stands for everybody in it. */
-  const why = (x: number | null) => (x === null ? at.slice(3, -3) : [x]).flatMap((i) => unsureStep(i ? down[i - 1] : p, down[i]) ?? []).join(' ')
+  /** Why we aren't sure the first one down is this person's child. A step farther down is about two other people, so its "?" is on their pages and not here. */
+  const unsure = down[0] && unsureStep(p, down[0])
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
   const whys = [...steps].reverse().flatMap((s, i, up) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link && (link.why || link.record || link.says) ? [{ child, parent: s.person, link }] : [] })
   return (
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
-      <ol>{show.map((n) => { const unsure = why(n) || undefined
-        if (n === null) return <li key="more" class="is-more"><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button><Unsure why={unsure} /></li>
-        // A step we aren't sure of says whose child they are, since that's what the "?" is about.
-        const x = down[n], role = (n ? (unsure ? stepWord(f, down[n - 1], x) : apart(f, x)) : first?.role ?? (unsure && stepWord(f, p, x))) || ''
-        return <li key={x.id}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={role} unsure={unsure} onOpen={onOpen} />}</li> })}</ol>
+      <ol>{show.map((n) => {
+        if (n === null) return <li key="more" class="is-more"><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
+        // The first one says what they are to this person, since that's what the "?" is about.
+        const x = down[n], role = (n ? apart(f, x) : first?.role ?? (unsure && stepWord(f, p, x))) || ''
+        return <li key={x.id}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={role} unsure={n ? undefined : unsure} onOpen={onOpen} />}</li> })}</ol>
       <LineKnown whys={whys} f={f} onPicture={onPicture} />
     </section>
   )
@@ -218,7 +218,7 @@ function Dates({ p, called, told, onPicture }: { f: Family; p: Person; /** The n
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
   // A year that's only at the top of the page still says how we know it.
   const rows = [...told, ...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : []), ...quiet], { on, press } = useHow(rows.some((m) => m.source))
-  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{m.when}</span><p class="dw-caption"><Words text={tidy(m.text)} unsure={m.unsure} /></p></li>
+  const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{cap(m.when)}</span><p class="dw-caption"><Words text={tidy(m.text)} unsure={m.unsure} /></p></li>
   return (
     <section class="life"><h3 class="sr">Life</h3>
       <ol class="dates" ref={list}>
