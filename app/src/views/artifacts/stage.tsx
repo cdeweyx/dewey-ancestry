@@ -154,43 +154,69 @@ export function Stage({ handle, x, row, page, gold, ledger, whole, base, small, 
   }, [near, x, sheet])
   useEffect(() => { if (!sheet) { cut.current?.getAnimations().forEach((a) => a.cancel()); setThere(null) } else if (there === sheet) lay(false) }, [there, sheet])
 
-  // Fingers, a mouse and a trackpad.
+  // Fingers, a mouse and a trackpad. What the fingers are doing outlives a new draw, which can come halfway through a pinch.
+  const hand = useRef({ fingers: new Map<number, [number, number]>(), pace: new Pace(), axis: '', start: [0, 0], base: [0, 0, 1, 0, 0, 1, 1], gap: 1, moved: 0, near: false, other: null as { id: number; at: [number, number] } | null }).current
   useEffect(() => {
-    const el = box.current!, fingers = new Map<number, [number, number]>(), stop = new AbortController(), o = { signal: stop.signal, passive: false }
-    let pace = new Pace(), axis = '', start = [0, 0], base0 = [0, 0, 1, 0, 0, 1, 1], gap = 0, moved = 0, wasNear = false
+    const el = box.current!, g = hand, fingers = g.fingers, stop = new AbortController(), o = { signal: stop.signal, passive: false }
     const xy = (e: PointerEvent | WheelEvent | MouseEvent): [number, number] => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-    const two = () => { const [a, b] = [...fingers.values()]; return { gap: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] } }
-    const begin = () => { base0 = [...halt()]; wasNear = base0[2] > fit * 1.05; if (fingers.size === 2) { const t = two(); gap = t.gap; start = t.mid; axis = 'pinch' } else { start = [...fingers.values()][0]; axis = '' } }
+    const two = () => { const [a, b] = [...fingers.values()]; return { gap: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] } }
+    const begin = () => { g.base = [...halt()]; g.near = g.base[2] > fit * 1.05; if (fingers.size === 2) { const t = two(); g.gap = t.gap; g.start = t.mid; g.axis = 'pinch' } else { g.start = [...fingers.values()][0]; g.axis = '' } }
     const sideways = (dx: number) => { for (const e of sides.current?.children ?? []) (e as HTMLElement).style.translate = `${dx}px 0` }
-    el.addEventListener('pointerdown', (e) => { if (e.button) return; if (!fingers.size) { moved = 0; pace = new Pace() } fingers.set(e.pointerId, xy(e)); pace.add(e); begin(); if (wasNear || fingers.size > 1) e.stopPropagation() /* close up, a finger moves the picture and not the sheet it's on */ }, o)
+    /** Let go, it always goes where it belongs: all of it back in its place, or close up and inside its own edges. */
+    const rest = (vx = 0, vy = 0) => { const a = halt(); run(a[2] < fit * 1.05 ? home() : hold([a[0] + vx * 0.16, a[1] + vy * 0.16, a[2]]), 9, [vx, vy, 0]) }
+    // Close up it reaches past its own place, under the words, so one finger of a pinch can land on those.
+    const all = el.closest<HTMLElement>('[data-scroll]') ?? el, out = (e: Event) => !el.contains(e.target as Node)
+    const take = (id: number, at: [number, number]) => { fingers.set(id, at); el.setPointerCapture(id) }
+    all.addEventListener('pointerdown', (e) => {
+      if (e.button) return
+      if (fingers.size > 1) { e.stopPropagation(); return } // two are enough
+      if (out(e)) { if (e.pointerType !== 'touch') return; if (fingers.size !== 1) { g.other = { id: e.pointerId, at: xy(e) }; return } take(e.pointerId, xy(e)) }
+      else if (g.other && !fingers.size) { take(g.other.id, g.other.at); g.other = null }
+      if (!fingers.size) { g.moved = 0; g.pace = new Pace() }
+      fingers.set(e.pointerId, xy(e)); g.pace.add(e); begin()
+      if (fingers.size > 1) { g.moved = 99; setSwiping(false) }
+      if (g.near || fingers.size > 1) e.stopPropagation() // close up, a finger moves the picture and not the sheet it's on
+    }, o)
     el.addEventListener('pointermove', (e) => {
       if (!fingers.has(e.pointerId)) return
-      fingers.set(e.pointerId, xy(e)); pace.add(e)
+      fingers.set(e.pointerId, xy(e))
       if (fingers.size === 2) {
-        const t = two(), w = clamp(base0[2] * (t.gap / gap), fit * 0.8, most * 1.15), k = w / base0[2]; moved = 99
-        put(part && w < fit ? home() : through([t.mid[0] - (start[0] - base0[0]) * k, t.mid[1] - (start[1] - base0[1]) * k, w])); return
+        e.stopPropagation() // the sheet stays where it is
+        const { base, start } = g, t = two(), w = clamp(base[2] * (t.gap / g.gap), fit * 0.8, most * 1.15), k = w / base[2]; g.moved = 99
+        put(part && w < fit ? home() : through([t.mid[0] - (start[0] - base[0]) * k, t.mid[1] - (start[1] - base[1]) * k, w])); return
       }
-      const p = fingers.get(e.pointerId)!, dx = p[0] - start[0], dy = p[1] - start[1]; moved = Math.max(moved, Math.hypot(dx, dy))
-      if (moved < 6) return
-      if (!axis) { axis = wasNear ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'x' : 'none'; if (axis !== 'none') el.setPointerCapture(e.pointerId); if (axis === 'x') setSwiping(true) }
-      if (axis === 'pan') { const g = [base0[0] + dx, base0[1] + dy, base0[2]], h = hold(g); put(through([h[0] + Math.sign(g[0] - h[0]) * resist(Math.abs(g[0] - h[0]), 120), h[1] + Math.sign(g[1] - h[1]) * resist(Math.abs(g[1] - h[1]), 120), g[2]])) }
-      if (axis === 'x') { const open = beside[dx < 0 ? 1 : 0] && !whole, d = open ? dx : Math.sign(dx) * resist(Math.abs(dx), 90); put(aside(base0, d)); sideways(d) }
+      g.pace.add(e)
+      const p = fingers.get(e.pointerId)!, dx = p[0] - g.start[0], dy = p[1] - g.start[1], far = Math.hypot(dx, dy); g.moved = Math.max(g.moved, far)
+      if (!g.axis) {
+        if (far < 6) return
+        g.axis = g.near ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'x' : 'none'; if (g.axis !== 'none') el.setPointerCapture(e.pointerId); if (g.axis === 'x') setSwiping(true)
+        if (move.current.length) { g.base = [...halt()]; g.start = p; return } // the finger a pinch left behind catches it on its way
+      }
+      const { base } = g
+      if (g.axis === 'pan') { const to = [base[0] + dx, base[1] + dy, base[2]], h = hold(to); put(through([h[0] + Math.sign(to[0] - h[0]) * resist(Math.abs(to[0] - h[0]), 120), h[1] + Math.sign(to[1] - h[1]) * resist(Math.abs(to[1] - h[1]), 120), to[2]])) }
+      if (g.axis === 'x') { const open = beside[dx < 0 ? 1 : 0] && !whole, d = open ? dx : Math.sign(dx) * resist(Math.abs(dx), 90); put(aside(base, d)); sideways(d) }
     }, o)
     const up = (e: PointerEvent) => {
       if (!fingers.delete(e.pointerId)) return
-      if (fingers.size) { begin(); return }
-      const [vx, vy] = pace.speed(e), a = cur.current
-      if (axis === 'x') {
-        const d = a[0] - base0[0], dir = d < 0 ? 1 : -1, far = Math.abs(d) > el.clientWidth * 0.22 || (Math.abs(vx) > 450 && Math.sign(vx) === -dir)
+      // One finger of a pinch is up first. It settles then, and only close up does the other one go on moving it.
+      if (fingers.size) { rest(); g.near = cur.current[2] > fit * 1.05; g.start = [...fingers.values()][0]; g.axis = g.near ? '' : 'none'; g.pace = new Pace(); return }
+      const [vx, vy] = g.axis === 'x' || g.axis === 'pan' ? g.pace.speed(e) : [0, 0]
+      if (g.axis === 'x') {
+        const d = cur.current[0] - g.base[0], dir = d < 0 ? 1 : -1, far = Math.abs(d) > el.clientWidth * 0.22 || (Math.abs(vx) > 450 && Math.sign(vx) === -dir)
         const ghost = win.current!.cloneNode(true) as HTMLElement
         if (e.type === 'pointerup' && far && !whole && beside[dir > 0 ? 1 : 0] && onSwipe(dir, d)) { old.current!.replaceChildren(ghost); if (!still) ghost.animate({ transform: ['none', `translateX(${-dir * (el.clientWidth + GAP) - d}px)`] }, { duration: 320, easing: ARRIVE, fill: 'forwards' }).finished.finally(() => ghost.remove()); else ghost.remove() } else run(home(), CLOSE, [vx, 0, 0, vx])
-        setSwiping(false)
-      } else if (axis === 'pinch' || axis === 'pan') { const to = a[2] < fit * 1.05 ? home() : hold([a[0] + vx * 0.16, a[1] + vy * 0.16, a[2]]); run(to, 9, [vx, vy, 0]) }
-      axis = ''
+      } else if (!move.current.length) rest(vx, vy)
+      setSwiping(false); g.axis = ''
     }
     el.addEventListener('pointerup', up, o); el.addEventListener('pointercancel', up, o)
+    // The sheet has taken this finger for a pull.
+    el.addEventListener('lostpointercapture', (e) => { if (!el.hasPointerCapture(e.pointerId)) up(e) }, o)
+    all.addEventListener('pointermove', (e) => { if (g.other?.id === e.pointerId) g.other.at = xy(e) }, o)
+    for (const k of ['pointerup', 'pointercancel'] as const) all.addEventListener(k, (e) => { if (g.other?.id === e.pointerId) g.other = null }, o)
+    // A pinch is never a scroll.
+    all.addEventListener('touchmove', (e) => { if (fingers.size > 1 && e.cancelable) e.preventDefault() }, o)
     // A press on the picture comes closer where it was pressed, and the next one goes back. A press beside it closes.
-    el.addEventListener('click', (e) => { if (moved > 6) return; const [px, py] = xy(e), [, , w, l, t, ww, hh] = now(); if (px < l || py < t || px > l + ww || py > t + hh) { if (!small) onEmpty(); return } if (w > fit * 1.05) run(home()); else if (most > fit * 1.15) zoomTo(Math.min(most, fit * (part ? 1.8 : 2.6)), px, py) }, o)
+    el.addEventListener('click', (e) => { if (g.moved > 6) return; const [px, py] = xy(e), [, , w, l, t, ww, hh] = now(); if (px < l || py < t || px > l + ww || py > t + hh) { if (!small) onEmpty(); return } if (w > fit * 1.05) run(home()); else if (most > fit * 1.15) zoomTo(Math.min(most, fit * (part ? 1.8 : 2.6)), px, py) }, o)
     el.addEventListener('wheel', (e) => {
       const a = now(), close = a[2] > fit * 1.05; if (!e.ctrlKey && !close) return
       e.preventDefault(); halt(); const [px, py] = xy(e)
