@@ -6,7 +6,7 @@ import { watchForNews } from './news.ts'
 import { onThisMac, Phone } from './ui/phone.tsx'
 import { buildFamily } from './data/family.ts'
 import type { Site } from './data/types.ts'
-import { openViews } from './route.ts'
+import { keepTrail, openViews } from './route.ts'
 import { shown } from './views/load.ts'
 import { runOn } from './under.ts'
 import './styles/base.css'
@@ -27,6 +27,7 @@ runOn()
 watchTheDoor()
 watchForNews()
 openViews(shown)
+keepTrail()
 let tried = false
 async function start() {
   if (location.hash === '#/phone' && onThisMac()) { root.textContent = ''; addEventListener('hashchange', () => location.reload(), { once: true }); return render(<Phone />, root) }

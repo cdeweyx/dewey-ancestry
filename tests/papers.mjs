@@ -12,6 +12,9 @@ const lend = (j) => {
   const page = p.pictures.find((x) => x.kind === 'Record'), as = (id, year, source, more = {}) => ({ ...page, id, title: `The ${id} page`, year, source, sizes: page.sizes.map((s) => ({ ...s, src: `${s.src}?${id}` })) /* a file each, or they'd be one picture */, ...more })
   p.story = { text: 'Walter was probably the first of them in Ohio.', label: 'Probably', source: '1940 census', year: null }
   p.pictures = [...p.pictures.filter((x) => x !== page), as('first', 1940, '1940 census, Summit County, Ohio, sheet 1A'), as('second', 1950, '1950 census, Summit County, Ohio, sheet 2B'), as('kept', 1930, '1930 census, Summit County, Ohio', { wall: false }), as('ship', 1635, 'The Original Lists of Persons of Quality, page 131')]
+  // Others are on the second page too, with a title of their own. Opened from Walter's page, it's still Walter's.
+  const shares = p.pictures.find((x) => x.id === 'second'), rest = ['p2', 'p3', 'p4']
+  for (const id of rest) j.people[id].pictures.push({ ...shares, id: 'shared', title: 'Three others on one page', people: rest })
   p.lines = [line(1930, 'Lived on Tremont Street.', 'On record', '1930 census, Summit County, Ohio'), line(1942, 'Enlisted at Akron.', 'On record', 'Enlistment card'), line(1950, 'Probably lived on Tremont Street.', 'Probably', '1950 census, Summit County, Ohio, and the family'), line(1952, 'Moved to Canton.', 'Probably', LONG)]
   return j
 }
@@ -47,6 +50,7 @@ try {
       const shown = () => p.evaluate(() => [...document.querySelectorAll('.ar-open h1, .ar-open h2')].map((e) => e.textContent).join(' ')), link = life.locator('.paper-of').first()
       for (const [way, go] of [['pressed', () => (touch ? link.tap() : link.click())], ['by Enter', async () => { await link.focus(); await p.keyboard.press('Enter') }], ['by Space', async () => { await link.focus(); await p.keyboard.press('Space') }]]) {
         await link.scrollIntoViewIfNeeded(); await W(100); const y = await p.evaluate(() => document.querySelector('.sheet .sheet-scroll').scrollTop); await go(); await p.waitForSelector('.ar-open'); await W(500)
+        if (process.env.SHOTS && way === 'pressed') await p.screenshot({ path: `${process.env.SHOTS}/paper-open-${engine}-${w}.png` })
         const title = await shown(); await p.keyboard.press('Escape'); await p.waitForSelector('.ar-open', { state: 'detached' }); await W(300)
         const back = await p.evaluate(() => ({ on: document.activeElement?.textContent, y: document.querySelector('.sheet .sheet-scroll')?.scrollTop, open: document.querySelectorAll('.life .how-says').length }))
         ok(/The second page/.test(title), `${at}, ${way}: it opens the page it names (${title})`); ok(back.on === '1950 census' && back.open === 1 && Math.abs(back.y - y) < 90, `${at}, ${way}: closing it comes back to that record (${JSON.stringify(back)}, from ${y})`)

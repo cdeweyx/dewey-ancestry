@@ -73,7 +73,7 @@ let opened = false
 /** On a phone: a row for each moment, and a press opens it in a sheet over them. */
 export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, person, lit, inset, setSheet }: Props & Pick<ViewProps, 'start' | 'setSheet'>) {
   const list = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), m = moments[findMoment(moments, at)] ?? null
-  const stepped = useRef(false), was = useRef<Moment | null>(null), fresh = useRef(true), [leaving, setLeaving] = useState<Moment | null>(null)
+  const was = useRef<Moment | null>(null), fresh = useRef(true), [leaving, setLeaving] = useState<Moment | null>(null)
   const rowOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)
   // Held sideways, a moment or somebody's page stands beside the rows, so they get narrower. The styles do that only there.
   const hold = useHold(), beside = !!m || inset.right > 0
@@ -100,11 +100,11 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
   // Pressing the lit word goes back to how this opens, which is the latest end. The frame has just scrolled to the top.
   const began = useRef(start)
   useEffect(() => { if (began.current === start) return; began.current = start; const box = boxOf(list.current!); box.scrollTop = box.scrollHeight }, [start])
-  const close = () => { if (stepped.current) { stepped.current = false; history.back() } else setPath([], 'replace') }
+  const close = () => setPath([], 'close')
   const shown = m ?? leaving
   return (
     <>
-      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={standsIn(x) ? null : x.pic} cut={x.small || null} made={x.cuts.small} stand={String(x.year)} onPress={() => { stepped.current = true; setPath([x.id]) }} /></li>)}</ol></div>
+      <div class="tl-rows" ref={list} inert={!!m || undefined}><ol>{moments.map((x) => <li key={x.id} data-id={x.id} class={faded(x, lit)}><PictureRow title={x.title} under={under(x)} pic={standsIn(x) ? null : x.pic} cut={x.small || null} made={x.cuts.small} stand={String(x.year)} onPress={() => setPath([x.id])} /></li>)}</ol></div>
       {shown && <MomentSheet key={shown.id} label={tidy(shown.title)} year={shown.year} leaving={!m} covered={!!person} onClose={close}><One m={shown} f={f} moments={moments} small person={person} openPerson={openPerson} openPicture={openPicture} heading={title} /></MomentSheet>}
     </>
   )

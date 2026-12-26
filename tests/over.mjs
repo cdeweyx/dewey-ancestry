@@ -4,7 +4,7 @@ import { startServer } from '../server/server.mjs'
 import { lend, LENT } from './lend.mjs'
 
 const [engine = 'chromium', size = '1440x900', part] = process.argv.slice(2), [width, height, touch] = size.split('x').map((x) => (x === 't' ? true : +x || x)), small = !!touch
-const server = await startServer({ root: 'build/sample', port: 4332, stay: true }), url = 'http://localhost:4332/?views'
+const server = await startServer({ root: 'build/sample', port: +(process.env.PORT ?? 4332), stay: true }), url = `http://localhost:${process.env.PORT ?? 4332}/?views`
 const b = await (process.env.DEWEY_BROWSER ? pw[engine].connect(process.env.DEWEY_BROWSER) : pw[engine].launch()), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const STORY = 'merrow-doorstep' // the Summary uses it, and here nothing else may
 const only = (j) => { const mark = (all) => { for (const p of Array.isArray(all) ? all : Object.values(all ?? {})) for (const x of p.pictures ?? []) if (x.id === STORY) x.wall = false }; mark(j.people); mark(j.relatives); return j }
@@ -22,7 +22,7 @@ const depths = (p) => p.evaluate(() => [...document.querySelectorAll('*')].filte
 let n = 0
 async function opens(p, where, pick, arrows) {
   const e = p.locator(pick).first(); if (!await e.count()) return ok(false, `${where}: there’s a picture to press`)
-  await e.scrollIntoViewIfNeeded(); await W(p, 250); await e.evaluate((x) => { window.__pressed = x }); const a = await hash(p), d = await depths(p)
+  await e.scrollIntoViewIfNeeded(); for (let was = '', i = 0; i < 20; i++) { await W(p, 300); const at = `${await hash(p)} ${await depths(p)}`; if (at === was) break; was = at } /* the Summary slides on to its step */ await e.evaluate((x) => { window.__pressed = x }); const a = await hash(p), d = await depths(p)
   await e.click(); await p.waitForSelector('.ar-room .ar-open h2', { timeout: 6000 }).catch(() => {}); await W(p, 800)
   const s = await p.evaluate(() => ({ h: document.activeElement?.tagName, turns: document.querySelectorAll('.ar-room .ar-turns button').length, tiny: [...document.querySelectorAll('.ar-room button, .ar-room a')].filter((y) => { const r = y.getBoundingClientRect(); return r.width && r.height < 43.5 }).length, small: [...document.querySelectorAll('.ar-room *')].filter((y) => [...y.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(y).fontSize) < 15).length, old: !!document.querySelector('.viewer') }))
   ok(await big(p) && s.h === 'H2' && !s.old && !s.tiny && !s.small && await hash(p) === a, `${where}: it opens the way Artifacts does, over the page (${JSON.stringify(s)})`)
@@ -103,7 +103,7 @@ try {
   // The map, with a page open over it.
   const m = await fresh(); await m.goto(`${url}#/person/p1`); await m.waitForSelector('.sheet .print-of'); await W(m, 1500); await opens(m, 'the Overview', '.sheet .print-of', true); ok(!m.said.length, `no errors ${[...new Set(m.said)].join(' | ')}`); await m.context().close()
   // Its code never comes.
-  const o = await fresh(); await o.route(/assets\/over-/, (r) => r.abort()); await o.goto(`${url}#/tree?person=p1`); await o.waitForSelector('.sheet .print-of'); await o.locator('.sheet .print-of').first().click(); await o.waitForSelector('.picture-wait [role=alert]'); await o.locator('.picture-wait button').click(); await W(o, 500); ok(!await o.locator('.picture-wait').count() && await o.locator('.sheet').count() === 1, 'when it can’t come it says so, and closes'); await o.context().close()
+  const o = await fresh(); await o.route(/assets\/over-/, (r) => r.abort()); await o.goto(`${url}#/tree?person=p1`); await o.waitForSelector('.sheet .print-of'); await o.locator('.sheet .print-of').first().click(); await o.waitForSelector('.picture-wait [role=alert]'); await o.locator('.picture-wait [data-close]').click(); await W(o, 500); ok(!await o.locator('.picture-wait').count() && await o.locator('.sheet').count() === 1, 'when it can’t come it says so, and closes'); await o.context().close()
   const l = await fresh({ reducedMotion: 'reduce' }); await l.goto(`${url}#/tree?person=p1`); await l.waitForSelector('.sheet .print-of'); await W(l, 500); await opens(l, 'with less motion', '.sheet .print-of', true); await l.context().close()
   }
 } catch (e) { bad.push(e.message); console.log('BAD  ', e.message.split('\n')[0], e.stack?.split('\n').find((x) => /over\.mjs/.test(x)) ?? '') } finally { await b.close(); await server.close?.() }

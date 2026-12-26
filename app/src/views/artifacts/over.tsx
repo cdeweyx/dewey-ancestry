@@ -41,7 +41,7 @@ interface Props {
 }
 /** One picture over any other view, or over somebody's page, the way Artifacts opens it. The arrows go through the pictures of the place it was opened from. */
 export default function Over({ f, list, start, from, button, onTurn, made, base, small, still, leaving, onClose, onGone, openPerson, high }: Props) {
-  const all = useMemo(() => piecesFor(f, list, Math.min(2, Math.max(1, devicePixelRatio))), [f, list]), pieceOf = (n: number) => all.find((x) => x.says.some((y) => y.id === list[n]?.id))
+  const all = useMemo(() => piecesFor(f, list, Math.min(2, Math.max(1, devicePixelRatio)), list[from]?.id), [f, list, from]), pieceOf = (n: number) => all.find((x) => x.says.some((y) => y.id === list[n]?.id))
   const [id, setId] = useState(() => pieceOf(start)?.id), x = all.find((y) => y.id === id)
   const [pressed] = useState(button), began = useRef(pieceOf(from))
   // The one that was pressed comes first, since a round face and a print can both be the same picture.

@@ -55,7 +55,7 @@ If it needs files made ahead of time, put them in `parts/views/<your view>/` in 
 4. **No real names, dates or pictures** in the code. Everything comes from `f`.
 5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
 6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.
-7. **Go through `setPath`** for a place somebody would go Back to. Use `'replace'` for a small change, like a filter.
+7. **Go through `setPath`** for a place somebody would go Back to. Use `'replace'` for a small change, like a filter, and `'close'` for an X, with the path of what's under it. Never call `history.back()`: somebody may have been opened in between. `closeTo` in `route.ts` finds the way back.
 8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max`, `whole` and `label` are rules about how it may be shown, so keep to them. One marked `whole` is never trimmed, at any size: where the shape is fixed, use `object-fit: contain` and leave space around it. It never has a face. `node tests/whole.mjs` looks for a trimmed one in every view.
 9. **Clean up when it closes:** listeners, timers, frames, observers. A view is taken away when you leave it.
 10. **Design the phone on its own.** `small` says it's one. `still` says to leave out motion.

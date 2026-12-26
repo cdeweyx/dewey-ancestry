@@ -33,10 +33,12 @@ const KINDS: { say: string; is: RegExp; not?: RegExp; /** The place in the sourc
 ]
 /** Several years that share one kind: "1900 and 1910 censuses", "Church book, Gran, Norway, 1885 and 1899". Each year is its own record. */
 const LISTS: { say: string; is: RegExp; not?: RegExp; anywhere?: true }[] = [
-  { say: `(?<years>${YEAR}(?:, ${YEAR})*,? and ${YEAR}) censuses`, is: CENSUS, not: NOT_CENSUS },
+  { say: `(?<years>${YEAR}(?:, ${YEAR})*,? and ${YEAR}) (?:US )?censuses`, is: CENSUS, not: NOT_CENSUS },
   { say: `(?<years>${YEAR}(?:, ${YEAR})*,? and ${YEAR}) lists of men and boys`, is: MEN, anywhere: true },
   { say: `Church book, ${IN}, Norway, (?<years>${YEAR}(?:, ${YEAR})*,? and ${YEAR})(?! census)`, is: BOOK },
 ]
+/** Words with capitals, like a newspaper's name or a town's. */
+const NAME = "\\p{Lu}[\\p{L}’']+(?: (?:of|the|\\p{Lu}[\\p{L}’']+))*"
 const every = (say: string, s: string) => [...s.matchAll(new RegExp(`(?<!\\p{L})(?:${say})`, 'gu'))]
 /** Where the record is from, when the source goes on to say: ", Kent County, Ohio". */
 const placeAfter = (rest: string) => /^((?:, (?:\p{Lu}[\p{L}.]+)(?: \p{Lu}[\p{L}.]+)*)+)/u.exec(rest)?.[1].slice(2).split(', ') ?? []
@@ -67,8 +69,12 @@ export function papersIn(p: Pick<Person, 'pictures'>, source: string): Piece[] {
   }
   for (const k of KINDS) for (const m of every(k.say, source)) add(m.index, m[0], of(k, Number(m.slice(1).find((x) => /^\d{4}$/.test(x ?? ''))), m.groups?.in, source.slice(m.index + m[0].length)))
   // A card by its number, and a newspaper or a sworn statement by its full date.
-  for (const m of every('[Ee]nrollment card (\\d+)', source)) add(m.index, m[0], all.filter((x) => new RegExp(`\\benrollment cards\\b.*\\bcard ${m[1]}\\b`).test(x.source)))
-  for (const m of every(`(?:The )?\\p{Lu}[\\p{L}’']+(?: (?:of|the|\\p{Lu}[\\p{L}’']+))*, ${DAY}${YEAR}`, source)) add(m.index, m[0], all.filter((x) => x.source.includes(m[0])))
+  for (const m of every('(?:(?!(?:The|An?|His|Her|Their) )\\p{Lu}\\p{L}+ )?[Ee]nrollment card (\\d+)', source)) add(m.index, m[0], all.filter((x) => new RegExp(`\\benrollment cards\\b.*\\bcard ${m[1]}\\b`).test(x.source)))
+  // The town can come between the newspaper's name and the date. The words may start sooner than the name does, so they're cut to what the picture says.
+  for (const m of every(`(?:The )?${NAME}(?:, (?:The )?${NAME})*, ${DAY}${YEAR}`, source)) {
+    const least = new RegExp(`[^, ][^,]*, ${DAY}\\d{4}$`).exec(m[0])!.index
+    for (let at = 0; at <= least; at = m[0].indexOf(', ', at) + 2) { const text = m[0].slice(at), fits = all.filter((x) => x.source.includes(text)); if (fits.length) { add(m.index + m[0].length - text.length, text, fits); break } }
+  }
   for (const m of every(`(?:\\p{Lu}[\\p{L}’' ]*?['’]s )?sworn (?:statement|testimony), (${DAY}\\d{4})`, source)) add(m.index, m[0], all.filter((x) => x.source.includes(m[1]) && /\b(?:affidavit|testimony)\b/.test(x.source)))
   const out: Piece[] = []; let at = 0
   for (const x of found.sort((a, b) => a.at - b.at)) { if (x.at > at) out.push({ text: source.slice(at, x.at) }); out.push({ text: source.slice(x.at, x.end), paper: x.paper }); at = x.end }
