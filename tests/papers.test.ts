@@ -28,6 +28,7 @@ test('a page, a house or a sheet the words name is one the picture has', () => {
 test('each year in a list is its own record', () => {
   const later = pic('later', 1910, 'National Archives, 1910 census, Kent County, Ohio, sheet 1')
   assert.deepEqual(links([KENT, later], 'Ages in the 1880, 1900 and 1910 censuses'), ['1900 > kent', '1910 > later'])
+  assert.deepEqual(links([KENT, later], '1900 and 1910 US censuses'), ['1900 > kent', '1910 > later'])
   const book = [pic('born', 1885, 'Merrowdal parish church book, births 1885, no. 3'), pic('wed', 1899, 'Merrowdal parish church book, marriages 1899, no. 1')]
   assert.deepEqual(links(book, 'Church book, Merrowdal, Norway, 1885 and 1899'), ['1885 > born', '1899 > wed'])
   assert.deepEqual(links(book, 'Church book, Merrowdal, Norway, 1899'), ['Church book, Merrowdal, Norway, 1899 > wed'])
@@ -37,6 +38,14 @@ test('when two different pages fit, nobody can say which one is meant, so neithe
   const other = pic('other', 1900, 'National Archives, 1900 census, Merrow Township, Kent County, Ohio, district 4, sheet 9A')
   assert.deepEqual(links([KENT, other], '1900 census, Kent County, Ohio'), [])
   assert.deepEqual(links([KENT, pic('close', 1900, 'National Archives, 1900 census, Merrow Township, Kent County, Ohio, district 4, sheet 2B, line 52')], '1900 census'), ['1900 census > kent'], 'a close look at the same page is the same paper')
+})
+test('a newspaper is pressed by its whole name, with its town, and a card with its tribe’s', () => {
+  const paper = pic('paper', 1922, 'The Star, Merrow Hill, October 5, 1922, page 3'), other = pic('other', 1919, 'Merrow Herald, May 2, 1919'), card = pic('card', 1900, 'National Archives, enrollment cards for the Five Civilized Tribes, Cherokee card 12')
+  assert.deepEqual(links([paper, other], 'The family tree, and The Star, Merrow Hill, October 5, 1922'), ['The Star, Merrow Hill, October 5, 1922 > paper'])
+  assert.deepEqual(links([paper, other], 'Gravestone, Ohio, The Star, Merrow Hill, October 5, 1922; Merrow Herald, May 2, 1919'), ['The Star, Merrow Hill, October 5, 1922 > paper', 'Merrow Herald, May 2, 1919 > other'])
+  assert.deepEqual(links([paper], 'The Star, Merrow Hill, October 6, 1922'), []); assert.deepEqual(links([paper], 'The Moon, Otherdal, October 5, 1922'), [])
+  assert.deepEqual(links([card], 'Cherokee enrollment card 12, and The enrollment card 12'), ['Cherokee enrollment card 12 > card', 'enrollment card 12 > card'])
+  assert.deepEqual(links([card], 'Cherokee enrollment card 13'), [])
 })
 test('a picture kept for one story, or that isn’t a record, never opens from here', () => {
   assert.deepEqual(links([{ ...KENT, wall: false } as Picture], '1900 census'), [])

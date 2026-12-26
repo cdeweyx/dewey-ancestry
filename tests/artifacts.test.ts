@@ -272,6 +272,17 @@ test('any view’s pictures open in its own order, each once, and a story keeps 
   assert.deepEqual(out.map((x) => x.id), ['a', 'b']); assert.equal(out[0], gather(f).find((x) => x.id === 'a'), 'with everything the wall says about it')
   assert.deepEqual(piecesFor(f, [{ ...mine[1], caption: 'What the story says.' }])[0].says.map((y) => y.caption), ['What the story says.'])
 })
+test('a page two pictures share opens under the title and the words of the one somebody came from', () => {
+  const page = { sizes: [{ w: 900, src: 'img/card.webp' }] }, many = pic('many', 900, 600, { ...page, title: 'Walter and Ada on the card', caption: 'It names them both.', people: ['p1', 'p2'], label: 'On record', zoom: [0.5, 0.1, 0.4, 0.1] }), hers = pic('hers', 900, 600, { ...page, title: 'Nell on the card', caption: 'Nell is on the fourth line.', people: ['p3'], label: 'Probably', zoom: [0, 0.3, 0.3, 0.1] })
+  const named_ = (id: string, first: string, pictures: Picture[]) => ({ ...person(id, pictures), name: { full: `${first} Merrow`, short: `${first} Merrow`, first, last: 'Merrow', known: true } }), f = family([named_('p1', 'Walter', [many]), named_('p2', 'Ada', [many]), named_('p3', 'Nell', [hers])])
+  const [wall] = gather(f), [a] = piecesFor(f, [hers]), [b] = piecesFor(f, [many])
+  assert.equal(gather(f).length, 1); assert.equal(wall.title, many.title); assert.equal(b, wall, 'the wall has the one with the most people')
+  assert.deepEqual([a.title, a.says.map((y) => y.id), a.people], [hers.title, ['hers', 'many'], ['p3', 'p1', 'p2']]); assert.equal(a.id, wall.id, 'and it’s still that place on the wall')
+  assert.deepEqual(rowOf(NONE, a), [...hers.zoom!, 0], 'the gold is on their line')
+  assert.match(a.sure, /^Probably Nell$/); assert.match(wall.sure, /^Probably Nell$/, 'a doubt about one of them isn’t said of the others')
+  // Somebody with both has the page once, with the words of the one that was pressed.
+  assert.deepEqual(piecesFor(f, [many, hers], 1, 'hers').map((x) => x.title), [hers.title]); assert.deepEqual(piecesFor(f, [many, hers], 1, 'many').map((x) => x.title), [many.title])
+})
 test('a picture only one story uses opens from its story, and still never hangs on the wall', () => {
   const x = pic('only', 900, 600, { kind: 'Photo', wall: false }), f = family([person('p1', [x, pic('plain', 900, 700)])])
   assert.deepEqual(piecesFor(f, [x]).map((y) => y.id), ['only']); assert.deepEqual(gather(f).map((y) => y.id), ['plain']); assert.equal(named(gather(f), 'only'), -1)
