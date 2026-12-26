@@ -3,7 +3,7 @@
 .v-summary .su-x-stage { position: sticky; top: 0; height: var(--su-h, 100cqh); overflow: hidden; contain: layout paint; }
 .v-summary .su-x-stage > :is(.su-x-still, .su-x-dusk, .su-x-lines, .su-x-layer, .su-x-veil) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .v-summary .su-x-lines { color: var(--su-red); }
-.v-summary .su-x-still { object-fit: cover; opacity: 0; transition: opacity .35s; }
+.v-summary .su-x-still { object-fit: cover; opacity: 0; will-change: opacity, transform; }
 .v-summary .su-x-dusk { opacity: 0; background: var(--dw-ink); mix-blend-mode: multiply; }
 .v-summary .su-x-layer { visibility: hidden; opacity: 0; will-change: opacity; }
 .v-summary .su-x-layer.is-window { background: var(--dw-ink); } .v-summary .su-x-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -34,24 +34,41 @@
 .v-summary .su-x-photo { position: relative; height: 100cqh; width: min(100cqh * var(--ratio), var(--most)); aspect-ratio: var(--ratio); overflow: hidden; --edges: linear-gradient(to right, transparent, black 9%, black 91%, transparent), linear-gradient(to bottom, transparent, black 5%, black 76%, transparent); mask-image: var(--edges); mask-composite: intersect; }
 .v-summary .su-x-photo-in { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 12%; }
 /* By candlelight only the line being read is bright */
-.v-summary .is-dark .su-x-print::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 74% 46% at 50% 50%, transparent 30%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .8) 78%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .97)); }
+.v-summary .is-dark .su-x-print::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 74% 46% at 50% var(--glow, 50%), transparent 30%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .8) 78%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .97)); }
 .v-summary .is-dark .su-x-print { box-shadow: none; }
-.v-summary .is-photo figcaption { left: -1cqw; bottom: calc(98px + 14px); }
+.v-summary .is-photo figcaption { left: 1cqw; bottom: calc(98px + 4px); }
 /* The four last names over it */
 .v-summary .has-tree .su-x-frame { top: 92px; align-items: end; } .v-summary .has-tree .su-x-photo { --tall: min(84cqh, 100cqw / var(--ratio)); height: var(--tall); width: calc(var(--tall) * var(--ratio)); --edges: linear-gradient(to right, transparent, black 10%, black 88%, transparent), linear-gradient(to bottom, transparent, black 18%, black 80%, transparent); }
 .v-summary .su-x-tree { --tall: min(84cqh, 100cqw / var(--ratio)); position: absolute; left: 50%; top: 0; width: calc(var(--tall) * var(--ratio)); height: calc(100cqh - var(--tall)); translate: -50% 0; }
 .v-summary .su-x-last { position: absolute; top: 0; translate: -50% 0; font: 400 clamp(1.3rem, 5.4cqw, 2.4rem)/1 var(--dw-serif); color: rgb(from var(--dw-ink) r g b / var(--on, 1)); opacity: 0; }
-.v-summary .su-x-tree svg { position: absolute; left: 0; top: 2.9rem; width: 100%; height: calc(100% - 2.9rem); overflow: visible; } .v-summary .su-x-drop { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Under each name, where it came from: the places stay as the story goes on, so at the end all of them are there */
+.v-summary .su-x-last small { position: absolute; left: 50%; top: calc(100% + .5rem); translate: -50% 0; font: 450 clamp(.72rem, 2.1cqw, .95rem)/1.35 var(--dw-sans); white-space: nowrap; text-align: center; } .v-summary .su-x-last small span { display: block; }
+.v-summary .has-homes { --homes: 5.1rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 13.5rem, 100cqw / var(--ratio)) !important; }
+.v-summary .is-dark .su-x-last { color: rgb(from white r g b / var(--on, 1)); } .v-summary .is-dark :is(.su-x-tree, .su-x-drop) path { stroke: var(--su-red); }
+.v-summary .su-x-tree svg { position: absolute; left: 0; top: calc(2.9rem + var(--homes, 0rem)); width: 100%; height: calc(100% - 2.9rem - var(--homes, 0rem)); overflow: visible; } .v-summary .su-x-drop { position: absolute; inset: 0; width: 100%; height: 100%; }
 .v-summary :is(.su-x-tree, .su-x-drop) path { fill: none; stroke: var(--dw-red); stroke-width: 2.6; vector-effect: non-scaling-stroke; stroke-opacity: var(--on, 1); }
 .v-summary .su-x-tree path, .v-summary .su-x-drop path { clip-path: inset(-10% -100% 100% -100%); }
+
+/* A page as wide as the screen, over the words */
+.v-summary .is-wide .su-x-frame { left: var(--left); right: var(--left); bottom: calc(var(--foot) + max(var(--say) * 5.4, var(--words, 0px))); } .v-summary .is-wide .su-x-print::after { background: radial-gradient(ellipse 72% 66% at 50% 50%, transparent 46%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .9)); }
+/* A small picture is shown small, and stands in the light */
+.v-summary .is-small .su-x-frame { bottom: 98px; } .v-summary .is-small .su-x-photo { height: auto; } .v-summary .is-small figcaption { left: 0; right: 0; text-align: center; }
+/* One that's shown whole, with its caption right under it */
+.v-summary .is-across .su-x-frame { align-content: center; left: calc(var(--left) + var(--mine) + 2cqw); right: 3cqw; } .v-summary .is-across .su-x-photo { width: min(100cqh * var(--ratio), var(--most), 100cqw); height: auto; --edges: linear-gradient(to right, transparent, black 5%, black 95%, transparent), linear-gradient(to bottom, transparent, black 6%, black 93%, transparent); } .v-summary .is-across figcaption { position: static; margin-top: .5rem; text-align: center; }
+/* Names set large, where there's nothing else to see */
+.v-summary .su-x-items { position: absolute; left: calc(var(--left) + var(--mine) + 4cqw); right: 5cqw; top: var(--dw-page-top); bottom: calc(98px + 44px); display: grid; align-content: center; justify-items: start; gap: .12em; font: 400 clamp(1.9rem, 4.6cqw, 3.9rem)/1.12 var(--dw-serif); color: white; font-variant-numeric: lining-nums; }
+.v-summary .su-x-items[data-many] { padding-left: 8cqw; box-sizing: border-box; } .v-summary .su-x-item { font-weight: 400; opacity: 0; } .v-summary .su-x-note { position: absolute; left: calc(var(--left) + var(--mine) + 4cqw); bottom: calc(98px + 14px); margin: 0; font: 400 var(--dw-t-small)/1.3 var(--dw-sans); color: rgb(from white r g b / .78); } .v-summary .su-x-items[data-many] + .su-x-note { padding-left: 8cqw; }
 
 .v-summary .su-x-film .su-next { left: auto; right: 32px; top: auto; bottom: calc(98px + 30px); width: 54px; height: 54px; } .v-summary .su-x-stage > .su-present.is-top { margin: 0; }
 .v-summary .su-x-whole { position: absolute; right: max(5cqw, 108px); bottom: calc(98px + 2px); min-height: 44px; padding: 0 18px; border: 0; font: 450 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink); cursor: pointer; }
 
 @container su (max-width: 47.5em) {
   .v-summary .su-x-film { --say: clamp(1.45rem, 6.7cqw, 1.8rem); --left: 20px; --foot: calc(var(--row, 68px) + 26px); --mine: calc(100cqw - 40px); }
-  .v-summary .su-x-frame { left: 16px; right: 16px; top: 72px; bottom: auto; height: 50cqh; } .v-summary .su-x-print { height: calc(100cqh - 30px); }
+  .v-summary .su-x-frame { left: 16px; right: 16px; top: 72px; bottom: auto; height: min(50cqh, var(--room, 50cqh)); } .v-summary .su-x-print { height: calc(100cqh - 30px); }
   .v-summary .su-x-veil.is-dark, .v-summary .is-window::after { background: linear-gradient(transparent 44%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .74) 66%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .9)); } .v-summary .su-x-veil.is-light { background: linear-gradient(transparent 46%, rgb(from var(--dw-wall-light) r g b / .72) 66%, rgb(from var(--dw-wall-light) r g b / .94)); }
   .v-summary .su-x-film .su-next { right: 14px; bottom: calc(var(--row, 68px) + 14px); width: 48px; height: 48px; opacity: .92; } .v-summary .su-x-line { padding-right: 58px; box-sizing: border-box; }
-  .v-summary .su-x-whole { right: auto; left: 16px; bottom: auto; top: calc(72px + 50cqh + 4px); } .v-summary .is-photo .su-x-frame { left: 0; right: 0; top: 60px; height: 58cqh; } .v-summary .has-tree .su-x-frame { top: 72px; height: 58cqh; } .v-summary .is-photo figcaption { left: 20px; bottom: 4px; } .v-summary .su-x-last { font-size: clamp(1.05rem, 6.2cqw, 1.5rem); }
+  .v-summary .su-x-whole { right: auto; left: 16px; bottom: auto; top: calc(72px + min(50cqh, var(--room, 50cqh)) + 4px); } .v-summary :is(.is-photo, .is-across) .su-x-frame { left: 0; right: 0; top: 60px; height: min(58cqh, var(--room, 58cqh) + 8px); } .v-summary .has-tree .su-x-frame { top: 68px; height: min(62cqh, var(--room, 62cqh) + 4px); } .v-summary .is-photo figcaption { left: 20px; bottom: 4px; } .v-summary .su-x-last { font-size: clamp(1.05rem, 6.2cqw, 1.5rem); } .v-summary .has-homes { --homes: 3.4rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 9.6rem, 100cqw / var(--ratio)) !important; } .v-summary .su-x-tree { width: 100cqw; } .v-summary .su-x-tree svg { top: calc(1.9rem + var(--homes, 0rem)); height: calc(100% - 1.9rem - var(--homes, 0rem)); } .v-summary .su-x-last small { top: calc(100% + .3rem); font-size: .72rem; line-height: 1.3; }
+  .v-summary .is-wide .su-x-frame { left: 16px; right: 16px; bottom: auto; } .v-summary .su-x-items { left: 20px; right: 20px; bottom: auto; top: 72px; height: calc(min(50cqh, var(--room, 50cqh)) - 30px); font-size: clamp(1.7rem, 9cqw, 2.4rem); } .v-summary .su-x-items[data-many] { padding-left: 0; } .v-summary .su-x-items[data-many] + .su-x-note { padding: 0; } .v-summary .su-x-note { left: 20px; bottom: auto; top: calc(72px + min(50cqh, var(--room, 50cqh)) - 20px); }
 }
+/* A short phone: smaller words, so there's still a picture */
+@container su (max-width: 47.5em) and (max-height: 37.5em) { .v-summary .su-x-film { --say: clamp(1.2rem, 5.6cqw, 1.45rem); } .v-summary .su-x-items { font-size: min(8cqw, var(--room, 200px) / 8); } }

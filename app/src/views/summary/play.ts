@@ -1,20 +1,23 @@
 import type { MapLoan } from '../view.ts'
 import { clamp, ease, mix, REST, type Cam, type FilmStory, type Pic, type Stop } from './film.ts'
 import { drawLines, wayOf } from './lines.ts'
+import { seaScene } from './sea.ts'
 import { windowScene } from './window.ts'
 
 export interface Play { /** To the next stop, or the one before */ by(n: number): void; go(i: number, now?: boolean): void; stop(): void; /** Which stop it's on, or on its way to */ at(): number }
+/** The whole film is told in the evening, so the map is too. It's darkest where the story is, and light again at the end. */
+const EVENING: Record<string, number> = { night: .64, day: .12 }
 interface Options { film: FilmStory; stops: Stop[]; first: number; still: boolean; small: boolean; map: MapLoan | null; onStop(i: number): void; onRest(i: number): void }
 
 /** Runs the film: the page scrolls, and everything on the screen is drawn from how far it has come. Nothing here has a clock of its own, so scrolling back plays it back. */
 export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   const { film, stops, still, small } = o, $ = <T extends HTMLElement>(q: string) => page.querySelector<T>(q)!, all = <T extends HTMLElement>(q: string) => [...page.querySelectorAll<T>(q)]
-  const layers = all('[data-shot]'), words = all('[data-stop]'), side = $('.su-x-side'), dark = $('.su-x-veil.is-dark'), light = $('.su-x-veil.is-light'), lines = $<HTMLCanvasElement>('.su-x-lines'), dusk = $('.su-x-dusk'), stills = all<HTMLImageElement>('.su-x-still')
+  const layers = all('[data-shot]'), words = all('[data-stop]'), side = $('.su-x-side'), said = $('.su-x-said'), dark = $('.su-x-veil.is-dark'), light = $('.su-x-veil.is-light'), lines = $<HTMLCanvasElement>('.su-x-lines'), dusk = $('.su-x-dusk'), stills = all<HTMLImageElement>('.su-x-still')
   const end = stops[stops.length - 1], total = end.from + end.long, starts = film.shots.map((_, k) => stops.find((s) => s.shot === k)!.from), red = getComputedStyle(lines).color, face = getComputedStyle(page).getPropertyValue('--dw-sans').trim() || 'sans-serif'
-  let W = 0, H = 0, tall: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false
+  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false
   const restOf = (i: number) => (i <= 0 ? 0 : i === stops.length - 1 ? total : stops[i].from + stops[i].long * REST)
   const indexAt = (v: number) => { let i = stops.length - 1; while (i && stops[i].from > v + 1e-6) i--; return i }
-  const scenes = film.shots.map((s, k) => (s.kind === 'window' ? windowScene(layers[k].querySelector('canvas')!, layers[k].querySelector('img')!, s.says.map((x) => x.cue ?? 'day')) : null))
+  const scenes = film.shots.map((s, k) => (s.kind === 'window' ? windowScene(layers[k].querySelector('canvas')!, layers[k].querySelector('img')!, s.says.map((x) => x.cue ?? 'day')) : s.kind === 'sea' ? seaScene(layers[k].querySelector('canvas')!, s.says.map((x) => x.cue ?? 'night')) : null))
   // Where the map is looked at from at each stop. Between two shots of it, it flies.
   const camOf = (i: number): Cam | null => { const s = stops[i] && film.shots[stops[i].shot]; if (!s || s.kind !== 'map') return null; for (let n = stops[i].say; n >= 0; n--) { const c = s.says[n].cam; if (c) return small && c.small ? { ...c, ...c.small } : c } return null }
   const drawnAt = film.lines.map((l) => stops.findIndex((s) => film.shots[s.shot].says[s.say].draw?.includes(l.id)))
@@ -23,25 +26,63 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
     W = box.clientWidth; H = box.clientHeight
     page.style.setProperty('--su-w', `${W}px`); page.style.setProperty('--su-h', `${H}px`); page.style.setProperty('--su-all', `${(total + 1) * H}px`)
     tall = words.map((w) => w.offsetHeight); y = -1
+    // A page as wide as the screen ends above its longest line, with the caption and the label between them
+    if (!small) film.shots.forEach((s, k) => s.wide && layers[k].style.setProperty('--words', `${Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) + 62}px`))
+    // On a phone the words come first: a picture gets what's left over its longest line, with the caption, the label and the way to the whole page counted in.
+    if (small) { const foot = parseFloat(getComputedStyle(said).bottom) || 94; rooms = film.shots.map((s, k) => Math.max(104, H - foot - Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) - 60 - 72 - (s.kind === 'paper' && s.pic && film.pics[s.pic].id ? 50 : 4))); layers.forEach((l, k) => l.style.setProperty('--room', `${rooms[k]}px`))
+      // The names stand as wide as the screen, and their lines come in to the photo, which is narrower
+      for (const p of all<HTMLElement>('.su-x-tree path') as unknown as SVGPathElement[]) { const l = p.closest<HTMLElement>('.su-x-layer')!, part = l.querySelector<HTMLElement>('.su-x-photo')!.offsetWidth / l.querySelector<HTMLElement>('.su-x-tree')!.offsetWidth, x = Number(p.dataset.x), to = 50 + (Number(p.dataset.to) - 50) * part; p.setAttribute('d', `M${x} 0 C${x} 62 ${to} 34 ${to} 100`) } }
   }
 
   function paper(layer: HTMLElement, i: number, f: number) {
     const s = film.shots[stops[i].shot], n = stops[i].say, pic = film.pics[s.pic!], frame = layer.querySelector<HTMLElement>('.su-x-print')!, img = layer.querySelector<HTMLElement>('.su-x-sheet')!, w = frame.clientWidth, room = layer.querySelector<HTMLElement>('.su-x-frame')!.clientHeight - 34
-    const boxAt = (k: number) => { for (; k >= 0; k--) if (s.says[k].look) return s.says[k].look!; return [0, 0, 1, 1] }, a = boxAt(n - 1 < 0 ? n : n - 1), b = boxAt(n), t = ease(f, 0, .55)
-    const [bx, by, bw, bh] = a.map((v, k) => mix(v, b[k], t)), k = Math.min(w / (bw * pic.w), room / (bh * pic.h)) * (1 + .02 * f), iw = pic.w * k, ih = pic.h * k, h = Math.min(room, ih)
+    const boxAt = (k: number) => { for (; k >= 0; k--) if (s.says[k].look) return (small && s.says[k].near) || s.says[k].look!; return [0, 0, 1, 1] }, a = boxAt(n - 1 < 0 ? n : n - 1), b = boxAt(n), t = ease(f, 0, .55)
+    const [bx, by, bw, bh] = a.map((v, k) => mix(v, b[k], t)), k = Math.min(w / (bw * pic.w), room / (bh * pic.h)) * (1 + .02 * f), iw = pic.w * k, ih = pic.h * k, h = Math.min(room, ih, s.wide ? bh * ih * 1.08 : room), cap = layer.querySelector<HTMLElement>('figcaption')
+    if (cap) cap.style.transform = `translateY(${-Math.max(0, (room - h) / 2)}px)`
     const place = (c: number, img: number, room: number) => (img <= room ? (room - img) / 2 : clamp(room / 2 - c * img, room - img, 0))
-    frame.style.height = `${h}px`; img.style.width = `${pic.w}px`; img.style.height = `${pic.h}px`; img.style.transform = `translate(${place(bx + bw / 2, iw, w)}px,${place(by + bh / 2, ih, h)}px) scale(${k})`
+    // The light falls on the line being read, which at the foot of a page isn't the middle of what's shown
+    const lit = (k: number, at: number[]) => { const m = s.says[k]?.mark; return m?.length ? (Math.min(...m.map((v) => v[1])) + Math.max(...m.map((v) => v[1] + v[3]))) / 2 : at[1] + at[3] / 2 }
+    const top = place(by + bh / 2, ih, h), glow = `${Math.round(clamp((top + mix(lit(n - 1 < 0 ? n : n - 1, a), lit(n, b), t) * ih) / h, .3, .86) * 100)}%`
+    if (frame.style.getPropertyValue('--glow') !== glow) frame.style.setProperty('--glow', glow)
+    frame.style.height = `${h}px`; img.style.width = `${pic.w}px`; img.style.height = `${pic.h}px`; img.style.transform = `translate(${place(bx + bw / 2, iw, w)}px,${top}px) scale(${k})`
     for (const m of layer.querySelectorAll<HTMLElement>('[data-mark]')) { const [on, nth] = m.dataset.mark!.split(' ').map(Number); m.style.transform = `scaleX(${on > n ? 0 : on < n ? 1 : ease(f, .26 + nth * .12, .46 + nth * .12)})`; m.style.opacity = on < n ? '.45' : '1' }
   }
+  /** Names set in type come one at a time, and nothing else moves. */
+  function type(layer: HTMLElement, i: number, f: number) {
+    const s = film.shots[stops[i].shot], n = stops[i].say, had = s.says[n - 1]?.show ?? 0, by = s.says[n].show ?? had, each = .5 / Math.max(1, by - had)
+    layer.querySelectorAll<HTMLElement>('.su-x-item').forEach((e, k) => { e.style.opacity = String(k < had ? 1 : k < by ? ease(f, .06 + (k - had) * each, .06 + (k - had) * each + .12) : 0) })
+  }
   function photo(layer: HTMLElement, i: number, f: number, whole: number) {
-    const s = film.shots[stops[i].shot], n = stops[i].say, img = layer.querySelector<HTMLElement>('.su-x-photo-in')!; img.style.transform = `scale(${s.tree ? 1 + .03 * whole : 1.14 - .1 * ease(whole)})`
+    const s = film.shots[stops[i].shot], n = stops[i].say, img = layer.querySelector<HTMLElement>('.su-x-photo-in')!; img.style.transform = `scale(${s.tree || s.cap ? 1 + .03 * whole : 1.14 - .1 * ease(whole)})`
     if (!s.tree) return
     // Without a line that brings the names in, they're there from the start. A line can hold some of them back.
-    const from = s.says.findIndex((x) => x.cue === 'tree'), a = s.says[n - 1]?.lit, b = s.says[n].lit, turn = ease(f, .12, .5), dim = (names: string) => mix(!a || names.split(' ').some((x) => a.includes(x)) ? 1 : .16, !b || names.split(' ').some((x) => b.includes(x)) ? 1 : .16, turn)
+    const from = s.says.findIndex((x) => x.cue === 'tree'), a = s.says[n - 1]?.lit, b = s.says[n].lit, turn = ease(f, .12, .5), dim = (names: string) => mix(on(a, names), on(b, names), turn), on = (l: string[] | undefined, names: string) => { const all = names.split(' '); return !l || all.some((x) => l.includes(x)) ? 1 : all.some((x) => s.homes?.[x]) ? .6 : .2 }
     layer.querySelectorAll<HTMLElement>('[data-names]').forEach((p) => { p.style.setProperty('--on', String(dim(p.dataset.names!))) })
     layer.querySelectorAll<SVGPathElement>('.su-x-tree path').forEach((p, k) => { p.style.clipPath = `inset(-10% -100% ${100 - 100 * (n > from ? 1 : n < from ? 0 : ease(f, .06 + (k >> 1) * .24, .3 + (k >> 1) * .24))}% -100%)` })
     layer.querySelectorAll<SVGPathElement>('.su-x-drop path').forEach((p, k) => { p.style.clipPath = `inset(-10% -100% ${100 - 100 * (n > from ? 1 : n < from ? 0 : ease(f, .26 + k * .24, .36 + k * .24))}% -100%)` })
     layer.querySelectorAll<HTMLElement>('.su-x-last').forEach((p, k) => { p.style.opacity = String(n > from ? 1 : n < from ? 0 : ease(f, .2 + (k >> 1) * .24, .34 + (k >> 1) * .24)) })
+  }
+
+  // Without the live map, a flight is two pictures of it: the first goes closer to where the second looks, and turns into it on the way. A phone always flies like this, since opening the map
+  // would stop it for half a second. The lines are carried along by both.
+  interface View { e: HTMLImageElement; pic: Pic; on: number; x: number; y: number; dx: number; dy: number; by: number }
+  const stillOf = (i: number) => { const s = stops[i] && film.shots[stops[i].shot]; if (!s?.stills || s.kind !== 'map') return null; const name = s.stills[Math.min(s.stills.length - 1, stops[i].say)], e = stills.find((x) => x.dataset.still === `${name}${small ? '-small' : ''}`); return e ? { name, e, pic: film.pics[e.dataset.still!] } : null }
+  const inPic = (pic: Pic, [a, b]: readonly [number, number, ...number[]]): [number, number] => { const fit = Math.max(W / pic.w, H / pic.h); return [(a - .5) * pic.w * fit + W / 2, (b - .5) * pic.h * fit + H / 2] }
+  const view = (s: { e: HTMLImageElement; pic: Pic }, on: number, by: number, to: readonly [number, number, ...number[]] = [.5, .5]): View => {
+    const [x, y] = inPic(s.pic, to), hold = (at: number, all: number) => clamp((by - 1) * (all / 2 - at), -(by - 1) * (all - at), (by - 1) * at)
+    return { ...s, on, x, y, by, dx: hold(x, W), dy: hold(y, H) }
+  }
+  function viewsAt(i: number, f: number): View[] {
+    const b = stillOf(i); if (!b) return []
+    const a = stillOf(i - 1), here = camOf(i)!, from = film.shots[stops[i].shot].says[stops[i].say].from ?? camOf(i - 1), out = !!from && from.d < here.d, p = ease(f, 0, .6), late = .03 * f
+    if (!a || a.name === b.name) return [view(b, 1, from && a?.name !== b.name ? (out ? 1.2 - .2 * p : 1 + .08 * p) + late : 1.08 + late)]
+    const toB = a.pic.eyes?.[b.name], toA = b.pic.eyes?.[a.name]
+    return out ? [view(a, 1, 1.08 + late), view(b, ease(p, .05, .6), 1.42 - .42 * p + late, toA)] : [view(a, 1, 1.1 + .5 * p, toB), view(b, ease(p, .3, .8), 1 + .08 * p + late)]
+  }
+  /** Where a line runs on the screen: in the picture that's there, and between two of them while one turns into the other */
+  function inViews(views: View[], id: string) {
+    const [a, b = a] = views.map((v) => (v.pic.ways?.[id] ?? []).map((q) => { const [x, y] = inPic(v.pic, q); return [v.x + (x - v.x) * v.by + v.dx, v.y + (y - v.y) * v.by + v.dy] as [number, number] })), on = views[1]?.on ?? 0
+    return !a ? [] : a.map((q, k): [number, number] => [mix(q[0], b[k][0], on), mix(q[1], b[k][1], on)])
   }
 
   function draw(v: number) {
@@ -66,7 +107,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
       const on = seen[n]; if (l.style.opacity !== String(on)) { l.style.opacity = String(on); l.style.visibility = on ? 'visible' : 'hidden' }
       if (!on || film.shots[n].kind === 'map') return
       const j = clamp(i, stops.findIndex((s) => s.shot === n), stops.findLastIndex((s) => s.shot === n)), g = n === k ? f : n < k ? 1 : 0, whole = clamp((v - starts[n]) / ((starts[n + 1] ?? total) - starts[n]))
-      if (scenes[n]) scenes[n]!(stops[j].say + Math.min(.9999, g), W, H, small); else if (film.shots[n].kind === 'paper') paper(l, j, g); else photo(l, j, g, whole)
+      if (scenes[n]) scenes[n]!(stops[j].say + Math.min(.9999, g), W, H, small); else if (film.shots[n].kind === 'paper') paper(l, j, g); else if (film.shots[n].kind === 'type') type(l, j, g); else photo(l, j, g, whole)
     })
     const near = k + (f > .5 && stops[i + 1] && stops[i + 1].shot !== k ? 1 : 0), tone = (n: number) => (film.shots[n]?.tone === 'dark' ? 1 : 0), into = was && was.shot !== k ? ease(v, stop.from - FADE, stop.from + FADE) : 1, ahead = next && next.shot !== k ? ease(v, next.from - FADE, next.from + FADE) : 0
     const night = mix(mix(tone(was?.shot ?? k), tone(k), into), tone(near), ahead); page.toggleAttribute('data-dark', tone(k) > .5); dark.style.opacity = String(night); light.style.opacity = String(1 - night)
@@ -77,21 +118,20 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
     lines.style.visibility = maps ? 'visible' : 'hidden'
     if (maps) {
       const here = camOf(i) ?? (camOf(i + 1) || camOf(i - 1))!, before = shot.kind === 'map' && shot.says[stop.say].from || camOf(i - 1) || here, t = ease(f, 0, .6), late = camOf(i) ? f : v < stop.from + .5 ? 1 : 0, cam = { x: mix(before.x, here.x, t), z: mix(before.z, here.z, t), d: Math.exp(mix(Math.log(before.d), Math.log(here.d), t)) * (1 - .035 * late) }
-      const fly = still ? null : o.map?.now() ?? null, cue = film.shots[k].kind === 'map' ? shot.says[stop.say].cue : undefined, old = was && film.shots[was.shot].kind === 'map' ? film.shots[was.shot].says[was.say].cue : undefined, on = (c?: string) => (c === 'night' ? 1 : 0)
-      dusk.style.opacity = String(.62 * mix(on(old), on(cue), ease(f, 0, .4)))
+      const fly = still ? null : o.map?.now() ?? null, cue = film.shots[k].kind === 'map' ? shot.says[stop.say].cue : undefined, evening = (n: number) => { const s = stops[n] && film.shots[stops[n].shot]; return s?.kind === 'map' ? EVENING[s.says[stops[n].say].cue ?? ''] ?? .46 : null }, dim = evening(i) ?? evening(i + 1) ?? evening(i - 1) ?? .46
+      dusk.style.opacity = String(mix(evening(i - 1) ?? dim, dim, ease(f, 0, .4)))
       if (fly) { fly.setView({ x: cam.x, z: cam.z, d: cam.d, sel: null }); const g = cue === 'family' ? 0 : 1; if (g !== ghosted) fly.ghost(ghosted = g) } else ghosted = -1
       // Until the map is here, or without one, it's a picture of the same place, with the lines where they'd be in it.
-      const holds = film.shots[k].kind === 'map' ? k : film.shots[k + 1]?.kind === 'map' ? k + 1 : k - 1, set = film.shots[holds].stills ?? [], name = set[Math.min(set.length - 1, holds === k ? stop.say : 0)]
-      let shown: Pic | undefined
-      for (const e of stills) { const mine = !fly && e.dataset.still === `${name}${small ? '-small' : ''}`; e.style.opacity = mine ? '1' : '0'; if (mine) shown = film.pics[e.dataset.still!] }
-      const fit = shown ? Math.max(W / shown.w, H / shown.h) : 1, ways = (shown as { ways?: Record<string, [number, number][]> } | undefined)?.ways
+      const holds = film.shots[k].kind === 'map' ? k : film.shots[k + 1]?.kind === 'map' ? k + 1 : k - 1, on1 = holds === k ? i : holds > k ? i + 1 : i - 1, views = fly ? [] : viewsAt(on1, holds === k ? f : holds > k ? 0 : 1)
+      for (const e of stills) { const v = views.find((x) => x.e === e); e.style.opacity = v ? String(v.on) : '0'; if (v) { e.style.transformOrigin = `${v.x}px ${v.y}px`; e.style.transform = `translate(${v.dx}px,${v.dy}px) scale(${v.by})` } }
       drawLines(lines, W, H, small, film.lines.map((l, n) => {
         const d = drawnAt[n], s = d < 0 ? null : stops[d], far = !s || i < d ? 0 : i > d ? 1 : ease(f, .06, .6), lit = (j: number) => { const x = stops[j] && film.shots[stops[j].shot].kind === 'map' ? film.shots[stops[j].shot].says[stops[j].say] : null; return x && (x.draw?.includes(l.id) || x.bright?.includes(l.id)) ? 1 : .12 }
-        const points = !far ? [] : fly ? wayOf(l).map(([x, z]) => { const p = fly.proj(x, .05, z); return p && p[2] > 0 ? [p[0], p[1]] as [number, number] : null }) : (ways?.[l.id] ?? []).map(([a, b]): [number, number] => [(a * shown!.w - shown!.w / 2) * fit + W / 2, (b * shown!.h - shown!.h / 2) * fit + H / 2])
-        return { points, far: points.length ? far : 0, bright: mix(i === d ? 1 : lit(i - 1), lit(i), ease(f, 0, .35)), ends: l.ends }
+        const points = !far ? [] : fly ? wayOf(l).map(([x, z]) => { const p = fly.proj(x, .05, z); return p && p[2] > 0 ? [p[0], p[1]] as [number, number] : null }) : inViews(views, l.id)
+        return { points, far: points.length ? far : 0, bright: mix(i === d ? 1 : lit(i - 1), lit(i), ease(f, 0, .35)), ends: l.ends, off: l.off }
       }), red, face)
       lines.style.opacity = String(film.shots[k].kind === 'map' ? 1 : seen[holds] ? (k < holds ? ahead : 1 - into) : 0)
     } else dusk.style.opacity = '0'
+    if (small) page.style.setProperty('--room', `${rooms[k]}px`)
     if (i !== at) { at = i; o.onStop(i) }
   }
 

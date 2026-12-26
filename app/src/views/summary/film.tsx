@@ -26,7 +26,7 @@ export function Film(props: ViewProps & { film: FilmStory }) {
   useEffect(() => { const t = setTimeout(() => setRest(true), 900); return () => clearTimeout(t) }, [])
   useEffect(() => () => lent.current?.hold(0), [])
   useLayoutEffect(() => {
-    const p = play(page.current!, box(), { film, stops, first: own.current, still, small, map: still ? null : { hold: (x) => lent.current?.hold(x), now: () => lent.current?.now() ?? null }, onStop: setAt,
+    const p = play(page.current!, box(), { film, stops, first: own.current, still, small, map: still || small ? null : { hold: (x) => lent.current?.hold(x), now: () => lent.current?.now() ?? null }, onStop: setAt,
       onRest(i) { own.current = i; if (stopAt(live.current.path, film, stops) !== i) live.current.setPath(pathTo(film, stops, i), 'replace') } })
     run.current = p; return () => { p.stop(); run.current = null }
   }, [film, still, small, full])
@@ -58,13 +58,15 @@ export function Film(props: ViewProps & { film: FilmStory }) {
   }, [full])
 
   const whole = useMemo(() => { const m = new Map<string, Picture>(); for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) if (!m.has(x.id)) m.set(x.id, x); return m }, [f])
-  const now = stops[at] ?? stops[0], near = (k: number) => rest || Math.abs(k - now.shot) < 2, shot = film.shots[now.shot], opens = shot.pic && film.pics[shot.pic].id ? whole.get(film.pics[shot.pic].id!) : undefined
+  // Pictures come a few shots ahead of the one that's on, and stay once they're here. A computer has the map itself, so it only asks for the pictures of it that are next.
+  const got = useRef(new Set<string>()), ask = (key: string, k: number, ahead: number) => { const on = got.current; if (Math.abs(k - now.shot) < 2 || rest && k > now.shot && k - now.shot <= ahead) on.add(key); return on.has(key) }
+  const now = stops[at] ?? stops[0], near = (k: number) => ask(String(k), k, 9), shot = film.shots[now.shot], opens = shot.pic && film.pics[shot.pic].id ? whole.get(film.pics[shot.pic].id!) : undefined
   const maps = [...new Set(film.shots.flatMap((s) => s.stills ?? []))].map((x) => (small ? `${x}-small` : x)).filter((x) => film.pics[x])
 
   return (
     <div class="su-page su-x-film dw" ref={page} data-small={small} data-fits="true" data-still={still || undefined} data-cover={full || undefined} onFocusCapture={(e) => { const s = (e.target as HTMLElement).closest<HTMLElement>('[data-stop]'); if (s && !s.hasAttribute('data-on')) run.current?.go(Number(s.dataset.stop), true) }}>
       <div class="su-x-stage">
-        {maps.map((x) => <img key={x} class="su-x-still" data-still={x} src={near(film.shots.findIndex((s) => s.stills?.includes(x.replace(/-small$/, '')))) ? setOf(film.pics[x]).src : undefined} alt="" />)}
+        {maps.map((x) => <img key={x} class="su-x-still" data-still={x} src={film.shots.some((s, k) => s.stills?.includes(x.replace(/-small$/, '')) && ask(x, k, small || still ? 9 : 1)) ? setOf(film.pics[x]).src : undefined} alt="" />)}
         <i class="su-x-dusk" /><canvas class="su-x-lines" aria-hidden="true" />
         <i class="su-x-veil is-dark" /><i class="su-x-veil is-light" />
         {film.shots.map((s, k) => <Layer key={s.at} s={s} k={k} film={film} near={near(k)} small={small} />)}
@@ -91,17 +93,20 @@ export function Film(props: ViewProps & { film: FilmStory }) {
 /** What's behind the words in one shot. The map has nothing of its own here: it's the site's own map, under everything. */
 function Layer({ s, k, film, near, small }: { s: Shot; k: number; film: FilmStory; near: boolean; small: boolean }) {
   const p = s.pic ? film.pics[s.pic] : null, img = p && near ? setOf(p) : null
+  if (s.kind === 'type') return (
+    <div class="su-x-layer is-type is-dark" data-shot={k}><div class="su-x-items" data-many={(s.items?.length ?? 0) > 1 || undefined}>{(s.items ?? []).map((x, i) => <b key={i} class="su-x-item">{x}</b>)}</div>{s.caption && <p class="su-x-note">{s.caption}</p>}</div>)
+  if (s.kind === 'sea') return <div class="su-x-layer is-window" data-shot={k}><canvas aria-hidden="true" /></div>
   if (s.kind === 'map' || !p) return <div class="su-x-layer" data-shot={k} />
   if (s.kind === 'window') return <div class="su-x-layer is-window" data-shot={k}><canvas aria-hidden="true" /><img class="su-x-behind" src={img?.src} alt="" /></div>
   if (s.kind === 'paper') return (
-    <div class={`su-x-layer is-paper is-${s.tone}`} data-shot={k}><figure class="su-x-frame"><div class="su-x-print"><div class="su-x-sheet"><img {...img} sizes={small ? '160vw' : '90vw'} alt={p.alt} />
+    <div class={`su-x-layer is-paper is-${s.tone}${s.wide ? ' is-wide' : ''}`} data-shot={k}><figure class="su-x-frame"><div class="su-x-print"><div class="su-x-sheet"><img {...img} sizes={small ? '160vw' : '90vw'} alt={p.alt} />
       {s.says.flatMap((x, n) => (x.mark ?? []).map((m, j) => <i key={`${n} ${j}`} class="su-x-hi" data-mark={`${n} ${j}`} style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%`, width: `${m[2] * 100}%`, height: `${m[3] * 100}%` }} />))}</div></div>
       {s.caption && <figcaption>{s.caption}</figcaption>}</figure></div>)
   // Each pair of last names stands over the one they lead to, and a line comes down from both. Across is in parts of the photo, and the names stand wider than it.
-  const tree = s.tree ?? [], order = [...tree].sort((a, b) => a.to[0] - b.to[0]), spots = tree.flatMap((t) => t.names.map((name, j) => ({ name, to: t.to, x: 11 + (order.indexOf(t) * 2 + j) * (78 / (tree.length * 2 - 1)) })))
+  const tree = s.tree ?? [], order = [...tree].sort((a, b) => a.to[0] - b.to[0]), spots = tree.flatMap((t) => t.names.map((name, j) => ({ name, to: t.to, x: (small ? 13 : 11) + (order.indexOf(t) * 2 + j) * ((small ? 74 : 78) / (tree.length * 2 - 1)) })))
   return (
-    <div class={`su-x-layer is-photo is-${s.tone}${tree.length ? ' has-tree' : ''}`} data-shot={k}><figure class="su-x-frame" style={{ '--ratio': p.w / p.h, '--most': `${Math.round(p.w * 1.9)}px` }}>
+    <div class={`su-x-layer is-photo is-${s.tone}${tree.length ? ' has-tree' : ''}${s.homes ? ' has-homes' : ''}${s.cap ? ' is-small' : ''}${s.whole ? ' is-across' : ''}`} data-shot={k}><figure class="su-x-frame" style={{ '--ratio': p.w / p.h, '--most': `${s.cap ?? Math.round(p.w * 1.9)}px` }}>
       <div class="su-x-photo"><img class="su-x-photo-in" {...img} sizes={small ? '80vw' : '50vw'} alt={p.alt} />{tree.length > 0 && <svg class="su-x-drop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{tree.map((t, i) => <path key={i} data-names={t.names.join(' ')} d={`M${t.to[0] * 100} 0 V${t.to[1] * 100}`} />)}</svg>}</div>
-      {tree.length > 0 && <div class="su-x-tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{spots.map(({ x, to, name }, i) => <path key={i} data-names={name} d={`M${x} 0 C${x} 62 ${to[0] * 100} 34 ${to[0] * 100} 100`} />)}</svg>{spots.map(({ name, x }) => <b key={name} class="su-x-last" data-names={name} style={{ left: `${x}%` }}>{name}</b>)}</div>}
+      {tree.length > 0 && <div class="su-x-tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{spots.map(({ x, to, name }, i) => <path key={i} data-names={name} data-x={x} data-to={to[0] * 100} d={`M${x} 0 C${x} 62 ${to[0] * 100} 34 ${to[0] * 100} 100`} />)}</svg>{spots.map(({ name, x }) => <b key={name} class="su-x-last" data-names={name} style={{ left: `${x}%` }}>{name}{s.homes && <small>{(s.homes[name] ?? []).map((h) => <span key={h}>{h}</span>)}</small>}</b>)}</div>}
       {s.caption && <figcaption>{s.caption}</figcaption>}</figure></div>)
 }
