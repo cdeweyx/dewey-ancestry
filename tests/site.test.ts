@@ -364,8 +364,8 @@ test('the landing goes in from a list of what it may hold, with none of the rese
 })
 test('where a page says how it knows, the research’s labels stop the build in any form', () => {
   for (const key of ['source', 'says', 'record', 'why']) {
-    for (const bad of ['Born there, probably.', 'Probably his brother’s farm.', 'It’s on record in the county.', 'A family story from Ada.', 'We don’t know who they were.', 'Two lists. We don’t know.']) assert.match(noteIn(bad, key) ?? '', /a label from the research/, `${key}: ${bad}`)
-    for (const good of ['We don’t know.', 'We don’t know', 'The clerk wrote “probably dead” beside it.', 'In the family tree', 'From the time they married, they farmed.', 'The county record, page 4.']) assert.equal(noteIn(good, key), null, `${key}: ${good}`)
+    for (const bad of ['Born there, probably.', 'Probably his brother’s farm.', 'It’s on record in the county.', 'A family story from Ada.', 'We don’t know who they were.', 'Two lists. We don’t know.', 'The clerk wrote “Amos. Probably his son.', '“Amos, probably “the younger” one.', 'A page 9" tall, probably his, with "Amos" on it.', 'It says "Amos." Probably "Amos Merrow".', 'It says “Amos”, probably “the younger”.', "The clerk wrote 'probably dead'."]) assert.match(noteIn(bad, key) ?? '', /a label from the research/, `${key}: ${bad}`)
+    for (const good of ['We don’t know.', 'We don’t know', 'The clerk wrote “probably dead” beside it.', 'The clerk wrote "probably dead."', '("Probably dead")', 'In the family tree', 'From the time they married, they farmed.', 'The county record, page 4.']) assert.equal(noteIn(good, key), null, `${key}: ${good}`)
   }
   for (const word of ['Probably', 'On record', 'Family story']) assert.ok(noteIn(word, 'text'), word)
   assert.equal(noteIn('They probably walked.', 'text'), null, 'and the words of a story are the Writer’s')

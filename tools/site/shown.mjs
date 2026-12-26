@@ -17,7 +17,8 @@ const NOTES = [
 /** These hold addresses, ids and marks, and nobody reads them. */
 const UNSEEN = /^(?:id|ids|src|srcset|url|find|from|file|folder|where|kind|parts|flight|landing|rest|sizes|go|to|level|own|close|made|slug|key)$/
 const unlinked = (t) => t.replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
-const unquoted = (t) => t.replace(/“[^”]*”|"[^"]*"/g, ' ')
+/** Without what's inside a quotation. Both ends have to be real: a mark that's left open, or an inch mark, takes nothing out with it. */
+const unquoted = (t) => t.replace(/“[^“”]*”|(?<![\p{L}\p{N}])"(?=\S)[^"“”]*(?<=\S)"(?![\p{L}\p{N}])/gu, ' ')
 /** Every string in a file that could show on a page, with where it is. A link in the words keeps its words and loses its address. */
 export function* words(x, at = '') {
   if (typeof x === 'string') yield [at, unlinked(x)]
