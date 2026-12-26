@@ -75,7 +75,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .row-of .dw-round { flex: none; --d: var(--panel-face-row); margin-block: -3px; }
 
 /* With a "?" in the row, the name is the button, as large as the row, and the "?" is over it. */
-.row-of.has-mark { position: relative; } .has-mark .dw-name { text-align: left; } .has-mark .dw-name::after { content: ''; position: absolute; inset: 0; }
+.row-of.has-mark { position: relative; } .has-mark .dw-name { text-align: left; } .has-mark .dw-name::before { content: ''; position: absolute; inset: 0; }
 
 /* ---- the red line from them to Conor */
 .line-of h3 { font-weight: 400; margin: 0 0 var(--dw-1); }

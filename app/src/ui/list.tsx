@@ -71,7 +71,7 @@ function Everyone({ f, onOpen, heading }: { f: Family; onOpen(id: string): void;
       <p class="sr" role="status">{q.trim() ? `${found} found` : ''}</p>
       {!found && <div class="nobody"><p><b>Nobody here matches “{q.trim()}”</b></p><p>Try the first few letters, or a place.</p></div>}
       {groups.map(([name, ps]) => <section key={name} class="group">{name && <h2>{name} <small>{ps.length}</small></h2>}
-        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><FaceSlot p={p} /><span class="row-name"><b>{nameFor(f, p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? tidy(kinWord(f, p)) : yearsOf(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? yearsOf(p) : sayPlace(mainSpot(p)) ?? 'Place not known'}</span></span></button></li>)}</ul>
+        <ul class="rows">{ps.map((p) => <li key={p.id}><button onClick={() => onOpen(p.id)}><FaceSlot p={p} /><span class="row-name"><b>{nameFor(f, p)}{also.get(p.id) && <i>, {also.get(p.id)}</i>}</b><small>{q.trim() || sort !== 'close' ? tidy(kinWord(f, p)) : yearsOf(p)}</small></span><span class="row-side"><span>{q.trim() || sort !== 'close' ? yearsOf(p) : sayPlace(mainSpot(p))}</span></span></button></li>)}</ul>
       </section>)}
     </div>
   )
