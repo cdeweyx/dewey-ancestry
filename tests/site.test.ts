@@ -23,7 +23,7 @@ import { otherFaces } from '../tools/still/retake.mjs'
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
-import { nearestSea, seaIn } from '../app/src/views/sea.ts'
+import { isDrawn, nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 import { isNewer, renew, tryAgain } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
@@ -621,6 +621,10 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
   const sea = [40, 90, 120, 255], land = [230, 215, 175, 255]
   assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
   assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
+})
+test('a map that hasn’t drawn is never taken for the name: see-through or solid black, whichever its canvas has', () => {
+  assert.equal(isDrawn([0, 0, 0, 255]), false); assert.equal(isDrawn([0, 0, 0, 0]), false); assert.equal(isDrawn([90, 120, 160, 200]), false)
+  for (const px of [[40, 90, 120, 255], [230, 215, 175, 255], [0, 0, 9, 255]]) assert.equal(isDrawn(px), true)
 })
 test('the Summary’s own class names start with su-, so an older style with the same name never lands on it', () => {
   const at = path.join(import.meta.dirname, '../app/src/views/summary'), css = readFileSync(path.join(at, 'summary.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

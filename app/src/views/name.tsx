@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nearestSea, seaIn } from './sea.ts'
+import { isDrawn, nearestSea, seaIn } from './sea.ts'
 import { Case } from '../ui/case.tsx'
 
 /** The last piece of map somebody saw, for the name to unfold. For this visit only. */
@@ -14,7 +14,7 @@ const told = new Set<() => void>()
 export function takeStrip(canvas: HTMLCanvasElement | null) {
   // A map that isn't moving isn't being drawn either. This asks it for one more frame, and this comes right after it.
   canvas?.dispatchEvent(new PointerEvent('pointermove', { clientX: -99, clientY: -99, pointerType: 'mouse' }))
-  // A map at rest draws only every other frame or so, and an undrawn one reads as empty, so this tries a few in a row.
+  // A map at rest draws only every other frame or so, and an undrawn one reads as blank, so this tries a few in a row.
   let left = 10
   const look = () => {
     try {
@@ -33,18 +33,19 @@ export function takeStrip(canvas: HTMLCanvasElement | null) {
       const s = document.createElement('canvas'), t = s.getContext('2d')!, n = 144 / canvas.clientWidth; s.width = 144; s.height = Math.max(1, Math.round(canvas.clientHeight * n)); t.drawImage(canvas, 0, 0, s.width, s.height)
       const at = spots[nearestSea(spots.map(([x, y]) => seaIn(t.getImageData(Math.round(x * n), Math.round(y * n), Math.max(1, Math.round(w * n)), Math.max(1, Math.round(h * n))).data)))]
       if (at) g.drawImage(canvas, at[0] * k, at[1] * k, w * k, h * k, 0, 0, W, H)
-      if (at && g.getImageData(W / 2, H / 2, 1, 1).data[3] === 255) { seen = c.toDataURL('image/jpeg', .8); told.forEach((f) => f()) }
+      if (at && isDrawn(g.getImageData(W / 2, H / 2, 1, 1).data)) { seen = c.toDataURL('image/jpeg', .8); told.forEach((f) => f()) }
       else if (--left) requestAnimationFrame(look)
     } catch { /* the last one, or plain paper */ }
   }
   requestAnimationFrame(look)
 }
 
-/** Takes one strip soon after the map has settled, so the name has a real piece of it even when it's first pressed from another view. */
+/** Takes one strip soon after the map has settled, so the name has a real piece of it even when it's first pressed from another view. `on` is only while the map
+ * is awake, and coming back to it starts over. It tries for 8 seconds, since the map can take 5 to wake. */
 export function useStrip(canvas: { current: HTMLCanvasElement | null }, on: boolean) {
   useEffect(() => {
     if (!on || seen) return
-    let n = 0; const t = setInterval(() => { if (seen || n++ > 8) return clearInterval(t); takeStrip(canvas.current) }, 400)
+    let n = 0; const t = setInterval(() => { if (seen || n++ > 20) return clearInterval(t); takeStrip(canvas.current) }, 400)
     return () => clearInterval(t)
   }, [on])
 }
