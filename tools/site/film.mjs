@@ -7,7 +7,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { plain } from './story.mjs'
 
-const KINDS = ['window', 'map', 'photo', 'paper', 'type', 'sea'], CUES = { window: ['day', 'dusk', 'inside', 'pass', 'gleam', 'order', 'nobody', 'ram', 'push', 'run', 'morning'], map: ['night', 'day'], photo: ['tree'], paper: [], type: [], sea: ['night', 'evening'] }, MOST = 22
+const KINDS = ['window', 'map', 'photo', 'paper', 'type', 'sea'], CUES = { window: ['day', 'dusk', 'inside', 'pass', 'gleam', 'order', 'nobody', 'ram', 'push', 'run', 'morning'], map: ['night', 'day'], photo: ['tree'], paper: [], type: [], sea: ['night', 'evening'] }, MOST = 22, LONG = 140
 const list = (v) => (Array.isArray(v) ? v : []), str = (v) => (typeof v === 'string' ? v.trim() : '')
 const inside = (r) => Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n >= 0) && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 1.001 && r[1] + r[3] <= 1.001
 const cams = (s) => [s.cam, s.from].filter(Boolean).flatMap((c) => [c, c.small].filter(Boolean))
@@ -41,7 +41,7 @@ export function filmWrong(film, { find, people, hosted = false }) {
     for (const [n, x] of list(s.says).entries()) {
       const where = `${at}, line ${n + 1},`, t = plain(x.t), many = t.split(/\s+/).filter(Boolean).length
       words(t, where); words(str(x.unsure), where)
-      if (!many) bad.push(`${where} has no words`); if (many > MOST) bad.push(`${where} has ${many} words, and ${MOST} is the most`)
+      if (!many) bad.push(`${where} has no words`); if (many > MOST) bad.push(`${where} has ${many} words, and ${MOST} is the most`); else if (t.length > LONG) bad.push(`${where} has ${t.length} letters, and ${LONG} is what fits over a picture on a phone`)
       for (const [, id] of str(x.t).matchAll(/\]\(([^)\s]+)\)/g)) if (!ids.has(id)) bad.push(`${where} opens a page nobody has (${id})`)
       if (x.cue && !CUES[s.kind].includes(x.cue)) bad.push(`${where} asks for something that kind of shot can't do (${x.cue})`)
       for (const b of [x.look, x.near, ...list(x.mark)]) if (b && !inside(b)) bad.push(`${where} points outside its picture`)

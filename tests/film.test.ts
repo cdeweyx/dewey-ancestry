@@ -13,6 +13,7 @@ const line = (f: any, at: string, n = 0) => f.shots.find((s: any) => s.at === at
 test('the made-up film has nothing wrong with it, on this Mac or online', () => { assert.equal(wrong(() => {}), ''); assert.equal(wrong(() => {}, { hosted: true }), '') })
 test('a line is short, sure of itself, and has no dash', () => {
   assert.match(wrong((f) => { line(f, 'june').t = 'word '.repeat(23) }), /23 words/)
+  assert.match(wrong((f) => { line(f, 'june').t = 'grandmothers '.repeat(12) }), /155 letters/)
   assert.match(wrong((f) => { line(f, 'june').t = 'June probably found it.' }), /isn't sure/)
   assert.match(wrong((f) => { line(f, 'june').t = 'June \u2014 she found it.' }), /dash/)
   assert.match(wrong((f) => { line(f, 'june').t = '' }), /no words/)
