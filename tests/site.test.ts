@@ -527,6 +527,14 @@ test('git refuses the real family: names, photos, databases and family files', (
   assert.ok(check('a.json', JSON.stringify({ private: true, people: [] }, null, 1)).length)
   assert.equal(realNames('/nowhere', sample()).size, 0)
 })
+test('one file may have a picture inside it, the name on its cloth, and only byte for byte', () => {
+  const at = 'app/src/art/the-deweys-case.svg', real = readFileSync(new URL(`../${at}`, import.meta.url)), check = (f: string, body: Buffer, names = new Map()) => checkFiles([f], { names, read: () => body })
+  assert.deepEqual(check(at, real), [])
+  const inside = real.indexOf(';base64,') + 1000
+  for (const i of [inside, 0, real.length - 1]) { const b = Buffer.from(real); b[i] = b[i] === 65 ? 66 : 65; assert.match(check(at, b)[0] ?? '', /packed inside/, `byte ${i}`) }
+  assert.match(check(at, Buffer.concat([real, Buffer.from('\n')]))[0], /packed inside/); assert.match(check('app/src/art/other.svg', real)[0], /packed inside/, 'the same file by another name')
+  assert.match(check(at, real, new Map([[fingerprint('The Deweys'), 'p777']]))[0] ?? '', /p777/, 'and its words are still read')
+})
 
 const get = (url: string, o: http.RequestOptions = {}, body?: string) => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((ok, no) => { const r = http.request(url, o, (res) => { let s = ''; res.on('data', (c) => (s += c)); res.on('end', () => ok({ status: res.statusCode!, body: s, headers: res.headers })) }); r.on('error', no); r.end(body) })
 const root = path.join(box, 'served')
@@ -636,8 +644,10 @@ test('the first moment is the Overview: the still under everything, and the name
   assert.ok(!/bodoni/i.test(page)); assert.ok(page.includes(/const FIRST = '(.+)'/.exec(at('app/src/main.tsx'))![1])); assert.ok(page.indexOf('class="first"') < page.indexOf('id="root"') && page.indexOf('id="root"') < page.indexOf('<script src="./first.js"'))
   assert.ok(/<div class="dw name"[^>]*><span class="dw-case"><svg/.test(named) && named.includes('<path')); assert.equal(nameFirst(page, 'The Merrows'), page); assert.throws(() => nameFirst('<p>', 'The Deweys'), /first moment/)
 })
-test('the name’s shadow is a box’s, not a live effect worked out on every paint', () => {
-  const css = readFileSync(new URL('../app/src/styles/case.css', import.meta.url), 'utf8'); assert.ok(!/drop-shadow|filter:/.test(css)); assert.equal(css.match(/box-shadow:/g)?.length, 2)
+test('the name has no live effects: its weave is a small picture, on plain cloth so it’s never bare, and its shadow is a box’s', async () => {
+  const at = (f: string) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8'), svg = at('art/the-deweys-case.svg'), pic = Buffer.from(/<image [^>]*href="data:image\/webp;base64,([^"]+)"/.exec(svg)![1], 'base64'), { width, height } = await sharp(pic).metadata(), css = at('styles/case.css')
+  assert.ok(!/<filter|feTurbulence/.test(svg)); assert.ok(!/drop-shadow|filter:/.test(css)); assert.equal(css.match(/box-shadow:/g)?.length, 2); assert.deepEqual([width, height], [198 * 3, 49 * 3]); assert.ok(pic.length < 6000, `${pic.length} bytes`)
+  assert.ok(svg.indexOf('fill="url(#cloth)"') > 0 && svg.indexOf('fill="url(#cloth)"') < svg.indexOf('<image')); assert.ok(/feTurbulence/.test(at('art/the-deweys-cloth.svg')))
 })
 test('there’s no page before the Overview, in the code or its words', () => {
   const src = new URL('../app/', import.meta.url), files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.(tsx?|css|js|html)$/.test(x))

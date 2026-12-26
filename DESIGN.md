@@ -105,7 +105,7 @@ Small controls and side panels are glass, on the map and on plain pages alike.
 
 `app/src/art/the-deweys-case.svg` is a green cloth map case with the name in gilt and the edge of a folded map showing. It's 196 by 47, and the map's edge adds 4. On a phone it's 144 wide, or 130 on one 360 wide.
 
-- Its shadow is a plain box shadow. A live shadow effect made the first press slower.
+- The weave is a small picture inside that file, three times the size, and the shadow is a plain box shadow. As live effects they made the first press slower. The weave's drawing is `the-deweys-cloth.svg`: change it there, then run `node tools/site/cloth.mjs`. The private-data check allows that one file by its exact contents, so a new picture needs Conor's yes and a new number there.
 - It looks the same over the map and on a plain page. No dark box behind it, and no place or date inside it.
 - **Pointed at:** one edge of the map slips out, 42px.
 - **Pressed:** you go home at once. As you go, the map comes out in four folds, showing the old map of where you were, then folds away.
