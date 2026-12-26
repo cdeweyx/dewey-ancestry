@@ -6,7 +6,6 @@ import { createHash } from 'node:crypto'
 import { constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { runInNewContext } from 'node:vm'
 import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
 import { packChapters, readChapters } from './chapters.mjs'
@@ -18,6 +17,7 @@ import { readCredits } from './credits.mjs'
 import { behindDoor, listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
+import { packLanding } from './landing.mjs'
 import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
 import { packFilm } from './film.mjs'
@@ -216,17 +216,6 @@ async function writePicture(x, out, crops, joined) {
   return { ...rest, ...sizeNote(missing), ...(await writeSizes(file, out, WIDTHS)), ...(x.kind !== 'Record' || x.calm ? {} : joined[x.id] ? { line: await joinLines(file, joined[x.id], out) } : x.zoom ? { line: await lineCuts(file, x.zoom, out) } : {}), face: face ? (await writeSizes(await squareFace(face, x.id.startsWith('face-') ? crops[x.people[0]] : null), out, [120, 270, 400, 800])).sizes : null }
 }
 
-/** The landing's own list is a script, so it opens from a file too. Run it on its own and read what it registers. */
-export function readLandings(dir) {
-  const file = path.join(dir, 'index.js')
-  if (!existsSync(file)) return {}
-  let list = {}
-  const box = { LANDINGS: (v) => { list = v } }
-  box.window = box
-  runInNewContext(readFileSync(file, 'utf8'), box, { timeout: 1000 })
-  return list
-}
-
 const stamp = (dir) => { const h = createHash('sha256'); const walk = (d) => { for (const n of readdirSync(d).sort()) { const f = path.join(d, n); const s = statSync(f); if (s.isDirectory()) walk(f); else h.update(`${path.relative(dir, f)}:${s.size}:${Math.round(s.mtimeMs)}`) } }; walk(dir); return h.digest('hex').slice(0, 10) }
 
 /** The same data with nothing in it that names one of these: a field that is one goes, and so does a thing in a list whose own id is one. */
@@ -326,18 +315,23 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
   }
 
   const has = { flight: null, landing: null }, unsure = []
-  let landings = {}
+  let landings = {}, towns = {}
   for (const name of ['flight', 'landing']) {
     const from = parts?.[name]
     if (!from || !existsSync(path.join(from, `${name}.js`))) continue
     if (hosted && !existsSync(path.join(from, 'hosted-ok'))) { console.warn(`Left out the ${name}: its maps and pages aren't marked for hosting yet`); continue }
     // The folder's name changes with what's in it, so a browser can keep every file and never ask again. Asking again on every
     // landing is what made a phone's memory climb.
+    if (name === 'landing') {
+      const made = packLanding({ from, out: tmp, ids, stamp })
+      towns = made.towns; unsure.push(...made.wrong, ...unsureWrong({ landing: towns }, living))
+      if (made.folder) has.landing = `${made.folder}/landing.js`
+      if (!made.wrong.length) landings = Object.fromEntries(Object.entries(towns).map(([id, v]) => [id, { level: str(v.level) || 'place', place: str(v.place), pitch: pitches[v.place]?.pitch ?? 48, at: spotOf(str(v.place), id, everyone) }]))
+      continue
+    }
     const folder = `${name}-${stamp(from)}`
     cpSync(from, path.join(tmp, 'parts', folder), { recursive: true, filter: (f) => !path.basename(f).startsWith('.') })
     has[name] = `parts/${folder}/${name}.js`
-    if (name === 'landing') unsure.push(...unsureWrong({ landing: readLandings(from) }, living))
-    if (name === 'landing') landings = Object.fromEntries(Object.entries(readLandings(from)).filter(([id]) => ids.has(id)).map(([id, v]) => [id, { level: str(v.level) || 'place', place: str(v.place), pitch: pitches[v.place]?.pitch ?? 48, at: spotOf(str(v.place), id, everyone) }]))
   }
 
   // Files made for one view alone: parts/views/<view> in the data folder. Its folder's name changes with what's in it, like the others.
@@ -413,7 +407,7 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
   if (!mapOnly) wrong.push(...lostCouples(family, site, couples)) // nobody reads the stills' small copy
   wrong.push(...(await checkCuts({ out: tmp, views, sources, held: macOnly })))
   if (!list || existsSync(list)) { const heavy = tooHeavy(tmp); if (trying) heavy.forEach((x) => console.warn(x)); else wrong.push(...heavy) } else console.warn('The flight has no first.json, so its files wait for its code and nothing weighs the first visit')
-  wrong.push(...notesIn(site, 'site.json', saidYes))
+  wrong.push(...notesIn(site, 'site.json', saidYes), ...notesIn(towns, 'landing', saidYes))
   for (const [id, at] of Object.entries(views)) for (const f of readdirSync(path.join(tmp, at)).filter((n) => n.endsWith('.json'))) wrong.push(...notesIn(read(path.join(tmp, at, f)), `${id}/${f}`, saidYes))
   for (const id of lostMark(site, finds)) wrong.push(`A picture that's kept off Artifacts lost its mark: ${id}`)
   if (whole && family.madeUp) wrong.push('This is the made-up family, and a real build never says so or shows it')

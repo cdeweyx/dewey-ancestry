@@ -298,9 +298,12 @@ test('a record about somebody living doesn’t open from any view', () => {
   const x = pic('theirs', 900, 100), photo = pic('photo', 900, 600, { kind: 'Photo' }), f = family([{ ...person('p1', [x, photo]), living: true }])
   assert.deepEqual(piecesFor(f, [x, photo]).map((y) => y.id), ['photo'])
 })
-test('a very big wall is laid out while nobody notices', () => {
-  const all = Array.from({ length: 1200 }, (_, n): Shape => ({ shape: n % 5 === 0 ? 6 : 1.4, strip: n % 5 === 0, cap: 900, year: 2000 - Math.floor(n / 60) * 10 }))
-  for (const wall of [() => layPhone(all, 350), () => layColumns(all, 1211)]) { const t = performance.now(), rows = wall(); assert.ok(performance.now() - t < 1500); assert.equal(order(rows).length, 1200) }
+test('a very big wall doesn’t take more work than it should', () => {
+  // Counts how often the layout looks at a picture, not the time, so a busy Mac gets the same answer. It's 30 and 10 million today, about a second or less of each on a quiet one.
+  for (const [most, wall] of [[45e6, (all: Shape[]) => layPhone(all, 350)], [16e6, (all: Shape[]) => layColumns(all, 1211)]] as const) {
+    let looks = 0; const all = Array.from({ length: 1200 }, (_, n) => new Proxy<Shape>({ shape: n % 5 === 0 ? 6 : 1.4, strip: n % 5 === 0, cap: 900, year: 2000 - Math.floor(n / 60) * 10 }, { get: (x, k) => { looks++; return Reflect.get(x, k) } }))
+    assert.equal(order(wall(all)).length, 1200); assert.ok(looks > 1e6 && looks < most, `${looks} looks`)
+  }
 })
 test('a line under a title that only says the names and the year again isn’t shown', () => {
   const had = ['Walter and Ada', 'About 2009', 'Walter Merrow', 'Ada Merrow']
