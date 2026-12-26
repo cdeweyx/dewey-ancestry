@@ -636,6 +636,9 @@ test('the first moment is the Overview: the still under everything, and the name
   assert.ok(!/bodoni/i.test(page)); assert.ok(page.includes(/const FIRST = '(.+)'/.exec(at('app/src/main.tsx'))![1])); assert.ok(page.indexOf('class="first"') < page.indexOf('id="root"') && page.indexOf('id="root"') < page.indexOf('<script src="./first.js"'))
   assert.ok(/<div class="dw name"[^>]*><span class="dw-case"><svg/.test(named) && named.includes('<path')); assert.equal(nameFirst(page, 'The Merrows'), page); assert.throws(() => nameFirst('<p>', 'The Deweys'), /first moment/)
 })
+test('the name’s shadow is a box’s, not a live effect worked out on every paint', () => {
+  const css = readFileSync(new URL('../app/src/styles/case.css', import.meta.url), 'utf8'); assert.ok(!/drop-shadow|filter:/.test(css)); assert.equal(css.match(/box-shadow:/g)?.length, 2)
+})
 test('there’s no page before the Overview, in the code or its words', () => {
   const src = new URL('../app/', import.meta.url), files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.(tsx?|css|js|html)$/.test(x))
   assert.deepEqual(files.filter((x) => /op-start|start here|everyone we’ve found|first-view/i.test(readFileSync(new URL(x, src), 'utf8'))), [])
