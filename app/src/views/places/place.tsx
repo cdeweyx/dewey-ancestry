@@ -2,9 +2,9 @@ import type { ComponentChildren, CSSProperties, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { beside, kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
+import { beside, kindWord, kinWord, MEANS, nameFor, NOT_OURS } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
-import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
+import { altFor, faceOf, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { truth } from '../../ui/person.tsx'
 import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Span, type Stay, toldAs, unplaced } from './count.ts'
 import type { Chapter, Files } from './files.ts'
@@ -15,7 +15,7 @@ import { aboard, afterName, byPart, cantPlace, held, inside, leaving, lookOf, ne
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
 /** How sure we are, after the words it's about. Pressed, it says what that means, the same as on a person's page. The space keeps the two apart when they're read aloud. */
-function Told({ children: label, means }: { children: string; /** for a kind of picture, which has no meaning of its own yet */ means?: string }) {
+function Told({ children: label, means }: { children: string; /** what to say instead: a kind of picture has no meaning of its own, and an opening can have a doubt of its own */ means?: string }) {
   const [on, set] = useState(false)
   const say = means ?? MEANS[label as Label], word = truth(label) || tidy(label)
   if (!say) return <><Gap /><span class="pl-told">{word}</span></>
@@ -137,7 +137,7 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
         const sure = beside(move?.label ?? line?.label, move?.words)
         return <li key={x.person.id} class="dw-story">
           {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${afterName(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? `${firstName(x.person)}${x.next?.kind === 'died' ? '' : ' was'} ` : ''}${nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
-          {sure && <Told>{sure}</Told>}
+          {sure && <Told means={move ? undefined : line?.doubt}>{sure}</Told>}
         </li>
       })}</ul>
     </section>
@@ -218,7 +218,7 @@ export function Crossings(c: Common) {
         return <li key={v.id}>
           <h2 class="dw-part"><button class="pl-to-ship" data-place={`crossings/${v.id}`} onClick={() => onPlace(['crossings', v.id])}><span class="dw-link">The {v.ship}</span></button></h2><p class="dw-small">{wayOf(v)}<Told>{v.label}</Told></p>
           {says?.chapter ? <><Rows {...c} stays={named.map((person) => ({ person, from: null, to: null }))} />{more && <button class="dw-link pl-more" aria-label={`${more} on the ${v.ship}`} onClick={() => onPlace(['crossings', v.id])}>{more}</button>}</>
-            : <ul role="list">{lines(v.people, v.ship).map(({ p, l }) => <li key={p.id}><button class="pl-who dw-name" onClick={() => onPerson(p.id)}><span class="dw-link">{nameFor(f, p)}</span></button><p class="dw-fact">{tidy(l.text)}{l.label !== v.label && <Told>{l.label}</Told>}</p></li>)}</ul>}
+            : <ul role="list">{lines(v.people, v.ship).map(({ p, l }) => <li key={p.id}><button class="pl-who dw-name" onClick={() => onPerson(p.id)}><span class="dw-link">{nameFor(f, p)}</span></button><p class="dw-fact">{tidy(l.text)}{l.label !== v.label && <Told means={l.doubt}>{l.label}</Told>}</p></li>)}</ul>}
         </li>
       })}</ul>
     </article>

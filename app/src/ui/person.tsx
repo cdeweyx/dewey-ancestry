@@ -4,12 +4,12 @@ import { type Family, type Kin, type Near, around, doubtOf, breaks, heardDoubt, 
 import { fewDates, lifeInOrder, type Moment, opening, shortLife, whereNot } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
-import { apart, beside, firstName, fromTo, keptAt, kindWord, kinLine, longest, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
+import { apart, beside, firstName, fromTo, keptAt, kindWord, kinLine, longest, lower, meaning, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
 import { familyKnows, picturesOf } from '../data/chapters.ts'
 import { papersIn } from '../data/papers.ts'
 import { ARRIVE, CALM, STILL, isStill } from '../motion.ts'
 import { useSmall } from '../settings.ts'
-import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
+import { Gap, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
 
 interface Props { f: Family; p: Person; onOpen(id: string): void; onPicture(list: Pic[], i: number): void; onLand?: (() => void) | null; /** From a page with no map in it */ onSee?: (() => void) | null; /** Where a chapter can be read. A page without it doesn't offer any */ onChapter?(slug: string): void; heading: preact.Ref<HTMLHeadingElement> }
@@ -40,8 +40,6 @@ export const truth = (l: Label | string | null | undefined) => (l === 'In the fa
 const probably = (l: Label | string | null | undefined, p?: Person) => { const said = truth(l), name = p && firstName(p); return said === 'Probably' && name ? `Probably ${tidy(name)}` : said }
 /** A birth or a wedding the family was there for doesn't need a label that also covers guesses from 1500. Neither does any date of somebody the family knows (`near`). */
 const firstHand = (source?: string, near = false, text = '') => near && /^(Born|Baptized|Died|Buried)\b/.test(text) || familyKnows(source)
-/** On record needs no words of its own: the record comes right after it. */
-const meaning = (l: Label | null) => (l && MEANS[l] ? `${tidy(l === 'In the family tree' ? 'Family story' : l)}. ${tidy(MEANS[l])}` : '')
 
 /** The label on the thing to press, where even "On record" is said. */
 const said = (l: Label | null) => (l ? truth(l) || tidy(l) : '')
@@ -56,8 +54,8 @@ const pressIt = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') 
 /** Where something was read. A record this page has a picture of is one to press, and it opens there. The rest is plain words. */
 export const Source = ({ text, pics, onPicture }: { text: string; pics: Pic[]; onPicture: Props['onPicture'] }) => <>{papersIn({ pictures: pics }, text).map(({ text: s, paper }, i) => (paper ? <span key={i} role="button" tabIndex={0} class="paper-of dw-link" aria-label={`${tidy(s)}. See the page`} onClick={() => onPicture(pics, pics.indexOf(paper))} onKeyDown={pressIt}>{tidy(s)}</span> : tidy(s)))}</>
 /** Something we say about somebody. Its label follows the last word, so it's clear what it's about. A long one stops at a sentence until somebody wants the rest. */
-export function Told({ text, label, source = '', near, pics = [], onPicture = () => {}, class: cls = 'dw-story' }: { text: string; /** The pictures on this page, for a record that's one of them */ pics?: Pic[]; onPicture?: Props['onPicture']; /** It's a date of somebody the family knows */ near?: boolean; label: Label | null; source?: string; class?: string }) {
-  const l = firstHand(source, near, text) ? null : label, says = [meaning(l), source && <Source text={source} pics={pics} onPicture={onPicture} />].filter(Boolean)
+export function Told({ text, label, source = '', doubt, near, pics = [], onPicture = () => {}, class: cls = 'dw-story' }: { text: string; /** The pictures on this page, for a record that's one of them */ pics?: Pic[]; onPicture?: Props['onPicture']; /** It's a date of somebody the family knows */ near?: boolean; label: Label | null; source?: string; /** Why we aren't sure of it, in one sentence of its own */ doubt?: string; class?: string }) {
+  const l = firstHand(source, near, text) ? null : label, says = [tidy(meaning(l, doubt)), source && <Source text={source} pics={pics} onPicture={onPicture} />].filter(Boolean)
   const [all, setAll] = useState(false), [start, rest] = opening(tidy(text)), { on, press } = useHow(said(beside(l, text)), says.length > 0)
   return (
     <div class="told">
@@ -71,7 +69,7 @@ export function Told({ text, label, source = '', near, pics = [], onPicture = ()
 const Reasons = ({ of, p, onPicture, known = () => false }: { of: Moment[]; p: Person; onPicture: Props['onPicture']; known?(m: Moment): boolean }) => {
   const groups = new Map<string, Moment[]>()
   for (const m of of) if (m.source || !known(m)) { const k = `${known(m)}|${m.label}|${m.source}`; groups.set(k, [...(groups.get(k) ?? []), m]) }
-  return <ul>{[...groups].map(([k, ms]) => <li key={k}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{known(ms[0]) ? '' : `${meaning(ms[0].label) || (ms[0].source ? '' : 'On record.')} `}{ms[0].source && <Source text={ms[0].source} pics={picturesOf(p)} onPicture={onPicture} />}</span></li>)}</ul>
+  return <ul>{[...groups].map(([k, ms]) => <li key={k}><b>{ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</b><span>{known(ms[0]) ? '' : `${tidy(meaning(ms[0].label)) || (ms[0].source ? '' : 'On record.')} `}{ms[0].source && <Source text={ms[0].source} pics={picturesOf(p)} onPicture={onPicture} />}</span></li>)}</ul>
 }
 /** How we know a year that's only at the top of the page, when there's no list of dates to say it under. */
 const Known = ({ of, p, onPicture }: { of: Moment[]; p: Person; onPicture: Props['onPicture'] }) => { const { on, press } = useHow('', true); return <div class="told">{press}{on && <div class="how-says dw-small"><Reasons of={of} p={p} onPicture={onPicture} /></div>}</div> }
@@ -139,7 +137,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   return (
     <>
       <Ink f={f} p={p} onPicture={onPicture} />
-      {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} pics={picturesOf(p)} onPicture={onPicture} />}
+      {p.story && <Told text={p.story.text} label={p.story.label} source={p.story.source} doubt={p.story.doubt} pics={picturesOf(p)} onPicture={onPicture} />}
       {short && (alike ? <Told text={short.map((m) => m.text).join(' ')} label={short[0].label} source={short[0].source} near={p.near} pics={picturesOf(p)} onPicture={onPicture} /> : <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} label={m.label} source={m.source} near={p.near} pics={picturesOf(p)} onPicture={onPicture} />)}</div>)}
       {top.length > 0 && <Known of={top} p={p} onPicture={onPicture} />}
       {short && whereNot(f, p) && <p class="dw-story">{whereNot(f, p)}</p>}

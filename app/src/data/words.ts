@@ -58,6 +58,11 @@ const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 /** The label to put beside some words. "Probably" is said once: words that already say it need no label, and after a sentence that isn't in doubt it would read as if that one were. Every view uses this one rule. */
 export const beside = <L extends Label | string>(label: L | null | undefined, words: string | null | undefined): L | null => (!label || (label === 'Probably' && /\bprobably\b/i.test(words ?? '')) ? null : label)
 
+/** What each label means, for when somebody presses one. */
+export const MEANS: Record<Label, string> = { 'On record': '', Probably: 'We think this is right, but no record settles it.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
+/** What a pressed label says: the words' own doubt when they have one, and what the label means when they don't. "On record" says nothing, since the record comes right after it. */
+export const meaning = (label: Label | null | undefined, doubt?: string) => doubt || (label && MEANS[label] ? `${label === 'In the family tree' ? 'Family story' : label}. ${MEANS[label]}` : '')
+
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
 /** A first and last name, like everybody else's. The middle one is only for searching. */
