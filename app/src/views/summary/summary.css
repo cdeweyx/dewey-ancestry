@@ -29,8 +29,8 @@
 .v-summary .su-ring > :first-child { opacity: .13; }
 .v-summary .su-ring > :last-child { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); }
 .v-summary [data-fits='false'] .su-next { visibility: hidden; }
-/* Out of the way while the names move, and still the button a keyboard is on. */
-.v-summary [data-flying] .su-next { opacity: 0; pointer-events: none; }
+/* The arrow stays where it is while the names go by under it, so it can be pressed again. A thumb on it then presses, and never drags the page. */
+.v-summary [data-moving] .su-ways > * { touch-action: none; }
 .v-summary [data-lost] { visibility: hidden; }
 /* A picture that didn't come keeps its frame and its shape, and says so in it. */
 .v-summary :is(.su-round, .su-line, .su-whole):has(> .su-lost) { position: relative; background: var(--dw-wall-edge); }

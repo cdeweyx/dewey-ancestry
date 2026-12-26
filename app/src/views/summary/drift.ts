@@ -40,13 +40,13 @@ export function pushes() {
   }
 }
 
-const TAKES = 950
+const TAKES = 950, /** How long a step is there whole before a press made on the way to it goes on */ SEEN = 300
 export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; /** Somebody pressed something on a step that's still on its way: it's there at once */ land(i: number): void; stop(): void }
 /** Runs the page. `onStep` hears which step it's on, once it's there. */
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), held = steps.filter((s) => s.matches('.is-plain')), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
   const touch = matchMedia('(pointer: coarse)').matches
-  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0
+  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0, more = 0, beat = 0
 
   const measure = () => {
     const was = tops, y = box.scrollTop, size = [wide, high].join()
@@ -94,7 +94,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
       const t = e.dataset.town!, p = on(a, t), q = on(b, t), k = big.indexOf(q!), n = Number(e.dataset.to) - 1, line = b.querySelector<HTMLElement>(`[data-where="${n}"]`), name = b.querySelector<HTMLElement>(`[data-name="${n}"]`)
       if (p && line && name) {
         const to = here(b, line), at = here(b, name), z = at.k * .8, wide = e.offsetWidth, right = at.x + at.wide / 2 > innerWidth / 2 ? 1 : 0, end = { ...to, wide: wide * to.k, x: to.x + right * (to.wide - wide * to.k) }
-        out.set(e, { from: here(a, p), to: end, by: { ...at, k: z, wide: wide * z, x: at.x + right * (at.wide - wide * z), y: at.y + DRAWN * at.k * .16 }, at: n === 1 ? [.2, .55] : p.closest('.su-town') ? [.16, .38] : [.1, .42], swing: n === 1 && high < 480 ? innerWidth * .28 : 0 })
+        out.set(e, { from: here(a, p), to: end, by: { ...at, k: z, wide: wide * z, x: at.x + right * (at.wide - wide * z), y: at.y + DRAWN * at.k * .16 }, at: n === 1 ? [.2, .55] : p.closest('.su-town') ? [.16, .38] : [.1, .42], swing: n === 1 && high < 480 ? innerWidth * .28 : 0, rises: n === 1 && innerWidth <= 760 && high >= 480 })
       } else if (p && q && !(a.matches('.is-apart') && k < 0)) out.set(e, { from: here(a, p), to: here(b, q), at: [.12, k < 0 ? .84 : big.length > 2 ? .46 : .68] })
       else if (!p && q && k > 0) out.set(e, comes(here(b, big[k - 1]), here(b, q), k, big.length - 1, b.matches('.is-ground')))
     }
@@ -132,8 +132,11 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
 
   /** The places give way to the three names here, and there's more to see, so it takes longer. */
   const first3 = (i: number) => !!steps[i]?.matches('.is-places') && !!steps[i + 1]?.matches('.is-open')
-  const halt = () => { cancelAnimationFrame(frame); frame = 0; goal = -1; delete page.dataset.moving }
+  /** A step still to go, asked for during a slide */
+  const forget = () => { more = 0; clearTimeout(beat) }
+  const halt = () => { forget(); cancelAnimationFrame(frame); frame = 0; goal = -1; delete page.dataset.moving }
   const go = (i: number) => {
+    forget()
     const to = Math.max(0, Math.min(steps.length - 1, i))
     if (still || !fits) { halt(); box.scrollTop = tops[to]; draw(); return }
     if (goal === to || (goal < 0 && to === at && Math.abs(box.scrollTop - tops[to]) < 1)) return
@@ -141,13 +144,14 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     const start = box.scrollTop, began = performance.now(), takes = Math.abs(tops[to] - start) < high * .5 ? TAKES * .6 : first3(Math.min(at, to)) && Math.abs(at - to) === 1 ? TAKES * 1.9 : TAKES
     const tick = (now: number) => {
       const p = Math.min(1, Math.max(0, (now - began) / takes)); box.scrollTop = start + (tops[to] - start) * (.5 * smooth(p) + .5 * (1 - (1 - p) ** 3))
-      if (p < 1) frame = requestAnimationFrame(tick); else { halt(); draw() }
+      if (p < 1) frame = requestAnimationFrame(tick); else { const n = more; halt(); draw(); if (n) beat = window.setTimeout(() => go(at + n), SEEN) }
     }
     frame = requestAnimationFrame(tick)
   }
   const jump = (i: number) => { halt(); box.scrollTop = tops[i]; arrive(i); draw() }
-  const land = (i: number) => { const y = box.scrollTop; if (moves && (goal >= 0 || i !== at || y < tops[i] - 1 || y > tops[i] + over[i] + 1)) jump(i) }
-  const by = (n: number) => go((goal >= 0 ? goal : Math.max(0, at)) + n)
+  const land = (i: number) => { forget(); const y = box.scrollTop; if (moves && (goal >= 0 || i !== at || y < tops[i] - 1 || y > tops[i] + over[i] + 1)) jump(i) }
+  // A press during a slide counts once, and waits for its step to be seen first. One that turns back goes at once, since that step was just here.
+  const by = (n: number) => { if (goal < 0) go(Math.max(0, at) + n); else if (goal + n === at) go(at); else more = n }
 
   // About half of what the bars leave clear at a time, so no line is ever passed over.
   const read = (n: number) => {
@@ -170,7 +174,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     if (!fits || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
     e.preventDefault(); const n = push(e.deltaMode ? e.deltaY * 40 : e.deltaY, performance.now(), still ? 350 : TAKES * .8); if (n) by(n)
   }
-  const down = () => { touched = true; if (goal >= 0) halt() }, up = () => { touched = false }
+  const down = (e: TouchEvent) => { touched = true; if ((e.target as Element | null)?.closest?.('.su-ways')) return; if (goal >= 0) halt(); else forget() }, up = () => { touched = false }
   // Tab goes to the step that has what's next. When it comes in from the rest of the page, that's the step on the screen, and not the first one or the last.
   const onKey = (e: KeyboardEvent) => { tab = e.type === 'keydown' && e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0 }, onPress = () => { tab = 0 }
   // The browser goes to what Tab landed on first, so the page is put back before anybody sees it.

@@ -1,6 +1,6 @@
 // The Summary stays on the step somebody is on: node tests/same-step.mjs [site folder] [chromium|webkit]
 // Out of Full Screen by Escape and by its button, a phone turned on its side and back, and the text made larger and smaller again.
-// And by keyboard: Tab after the page is loaded again, Next pressed twice, and Next in Full Screen with large text. Then pictures that don't load, Full Screen from any step, and somebody pressed while their step is still sliding in.
+// And by keyboard: Tab after the page is loaded again, Next pressed twice, and Next in Full Screen with large text. Then pictures that don't load, Full Screen from any step, somebody pressed while their step is still sliding in, and the arrow pressed again before a slide is over.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -18,7 +18,7 @@ async function open(width, height, touch, at = 0) {
   await p.goto(`${url}?views${all[at] ?? '#/summary'}`); await p.waitForSelector('.su-step h2', { state: 'attached' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900); return p
 }
 async function check(what, run) { try { await run() } catch (e) { ok(false, `${what}: stopped, ${e.message.split('\n')[0]}`) } }
-const later = [], soon = (what, run) => later.push(() => check(what, run))
+const later = [], soon = (what, run) => { if (what.includes(process.env.ONLY ?? '')) later.push(() => check(what, run)) } // ONLY='the arrow' runs one of them
 
 await check('addresses', async () => {
   const p = await open(1440, 900), n = await p.locator('.su-step').count(), found = [await said(p)]
@@ -128,6 +128,26 @@ for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`pressed on th
     await p.waitForFunction(() => /person=/.test(location.hash)); await p.waitForTimeout(500); await p.goBack(); await p.waitForTimeout(900); const now = await step(p); if (now !== i + 1 || await said(p) !== all[i]) off.push(`${i + 1} became ${now}`)
   }
   ok(n > 8 && !off.length, `somebody pressed while their step slides in, and Back, ${w}x${h}: ${off.join(', ') || `${n} times, always on that step`}`)
+})
+for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`the arrow, ${w}x${h}`, async () => {
+  const p = await open(w, h, touch), box = await p.locator('.su-next').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, press = () => (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y))
+  // What's under the thumb on every frame, and each step that stood whole on the screen, and for how long.
+  await p.evaluate(([x, y]) => {
+    window.log = { gone: 0, frames: 0, seen: {} }; let last = performance.now()
+    const look = (now) => { const e = document.querySelector('.su-next'), at = document.elementFromPoint(x, y), page = document.querySelector('.su-page'); log.frames++; if (!e.contains(at) || +getComputedStyle(e).opacity < 1) log.gone++
+      const v = document.querySelector('.v-summary').getBoundingClientRect().top, i = [...document.querySelectorAll('.su-room')].findIndex((r) => Math.abs(r.getBoundingClientRect().top - v) < 2) + 1; if (i && !('flying' in page.dataset)) log.seen[i] = (log.seen[i] ?? 0) + now - last; last = now; requestAnimationFrame(look) }
+    requestAnimationFrame(look)
+  }, [x, y])
+  const got = []
+  // One more press on the way, then three more, which count as one. Between places, into the three names, and between names.
+  for (const [i, extra] of [[1, 1], [5, 1], [7, 1], [3, 3]]) {
+    await p.evaluate((to) => { location.hash = to }, all[i - 1]); await p.waitForTimeout(500); await p.evaluate(() => { log.seen = {} })
+    await press(); for (let k = 0; k < extra; k++) { await p.waitForTimeout(k ? 90 : 300); await press() }
+    await p.waitForTimeout(4200); const now = await step(p), seen = await p.evaluate((k) => Math.round(log.seen[k] ?? 0), i + 1); if (now !== i + 2 || seen < 200) got.push(`from ${i} with ${extra} more: on ${now}, ${i + 1} seen for ${seen} ms`)
+  }
+  const { gone, frames } = await p.evaluate(() => log)
+  ok(!gone && frames > 100, `the arrow is there to press the whole way, ${w}x${h}: gone in ${gone} of ${frames} frames`)
+  ok(!got.length, `a press during a slide counts once, and no step goes by unseen, ${w}x${h}: ${got.join('; ') || 'every time'}`)
 })
 // A few at a time in the one browser.
 await Promise.all([0, 1, 2, 3].map(async () => { for (let run; (run = later.shift());) await run() }))
