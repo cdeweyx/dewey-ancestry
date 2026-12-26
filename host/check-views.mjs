@@ -77,7 +77,8 @@ const films = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).ma
 if (folders.filter((n) => /^view_summary-/.test(n)).length > 1) wrong.push('The copy has more than one Story')
 if (!films.length && told2.length && existsSync(own)) wrong.push('Our Story is a film now, and the copy still has the steps')
 for (const t of films) {
-  const rules = new Set(existsSync(ruled) ? read(ruled).rules.map((x) => x.id) : [])
+  const list = existsSync(ruled) ? read(ruled).rules : null, rules = new Set(Array.isArray(list) ? list.map((x) => x.id) : [])
+  if (!rules.size) wrong.push("Can't read which pictures may only be shown whole (site-content/picture-rules.json), so nobody can say the film keeps to them")
   wrong.push(...filmApart(t, existsSync(own) ? read(own) : null, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)) }))
   note.push(`The Story is a film: ${t.shots.length} shots with ${t.shots.flatMap((x) => x.says ?? []).length} lines compared with ours, ${Object.keys(t.pics).length} pictures checked for their own yes`)
 }

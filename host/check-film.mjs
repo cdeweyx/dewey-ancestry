@@ -1,4 +1,5 @@
 // The Story as a film, in a copy that's about to go up: it says what our own film says and nothing more, and each picture in it has its own yes.
+// The rules against cutting a picture are in the data folder, in site-content/picture-rules.json. check-views.mjs reads them there, and the build reads the same file.
 const SHIPS = ['alt', 'w', 'h', 'sizes', 'id', 'ways', 'eyes'], same = (a, b) => JSON.stringify(a) === JSON.stringify(b), str = (v) => (typeof v === 'string' ? v.trim() : '')
 /** What's wrong with the film in a copy. `ours` is film.json from the data folder. `goes` says whether a picture in the finds list may go up, `whole` whether it has a rule against cutting it, and `has` whether a file is in the copy. */
 export function filmApart(film, ours, { goes, whole, has }) {
