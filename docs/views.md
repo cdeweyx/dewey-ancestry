@@ -1,6 +1,6 @@
 # The six views, and how to add one
 
-The map is the first view, called Overview, and it's where everybody lands. Five simpler views sit beside it: **Tree, Artifacts, Timeline, Places and Summary**. The frame around them is built, and each one can be built by somebody else at the same time.
+The map is the first view, called Overview, and it's where everybody lands. Five simpler views sit beside it: **Tree, Artifacts, Timeline, Places and Summary**. The frame around them is built, and each one can be built by somebody else at the same time. The map's source code is in the data folder, not in git: `flight/source`, with its next change waiting in `flight/next-time`.
 
 ## What the frame does, so a view doesn't have to
 
