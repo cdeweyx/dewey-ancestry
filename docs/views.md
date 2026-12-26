@@ -82,6 +82,7 @@ When the data folder has `stories/finished/film/film.json`, the Story is a film:
 - **A phone never opens the live map for it.** That stopped the page for half a second. It gets two pictures of the map that turn into each other, with the lines drawn over both. A computer flies the real map, and has the same pictures until that's ready. They're `stills`, each with a `-small` one for a phone, and they're taken again when the map's look changes.
 - **On a phone the words come first,** and a picture gets the room left over the longest line of its shot.
 - **Drawn things say so in Credits,** and never claim to be one real building or skyline.
+- **`host/check-views.mjs` checks the film in a copy that's about to go up,** with `host/check-film.mjs`: it says what our `film.json` says, shot by shot, and every picture has its own yes. Which pictures may only be shown whole comes from `site-content/picture-rules.json` in the data folder, the same file the build reads. If that list is missing, the check stops.
 - **To test it:** `node tests/film.mjs`, and again with `build/sample-film webkit`.
 
 ## The Story's steps

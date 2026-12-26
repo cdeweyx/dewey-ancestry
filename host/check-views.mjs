@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
+import { filmApart } from './check-film.mjs'
 const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
@@ -71,7 +72,17 @@ for (const [f, t] of told2) {
     for (const x of [...(s.faces ?? []), ...(s.lines ?? []), ...(s.photo ? [s.photo] : [])]) { shown.add(x.id); if (mark.get(x.id) !== true && !(familyYes.has(x.id))) wrong.push(`${where} shows ${x.id}, and that isn't marked to go up`); if (!x.sizes?.length) wrong.push(`${where}: ${x.id} has no picture`); for (const z of x.sizes ?? []) if (!existsSync(path.join(SITE, z.src))) wrong.push(`${where}: the picture of ${x.id} isn't in the copy (${z.src})`) } })
   note.push(`The new Summary: ${t.steps.length} steps, ${texts} pieces of text compared with ours, ${shown.size} pictures checked for their own yes`)
 }
-if (!told2.length && folders.some((n) => /^view_summary-/.test(n))) {
+// Or it's a film, from its own folder. A copy has one Story, and when our folder has a film it's that one.
+const films = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map(read).filter((t) => Array.isArray(t.shots)), own = path.join(base, 'film/film.json'), ruled = path.join(DATA, 'site-content/picture-rules.json')
+if (folders.filter((n) => /^view_summary-/.test(n)).length > 1) wrong.push('The copy has more than one Story')
+if (!films.length && told2.length && existsSync(own)) wrong.push('Our Story is a film now, and the copy still has the steps')
+for (const t of films) {
+  const list = existsSync(ruled) ? read(ruled).rules : null, rules = new Set(Array.isArray(list) ? list.map((x) => x.id) : [])
+  if (!rules.size) wrong.push("Can't read which pictures may only be shown whole (site-content/picture-rules.json), so nobody can say the film keeps to them")
+  wrong.push(...filmApart(t, existsSync(own) ? read(own) : null, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)) }))
+  note.push(`The Story is a film: ${t.shots.length} shots with ${t.shots.flatMap((x) => x.says ?? []).length} lines compared with ours, ${Object.keys(t.pics).length} pictures checked for their own yes`)
+}
+if (!told2.length && !films.length && folders.some((n) => /^view_summary-/.test(n))) {
   if (!existsSync(story)) wrong.push('The copy has a Summary, and its story isn’t in stories/finished to compare it with')
   else {
     const all = read(story), text = files.filter((f) => /\.(html|js|css|json|svg|txt|webmanifest)$/.test(f)).map((f) => { const raw = readFileSync(f, 'utf8'); return { f, raw, words: tidy(raw) } }), told = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map(read)
