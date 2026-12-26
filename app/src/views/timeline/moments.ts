@@ -1,19 +1,11 @@
 import type { Family } from '../../data/family.ts'
-import { beside, kinWord, nameFor, underName } from '../../data/words.ts'
-import type { Label, Person, Picture } from '../../data/types.ts'
+import { kinWord, nameFor, underName } from '../../data/words.ts'
+import type { Person, Picture } from '../../data/types.ts'
 import type { Cut, Part } from '../../ui/fit.ts'
 
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
-interface Raw { id: string; year: number; title: string; text: string; label?: string | null; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** its picture has a rule against cutting it, at any size */ whole?: boolean; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; small?: Moment['small']; /** the parts above in files of their own, cut when the site was packed (tools/site/cuts.mjs) */ cuts?: (Cut & { use: 'look' | 'phone' | 'small' })[]; /** its source and its place in fewer words, for a phone */ short?: { from?: string; place?: string } }
-/** The words in two pieces, so the label after them never starts a line alone: everything, and the last word. An initial stays with the name it belongs to. */
-export function lastWord(words: string): [string, string] {
-  const s = words.replace(/ (?=\p{Lu}\.)/gu, '\u00a0'), at = Math.max(s.lastIndexOf(' '), s.lastIndexOf('-')) + 1
-  return [s.slice(0, at), s.slice(at)]
-}
-export interface Moment { id: string; year: number; title: string; text: string; label: Label | null; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; /** who each of them is to Conor, in the same order */ says: string[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; /** those parts in files of their own */ cuts: { part: Cut | null; phone: Cut[] | null; small: Cut | null } }
-const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
-/** How sure it is, unless its own words say so. */
-const label = (v: unknown, text: string) => beside(LABELS.find((l) => l === String(v ?? '').replace('’', "'")), text)
+interface Raw { id: string; year: number; title: string; text: string; unsure?: string; date?: string; people?: string[]; picture?: string | null; place?: string | null; source?: string; show?: string; /** its picture has a rule against cutting it, at any size */ whole?: boolean; /** the part of its picture the words are about, what a phone shows of it, one part or a few under each other, and the lines that matter, from the top */ look?: Part; phone?: Part[]; mark?: [number, number]; small?: Moment['small']; /** the parts above in files of their own, cut when the site was packed (tools/site/cuts.mjs) */ cuts?: (Cut & { use: 'look' | 'phone' | 'small' })[]; /** its source and its place in fewer words, for a phone */ short?: { from?: string; place?: string } }
+export interface Moment { id: string; year: number; title: string; text: string; /** why we aren't sure of it */ unsure?: string; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; /** who each of them is to Conor, in the same order */ says: string[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; /** those parts in files of their own */ cuts: { part: Cut | null; phone: Cut[] | null; small: Cut | null } }
 
 /** What a moment may show. "words" means never a picture, whatever the file says. "strip" means only the cut strip, with no way from it to the
  *  whole page. A rule we don't know shows nothing. */
@@ -43,7 +35,7 @@ export function readMoments(f: Family, file: unknown, base = ''): Moment[] {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
     const found = allowed(looking(pics.get(m.picture ?? ''), m.look), m.show), pic = found && m.whole ? { ...found, whole: true, line: null, zoom: null } : found, cut: Pick<Raw, 'look' | 'phone' | 'mark'> = pic && !m.show && !pic.whole ? m : {}
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, label: label(m.label, m.text), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), says: [], pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, ...(m.unsure ? { unsure: m.unsure } : {}), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), says: [], pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
   })
   const names = [...new Set(moments.flatMap((m) => m.people))].map((p) => nameFor(f, p)), shared = new Set(names.filter((n, i) => names.indexOf(n) !== i))
   for (const m of moments) m.says = m.people.map((p) => whoIs(f, p, shared.has(nameFor(f, p))))

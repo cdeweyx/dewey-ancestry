@@ -11,14 +11,14 @@ import { closerOf, firstOf, goldOf, leadOf, partOf, startOf, pageOf, rowOf, NONE
 import { wholeIsOpen } from '../app/src/views/artifacts/private.ts'
 import { COLUMNS, EDGE, INK, LIFT, LINES_TALL, LOOSE, PHONE, SIDEWAYS, STANDS, STRIP, THIN, UP_TO_WHITE } from '../app/src/views/artifacts/look.ts'
 
-const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', sure: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, label: null, missing: '', ...more })
+const pic = (id: string, width: number, height: number, more: Partial<Picture> = {}): Picture => ({ id, kind: 'Record', people: ['p1'], title: `Page ${id}`, caption: '', why: '', source: '', url: null, year: 1900, about: false, width, height, sizes: [{ w: width, src: `img/${id}.webp` }], zoom: null, reads: '', face: null, ...more })
 const person = (id: string, pictures: Picture[]): Person => ({ id, name: { full: `Merrow ${id}`, short: `Merrow ${id}`, first: 'Merrow', last: id, known: true }, living: false, back: 1, relation: 'Aunt', spouses: [], children: [], parents: [], born: null, died: null, places: [], proof: null, story: null, lines: [], pictures })
 const family = (people: Person[], relatives: Person[] = []) => buildFamily({ format: 1, title: 'The Merrows', madeUp: true, hosted: false, made: '', people, relatives, landings: {}, parts: { flight: null, landing: null } } as Site)
 
 const PHONES = Array.from({ length: 27 }, (_, i) => 288 + i * 13), LOW = [640, 664, 700, 752, 800], DESKS = Array.from({ length: 24 }, (_, i) => 590 + i * 48)
 /** Letters all as wide as each other, near enough to the real type. */
 const TYPE = { title: (t: string) => t.length * 8.6, small: (t: string) => t.length * 7.4, lines: [21, 20.25] as [number, number] }
-const shapes = (all: Piece[], desk = false): Shape[] => all.map((x) => ({ shape: x.shape, strip: x.strip, cap: x.cap, year: x.year, stone: x.stone, face: x.face, ...(desk && { words: wordsOf(x.title, x.under, '', TYPE) }) }))
+const shapes = (all: Piece[], desk = false): Shape[] => all.map((x) => ({ shape: x.shape, strip: x.strip, cap: x.cap, year: x.year, stone: x.stone, face: x.face, ...(desk && { words: wordsOf(x.title, x.under, TYPE) }) }))
 const order = (rows: WallRow[]) => rows.flatMap((r) => r.cols.flat().map((c) => c.i))
 /** Everything any wall has to be. Says what's wrong, and never who's in it. */
 function holds(rows: WallRow[], pieces: Piece[], room: number, gap: number) {
@@ -93,8 +93,7 @@ test('small scans hang beside others that fit, so there’s no hole and no print
 })
 test('the room for the words between two pictures is worked out from where their lines turn', () => {
   assert.equal(linesAt([], 4, 100), 0); assert.equal(linesAt([50, 40], 4, 100), 1); assert.equal(linesAt([50, 50], 4, 100), 2)
-  assert.equal(linesAt([40], 4, 100, [30, 20]), 1); assert.equal(linesAt([60], 4, 100, [30, 20]), 2, 'a doubt goes down whole'); assert.equal(linesAt([60], 4, 100, [60, 60]), 3)
-  const words = wordsOf('Walter and Ada in the garden by the old wall', 'About 1995', 'Probably Walter', TYPE)
+  const words = wordsOf('Walter and Ada in the garden by the old wall', 'About 1995, Walter', TYPE)
   assert.equal(words(1500), COLUMNS.words); for (let w = COLUMNS.narrow, last = Infinity; w < 900; w += 3) { const h = words(w); assert.ok(h <= last && h >= COLUMNS.words); last = h }
 })
 test('a picture two people share is on the wall once, with both of them', () => {
@@ -122,9 +121,9 @@ test('nothing is drawn past its own pixels, two to a dot on a sharp screen, and 
   const row = layPhone([{ shape: 24, strip: true, cap: 4000 }], 358)
   assert.ok(row[0].cols[0][0].h >= THIN && row[0].cols[0][0].w > 358, 'too long for a phone, so it slides'); assert.ok(24 > STRIP)
 })
-test('gravestones hang with the records, a face with no title stays off, and a face we aren’t sure of says so', () => {
-  const all = gather(family([person('p1', [pic('p1-stone', 800, 900, { kind: 'Photo' }), pic('face-p1', 300, 400, { kind: 'Photo', title: '' }), pic('old', 800, 900, { kind: 'Photo', label: 'Probably' }), pic('sure', 800, 900, { kind: 'Photo', label: 'On record' }), pic('town', 800, 900, { kind: 'From the time', label: 'From the time' })])]))
-  assert.deepEqual(only(all, 'records').map((x) => x.id), ['p1-stone']); assert.deepEqual(only(all, 'photos').map((x) => [x.id, x.label]), [['old', 'Probably'], ['sure', null], ['town', 'From the time']])
+test('gravestones hang with the records, and a face with no title stays off', () => {
+  const all = gather(family([person('p1', [pic('p1-stone', 800, 900, { kind: 'Photo' }), pic('face-p1', 300, 400, { kind: 'Photo', title: '' }), pic('old', 800, 900, { kind: 'Photo', unsure: 'Two boys had that name.' }), pic('sure', 800, 900, { kind: 'Photo' }), pic('town', 800, 900, { kind: 'From the time' })])]))
+  assert.deepEqual(only(all, 'records').map((x) => x.id), ['p1-stone']); assert.deepEqual(only(all, 'photos').map((x) => [x.id, x.under]), [['old', '1900, Merrow'], ['sure', '1900, Merrow'], ['town', '1900, Merrow']], 'and nothing on the wall says how sure we are, or where a picture is from')
 })
 
 test('the gold band goes on the row the title is about, and nowhere else', () => {
@@ -177,18 +176,16 @@ test('the line under a title says the year, and who, when the title leaves it ou
   assert.deepEqual(under('In the garden', { year: 2009 }), ['In the garden', '2009, Walter'])
   assert.deepEqual(under('Waving, 2003', { year: 2003, about: true }), ['Waving', 'About 2003, Walter'])
   assert.deepEqual(under('Walter in 2008', { year: 2008 }), ['Walter', '2008'])
-  assert.deepEqual(under('Walter at school', { year: 1900, label: 'Probably' }), ['Walter at school', '1900\u00a0 Probably Walter'])
-  assert.deepEqual(under('Harriet and Ada at home', { year: 1870, label: 'Probably', people: ['p1', 'p2', 'p3'] }), ['Harriet and Ada at home', '1870\u00a0 Probably Harriett and Ada'])
-  assert.deepEqual(under('The baker', { year: 1916, label: 'Probably', people: ['p1', 'p2'] }), ['The baker', '1916\u00a0 Probably Walter and Ada'])
-  assert.deepEqual(under('Walter, probably, rowing a boat', { year: 1935, label: 'Probably' })[1], '1935', 'said once')
-  assert.deepEqual(under('Bess Tull, from Walter\'s home', { kind: 'Photo', year: 1927, label: 'Probably' })[1], '1927', 'a photo of somebody else never says it’s Walter')
-  assert.deepEqual(under('Walter\'s gravestone', { label: 'Probably' })[1], '1900\u00a0 Probably Walter')
-  assert.deepEqual(under('Walter\'s street', { year: 1911, label: 'From the time' })[1], '1911\u00a0 Not from the family')
+  assert.deepEqual(under('Walter at school', { year: 1900, unsure: 'It could be a cousin.' }), ['Walter at school', '1900'])
+  assert.deepEqual(under('Harriet and Ada at home', { year: 1870, people: ['p1', 'p2', 'p3'] }), ['Harriet and Ada at home', '1870'])
+  assert.deepEqual(under('The baker', { year: 1916, people: ['p1', 'p2'] }), ['The baker', '1916, Walter and Ada'])
+  assert.deepEqual(under('Walter\'s gravestone')[1], '1900')
+  assert.deepEqual(under('Walter\'s street', { year: 1911, kind: 'From the time' })[1], '1911')
 })
 
 test('a title gives up the date at its end, however it’s said, and the line under it keeps what that says', () => {
   const at = (title: string, year: number | null = 1904, about = false) => { const x = dated(title, year, about); return `${x.title} | ${x.when}` }
-  for (const [end, when] of [[', 1904', '1904'], [' in 1904', '1904'], [' (1904)', '1904'], [', about 1904', 'About 1904'], [' about 1904', 'About 1904'], [' in about 1904', 'About 1904'], [', around 1904', 'About 1904'], [', circa 1904', 'About 1904'], [', c. 1904', 'About 1904'], [' (about 1904)', 'About 1904'], [', probably 1904', 'Probably 1904'], [', probably about 1904', 'Probably about 1904'], [', before 1904', 'Before 1904'],
+  for (const [end, when] of [[', 1904', '1904'], [' in 1904', '1904'], [' (1904)', '1904'], [', about 1904', 'About 1904'], [' about 1904', 'About 1904'], [' in about 1904', 'About 1904'], [', around 1904', 'About 1904'], [', circa 1904', 'About 1904'], [', c. 1904', 'About 1904'], [' (about 1904)', 'About 1904'], [', probably 1904', '1904'], [', probably about 1904', 'About 1904'], [', before 1904', 'Before 1904'],
     [', 1904 to 1906', '1904 to 1906'], [' from 1904 to 1906', '1904 to 1906'], [', 1903-1906', '1903 to 1906'], [', 1904\u201306', '1904 to 1906'], [', about 1904 to 1906', 'About 1904 to 1906'], [' between 1900 and 1906', 'Between 1900 and 1906'], [', 1904 or 1905', '1904 or 1905'], [', June 1904', 'June 1904'], [', June 5, 1904', 'June 5, 1904'], [' in the summer of 1904', 'Summer of 1904']]) assert.equal(at(`The old river${end}`), `The old river | ${when}`)
   assert.equal(at('The old river, 1904', 1904, true), 'The old river | About 1904'); assert.equal(at('The old river, 1904 to 1906', 1904, true), 'The old river | About 1904 to 1906')
   for (const t of ['The old river, 1911', 'The old river, about 1911', 'A letter from 1904', 'The class of 1904', 'The 1904 flood', '1904', 'River lot 1904']) assert.equal(at(t), `${t} | 1904`)
@@ -227,8 +224,8 @@ test('a phone opens on the newest photo of somebody, alone and as wide as the ro
 })
 test('a caption is never narrower than its longest word, and on a phone it has room to stay short', () => {
   const type: Type = { title: (t) => t.length * 9, small: (t) => t.length * 7, lines: [21, 20] }
-  assert.ok(leastOf('Beatrix Merrowsdaughter', '1885', '', type) >= 15 * 9); assert.ok(leastOf('A farm', '1885', 'Probably Merrowsdaughter', type) >= 15 * 7)
-  const long = 'Barnaby Merrow and Beatrix Merrowsdaughter Fenwick', least = leastOf(long, 'About 1885', '', type, PHONE.lines, 400); assert.ok(linesAt(long.split(' ').map(type.title), 9, least) <= 3); assert.equal(leastOf(long, '', '', type, [1, 1], 150) <= 153, true)
+  assert.ok(leastOf('Beatrix Merrowsdaughter', '1885', type) >= 15 * 9); assert.ok(leastOf('A farm', '1885, Merrowsdaughter', type) >= 15 * 7)
+  const long = 'Barnaby Merrow and Beatrix Merrowsdaughter Fenwick', least = leastOf(long, 'About 1885', type, PHONE.lines, 400); assert.ok(linesAt(long.split(' ').map(type.title), 9, least) <= 3); assert.equal(leastOf(long, '', type, [1, 1], 150) <= 153, true)
   const pic = (shape: number, least = 0, i = 0): Shape => ({ shape, strip: false, cap: 1200, year: 1900 - i, least })
   for (const room of [320, 335, 350, 390, 700, 1100, 1500]) for (let at = 0; at < 12; at++) {
     const all = Array.from({ length: 24 }, (_, i) => pic(0.5 + ((i * 7) % 11) / 8, i % 12 === at ? 150 : 0, i)), rows = room < 640 ? layPhone(all, room) : layColumns(all, room, room < 800 ? SIDEWAYS : COLUMNS)
@@ -273,15 +270,20 @@ test('any view’s pictures open in its own order, each once, and a story keeps 
   assert.deepEqual(piecesFor(f, [{ ...mine[1], caption: 'What the story says.' }])[0].says.map((y) => y.caption), ['What the story says.'])
 })
 test('a page two pictures share opens under the title and the words of the one somebody came from', () => {
-  const page = { sizes: [{ w: 900, src: 'img/card.webp' }] }, many = pic('many', 900, 600, { ...page, title: 'Walter and Ada on the card', caption: 'It names them both.', people: ['p1', 'p2'], label: 'On record', zoom: [0.5, 0.1, 0.4, 0.1] }), hers = pic('hers', 900, 600, { ...page, title: 'Nell on the card', caption: 'Nell is on the fourth line.', people: ['p3'], label: 'Probably', zoom: [0, 0.3, 0.3, 0.1] })
+  const page = { sizes: [{ w: 900, src: 'img/card.webp' }] }, many = pic('many', 900, 600, { ...page, title: 'Walter and Ada on the card', caption: 'It names them both.', people: ['p1', 'p2'], zoom: [0.5, 0.1, 0.4, 0.1] }), hers = pic('hers', 900, 600, { ...page, title: 'Nell on the card', caption: 'Nell is on the fourth line.', people: ['p3'], unsure: 'Two Nells lived there.', zoom: [0, 0.3, 0.3, 0.1] })
   const named_ = (id: string, first: string, pictures: Picture[]) => ({ ...person(id, pictures), name: { full: `${first} Merrow`, short: `${first} Merrow`, first, last: 'Merrow', known: true } }), f = family([named_('p1', 'Walter', [many]), named_('p2', 'Ada', [many]), named_('p3', 'Nell', [hers])])
   const [wall] = gather(f), [a] = piecesFor(f, [hers]), [b] = piecesFor(f, [many])
   assert.equal(gather(f).length, 1); assert.equal(wall.title, many.title); assert.equal(b, wall, 'the wall has the one with the most people')
   assert.deepEqual([a.title, a.says.map((y) => y.id), a.people], [hers.title, ['hers', 'many'], ['p3', 'p1', 'p2']]); assert.equal(a.id, wall.id, 'and it’s still that place on the wall')
   assert.deepEqual(rowOf(NONE, a), [...hers.zoom!, 0], 'the gold is on their line')
-  assert.match(a.sure, /^Probably Nell$/); assert.match(wall.sure, /^Probably Nell$/, 'a doubt about one of them isn’t said of the others')
+  assert.deepEqual(a.says.map((y) => y.unsure), ['Two Nells lived there.', undefined], 'why we aren’t sure stays with the one it’s about')
   // Somebody with both has the page once, with the words of the one that was pressed.
   assert.deepEqual(piecesFor(f, [many, hers], 1, 'hers').map((x) => x.title), [hers.title]); assert.deepEqual(piecesFor(f, [many, hers], 1, 'many').map((x) => x.title), [many.title])
+})
+test('one that’s kept off Artifacts isn’t on the wall and has no address there, and still opens from somebody’s page and is their round face', () => {
+  const face = { face: [{ w: 120, src: 'img/f.webp' }] }, f = family([person('p1', [pic('porch', 900, 700, { kind: 'Photo', artifacts: false, ...face }), pic('letter', 900, 700)])]), all = gather(f)
+  assert.deepEqual(all.map((x) => x.id), ['letter']); assert.equal(all.some((x) => x.id === 'porch' || x.also.includes('porch')), false, 'so a link to it finds nothing')
+  assert.deepEqual(piecesFor(f, f.get('p1')!.pictures).map((x) => x.id), ['porch', 'letter']); assert.equal(f.get('p1')!.pictures.find((x) => x.face)!.id, 'porch')
 })
 test('a picture only one story uses opens from its story, and still never hangs on the wall', () => {
   const x = pic('only', 900, 600, { kind: 'Photo', wall: false }), f = family([person('p1', [x, pic('plain', 900, 700)])])

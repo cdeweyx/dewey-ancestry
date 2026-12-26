@@ -1,12 +1,11 @@
 // The tree on a phone. The close family stands at the bottom, both sides alike. Above them it follows one line, a couple to a row, and the page scrolls.
 // Everybody whose own line isn't being followed has bare branches over them, and those lead there.
-import { picturesOf } from '../../data/chapters.ts'
 import { firstName } from '../../data/words.ts'
 import type { Person } from '../../data/types.ts'
 import { lifespan } from '../../data/family.ts'
 import { countUp, deep, ups } from './forest.ts'
 import type { Kin, Slot } from './kin.ts'
-import { faceSize, isStory } from './layout.ts'
+import { faceSize } from './layout.ts'
 import { look, twoHalves, twoLines, wide } from './look.ts'
 import type { Label, Link, Node, Over, Scene } from './scene.ts'
 
@@ -24,8 +23,8 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
   /** Close family goes by first names, since there's only one of each. Farther back everybody has a whole one. */
   const person = (who: Person, slot: Slot | null, x: number, y: number, r: number, close: boolean, out: string | null): Node => {
     const f = faceSize(who, r), name = close ? firstName(who) || kin.name(who) : kin.name(who), known = who.name.known || who === kin.you.person, font = known ? 'name' : 'plain', full = known ? (slot === kin.you || (close && who.back === null && y > -40) ? 23 : small) : look.relation + 1, most = W * 0.425
-    const lines = wide(name, full, font) <= most ? [name] : known ? twoLines(name) : twoHalves(name), size = Math.max(15, Math.min(full, (full * most) / Math.max(...lines.map((l) => wide(l, full, font))))), long = close || !(who.born || who.died) ? undefined : lifespan(who), cutAt = long && wide(long, look.relation, 'plain') > most ? long.indexOf(' to ') : -1, years = cutAt > 0 ? `${long!.slice(0, cutAt)}\n${long!.slice(cutAt + 1)}` : long, subs = years?.split('\n') ?? [], pic = picturesOf(who).find((q) => q.face), sure = !close && f && pic?.label === 'Probably' ? `Probably ${firstName(who) || name}` : undefined
-    const label: Label = { lines, face: font, size, at: 'under', w: Math.max(...lines.map((l) => wide(l, size, font)), ...[...subs, sure ?? ''].map((t) => wide(t, look.relation, 'plain'))), h: lines.length * size * look.lead + subs.length * look.relationLead + (sure ? look.relationLead : 0), sub: years, note: sure }
+    const lines = wide(name, full, font) <= most ? [name] : known ? twoLines(name) : twoHalves(name), size = Math.max(15, Math.min(full, (full * most) / Math.max(...lines.map((l) => wide(l, full, font))))), long = close || !(who.born || who.died) ? undefined : lifespan(who), cutAt = long && wide(long, look.relation, 'plain') > most ? long.indexOf(' to ') : -1, years = cutAt > 0 ? `${long!.slice(0, cutAt)}\n${long!.slice(cutAt + 1)}` : long, subs = years?.split('\n') ?? []
+    const label: Label = { lines, face: font, size, at: 'under', w: Math.max(...lines.map((l) => wide(l, size, font)), ...subs.map((t) => wide(t, look.relation, 'plain'))), h: lines.length * size * look.lead + subs.length * look.relationLead, sub: years }
     const n: Node = { key: slot?.key ?? who.id, id: who.id, kind: f ? 'face' : 'name', x, y, r: f || p.dot, slot, branch: slot?.branch ?? null, label, from: 1, out }
     nodes.push(n); return n
   }
@@ -39,7 +38,7 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
     over.push({ root: s.key, id: s.person.id, many: countUp(s), x0: n.x - Math.max(24, half + 6), x1: n.x + Math.max(24, half + 6), y0: foot - Math.max(44, high + 6), y1: foot })
     return high
   }
-  const family = (ps: Node[], kids: Node[], line: Node | null, under = 8) => { if (ps.length) links.push({ key: `${ps.map((q) => q.key).join('+')}>${kids[0].key}`, is: 'family', parents: ps.map((q) => q.key), kids: kids.map((k) => k.key), line: line?.key ?? null, story: ps.flatMap((q) => (q.slot && isStory(q.slot) ? [q.key] : [])), back: 0, under, thin: ps.flatMap((q) => (q.slot && !walk.includes(q.slot) ? [q.key] : [])) }) }
+  const family = (ps: Node[], kids: Node[], line: Node | null, under = 8) => { if (ps.length) links.push({ key: `${ps.map((q) => q.key).join('+')}>${kids[0].key}`, is: 'family', parents: ps.map((q) => q.key), kids: kids.map((k) => k.key), line: line?.key ?? null, back: 0, under, thin: ps.flatMap((q) => (q.slot && !walk.includes(q.slot) ? [q.key] : [])) }) }
 
   // ---- the close family. Heights go up from Conor, and get turned into places on the page at the end
   const you = kin.you, dad = you.left, mum = you.right, R = p.faces, gap = p.close * (W < 375 ? 0.97 : 1)

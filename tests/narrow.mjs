@@ -1,7 +1,7 @@
 // The narrowest phones, 320 to 360 wide: node tests/narrow.mjs [site folder] [chromium|webkit]
 // The site's name, the choice beside it, Find Someone and the row are all on the screen, clear of each other, with every word inside its own button, on all six views and in larger text.
 // In Artifacts the words are gone by the top of the row and the pictures go on under it, at 320, 375 and 390. The same at the bar on a computer, at 1280 and 1440, by the bottom edge of somebody's page beside the wall, and while a search dims the rest.
-// It proves itself: without the rule for phones under 360, the name and the choice have to touch at 320, where Summary and Timeline are the widest choice.
+// It proves itself: with a longer word in the choice at 320, the name and the choice have to touch.
 import * as pw from 'playwright'
 import sharp from 'sharp'
 import { startServer } from '../server/server.mjs'
@@ -33,9 +33,9 @@ try {
     for (const v of VIEWS) { await p.evaluate((x) => { location.hash = `#/${x}` }, v); await p.waitForTimeout(500); wrong.push(...(await p.evaluate(look)).map((x) => `${v || 'map'}: ${x}`)) }
     ok(!wrong.length, `${wide} wide, ${size || 'usual'} text, ${VIEWS.length} views: ${wrong.join(', ') || 'every control is there and clear'}`)
   }
-  await p.evaluate(() => { document.documentElement.style.fontSize = ''; location.hash = '#/timeline' }); await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(500)
-  const gone = await p.evaluate(() => { let n = 0; const strip = (l) => { for (let i = l.cssRules.length - 1; i >= 0; i--) { const r = l.cssRules[i]; if (/359(\.\d+)?px/.test(r.conditionText ?? '')) { l.deleteRule(i); n++ } else if (r.cssRules?.length && r.deleteRule) strip(r) } }; for (const s of document.styleSheets) try { strip(s) } catch { /* a sheet from elsewhere */ } return n })
-  await p.waitForTimeout(300); ok(gone > 0 && (await p.evaluate(look)).includes('the name and the choice touch'), `and without the rule for narrow phones this check stops it (${gone} taken out)`)
+  await p.evaluate(() => { document.documentElement.style.fontSize = ''; location.hash = '#/artifacts' }); await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(500)
+  await p.evaluate(() => { const a = document.querySelector('nav.pair > a:last-of-type'), t = document.createTreeWalker(a, 4); while (t.nextNode()) if (t.currentNode.data.trim()) t.currentNode.data = 'All the Records' })
+  await p.waitForTimeout(300); ok((await p.evaluate(look)).includes('the name and the choice touch'), 'and with a longer word in the choice this check stops it')
   // Artifacts, with a caption and then a heading brought to the top edge of the row's glass.
   const dots = (s) => sharp(s).removeAlpha().raw().toBuffer(), differs = async (a, b) => { const [x, y] = await Promise.all([a, b].map(dots)); let n = 0; for (let i = 0; i < x.length; i += 3) if (Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2])) > 3) n++; return n }
   const who = (await (await fetch(`http://localhost:${port}/data/site.json`)).json()).people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)

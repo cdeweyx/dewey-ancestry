@@ -13,8 +13,6 @@ export interface Label {
   h: number
   /** the quiet line under the name: who they are to Conor, or the year they were born */
   sub?: string
-  /** and under that, how sure we are that the picture is them */
-  note?: string
   /** the quiet words after it */
   then?: string
   /** in the fan: which way it leans, and how far its middle is from the picture's */
@@ -46,12 +44,12 @@ export interface Node {
 }
 export type Link =
   /** A couple or one parent, the drop between them, and the children along a bar */
-  | { key: string; is: 'family'; parents: string[]; kids: string[]; /** the child on the line back from Conor */ line: string | null; /** the parents we only have a family story for, for that child: their part of the line is broken */ story: string[]; /** the parents whose own line isn't the one being followed */ thin?: string[]; /** how far over the children their bar is, when there's less room than usual */ under?: number; back: number }
+  | { key: string; is: 'family'; parents: string[]; kids: string[]; /** the child on the line back from Conor */ line: string | null; /** the parents whose own line isn't the one being followed */ thin?: string[]; /** how far over the children their bar is, when there's less room than usual */ under?: number; back: number }
   | { key: string; is: 'pair'; parents: [string, string] }
   /** a bare branch, from somebody up to one parent */
   | { key: string; is: 'twig'; kid: string; parent: string; /** how many people are on it */ many: number; back: number; /** whose branches these are */ root: string }
   /** the way down to Conor */
-  | { key: string; is: 'spine'; from: string; to: string; /** right under the name at the bottom */ first: boolean; story: boolean }
+  | { key: string; is: 'spine'; from: string; to: string; /** right under the name at the bottom */ first: boolean }
 /** The branches over somebody, as one thing to press. */
 export interface Over { root: string; id: string; many: number; x0: number; x1: number; y0: number; y1: number }
 

@@ -15,8 +15,6 @@
 .v-artifacts .ar-glass-in img { display: block; max-width: none; }
 .v-artifacts .ar-hung .dw-caption { display: block; overflow-wrap: break-word; }
 .v-artifacts .ar-hung .dw-small { display: block; line-height: 1.35; margin-top: 2px; }
-/* A doubt goes to the next line whole. */
-.v-artifacts .ar-sure { display: inline-block; }
 .v-artifacts .ar-measure { line-height: 1.35; }
 /* The words dim by their color: see-through as a whole, they'd be drawn over the fade above the bar. */
 .v-artifacts .ar-hung .dw-print { transition: opacity var(--dw-press), scale var(--dw-press) ease-out; }

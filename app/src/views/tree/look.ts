@@ -27,7 +27,7 @@ export const look = {
   step: [46, 33] as const, stepFace: [19, 14] as const, stepName: 20, long: 4, fold: 7,
   // ---- the bare branches. On the opening tree they take this much of the screen, so both sides of the family read as one tree
   homeWide: 0.6,
-  twigGap: [4, 14] as const, twigUp: 8, /** and the least that may be, when somebody under it has to go higher */ twigLeast: 4, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3, /** a join this wide rises at least this much of its width, so it never looks like bent pipe */ joinWide: 60, joinRise: 0.2, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, /** a step that's only a family story */ broken: [5, 5], dimmed: 0.8,
+  twigGap: [4, 14] as const, twigUp: 8, /** and the least that may be, when somebody under it has to go higher */ twigLeast: 4, bend: 0.6, pieces: 10, twig: 0.9, trunk: 3, /** a join this wide rises at least this much of its width, so it never looks like bent pipe */ joinWide: 60, joinRise: 0.2, press: 44, lineWidth: 1.5, redWidth: 2.4, markWidth: 3, dimmed: 0.8,
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
   /** a picture nearer the top fade than this waits, and the first so many px of a scroll bring it in */
   waits: { clear: 24, over: 40 },
@@ -38,7 +38,7 @@ export const look = {
   /** how much of the room two parents share equally, by how far back their child is: nearly all of it while there are names to fit */
   fanEven: [1, 0.92, 1, 0.6, 0.12],
   /** a phone's: the middle, the parents, and the sides with their names in. Then the rest, which grow or shrink to fill the screen */
-  wheel: [34, 22, 70], wheelOut: [22, 16, 13, 11, 9, 8, 7, 6.2, 5.6, 5, 4.6, 4.2, 4, 3.8, 3.6, 3.4, 3.2], wheelName: 19, wheelEven: [1, 0.92, 0.8, 0.5, 0.12], wheelBroken: [3.5, 3], wheelFine: [1.4, 1.9],
+  wheel: [34, 22, 70], wheelOut: [22, 16, 13, 11, 9, 8, 7, 6.2, 5.6, 5, 4.6, 4.2, 4, 3.8, 3.6, 3.4, 3.2], wheelName: 19, wheelEven: [1, 0.92, 0.8, 0.5, 0.12],
   /** on a phone turned sideways, how far the wheel moves over to miss the name at the top left */
   clearOfName: 72,
   /** past this ring, the pieces are slivers, and one line takes over from the edge around them: on a computer, and on a phone */

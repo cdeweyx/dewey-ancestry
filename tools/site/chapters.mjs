@@ -22,8 +22,8 @@ function aboutWhom(c) {
   return [...n].filter(([id, k]) => k > 1 && id !== 'you').map(([id]) => id)
 }
 
-/** `ids` is everybody in the family, `pictures` the ids of the pictures in this copy, and `label` checks a truth label. */
-export function packChapters(list, { ids, pictures, label, warn = console.warn }) {
+/** `ids` is everybody in the family and `pictures` the ids of the pictures in this copy. */
+export function packChapters(list, { ids, pictures, warn = console.warn }) {
   const slugs = new Set()
   return list.map((c) => {
     const slug = str(c.slug)
@@ -43,9 +43,8 @@ export function packChapters(list, { ids, pictures, label, warn = console.warn }
     const shown = (c.pictures ?? []).filter((x) => pictures.has(x.find) || void warn(`Left a picture out of the chapter ${slug}: ${x.find ?? 'one with no id'} isn't in this copy`))
     return {
       slug, title: words(c.title), years: words(c.years), teaser: words(c.teaser), about: here,
-      paragraphs: c.paragraphs.filter((q) => str(q.text)).map((q) => ({ text: words(q.text), how: (q.claims ?? []).map((x) => ({ says: words(x.says), label: label(x.label), source: words(x.source), ...linkOf(x.where) })) })),
+      paragraphs: c.paragraphs.filter((q) => str(q.text)).map((q) => ({ text: words(q.text), ...(str(q.unsure) ? { unsure: words(q.unsure) } : {}), how: (q.claims ?? []).map((x) => ({ says: words(x.says), source: words(x.source), ...linkOf(x.where) })) })),
       pictures: shown.map((x) => ({ id: x.find, caption: words(x.caption), after: Math.max(0, Math.min(c.paragraphs.length, x.after_paragraph ?? c.paragraphs.length)) })),
-      open: (c.we_dont_know ?? []).map(words).filter(Boolean),
     }
   }).sort((a, b) => (parseInt(a.years, 10) || 9999) - (parseInt(b.years, 10) || 9999))
 }

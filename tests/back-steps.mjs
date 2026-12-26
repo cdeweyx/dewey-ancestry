@@ -17,10 +17,10 @@ try {
       const at = `${w}x${h}, town ${i + 1}`
       try {
         await p.evaluate((x) => { location.hash = `#/home/${x}` }, id); await p.waitForSelector('.ground.on', { timeout: 40000 }); await p.waitForTimeout(1200)
-        if (!await p.locator('.ground').getByRole('button', { name: 'See the Record' }).count()) { none.add(id); continue }
+        if (!await p.locator('.ground').getByRole('button', { name: 'Record', exact: true }).count()) { none.add(id); continue }
         walked++
         for (const [how, back] of [['Back', () => press('Back')], ['Escape', () => p.keyboard.press('Escape')], ['the browser’s Back', () => p.goBack()]]) {
-          await press('See the Record'); if (!await comes('page')) { ok(false, `${at}: the record didn’t open`); break }
+          await press('Record'); if (!await comes('page')) { ok(false, `${at}: the record didn’t open`); break }
           await press('Find the Name'); if (!await comes('ink')) { ok(false, `${at}: the name didn’t open`); break }
           await p.waitForTimeout(1200)
           if (how === 'Back') for (const text of [null, '1', '2']) {
@@ -30,7 +30,7 @@ try {
           await back(); const one = await comes('page'), now = await step(); await back(); const two = one && await comes('land'); ok(one && two, `${at}: ${how} goes from the name to the page, then the land${one ? two ? '' : ` (then ${await step()})` : ` (${now})`}`)
           if (!two) { await p.goto('about:blank'); await p.goto(`${url}#/home/${id}`); await p.waitForSelector('.ground.on', { timeout: 60000 }); await p.waitForTimeout(1200) }
         }
-        await press('See the Record'); await comes('page'); await press('Find the Name'); await comes('ink'); await p.waitForTimeout(1200)
+        await press('Record'); await comes('page'); await press('Find the Name'); await comes('ink'); await p.waitForTimeout(1200)
         const seen = ['ink']; for (let n = 0; n < 14 && seen.at(-1) !== 'land'; n++) { await press('Farther'); await p.waitForTimeout(700); const s = await step(); if (s !== seen.at(-1)) seen.push(s) }
         ok(seen.join() === 'ink,page,land', `${at}: Farther goes the same way (${seen.join(', ')})`)
       } catch (e) { ok(false, `${at}: ${e.message.split('\n')[0]}`) }

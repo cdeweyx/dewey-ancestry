@@ -7,7 +7,7 @@ import { keyOf, labelOf, MAP, spotAt, wordsFor, type Spot } from './names.ts'
 /** Where each place was left, and which was seen last, so switching back returns there. For this visit only. */
 const left = new Map<string, { to: string; n: number }>()
 let count = 0
-const spotOf = (r: Route): Spot | null => (r.at === 'view' ? spotAt(r.view, r.path) : r.at === 'list' || r.at === 'everyone' ? null : spotAt('map'))
+const spotOf = (r: Route): Spot | null => (r.at === 'view' ? spotAt(r.view, r.path) : r.at === 'list' || r.at === 'everyone' || r.at === 'credits' ? null : spotAt('map'))
 /** On a phone a page covers the map, so there the map comes back without the page that was open on it. */
 export const leftAt = (r: Route, small: boolean) => { const s = spotOf(r); if (s) left.set(keyOf(s), { to: href(r.at === 'view' ? { ...r, person: null } : small && (r.at === 'home' || r.at === 'person' && !r.map) ? { at: 'above' } : r.at === 'home' ? { at: 'person', id: r.id } : r), n: ++count }) }
 const startOf = (s: Spot) => (s.view === 'map' ? '#/' : `#/${keyOf(s)}`)
@@ -63,7 +63,7 @@ interface Props {
  */
 export function Nav({ route, small, inert, dim, covered, finding, onStart }: Props) {
   const now = spotOf(route)
-  if (!switching || !now && route.at !== 'everyone') return null
+  if (!switching || !now && route.at !== 'everyone' && route.at !== 'credits') return null
   const link = (label: string, lit: boolean, to: string) => (
     <a key={label} href={to} aria-current={lit ? 'page' : undefined} onClick={(e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return

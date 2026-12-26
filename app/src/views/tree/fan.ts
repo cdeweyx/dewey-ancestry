@@ -1,10 +1,10 @@
 // The fan: only the people Conor comes from, one ring for each generation, with a color for each grandparent's side.
 import type { Kin, Slot } from './kin.ts'
-import { faceSize, isStory, type Room } from './layout.ts'
+import { faceSize, type Room } from './layout.ts'
 import { look, nameSize, twoHalves, twoLines, wide } from './look.ts'
 import type { Label, Node, Scene, Wedge } from './scene.ts'
 
-export interface FanNode extends Node { wedge: Wedge; /** its color before it pales */ tint: string; /** all we have for this step is a family story */ story: boolean }
+export interface FanNode extends Node { wedge: Wedge; /** its color before it pales */ tint: string }
 export interface FanScene extends Scene { cx: number; cy: number; /** the whole circle, with no names in it */ wheel: boolean; far: number; last: number; /** the angle the first piece starts at */ start: number }
 
 /** Half a circle on a computer, so every name stays the right way up. The whole wheel on a phone, where a thumb finds the names. */
@@ -90,7 +90,7 @@ export function fanLayout(kin: Kin, room: Room, wheel = false): FanScene {
     if (!s.back) { r = faceSize(p, wheel ? edge[0] * 0.92 : look.conor * Math.min(1, k)); label = wheel ? { lines: [], face: 'name', size: look.conorName, at: 'under', w: 0, h: 0 } : { lines: [kin.name(p)], face: 'name', size: look.conorName, at: 'under', w: wide(kin.name(p), look.conorName), h: look.conorName * look.lead } }
     // further back, a name shows once somebody's come close enough
     else if (said.has(s) || !wheel) { const name = kin.name(p), two = twoLines(name), q = said.get(s) ?? best([put(s, two, look.fanDeep, 0), ...(two.length > 1 ? [put(s, [name], look.fanDeep, 0)] : [])]); if ((from = q.at.z) < 60) { r = q.face; const at = [cx + q.at.x, cy + q.at.y]; [x, y] = r ? [at[0], at[1] - (q.h + look.fanGap) / 2] : at; label = { lines: q.lines, face: plain ? 'plain' : 'name', size: q.size, at: 'piece', w: q.w, h: q.h, dx: 0, dy: r ? r + look.fanGap + q.h / 2 : 0 } } }
-    nodes.push({ key: s.key, id: p.id, kind: r ? 'face' : s.back ? 'twig' : 'name', x, y, r, slot: s, branch: s.branch, label, from, out: s.child?.key ?? null, wedge: w, tint: s.back ? tintOf(s) : look.wall, story: isStory(s) })
+    nodes.push({ key: s.key, id: p.id, kind: r ? 'face' : s.back ? 'twig' : 'name', x, y, r, slot: s, branch: s.branch, label, from, out: s.child?.key ?? null, wedge: w, tint: s.back ? tintOf(s) : look.wall })
   }
   const zoom = wheel ? 1 : Math.max(3, ...nodes.filter((n) => n.label).map((n) => n.from)) * 1.1
   return { mode: 'fan', focus: kin.you.key, nodes, links: [], over: [], width: room.width, height: room.height, zoom, fits: true, cx, cy, wheel, far: edge[last], last, start }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import { tidy } from '../../ui/bits.tsx'
 import { useBack } from '../../ui/back.ts'
+import { Unsure } from '../../ui/unsure.tsx'
 import { piecesOf, shapeOf, spotsOf, waitsOf, type Face, type Shot, type Size, type Spot, type Story } from './story.ts'
 
 interface Going { f: Family; /** The step's own address, for a link that's opened in another tab */ at: string; /** Null in Full Screen, where a press goes on */ onPerson: ((id: string) => void) | null; /** Near enough that its pictures are fetched */ near: boolean; /** It's the step on the screen */ now: boolean; onPicture: ((id: string) => (() => void) | null) | null }
@@ -59,7 +60,7 @@ export function One({ story, i, head, ...go }: Going & { story: Story; i: number
       </div>
       <div class="su-said">
         <h2 id={id} tabIndex={-1} class={s.quiet ? 'sr' : 'su-bold'}>{tidy(s.bold).replace(/\b(was) (?=\d)/g, '$1\u00a0')}</h2>
-        <p class="su-small">{piecesOf(tidy(s.words).replace(/(\d)-(?=\w)/g, '$1-\u2060')).map((x, n) => (typeof x === 'string' ? x : <To key={n} {...to} id={x.id} class="su-link dw-link">{x.name}</To>))}</p>
+        <p class="su-small">{piecesOf(tidy(s.words).replace(/(\d)-(?=\w)/g, '$1-\u2060')).map((x, n) => (typeof x === 'string' ? x : <To key={n} {...to} id={x.id} class="su-link dw-link">{x.name}</To>))}<Unsure why={s.unsure} /></p>
         {s.note && <p class="su-note">{tidy(s.note)}</p>}
       </div>
       <div class="su-foot">{wait('left')}{far('left')}{far('right')}{wait('right')}</div>

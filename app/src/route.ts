@@ -7,6 +7,7 @@ export type Route =
   | { at: 'home'; id: string } // on the ground at somebody's place
   | { at: 'list'; id: string | null }
   | { at: 'everyone'; id: string | null; chapter?: string } // every name on one page, and whose page is open over it
+  | { at: 'credits' }
   | { at: 'view'; view: ViewId; path: string[]; person: string | null; chapter?: string } // a view beside the map, and whose page is open over it. A chapter is read in that same page
 
 const plain = (x: string) => { try { return decodeURIComponent(x) } catch { return '' } }
@@ -21,11 +22,13 @@ export function parse(hash: string): Route {
   if (a === 'home' && b) return { at: 'home', id: b }
   if (a === 'list') return { at: 'list', id: b || null }
   if (a === 'everyone') return { at: 'everyone', id: b || null, ...(b ? chapter : {}) }
+  if (a === 'credits') return { at: 'credits' }
   if (open.includes(a)) return { at: 'view', view: a as ViewId, path: [b, ...rest].filter(Boolean), person: asked.get('person') || null, ...(asked.get('person') ? chapter : {}) }
   return { at: 'above' }
 }
 export function href(r: Route): string {
   if (r.at === 'above') return '#/'
+  if (r.at === 'credits') return '#/credits'
   const ask = [r.at === 'view' && r.person ? `person=${encodeURIComponent(r.person)}` : '', 'chapter' in r && r.chapter ? `chapter=${encodeURIComponent(r.chapter)}` : r.at === 'person' && r.map ? 'on=map' : ''].filter(Boolean).join('&'), more = ask ? `?${ask}` : ''
   if (r.at === 'view') return `#/${[r.view, ...r.path].map(encodeURIComponent).join('/')}${more}`
   return `#/${r.at}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${more}`
@@ -71,7 +74,8 @@ function onTopOf(step: string, page: Route): boolean {
   const s = parse(step.replace(OVER, ''))
   if (page.at === 'above') return s.at === 'above' || s.at === 'person' || s.at === 'home'
   if (page.at === 'view') return s.at === 'view' && s.view === page.view && page.path.every((x, i) => s.path[i] === x) && (!page.person || s.person === page.person)
-  return s.at === page.at && (!page.id || s.id === page.id)
+  if (page.at === 'credits' || s.at === 'credits') return s.at === page.at
+  return s.at === page.at && (!page.id || 'id' in s && s.id === page.id)
 }
 /** How many steps back this page is, or 0 when it isn't under what's open now. */
 export function stepsTo(page: Route, before: string[]): number {

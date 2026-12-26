@@ -1,5 +1,5 @@
 import { areMarried, type Family, firstName, manOrWoman, namedIn, siblings } from './family.ts'
-import type { Label, Person, When } from './types.ts'
+import type { Person, When } from './types.ts'
 
 /**
  * Who somebody is to Conor, in words. Every view and both sizes say it with these, so "Conor's grandmother" reads the same everywhere.
@@ -28,12 +28,8 @@ export function lifespan(p: Person): string {
   const b = p.born && yearOf(p.born), d = p.died && yearOf(p.died)
   return b && d ? `${cap(b)} to ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : 'Dates not known'
 }
-/** How sure we are of the years at the top of a page: the less certain of the two, or nothing when both are on record. Nothing for anybody living, or as close as a grandparent, an aunt or a cousin: the family knows those dates. */
-const LESS: Label[] = ['Probably', 'In the family tree', 'Family story', "We don't know"]
-/** "By about 1590" is a guess in its own words already, so it doesn't get "Probably" too. */
-const guess = (w: When) => /^by about /i.test(w.text)
 /** A line that says nothing the top of the page doesn't: "Born." or "Died before 1773.", with that same year up there. A different year, a day or a place is something new.
- *  "Born. We don't know where." is one too, since the page ends with a sentence that says so. */
+ *  "Born. We don't know where." is one too. */
 export function saysNothing(p: Person, l: { text: string; year?: number | null }): boolean {
   const m = /^(Born|Died)(?: (?:in )?((?:(?:by|about|before|after) )*\d{4}))?\.?( We don['’]t know where\.)?$/.exec(l.text.trim()), own = m && (m[1] === 'Born' ? p.born : p.died)
   // When the tree does have a place, the file's word that nobody knows stays beside it.
@@ -42,26 +38,10 @@ export function saysNothing(p: Person, l: { text: string; year?: number | null }
 }
 /** A birth or a death nobody has a place for: no place in the tree, and no line about it. */
 export const nowhereFor = (p: Person, k: 'born' | 'died') => !!p[k] && !p.places.some((s) => s.kind === k) && !p.lines.some((l) => (k === 'born' ? /^Born\b/ : /^Died\b/).test(l.text) && !saysNothing(p, l))
-/** What a year is known by. One that's only a year in the family tree has no label of its own, and this is the one place that says so. */
-const knownBy = (p: Person, k: 'born' | 'died'): Label | undefined => p[k]?.label ?? (nowhereFor(p, k) ? 'In the family tree' : undefined)
-export const sureOfYears = (p: Person): Label | null => p.living || p.near ? null : LESS[Math.max(...(['born', 'died'] as const).map((k) => { const l = knownBy(p, k); return l && !guess(p[k]!) ? LESS.indexOf(l) : -1 }))] ?? null
-/** Somebody's years with how sure we are of them, wherever a page or a card says so. "Probably" goes first, where it's clear what's probable: "Probably 1912 to 2009".
- *  Any other label follows, small: "1822 to 1896" and "Family story". Faces, lists and search have `lifespan`, the years alone. */
-export function yearsOf(p: Person): { years: string; label: string } {
-  const years = dates(p), sure = years ? sureOfYears(p) : null
-  return sure === 'Probably' ? { years: `Probably ${lower(years)}`, label: '' } : { years, label: sure === 'In the family tree' ? 'Family story' : (sure ?? '').replace("'", '’') }
-}
-/** The same in one piece, with a wider space and no comma: "1822 to 1896 Family story". */
-export const sayYears = (p: Person) => { const { years, label } = yearsOf(p); return [years, label].filter(Boolean).join('\u2002') }
-const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
-
-/** The label to put beside some words. "Probably" is said once: words that already say it need no label, and after a sentence that isn't in doubt it would read as if that one were. Every view uses this one rule. */
-export const beside = <L extends Label | string>(label: L | null | undefined, words: string | null | undefined): L | null => (!label || (label === 'Probably' && /\bprobably\b/i.test(words ?? '')) ? null : label)
-
-/** What each label means, for when somebody presses one. */
-export const MEANS: Record<Label, string> = { 'On record': '', Probably: 'We think this is right, but no record settles it.', 'Family story': 'Somebody told it, or it’s only in a family tree.', "We don't know": 'Nobody has found it yet.', 'In the family tree': 'It’s in a family tree, and we haven’t found a record of it.' }
-/** What a pressed label says: the words' own doubt when they have one, and what the label means when they don't. "On record" says nothing, since the record comes right after it. */
-export const meaning = (label: Label | null | undefined, doubt?: string) => doubt || (label && MEANS[label] ? `${label === 'In the family tree' ? 'Family story' : label}. ${MEANS[label]}` : '')
+/** Somebody's years, wherever a page or a card has them, or nothing when we don't know any: "1912 to 2009". */
+export const yearsOf = (p: Person) => (p.born || p.died ? lifespan(p) : '')
+/** Why we aren't sure of those years. They're one line, so they get one "?", with a sentence for each year that needs one. */
+export const unsureYears = (p: Person) => [...new Set([p.born?.unsure, p.died?.unsure, ...p.lines.map((l) => (saysNothing(p, l) ? l.unsure : ''))].filter(Boolean))].join(' ')
 
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
@@ -105,7 +85,7 @@ export function kin(f: Family, p: Person): string {
   if (!/^(Married|An?|In) |\b(wife|husband) of /i.test(word)) return `${whose(f)} ${lower(word)}`
   // "A sister of Amos Merrow (1817 to 1879)", when there's another Amos Merrow.
   const to = namedIn(f, p), at = to?.name.known ? [to.name.full, to.name.short].find((n) => word.endsWith(` ${n}`)) : undefined
-  return at ? `${word.slice(0, -at.length)}${nameFor(f, to!)}${f.twins.has(nameFor(f, to!)) && dates(to!) ? ` (${lower(lifespan(to!))})` : ''}` : word
+  return at ? `${word.slice(0, -at.length)}${nameFor(f, to!)}${f.twins.has(nameFor(f, to!)) && yearsOf(to!) ? ` (${lower(lifespan(to!))})` : ''}` : word
 }
 /** The same relation without "Conor’s", to start a line with: "Grandmother", "14th great-grandfather". For a card, a list, search, the Tree and any row in a page. */
 export const kinWord = (f: Family, p: Person) => { const k = kin(f, p), its = `${whose(f)} `; return cap(k.startsWith(its) ? k.slice(its.length) : k) }
@@ -139,26 +119,20 @@ export const generation = (f: Pick<Family, 'get'>, back: number) => `${whose(f)}
 /** The line under a name in a list: who they are to Conor, then their years. When it names somebody else the years go first, or they'd read as that
  *  person's: "Sister, born 1999", and "Born 1973, married to Amos Merrow". */
 export function underName(f: Family, p: Person): { text: string; when: boolean }[] {
-  const who = kinWord(f, p), when = dates(p)
+  const who = kinWord(f, p), when = yearsOf(p)
   if (!who || !when) return [{ text: who, when: false }, { text: when, when: true }].filter((x) => x.text)
   return /.\p{Lu}/u.test(who) ? [{ text: when, when: true }, { text: lower(who), when: false }] : [{ text: who, when: false }, { text: lower(when), when: true }]
 }
 
 /** What tells somebody apart when another person has the very same name: their years, or who they are when there are none. Empty for everybody else. */
-export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? dates(p) || kinWord(f, p) : '')
-
-/** A kind of picture, or what's said under one, in the words people see. The family's files call a picture of a town, a ship or a crop "From the time",
- *  and nobody could tell what time, so it says what the picture isn't. Every view gets the words here. */
-export const kindWord = (kind: string) => (kind === 'From the time' ? 'Not from the family' : kind)
-/** And what they mean, for when somebody presses them. */
-export const NOT_OURS = 'A picture of the place or the period, not one the family kept.'
+export const apart = (f: Family, p: Person) => (p.id !== 'you' && f.twins.has(nameFor(f, p)) ? yearsOf(p) || kinWord(f, p) : '')
 
 /** What to call somebody in a sentence. With no name to use, it's the relation. */
 export const callThem = (p: Person) => (p.id === 'you' ? conor(p) : p.name.known ? p.name.short : cap(p.relation) || 'Somebody')
-/** What the links to a census's pages say. One part can hold pages from two years, and each year's first page says its own. */
+/** What the links to a census's pages say. A paper to press is always "Record". Pages from two years say which, and the rest of a year's pages are only numbered. */
 export function pagesSaid(c: { year: number; pages: { title: string }[] }): string[] {
   const years = c.pages.map((g) => Number(/\b(1[5-9]\d\d) census/.exec(g.title)?.[1] ?? c.year)), one = new Set(years).size < 2
-  return years.map((y, i) => (years.indexOf(y) === i ? `See the ${y} Page` : one && years.length > 2 ? `Page ${i + 1}` : 'The Next Page'))
+  return years.map((y, i) => { const n = years.slice(0, i).filter((x) => x === y).length; return n ? `Page ${n + 1}` : one ? 'Record' : `${y} Record` })
 }
 /** How wide each letter of our serif is, in hundredths of its size. Read from public/fonts/goudy.woff2, so read them again if that changes. */
 const WIDE = new Map([...'a46b55c46d57e47f35g49h59i29j29k55l28m83n60o55p56q56r38s40t35u58v53w75x55y50z38æ73ø55A82B63C81D80E61F56G82H80I33J29K73L61M92N80O86P57Q84R72S60T71U82V81WWX76Y72Z57Ø86’27.26(33)33'.matchAll(/(\D)(\d\d|W)/g)].map((m) => [m[1], +m[2] || 111]))
@@ -181,3 +155,9 @@ export const notThem = (x: { caption?: string }) => /^This isn['’]t /.test(x.c
 export const keptAt = (held?: string) => (!held || /^(not held$|printed book(;|, not opened$))/i.test(held) ? '' : /^printed book$/i.test(held) ? held : `Kept at: ${held}`)
 /** A period at the end when there's none, inside a closing quote. */
 export const oneStop = (t: string) => t.trim().replace(/(?<![.!?…]|[.!?…][”"’')]+)([”"]*)$/, '.$1')
+
+/** Some words in two pieces: everything, and the last word, which a "?" stays beside. An initial stays with the name it belongs to. */
+export function lastWord(words: string): [string, string] {
+  const s = words.replace(/ (?=\p{Lu}\.)/gu, '\u00a0'), at = Math.max(s.lastIndexOf(' '), s.lastIndexOf('-')) + 1
+  return [s.slice(0, at), s.slice(at)]
+}

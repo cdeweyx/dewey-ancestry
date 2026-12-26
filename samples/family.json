@@ -167,13 +167,8 @@
      "year": null,
      "text": "Lost a bet with a brother and paid it off for thirty years.",
      "label": "Family story",
-     "source": "Told by a grandchild, not checked"
-    },
-    {
-     "year": null,
-     "text": "What the bet was about.",
-     "label": "We don't know",
-     "source": ""
+     "source": "Told by a grandchild, not checked",
+     "unsure": "Two grandchildren tell it, and neither one heard it from Walter."
     }
    ],
    "pages": [
@@ -680,7 +675,7 @@
     "text": "Otto kept a hardware store in Richmond, with a bell on the door that three towns knew.",
     "label": "Probably",
     "source": "1920 census",
-    "doubt": "The census and the store's own accounts each have an Otto Voss of the right age, and neither one says where that Otto was born."
+    "unsure": "The census and the store's own accounts each have an Otto Voss of the right age, and neither one says where that Otto was born."
    },
    "relation": "",
    "spouses": [],
@@ -807,7 +802,8 @@
    "parents": [
     {
      "role": "father",
-     "id": "p4"
+     "id": "p4",
+     "unsure": "The 1870 census has them under one roof, and doesn't say Anthí is Joseph's parent."
     },
     {
      "role": "mother",
@@ -1621,12 +1617,14 @@
    "born": {
     "year": 1828,
     "about": false,
-    "text": "1828"
+    "text": "1828",
+    "unsure": "Two lists give two ages, seven years apart."
    },
    "died": {
     "year": 1872,
     "about": false,
-    "text": "1872"
+    "text": "1872",
+    "unsure": "The stone has a year, and the town book has another."
    },
    "places": [
     {
@@ -1645,7 +1643,8 @@
      "name": "Portland, Maine",
      "lat": 43.6591,
      "lon": -70.2568,
-     "close": "town"
+     "close": "town",
+     "unsure": "The list says Portland, and there are two of them."
     },
     {
      "kind": "home",

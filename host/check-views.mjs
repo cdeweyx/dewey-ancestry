@@ -49,7 +49,7 @@ let hidden = 0, screens = 0
 const told2 = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map((f) => [f, read(f)]).filter(([, t]) => Array.isArray(t.steps)), base = path.join(DATA, 'stories/finished')
 for (const [f, t] of told2) {
   const src = path.join(base, 'steps.json'), looks = path.join(base, 'steps-looks.json'); if (!existsSync(src)) { wrong.push('The copy has the new Summary, and its steps aren’t in stories/finished to compare it with'); continue }
-  const ours = read(src), look = existsSync(looks) ? read(looks) : {}, TOP = ['format', 'title', 'names', 'steps'], STEP = ['kind', 'big', 'faces', 'photo', 'lines', 'places', 'bold', 'quiet', 'words', 'note', 'together', 'people', 'at', 'old', 'leads'], tell = (k, ok, where) => { for (const x of Object.keys(k)) if (!ok.includes(x)) wrong.push(`${where} has "${x}", and I don't know what that is`) }
+  const ours = read(src), look = existsSync(looks) ? read(looks) : {}, TOP = ['format', 'title', 'names', 'steps'], STEP = ['kind', 'big', 'faces', 'photo', 'lines', 'places', 'bold', 'quiet', 'words', 'note', 'unsure', 'together', 'people', 'at', 'old', 'leads'], tell = (k, ok, where) => { for (const x of Object.keys(k)) if (!ok.includes(x)) wrong.push(`${where} has "${x}", and I don't know what that is`) }
   tell(t, TOP, 'The Summary'); if (t.steps.length !== ours.steps.length) wrong.push(`The Summary has ${t.steps.length} steps and ours has ${ours.steps.length}`)
   for (const n of t.names ?? []) { tell(n, ['id', 'name'], 'A name'); if (!ours.names.includes(n.name)) wrong.push('The Summary has a name at the top that ours doesn\'t') } if (t.title !== ours.title) wrong.push('The Summary\'s title isn\'t ours')
   const shown = new Set(); let texts = 0

@@ -2,17 +2,18 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import type { Picture } from '../../data/types.ts'
-import { kindWord, kinWord, MEANS, NOT_OURS } from '../../data/words.ts'
+import { kinWord } from '../../data/words.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { altFor, Round, tidy } from '../../ui/bits.tsx'
 import { usePull } from '../../ui/sheet.tsx'
+import { Words } from '../../ui/unsure.tsx'
 import { ARRIVE, CALM, LEAVE, settle, STILL, type Moving } from '../../motion.ts'
 import { Lost, useAgain } from './again.tsx'
 import { EDGE } from './look.ts'
 import { closerOf, goldOf, isLedger, leadOf, pageOf, placeOf, rowOf, startOf, type Made, type Row } from './made.ts'
-import { called, ROOM, saysMore, type Piece } from './pieces.ts'
+import { called, saysMore, type Piece } from './pieces.ts'
 import { Band, Stage, type Box, type StageHandle } from './stage.tsx'
-import { sharpest, Under } from './wall.tsx'
+import { sharpest } from './wall.tsx'
 
 interface Props {
   f: Family; list: Piece[]; x: Piece; made: Made; base: string | null; small: boolean; still: boolean
@@ -192,7 +193,7 @@ export function Open({ f, list, x, made, base, small, still, under, leaving, onG
         </Leaf>
       ) : <>{show}<section inert={away} class="ar-words dw-glass is-read ar-fades" aria-label="About This Picture"><div class="ar-read"><Title x={x} title={title} place={about.place} /><About key={x.id} {...about} /></div></section>{turns}{close}</>}
       {small && <span class={`ar-flying${x.strip ? '' : ' is-print'}`} aria-hidden="true"><img src={sharpest(x.pic, innerWidth)} alt="" onLoad={(e) => { e.currentTarget.style.visibility = '' }} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /></span>}
-      <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under.replace(ROOM, ', ')].filter(Boolean).join(', '))}</p>
+      <p class="ar-said" aria-live="polite">{leaving ? '' : tidy([x.title, x.under].filter(Boolean).join(', '))}</p>
     </div>
   )
 }
@@ -231,39 +232,35 @@ function Ink({ x, at, row, box }: { x: Piece; at: number; row: Row | null; box: 
   )
 }
 
-/** The title and one date. Who's in it is in the list right there, so only a doubt is said with the date, and with a place that goes after the sentence instead. */
-const Title = ({ x, title, place }: { x: Piece; title: { current: HTMLHeadingElement | null }; place?: string }) => { const under = place || !x.sure ? [x.when, place].filter(Boolean).join(', ') : x.under; return <><h2 class="dw-part" ref={title} tabIndex={-1}>{tidy(x.title)}</h2>{under && <p class="dw-fact"><Under x={{ under, sure: place ? '' : x.sure }} /></p>}</> }
+/** The title, with the "?" when we aren't sure of the picture, and one date. Who's in it is in the list right there. */
+const Title = ({ x, title, place }: { x: Piece; title: { current: HTMLHeadingElement | null }; place?: string }) => { const under = [x.when, place].filter(Boolean).join(', '), unsure = [...new Set(x.says.flatMap((y) => y.unsure ?? []))].join(' '); return <><h2 class="dw-part" ref={title} tabIndex={-1}><Words text={tidy(x.title)} unsure={unsure} /></h2>{under && <p class="dw-fact">{tidy(under)}</p>}</> }
 
 /** What it is, who's in it, how we know, and last the words on it. On a phone the people come first, right under the ink. */
 function About({ f, x, page, whole, small, place, onWhole, closer, onLook, openPerson }: { f: Family; x: Piece; page: boolean; whole: boolean; small: boolean; place: string; onWhole(): void; closer: Picture[]; onLook(z: NonNullable<Picture['zoom']>): void; openPerson(id: string): void }) {
   const [why, setWhy] = useState(false), p = x.pic, looks = whole ? [] : closer
-  const proof = x.says.filter((y) => y.why || y.source || y.missing), reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
+  const proof = x.says.filter((y) => y.why || y.source || y.cut), reads = [...new Set(x.says.map((y) => y.reads).filter(Boolean))]
   const says = x.says.filter((y, n) => y.caption && saysMore(y.caption, [x.title, x.when, place, ...x.people.flatMap((id) => { const q = f.get(id)!; return [called(f, q), q.name.known ? q.name.full : ''] })]) && x.says.findIndex((z) => z.caption === y.caption) === n)
-  const sure = place && x.sure && x.label ? kindWord(x.label) : null
   const typed = reads.length > 0 && p.kind === 'Record' && <div class="ar-typed"><h3 class="dw-small">What It Says</h3>{reads.map((r) => <p class="dw-small" key={r}>{tidy(/^\p{Ll}/u.test(r) ? `…${r}` : r)}</p>)}</div>
   const knows = proof.length > 0 || (!small && !!typed)
   const who = x.people.length > 0 && <ul class="ar-people" aria-label="Who’s in It">{x.people.map((id) => { const q = f.get(id)!, is = tidy(kinWord(f, q)), name = tidy(called(f, q)); return <li key={id}><button onClick={() => openPerson(id)}><span class="is-who"><span class="dw-name">{name}</span>{is && is !== name && <span class="dw-small">{is}</span>}</span><Round p={q} /></button></li> })}</ul>
   return (
     <>
       {small && who}
-      {says.map((y, n) => <p class={n ? 'ar-says' : 'dw-story'} key={y.id}>{tidy(y.caption)}{sure && !n && <span class="dw-small"> {tidy(sure)}</span>}</p>)}
-      {sure && !says.length && <p class="dw-small dw-quiet">{tidy(sure)}</p>}
+      {says.map((y, n) => <p class={n ? 'ar-says' : 'dw-story'} key={y.id}>{tidy(y.caption)}</p>)}
       {!small && who}
       {(looks.length > 0 || page || knows) && <div class="ar-ways">
         {looks.map((y) => <button key={y.id} onClick={() => onLook(y.zoom!)}><span class="dw-link">{looks.length > 1 ? tidy(y.title) : 'Look Closer'}</span></button>)}
         {page && <button onClick={onWhole}><span class="dw-link">{whole ? 'Just This Part' : 'Whole Page'}</span></button>}
         {knows && <button aria-expanded={why} onClick={() => setWhy(!why)}><span class="dw-link">How We Know</span></button>}
       </div>}
-      {why && <div class="ar-proof">{p.label && (MEANS[p.label as keyof typeof MEANS] || p.label === 'From the time') && <p>{tidy(MEANS[p.label as keyof typeof MEANS] || NOT_OURS)}</p>}{proof.map((y) => (
+      {why && <div class="ar-proof">{proof.map((y) => (
         <div key={y.id}>
           {y.why && <p>{tidy(y.why)}</p>}
-          {y.missing && y.label !== 'On record' && <p>{tidy(y.missing)}</p>}
+          {y.cut && <p>{tidy(y.cut)}</p>}
           {(y.source || y.url) && <p class="dw-small">{tidy(y.source)} {y.url && <a class="dw-link" href={y.url} target="_blank" rel="noreferrer">See It Online</a>}{y.license && <> <a class="dw-link" href={y.license.url} target="_blank" rel="noreferrer">{y.license.name}</a></>}</p>}
         </div>
       ))}</div>}
       {(small || why) && typed}
-      {p.kind === 'Drawing' && <p class="dw-small dw-quiet">Drawing</p>}
-      {p.cut && <p class="dw-small dw-quiet">{tidy(p.cut)}</p>}
     </>
   )
 }

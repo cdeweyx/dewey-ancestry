@@ -99,16 +99,21 @@ Object.assign(walt, {
   lines: [
     { year: 1942, text: 'Enlisted at Akron.', label: 'On record', source: 'Enlistment card' },
     { year: 1950, text: 'Lived on Tremont Street with Josephine.', label: 'On record', source: '1950 census' },
-    { year: null, text: 'Lost a bet with a brother and paid it off for thirty years.', label: 'Family story', source: 'Told by a grandchild, not checked' },
-    { year: null, text: 'What the bet was about.', label: "We don't know", source: '' },
+    { year: null, text: 'Lost a bet with a brother and paid it off for thirty years.', label: 'Family story', source: 'Told by a grandchild, not checked', unsure: 'Two grandchildren tell it, and neither one heard it from Walter.' },
   ],
   pages: [{ file: 'page.svg', what: 'A made-up census page, 1950', shows: 'Lists Walter, age 31, on Tremont Street.', from: 'Drawn for this sample', free: true }],
 })
-// Three written openings, one of each kind: a doubt in its own words, a doubt with none, and one on record.
-const opens = (id, text, label, source, doubt) => { people.find((p) => p.id === id).story = { text, label, source, ...(doubt ? { doubt } : {}) } }
+// Three written openings. A label is only for the research, and the site shows a "?" where there's an `unsure`.
+const opens = (id, text, label, source, unsure) => { people.find((p) => p.id === id).story = { text, label, source, ...(unsure ? { unsure } : {}) } }
 opens('p410', 'Otto kept a hardware store in Richmond, with a bell on the door that three towns knew.', 'Probably', '1920 census', 'The census and the store\'s own accounts each have an Otto Voss of the right age, and neither one says where that Otto was born.')
 opens('p541', 'Mae taught school in Lancaster for two winters.', 'Probably', 'A school register, 1911')
 opens('p181', 'Keziah was one of eleven children, and the only one who left Maine.', 'On record', 'A family Bible')
+// The other places a "?" can stand: both of somebody's years, a place, and the step from a parent to a child.
+const by = (id) => people.find((p) => p.id === id), anthi = by('p4')
+anthi.born.unsure = 'Two lists give two ages, seven years apart.'
+anthi.died.unsure = 'The stone has a year, and the town book has another.'
+anthi.places[1].unsure = 'The list says Portland, and there are two of them.'
+by('p3').parents[0].unsure = 'The 1870 census has them under one roof, and doesn\'t say Anthí is Joseph\'s parent.'
 const deep = people.filter((p) => !p.living && p.back > 5)
 if (deep[0]) name(deep[0], 'Captain Bartholomew Ingebrigtsen Halvorsen Øvre Steinsdalen-Whitcombe', 'Bartholomew Steinsdalen-Whitcombe')
 people.sort((a, b) => a.back - b.back || Number(b.living) - Number(a.living))

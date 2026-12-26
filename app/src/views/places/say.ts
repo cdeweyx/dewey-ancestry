@@ -1,7 +1,7 @@
 import { closeness, type Family } from '../../data/family.ts'
-import { kindWord, kinWord, lower, nameFor } from '../../data/words.ts'
-import type { Opening, Person, Picture } from '../../data/types.ts'
-import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay, type Voyage } from './count.ts'
+import { kinWord, lower, nameFor } from '../../data/words.ts'
+import type { Line, Person, Picture } from '../../data/types.ts'
+import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
 
 /** "1474 to 1891", or "1500 to 1671 and 1760" with a gap between them. Never that somebody lived there all that time. */
@@ -46,7 +46,7 @@ export function lookOf(f: Family, files: Files, area: string, part?: string, cir
   return { pic: null, shot: null, land: files.lands?.land[area] ?? null }
 }
 /** The few words under a picture. The whole caption is with the picture when it's opened. */
-export const shotParts = ({ pic, shot }: Look) => (pic ? [shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title, pic.label && pic.label !== 'On record' ? kindWord(pic.label) : pic.kind === 'From the time' ? kindWord(pic.kind) : ''].filter(Boolean) as string[] : [])
+export const shotSays = ({ pic, shot }: Look) => (pic ? (shot?.full ? pic.caption.replace(/\.$/, '') : shot?.say ?? pic.title) : '')
 /** The country, where it says something the name doesn't, and the years. */
 export const underSay = (a: Area, years = yearsSay(a.runs)) => [a.country === a.name || a.country === AMERICA ? '' : a.country, years].filter(Boolean).join(', ')
 export const cantPlace = (n: number) => `${n} ${n === 1 ? 'Person' : 'People'} Not on the Map`
@@ -90,7 +90,7 @@ export function leaving(places: Places, atlas: Atlas, moves: Move[], area: strin
   return out.sort((a, b) => rank(a) - rank(b))
 }
 /** The family file's own line about somebody on a ship. */
-export const shipLine = (p: Person | undefined, ship: string): Opening | undefined => p && [...p.lines, ...(p.story ? [p.story] : [])].find((l) => l.text.includes(ship))
+export const shipLine = (p: Person | undefined, ship: string): Line | undefined => p && [...p.lines, ...(p.story ? [p.story] : [])].find((l) => l.text.includes(ship))
 
 /** Nearest to Conor first. Past the great-grandparents, everybody Conor comes from goes before their brothers and sisters. */
 export function nearest(f: Pick<Family, 'get'>, stays: Stay[]): Stay[] {
@@ -111,7 +111,7 @@ export function byPart(a: Area, few = 5, short = 24): { part: Area['parts'][numb
 }
 
 /** Every ship we know, in the order they sailed, with where it was going. One with no crossing on record has no way. */
-export interface Sailing { id: string; ship: string; year: number; label: Voyage['label']; people: string[]; pictures: string[]; way: string }
+export interface Sailing { id: string; ship: string; year: number; unsure?: string; people: string[]; pictures: string[]; way: string }
 export const sailings = ({ voyages, ships = [] }: Atlas): Sailing[] => [...voyages.map((v) => ({ ...v, pictures: v.pictures ?? [], way: v.landed ? `${v.from.name} to ${v.to.name}` : `From ${v.from.name}, bound for ${v.to.name}` })), ...ships.map((v) => ({ ...v, pictures: v.pictures ?? [], way: '' }))].sort((a, b) => a.year - b.year)
 /** What the crossings are, in a list and on their own page: "Ships, 1635 to 1904". */
 export const shipsSay = (all: Pick<Sailing, 'year'>[]) => { const y = all.map((v) => v.year); return y.length ? `Ships, ${held(yearsSay([[Math.min(...y), Math.max(...y)]]))}` : 'Ships' }

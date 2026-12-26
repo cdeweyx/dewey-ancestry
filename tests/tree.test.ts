@@ -44,7 +44,7 @@ function crowd(want = 935): Family {
     for (const kid of row) {
       const chance = back < 4 ? 1 : back < 8 ? 0.93 : 0.66, year = (kid.born?.year ?? 1990 - back * 30) - 24 - Math.floor(rnd() * 12)
       const dad = rnd() < chance ? make(back, 0, year, kid.name.last || undefined) : null, mum = rnd() < chance && !(back === 2 && kid === row[1]) ? make(back, 1, year + 2) : null
-      for (const [p, role] of [[dad, 'father'], [mum, 'mother']] as const) kid.parents.push({ role, id: p?.id ?? null, label: rnd() < 0.5 ? 'Family story' : 'On record' })
+      for (const [p, role] of [[dad, 'father'], [mum, 'mother']] as const) kid.parents.push({ role, id: p?.id ?? null, ...(rnd() < 0.5 ? { unsure: 'Two families had that name.' } : {}) })
       if (dad && mum) wed(dad, mum); next.push(...[dad, mum].filter((x) => !!x))
       for (let i = Math.floor(rnd() * (back < 5 ? 6 : 2)); i > 0 && (dad || mum); i--) { const b = make(null, rnd() < 0.5 ? 0 : 1, (kid.born?.year ?? 1900) + i * 2, kid.name.last || undefined); b.parents = kid.parents.map((q) => ({ ...q })); if (rnd() < 0.4) { const m = make(null, 1, 1900); wed(b, m); const c = make(null, 0, (kid.born?.year ?? 1900) + 28); c.parents = [{ role: 'father', id: b.id }, { role: 'mother', id: m.id }] } }
     }
@@ -243,15 +243,9 @@ test('on a phone nobody is cut by the fade on the first screen, and the line sti
     if (last?.is === 'family') { const p = strokes(last, (k) => by.get(k)).filter((q) => q.kid === last.line).map((q) => parted(q, last.parents.length === 2))[0]; assert.ok(p.stays && p.on); assert.deepEqual(p.stays.at(-1)!.map(Math.round), [by.get(last.line!)!.x, by.get(last.line!)!.y - by.get(last.line!)!.up].map(Math.round)); assert.deepEqual(p.on[0], p.stays[0]); assert.ok(p.on[1][1] - top < gone, `${who} at ${w}: the line goes on up under the fade`) }
   }
 })
-test('on a phone only "Probably" and their name goes under a face, and the cards take their years from the shared words', () => {
-  let some = 0
-  for (const [who, f, kin] of families) for (const q of kin.slots) for (const n of phoneLayout(kin, { width: 390, top: 84, bottom: 4 }, q.key).nodes) if (n.label?.note) { some++; assert.match(n.label.note, /^Probably \S/, `${who}: ${n.key}`); assert.equal(f.get(n.id!)!.pictures[0].label, 'Probably') }
-  assert.ok(some > 0)
-  assert.doesNotMatch(readFileSync(new URL('../app/src/views/tree/index.tsx', import.meta.url), 'utf8').replace(/\/\*\*?.*?\*\//gs, ''), /Family story|sureOfYears|proof/)
-})
-test('a step that’s only a family story is a broken line, on every size', () => {
-  const kin = families[1][2], story = (s: Scene) => s.links.filter((l) => (l.is === 'family' ? l.story.length : l.is === 'spine' && l.story))
-  assert.ok(story(treeLayout(kin, room(1440, 900), { focus: kin.slots.find((s) => s.back === 4 && ups(s).length)!.key })).length); assert.ok(story(phoneLayout(kin, { width: 390, top: 84, bottom: 20 })).length)
+test('nothing on the tree says how sure we are, and its lines are never broken', () => {
+  for (const [who, , kin] of families) for (const q of kin.slots.slice(0, 40)) for (const n of phoneLayout(kin, { width: 390, top: 84, bottom: 4 }, q.key).nodes) if (n.label) assert.doesNotMatch(JSON.stringify([n.label.lines, n.label.sub, n.label.then]), /probably|family story|know/i, `${who}: ${n.key}`)
+  for (const n of ['index.tsx', 'stage.ts', 'fan-paint.ts', 'phone.ts', 'layout.ts']) assert.doesNotMatch(readFileSync(new URL(`../app/src/views/tree/${n}`, import.meta.url), 'utf8').replace(/\/\*\*?.*?\*\//gs, ''), /Family story|Probably|setLineDash|proof/, n)
 })
 test('a long way down to Conor folds in the middle, and opens again', () => {
   const kin = families[1][2], far = kin.slots.find((s) => s.back === 12)!, ask = { focus: far.key }, shut = treeLayout(kin, room(1440, 900), ask), open = treeLayout(kin, room(1440, 900), { ...ask, opened: new Set(['down']) }), way = (s: Scene) => s.links.filter((l) => l.is === 'spine').length

@@ -1,4 +1,4 @@
-// Under How We Know, a record there's a picture of opens it, and one without is only words. And "Probably" is said once: node tests/papers.mjs [site folder] [chromium|webkit]
+// Under How We Know, a record there's a picture of opens it, and one without is only words. And a "?" is only where a note says why: node tests/papers.mjs [site folder] [chromium|webkit]
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -6,7 +6,7 @@ const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), port
 const b = await pw[engine].launch(), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 
 // The made-up family's own records say only "Drawn for this sample", so one person is lent some that say where they're from.
-const LONG = 'Passenger list of the Merrow, London, September 1635', line = (year, text, label, source) => ({ year, text, label, source })
+const LONG = 'Passenger list of the Merrow, London, September 1635', line = (year, text, label, source, unsure) => ({ year, text, label, source, ...(unsure ? { unsure } : {}) })
 const lend = (j) => {
   const p = Array.isArray(j.people) ? null : j.people?.p1; if (!p) return j // the file with what a page says
   const page = p.pictures.find((x) => x.kind === 'Record'), as = (id, year, source, more = {}) => ({ ...page, id, title: `The ${id} page`, year, source, sizes: page.sizes.map((s) => ({ ...s, src: `${s.src}?${id}` })) /* a file each, or they'd be one picture */, ...more })
@@ -15,7 +15,7 @@ const lend = (j) => {
   // Others are on the second page too, with a title of their own. Opened from Walter's page, it's still Walter's.
   const shares = p.pictures.find((x) => x.id === 'second'), rest = ['p2', 'p3', 'p4']
   for (const id of rest) j.people[id].pictures.push({ ...shares, id: 'shared', title: 'Three others on one page', people: rest })
-  p.lines = [line(1930, 'Lived on Tremont Street.', 'On record', '1930 census, Summit County, Ohio'), line(1942, 'Enlisted at Akron.', 'On record', 'Enlistment card'), line(1950, 'Probably lived on Tremont Street.', 'Probably', '1950 census, Summit County, Ohio, and the family'), line(1952, 'Moved to Canton.', 'Probably', LONG)]
+  p.lines = [line(1930, 'Lived on Tremont Street.', 'On record', '1930 census, Summit County, Ohio'), line(1942, 'Enlisted at Akron.', 'On record', 'Enlistment card'), line(1950, 'Probably lived on Tremont Street.', 'Probably', '1950 census, Summit County, Ohio, and the family'), line(1952, 'Moved to Canton.', 'Probably', LONG, 'Two men had that name.')]
   return j
 }
 try {
@@ -27,14 +27,14 @@ try {
       await p.goto(`http://localhost:${port}/?views#/everyone/p1`); await p.waitForSelector('.sheet .life'); await W(700)
       const all = p.locator('.sheet .life .act', { hasText: 'The Whole Life' }); if (await all.count()) { await all.click(); await W(400) }
 
-      // The label isn't there when the words beside it say it, and it is when they don't.
-      const rows = await p.locator('.sheet .dates > li').evaluateAll((l) => l.map((e) => [e.querySelector('p')?.textContent, e.querySelector('.sure-of')?.textContent ?? '']))
+      // The labels in a file change nothing. Only a line with a note has the mark.
+      const rows = await p.locator('.sheet .dates > li').evaluateAll((l) => l.map((e) => [e.querySelector('p')?.textContent, e.querySelectorAll('.dw-unsure').length]))
       const of = (s) => rows.find((r) => r[0].startsWith(s))?.[1]
-      ok(of('Probably lived') === '' && of('Moved to Canton') === 'Probably', `${at}: "Probably" is beside the one that doesn't say so, and not the one that does (${JSON.stringify(rows.map((r) => r[1]))})`)
+      ok(of('Probably lived') === 0 && of('Moved to Canton') === 1 && rows.reduce((n, x) => n + x[1], 0) === 1, `${at}: one line says why we aren't sure, and it's the only one with a mark (${rows.map((x) => x[1])})`)
       const told = p.locator('.sheet .told').first(), how = told.locator('.how-is')
-      ok(await how.innerText() === 'How We Know', `${at}: a story that says probably has How We Know after it, not the label`)
+      ok(await how.innerText() === 'How We Know', `${at}: an opening has How We Know after it`)
       await how.click(); await W(200); const said = await told.locator('.how-says').innerText()
-      ok(/^Probably\. We think this is right, but no record settles it\.\s+1940 census$/.test(said), `${at}: and that says what it means (${said.replace(/\s+/g, ' ')})`)
+      ok(/^1940 census$/.test(said), `${at}: and that says only where it came from (${said.replace(/\s+/g, ' ')})`)
 
       const life = p.locator('.sheet .life .told'); await life.locator('.how-is').click(); await W(200)
       const press = await life.locator('.how-says [role=button], .how-says button').allInnerTexts(), words = await life.locator('.how-says').innerText()
@@ -56,11 +56,12 @@ try {
         ok(/The second page/.test(title), `${at}, ${way}: it opens the page it names (${title})`); ok(back.on === '1950 census' && back.open === 1 && Math.abs(back.y - y) < 90, `${at}, ${way}: closing it comes back to that record (${JSON.stringify(back)}, from ${y})`)
       }
 
-      // The made-up family's own openings, one of each kind: a doubt in its own words, one with none, and one on record.
-      for (const [id, label, says] of [['p410', 'Probably', /^The census and the store’s own accounts .* that Otto was born\.\s+1920 census$/], ['p541', 'Probably', /^Probably\. We think this is right, but no record settles it\.\s+A school register, 1911$/], ['p181', 'On record', /^A family Bible$/]]) {
+      // The made-up family's own openings: one that says why we aren't sure, and two that don't.
+      for (const [id, why, from] of [['p410', /^The census and the store’s own accounts .* that Otto was born\.$/, '1920 census'], ['p541', null, 'A school register, 1911'], ['p181', null, 'A family Bible']]) {
         await p.goto(`http://localhost:${port}/?views#/everyone/${id}`); const o = p.locator('.sheet .told').filter({ has: p.locator('p.dw-story') }).first(); await o.waitFor(); await W(500)
-        const press = o.locator('.how-is'), word = (await press.innerText()).replace(/\u00a0/g, ' '); await (touch ? press.tap() : press.click()); await W(200); const got = (await o.locator('.how-says').innerText()).replace(/\u00a0/g, ' ')
-        ok(word === label && says.test(got), `${at}: ${id}'s opening says "${word}", and pressed, "${got.replace(/\s+/g, ' ')}"`)
+        const tap = async (l) => { await (touch ? l.tap() : l.click()); await W(200) }, mark = o.locator('.dw-unsure button'); let said = null; if (await mark.count()) { await tap(mark); said = await p.locator('.dw-why').innerText(); await tap(mark) }
+        await tap(o.locator('.how-is')); const got = (await o.locator('.how-says').innerText()).replace(/\u00a0/g, ' ').trim()
+        ok((why ? why.test(said ?? '') : said === null) && got === from && !await p.locator('.dw-why').count(), `${at}: ${id}'s opening ${why ? 'has a mark that says why' : 'has no mark'}, and How We Know has its source (${got})`)
         const off = await p.evaluate(() => { const e = document.querySelector('.sheet .sheet-scroll'); return e.scrollWidth - e.clientWidth }); ok(off <= 0, `${at}: nothing of it runs off the side (${off})`)
         if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/opening-${id}-${engine}-${w}.png` })
       }

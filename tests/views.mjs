@@ -13,15 +13,15 @@ const b = await pw[engine].launch(engine === 'chromium' ? { args: ['--use-angle=
 const bad = [], done = [], ok = (yes, what) => { (yes ? done : bad).push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
 const site = await (await fetch(new URL('data/site.json', url))).json(), who = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length)
 const fresh = async () => { const p = await (await b.newContext({ viewport: { width, height }, hasTouch: !!touch, deviceScaleFactor: touch ? 2 : 1 })).newPage(); p.said = []; p.got = []; p.on('pageerror', (e) => p.said.push(e.message)); p.on('request', (r) => p.got.push(r.url())); return p }
-const hash = (p) => p.evaluate(() => location.hash), W = (p, n) => p.waitForTimeout(n), views = ['tree', 'artifacts', 'timeline', 'places', 'summary']
+const hash = (p) => p.evaluate(() => location.hash), W = (p, n) => p.waitForTimeout(n), views = ['tree', 'artifacts', 'places', 'timeline', 'summary'], NAMES = { summary: 'Story', map: 'Overview' }
 const go = async (p, h, n = 900) => { await p.evaluate((x) => { location.hash = x }, h); await W(p, n) }
 // How many pixels of two pictures differ by more than a hair.
 const differs = async (a, b) => { const [x, y] = await Promise.all([a, b].map((s) => sharp(s).removeAlpha().raw().toBuffer())); let n = 0; for (let i = 0; i < x.length; i += 3) if (Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2])) > 3) n++; return n }
 const small = width <= 760 || (height <= 480 && !!touch)
 // Where a phone's row and its choice at the top lead, or a computer's six names.
-const WORD = { tree: ['Tree', 'Tree'], artifacts: ['Artifacts', 'Photos'], timeline: ['Story', 'Timeline'], places: ['Map', 'Places'], summary: ['Story', 'Summary'], map: ['Map', 'Family'] }
+const WORD = { tree: ['Tree', 'Tree'], artifacts: ['Artifacts', 'Photos'], timeline: ['Story', 'Timeline'], places: ['Map', 'Places'], summary: ['Story', 'Story'], map: ['Map', 'Family'] }
 const names = (p) => p.locator(small ? '.row nav a' : '.views a'), press = (l, x) => l.filter({ hasText: new RegExp(`^${x}$`, 'i') }).click()
-const to = async (p, v) => { if (!small) return press(names(p), v === 'map' ? 'Overview' : v); const [word, choice] = WORD[v], lit = await p.locator('.row [aria-current=page]').innerText(); if (lit !== word) { await press(names(p), word); await W(p, 500) } if (await p.locator('.pair [aria-current=page]').innerText() !== choice) { if (await p.locator('.pair.is-dim').count()) { await p.locator('.sheet-x').click(); await W(p, 500) } await press(p.locator('.pair a'), choice) } }
+const to = async (p, v) => { if (!small) return press(names(p), NAMES[v] ?? v); const [word, choice] = WORD[v], lit = await p.locator('.row [aria-current=page]').innerText(); if (lit !== word) { await press(names(p), word); await W(p, 500) } if (await p.locator('.pair [aria-current=page]').innerText() !== choice) { if (await p.locator('.pair.is-dim').count()) { await p.locator('.sheet-x').click(); await W(p, 500) } await press(p.locator('.pair a'), choice) } }
 const lit = async (p) => (small ? [await p.locator('.row [aria-current=page]').innerText(), await p.locator('.pair [aria-current=page]').innerText()] : [await p.locator('.views [aria-current=page]').innerText()]).join(' ')
 const focus = (p) => p.evaluate(() => document.activeElement?.tagName)
 
@@ -47,10 +47,11 @@ try {
   }
   const cam = () => p.evaluate(() => { const c = window.__flight?.cam; return c ? [c.x, c.z, c.d].map((x) => +x.toFixed(3)) : null })
   const came = () => new Set(p.got.flatMap((u) => /assets\/(tree|artifacts|plain|places|summary)-[^/]*\.js/.exec(u)?.[1] ?? [])), code = () => came().size, first = code() // a view can come in two files, and a picture opened before this shares one of the Artifacts'
+  if (!small) ok((await names(p).allInnerTexts()).join() === 'Overview,Tree,Artifacts,Places,Timeline,Story', 'the six views are in order')
   await go(p, `#/person/${who.id}`, 6000); let before = await cam()
   for (const v of views) {
     await to(p, v); await p.waitForSelector(`.view[data-view=${v}] h1`, { timeout: 8000 }); await W(p, 200)
-    ok(await hash(p) === `#/${v}` && await focus(p) === 'H1' && (await lit(p)).toLowerCase() === (small ? WORD[v].join(' ') : v).toLowerCase(), `${v} opens from the switcher, with its title in focus`)
+    ok(await hash(p) === `#/${v}` && await focus(p) === 'H1' && (await lit(p)).toLowerCase() === (small ? WORD[v].join(' ') : NAMES[v] ?? v).toLowerCase(), `${v} opens from the switcher, with its title in focus`)
   }
   ok(first <= 1 && code() === views.length, `each view’s code came when it was opened (${first} before, ${code()} after)`)
   const spot = `#/person/${who.id}${small ? '?on=map' : ''}` // on a phone a page doesn't wait on the map, but a place on it does
@@ -217,7 +218,7 @@ try {
       if (gap[0] < 12 || gap[1] < 4) near.push(`${w} ${px}: ${gap}`) }
     await g.evaluate(() => { document.documentElement.style.fontSize = '' }); await g.setViewportSize({ width, height }); ok(!near.length, `the × has clear space beside a portrait and a name (${near.join(' | ')})`)
   }
-  // The small name at the top of a phone's page keeps 12px from the ×, however long it is, and a label never stands alone as a link.
+  // The small name at the top of a phone's page keeps 12px from the ×, however long it is, and every link to the sources says the same words.
   if (small && height > width) {
     const long = [...site.people].filter((x) => x.name.known && x.lines.length > 2).sort((x, y) => y.name.short.length - x.name.short.length)[0]; await go(g, `#/everyone/${long.id}`, 1200)
     const got = await g.evaluate(async () => { const s = document.querySelector('.every .sheet-scroll'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 400)); const n = document.querySelector('.every .sheet-name'), t = document.createRange(); t.selectNodeContents(n); return [Math.round(document.querySelector('.every .sheet-x').getBoundingClientRect().left - t.getBoundingClientRect().right), [...document.querySelectorAll('.life > .told .how-is, .line-of .how-is')].map((x) => x.innerText).join()] })
@@ -233,21 +234,6 @@ try {
     ), high = rows.map((x) => x.high).sort((a, b) => a - b); ok(high[0] === 57 && high[high.length >> 1] === 57 && rows.every((x) => x.under && x.face), `every row in Everyone is the same shape, with its line under the name (${high[0]} to ${high.at(-1)})`) }
   // Everyone's own layout stays out of a page that's open over it.
   if (!touch) { await go(g, `#/everyone/${who.id}`, 1200); const over = await g.evaluate(() => { const s = document.querySelector('.every .sheet').getBoundingClientRect(), w = document.querySelector('.every .sheet-scroll').getBoundingClientRect(); return [Math.round(document.querySelector('.views').getBoundingClientRect().top - s.bottom), Math.round(s.width - w.width)] }); ok(over[0] >= 15 && over[1] === 0, `a page over Everyone stops above the bar and fills its panel (${over})`) } await g.context().close()
-
-  // A picture that isn't the family's says so in the same words everywhere. The files' own word for it is never on the screen, or read out.
-  const t = await fresh(), shown = [], old = []; await t.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/"kind":"(Photo|Record)"/g, '"kind":"From the time"').replace(/("kind":"From the time"[^{}]*?"label":)(null|"[^"]*")/g, '$1"From the time"') }) })
-  await t.goto(`${on}#/timeline`); await t.waitForSelector('.view h1'); const read = async (at) => { const x = await t.evaluate(() => [document.body.innerText, [...document.body.querySelectorAll('*')].flatMap((e) => ['aria-label', 'alt', 'title', 'placeholder'].map((a) => e.getAttribute(a) ?? '')).join(' ')].join(' ')); if (/not from the family/i.test(x)) shown.push(at); if (/from the time/i.test(x)) old.push(at) }
-  for (const v of views) { await go(t, `#/${v}`, 900); await read(v) }
-  await go(t, '#/artifacts', 900); await t.locator('.ar-hung button').first().click(); await W(t, 1200); await read('a picture open'); const how = t.locator('button', { hasText: 'How We Know' }).first(); if (await how.count()) { await how.click(); await W(t, 200); await read('how we know') } await t.keyboard.press('Escape'); await W(t, 700)
-  const kept = site.people.find((x) => x.id !== 'you' && x.name.known && x.pictures.length > 1); await go(t, `#/timeline?person=${kept.id}`, 1200); await read('a page'); await t.locator('.sheet .print-of').first().click(); await W(t, 1500); await read('its picture')
-  ok(shown.includes('a page') && shown.includes('its picture') && !old.length, `a picture that isn’t the family’s says “Not from the family” (${shown}), and never the old words (${old})`); await t.context().close()
-
-  // A page says how sure we are of somebody's years, even when a line under it gives the same years on record.
-  { const d = await fresh(), whose = site.people.filter((x) => x.born && x.died && !x.living && x.back > 2).slice(0, 3).map((x) => x.id)
-    const told = (id) => { const p = site.people.find((x) => x.id === id); return { text: `Lived from ${p.born.year} to ${p.died.year}.`, label: 'On record', source: 'A page' } }
-    await d.route(/data\/[^/]*\.json/, async (r) => { const res = await r.fetch(), x = await res.json(); for (const id of whose) { const p = Array.isArray(x.people) ? x.people.find((y) => y.id === id) : x.people[id]; if (p?.born) p.born.label = 'Probably'; if (p?.lines) p.lines.unshift(told(id)) } await r.fulfill({ response: res, json: x }) })
-    await d.goto(`${on}#/timeline`); await d.waitForSelector('.view h1'); const said = []; for (const id of whose) { await go(d, `#/timeline?person=${id}`, 900); said.push(await d.locator('.sheet .years').innerText()) }
-    ok(said.length === 3 && said.every((x) => /^probably \d/i.test(x)), `a page never leaves out that somebody's years are only probable (${said})`); await d.context().close() }
 
   // One view's files never come.
   const n = await fresh(); await n.goto(`${on}#/timeline`); await n.waitForSelector('.view h1'); await n.route(/assets\/places-[^/]*\.js/, (r) => r.abort()); await go(n, '#/places', 1500)

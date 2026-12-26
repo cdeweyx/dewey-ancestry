@@ -1,6 +1,6 @@
 import type { Family } from '../../data/family.ts'
-import { beside, cap, kindWord, middleName, nameFor } from '../../data/words.ts'
-import type { Label, Person, Picture } from '../../data/types.ts'
+import { cap, middleName, nameFor } from '../../data/words.ts'
+import type { Person, Picture } from '../../data/types.ts'
 import { INK, READS, SOFT, STANDS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
 
@@ -19,10 +19,8 @@ export interface Piece {
   title: string
   /** "About 1890", or nothing when nobody knows */
   when: string
-  /** The line under the title: "1916  Probably Walter", or "2009, Walter" when nothing about it is in doubt */
+  /** The line under the title: "2009, Walter" */
   under: string
-  /** The end of that line that says how sure we are, or nothing */
-  sure: string
   year: number | null
   /** Its typed words */
   reads: string
@@ -36,8 +34,6 @@ export interface Piece {
   face: boolean
   /** The widest it may be on the wall */
   cap: number
-  /** Said beside the year when it isn't certain, or when it's only from the time */
-  label: Label | null
 }
 
 /** What somebody is called on a card: the name on their own page, and for Conor the short one the Tree and the Timeline use. */
@@ -53,37 +49,26 @@ const widest = (x: Picture, dense: number) => { const shape = x.width / x.height
 export const isStone = (x: Picture) => /\b(grave|head)?stone\b/i.test(`${x.title} ${x.id.replaceAll('-', ' ')}`)
 export const isRecord = (x: Picture) => x.kind === 'Record' || isStone(x)
 
-/** Between a year and its label. A label never follows a comma, so it's a little room instead, and a line can still turn there. */
-export const ROOM = '\u00a0 '
-const list = (all: string[]) => (all.length < 3 ? all.join(' and ') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`)
-/** Where a title says a first name, or null. Old papers spell loosely, so Harriet's title still names a Harriett. */
-function saidAt(title: string, names: string[]): { at: number; own: boolean } | null {
-  for (const m of title.matchAll(/[\p{L}]+/gu)) if (names.some((n) => n && (n === m[0] || n.length > 5 && m[0].length > 5 && n.slice(0, 5) === m[0].slice(0, 5)))) return { at: m.index, own: /^['’]s?(?!\p{L})/u.test(title.slice(m.index + m[0].length)) }
-  return null
+/** Whether a title says a first name. Old papers spell loosely, so Harriet's title still names a Harriett. */
+function saidAt(title: string, names: string[]): boolean {
+  return [...title.matchAll(/[\p{L}]+/gu)].some((m) => names.some((n) => n && (n === m[0] || n.length > 5 && m[0].length > 5 && n.slice(0, 5) === m[0].slice(0, 5))))
 }
-/** Who the line under a title has to name. "Probably" says who it's about, since alone it leaves people asking "probably what?". And a
- *  title that names nobody, like "In the garden", gets the name of whoever is in it. */
-function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
-  if (label && label !== 'Probably') return kindWord(label)
-  if (label && !beside(label, title)) return ''
+/** Who the line under a title has to name: whoever is in the picture, when the title names nobody, like "In the garden". */
+function whoUnder(f: Family, people: string[], title: string): string {
   const all = people.map((id) => { const p = f.get(id)!, name = called(f, p), first = p.id === 'you' ? name : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
-  const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
-  if (!label) return said.length || all.length > 2 ? '' : list([...new Set(all.map((x) => x.first))])
-  // "Somebody, from Walter's home" is a photo of somebody else. Walter's name under it would say it's Walter.
-  if (pic.kind === 'Photo' && !isStone(pic) && said.length && said.every((x) => x.said!.own)) return ''
-  return [label, list([...new Set((said.length ? said : all.slice(0, 4)).map((x) => x.first))])].filter(Boolean).join(' ')
+  return all.some((x) => x.said) || all.length > 2 ? '' : [...new Set(all.map((x) => x.first))].join(' and ')
 }
 
 const MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan\\.?|Feb\\.?|Aug\\.?|Sept?\\.?|Oct\\.?|Nov\\.?|Dec\\.?)(?: \\d{1,2},)?'
 /** A title's date, when that's how it ends: "in 1904", ", about 1904", ", probably 1904", "from 1904 to 1906", ", June 5, 1904", "(1904)". */
 const ENDS = new RegExp(`^(.*?\\S)(?:,(?: in)?| in|(?= \\()|(?= (?:about|around|circa|ca?\\.|probably|perhaps|between|from) )) \\(?((?:(?:about|around|circa|ca?\\.|probably|perhaps|before|after|between|from|early|late|the|of|spring|summer|fall|autumn|winter|${MONTH}) )*)(\\d{4})(?:( to | and | or | ?[-\u2013] ?)(\\d{4}|\\d{2}))?\\)?$`, 'iu')
-/** The year has its own line, always in the same spot, so a title gives up the date at its end. What that date says goes along: a doubt, a range or a month. */
+/** The year has its own line, always in the same spot, so a title gives up the date at its end. What that date says goes along: about, a range or a month. */
 export function dated(title: string, year: number | null, about: boolean): { title: string; when: string } {
   const plain = year === null ? '' : `${about ? 'About ' : ''}${year}`, m = ENDS.exec(title); if (year === null || !m) return { title, when: plain }
   const [, rest, said, a, join, b] = m, to = b ? +(b.length < 4 ? a.slice(0, 2) + b : b) : +a, both = /\b(?:between|from)\b/i.test(said)
   // Another year, or "a letter from 1904", is part of the title.
   if (year < +a || year > to || both && !b) return { title, when: plain }
-  const words = said.replace(/\b(?:around|circa|ca?\.)/gi, 'about').replace(/^(?:the|from) /i, ''), more = about && !/about|probably|perhaps|between|before|after/i.test(words) ? 'about ' : ''
+  const words = said.replace(/\b(?:around|circa|ca?\.)/gi, 'about').replace(/\b(?:probably|perhaps) /gi, '').replace(/^(?:the|from) /i, ''), more = about && !/about|between|before|after/i.test(words) ? 'about ' : ''
   return { title: rest, when: cap(`${more}${words}${a}${b ? `${/and|or/.test(join) ? join : ' to '}${to}` : ''}`) }
 }
 
@@ -100,7 +85,7 @@ const walls = new WeakMap<Family, Map<number, Piece[]>>()
 function every(f: Family, dense: number): Piece[] {
   const files = new Map<string, Picture[]>()
   for (const p of [...f.people, ...f.beside]) for (const x of p.pictures) {
-    if (!(x.width > 0 && x.height > 0) || x.wall === false || keepOff(f, x)) continue
+    if (!(x.width > 0 && x.height > 0) || x.wall === false || x.artifacts === false || keepOff(f, x)) continue
     // A portrait nobody gave a title was only cut out to go in a circle.
     if (!x.title && x.id.startsWith('face-')) continue
     const had = files.get(fileOf(x)) ?? files.set(fileOf(x), []).get(fileOf(x))!
@@ -122,15 +107,12 @@ function pieceOf(f: Family, had: Picture[], dense: number, also: string[] = [], 
   const says = [...had].sort((a, b) => Number(b.id === own) - Number(a.id === own) || b.people.length - a.people.length), pic = says[0]
   const people = [...new Set(says.flatMap((x) => x.people))].filter((id) => f.get(id))
   const one = f.get(people[0]), short = pic.caption.length < 60 ? pic.caption.replace(/\.$/, '') : ''
-  const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : kindWord(pic.kind))
+  const worded = pic.title && pic.title !== 'The whole picture' ? shorter(f, people, pic.title) : pic.kind === 'Photo' && people.length ? people.map((id) => called(f, f.get(id)!)).join(' and ') : short || (one ? called(f, one) : 'Picture')
   const year = says.find((x) => x.year !== null)?.year ?? null
   const { title, when } = dated(worded, year, pic.about)
-  const doubts = ['Family story', 'Probably', "We don't know", 'From the time'] as const, label = doubts.find((l) => pic.label === l) ?? doubts.find((l) => says.some((x) => x.label === l)) ?? null
-  // A doubt is about whoever it was said of. The others on the page may be on record.
-  const who = whoUnder(f, label ? people.filter((id) => says.some((x) => x.label === label && x.people.includes(id))) : people, title, pic, label)
   return {
-    id: pic.id, also, label: label as Label | null, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: !pic.whole && pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && label !== 'From the time' && !isStone(pic), cap: widest(pic, dense),
-    when, sure: label ? who : '', under: [when, who].filter(Boolean).join(label ? ROOM : ', '),
+    id: pic.id, also, pic, says, people, title, year, reads: pic.reads, shape: pic.width / pic.height, strip: !pic.whole && pic.width / pic.height >= STRIP, stone: isStone(pic), face: pic.kind === 'Photo' && people.length > 0 && !isStone(pic), cap: widest(pic, dense),
+    when, under: [when, whoUnder(f, people, title)].filter(Boolean).join(', '),
   }
 }
 /** The pictures another view or somebody's page has, in its order, to open here. One that hangs on the wall comes with everything the wall

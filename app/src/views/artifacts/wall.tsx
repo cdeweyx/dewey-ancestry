@@ -50,8 +50,6 @@ function Shot({ pic, wide, near, style }: { pic: Picture; wide: number; near: Ne
   return src ? <img src={src} alt="" style={style} draggable={false} decoding="async" onError={() => { if (src !== sharp) setSrc(sharp); else setBad(true) }} /> : null
 }
 
-/** The line under a title. The doubt in it goes on a line of its own before it's ever broken in two. */
-export const Under = ({ x }: { x: Pick<Piece, 'under' | 'sure'> }) => { const at = x.sure ? x.under.lastIndexOf(x.sure) : -1; return at < 0 ? <>{tidy(x.under)}</> : <>{tidy(x.under.slice(0, at))}<span class="ar-sure">{tidy(x.sure)}</span></> }
 
 function Hung({ x, c, over = 0, slide, start, near, hidden, dim, onOpen }: { x: Piece; c: Cell; /** the empty wall over it, when it's lower than its row */ over?: number; slide: boolean; start: number; near: Near; hidden: boolean; /** Somebody else is being looked for */ dim: boolean; onOpen(): void }) {
   const wide = c.room - 2 * EDGE, off = slide ? Math.min(Math.max(0, start * c.w - 8), Math.max(0, c.w - wide)) : 0, [down, h] = c.part ?? [0, c.h]
@@ -64,7 +62,7 @@ function Hung({ x, c, over = 0, slide, start, near, hidden, dim, onOpen }: { x: 
           </span>
         </span>
         <span class="dw-caption">{tidy(x.title)}</span>
-        {x.under && <span class="dw-small"><Under x={x} /></span>}
+        {x.under && <span class="dw-small">{tidy(x.under)}</span>}
       </button>
     </div>
   )
@@ -88,7 +86,7 @@ const done = new WeakMap<Piece[], Map<string, Part[]>>()
 /** The wall at one width. `type` is the app's own type on this screen. */
 function lay(pieces: Piece[], sort: Sort, room: number, small: boolean, made: Made, type: Type & { ready: boolean }): Part[] {
   const had = done.get(pieces) ?? new Map<string, Part[]>(), key = `${sort} ${room} ${small} ${type.ready} ${type.lines} ${small && Object.keys(made.first)}`, was = had.get(key); if (was) return was
-  const said = (x: Piece): [string, string, string, Type] => [tidy(x.title), tidy(x.sure ? x.under.slice(0, x.under.lastIndexOf(x.sure)) : x.under), tidy(x.sure), type]
+  const said = (x: Piece): [string, string, Type] => [tidy(x.title), tidy(x.under), type]
   const rows = (all: Piece[]) => (small && room < PHONE_ROOM ? layPhone(all.map((x) => ({ ...x, least: leastOf(...said(x), PHONE.lines, PHONE.wide), ...(sort === 'records' && { lead: firstOf(made, x) }) })), room) : layColumns(all.map((x) => ({ ...x, words: wordsOf(...said(x)), least: leastOf(...said(x)) })), room, small ? SIDEWAYS : COLUMNS))
   const parts = (small && sort === 'photos' ? halves(pieces) : [{ label: '', pieces }]).map((p) => ({ ...p, rows: rows(p.pieces) }))
   if (had.size > 12) had.clear() // a window dragged wider asks for one after another

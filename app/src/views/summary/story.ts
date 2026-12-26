@@ -14,7 +14,7 @@ export interface Step {
   /** Where each of the three names starts, in words */
   places?: string[]
   bold: string; /** The largest words already say it, so it's only heard */ quiet?: true
-  words: string; note: string
+  words: string; /** Where it comes from */ note: string; /** Why we aren't sure of it */ unsure?: string
   /** Which of the three names stand together, by number. Null when the step is about somebody else and they leave the page. */
   together: number[][] | null
   people: string[]

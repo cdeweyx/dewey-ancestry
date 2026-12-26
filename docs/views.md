@@ -1,6 +1,6 @@
 # The six views, and how to add one
 
-The map is the first view, called Overview, and it's where everybody lands. Five simpler views sit beside it: **Tree, Artifacts, Timeline, Places and Summary**. The frame around them is built, and each one can be built by somebody else at the same time. The map's source code is in the data folder, not in git: `flight/source`, with its next change waiting in `flight/next-time`.
+The map is the first view, called Overview, and it's where everybody lands. Five simpler views sit beside it: **Tree, Artifacts, Places, Timeline and Story**, in that order everywhere. The Story was called Summary, so its folder, classes and address still are (`summary`, `su-`, `#/summary`). The frame around them is built, and each one can be built by somebody else at the same time. The map's source code is in the data folder, not in git: `flight/source`, with its next change waiting in `flight/next-time`.
 
 ## What the frame does, so a view doesn't have to
 
@@ -16,12 +16,12 @@ The map is the first view, called Overview, and it's where everybody lands. Five
     | Map | Family, Places | `#/`, `#/places` |
     | Tree | Tree, Fan | `#/tree`, `#/tree/fan` |
     | Artifacts | Photos, Records | `#/artifacts`, `#/artifacts/records` |
-    | Story | Summary, Timeline | `#/summary`, `#/timeline` |
+    | Story | Story, Timeline | `#/summary`, `#/timeline` |
 
   - Only what's switched on shows. When one of a pair is ready, there's no choice to make, so none shows.
   - **Pressing the lit word** goes back to how the view opens. The frame closes the page, clears `path` and scrolls to the top. `start` goes up by one, so put back anything else you keep, like a filter or a zoom.
   - On a computer the Artifacts view has three choices of its own, so the frame draws no Photos and Records there.
-  - **Something that covers the whole page** (a picture opened up, the Summary at full screen) gets `data-cover` on its element while it's there. The name, the six names, the choices and Find Someone hide, and a phone keeps its row.
+  - **Something that covers the whole page** (a picture opened up, the Story at full screen) gets `data-cover` on its element while it's there. The name, the six names, the choices and Find Someone hide, and a phone keeps its row.
   - **A sheet of your own** on a phone: call `setSheet(true)` when it opens and `setSheet(false)` when it closes. The name and the two choices dim with the page behind it and can't be pressed, and the row stays bright on top of the sheet. The page behind is yours to dim, with `dw-dim`. A person's page does all of this itself. Inside a sheet, the words are gone by the row's top edge: lay the sheet's own color over its end with `mask-image: var(--under-bar)`.
   - The room the row takes is `var(--row, 0px)`. The frame already leaves it at the end of a view that scrolls. A view that fills the screen, or pins something to the bottom, leaves it itself. On a phone, leave the first 64px free under the clock, for the name and the choice: `calc(64px + env(safe-area-inset-top))`.
 - **Finding something besides a person:** `offer(rows)` gives Find Someone your view's own rows (a place, say), each with a name, a few words under it and what a press does. Up to two show above the people, once what's typed starts a word in the name. Call `offer(null)` on the way out.
@@ -56,9 +56,10 @@ If it needs files made ahead of time, put them in `parts/views/<your view>/` in 
 5. **Put the `heading` ref on your one `h1`,** with `tabIndex={-1}`. It gets the focus when the view opens.
 6. **Check `path`.** Anybody can type an address, so one that means nothing shows the view as it opens.
 7. **Go through `setPath`** for a place somebody would go Back to. Use `'replace'` for a small change, like a filter, and `'close'` for an X, with the path of what's under it. Never call `history.back()`: somebody may have been opened in between. `closeTo` in `route.ts` finds the way back.
-8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max`, `whole` and `label` are rules about how it may be shown, so keep to them. One marked `whole` is never trimmed, at any size: where the shape is fixed, use `object-fit: contain` and leave space around it. It never has a face. `node tests/whole.mjs` looks for a trimmed one in every view.
+8. **Pictures load as they come into sight:** the `Picture` piece in `ui/bits.tsx` does that. A picture's `cut`, `max` and `whole` are rules about how it may be shown, so keep to them. One marked `whole` is never trimmed, at any size: where the shape is fixed, use `object-fit: contain` and leave space around it. It never has a face. `node tests/whole.mjs` looks for a trimmed one in every view.
 9. **Clean up when it closes:** listeners, timers, frames, observers. A view is taken away when you leave it.
 10. **Design the phone on its own.** `small` says it's one. `still` says to leave out motion.
+11. **Say what we know, and nothing about how sure we are.** Where the data has an `unsure`, put `<Words text unsure />` or `<Unsure why />` from `ui/unsure.tsx` on it. `tools/site/unsure.mjs` lists every place one can go, and stops the build on one anywhere else, on one about somebody living, and on a leftover `doubt`. `node tests/plain.mjs` reads every page for the old words.
 
 If you need something changed outside your folder, ask the chat that owns the frame.
 
@@ -66,18 +67,18 @@ If you need something changed outside your folder, ask the chat that owns the fr
 
 On this Mac, add `?views` before the `#`: `http://localhost:4322/?views#/tree`. That shows every view, ready or not. It does nothing anywhere else. `&plain=timeline` puts a plain page of names in that view's place, which is what the frame's own tests use.
 
-Start your class names with a few letters of your own (`su-` in the Summary). The site's own styles use plain names like `page`, and they reach into every view. `tests/class-names.test.ts` fails when one is used twice.
+Start your class names with a few letters of your own (`su-` in the Story). The site's own styles use plain names like `page`, and they reach into every view. `tests/class-names.test.ts` fails when one is used twice.
 
 - `npm test` runs the rules above.
 - `node tests/views.mjs` opens every view in a real browser, on the made-up family. Give it an address, `webkit` and `390x844xt` for another build, engine or size.
 
-## The Summary's story
+## The Story's steps
 
-The Summary is one story in seventeen steps, one to a screen. The first five are the places the family comes from, and the way west from each. Then three people start far apart, and each marriage and child brings their names closer, until all three are in one house. How close the names stand is the story, so somebody who reads no words still sees it. It isn't a family tree: no lines between people, and no generations.
+The Story is one story in seventeen steps, one to a screen. The first five are the places the family comes from, and the way west from each. Then three people start far apart, and each marriage and child brings their names closer, until all three are in one house. How close the names stand is the story, so somebody who reads no words still sees it. It isn't a family tree: no lines between people, and no generations.
 
-The Summary has no folder of its own files. `tools/site/story.mjs` makes its words and pictures fresh each time a copy of the site is made.
+The Story has no folder of its own files. `tools/site/story.mjs` makes its words and pictures fresh each time a copy of the site is made.
 
-- **The words** come from `stories/finished/steps.json` in the data folder, and nowhere else. The Merrows' are in `samples/steps.json`. A step has a `kind` (`places`, `names`, `quote`, `plain`, `faces`, `name and face` or `photo`), its largest words in `big`, a line in `bold`, a few sentences in `words`, a truth label and a source. The label isn't printed. So a step that's "Probably", "Family story" or "We don't know" says so in its own words, or in one short sentence in `doubt`, which goes after the source.
+- **The words** come from `stories/finished/steps.json` in the data folder, and nowhere else. The Merrows' are in `samples/steps.json`. A step has a `kind` (`places`, `names`, `quote`, `plain`, `faces`, `name and face` or `photo`), its largest words in `big`, a line in `bold`, a few sentences in `words`, and a source. `unsure` says why we aren't sure of it, and puts a "?" after its words.
 - **A step of `places`** has the places in `big`, oldest first, a year or `null` for each in `years`, and in `leads_to` whichever of the three names they lead to. How they're drawn comes from that. No years at all is four places apart from each other. More than two is a way west, a place at a time. Two with a year on the first is an ocean between them, and two without is the same ground. The last place of the last step that leads to one name is where that name will stand. `towns.ts` has how they move.
 - **`together`** says which of the three names are with each other by that step. It's `null` when the step is about people nobody can connect to a name, and then the names leave the page.
 - **The lines of a record** are in `stories/finished/steps-looks.json`, by the step's old number (the `places` steps have none) or its own word: the `find`, and for each line its part of the picture (left, top, width, height) and its `alt`. `of` is the start of the file's own hash, so when a file is replaced the build stops until somebody looks again.

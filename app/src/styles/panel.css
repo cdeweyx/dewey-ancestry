@@ -41,8 +41,8 @@
 .who.has-face { padding: 0; min-height: var(--panel-face); }
 /* A name breaks only between its words. When one word is wider than the room beside the face and the ×, the whole name is set smaller. */
 .who > div { flex: 1 1 0; min-width: 0; container: name / inline-size; } .who h2 { --size: var(--dw-t-person); --clear: 0px; padding-right: var(--clear); font-size: min(var(--size), (100cqi - var(--clear)) / var(--longest, 1)); font-weight: 400; letter-spacing: 0; margin-bottom: var(--dw-2); } .who .dw-fact { text-wrap: balance; } .who .years { text-wrap: wrap; } .who .years > span:not(.gap) { white-space: nowrap; }
-.who-face { flex: none; width: var(--panel-face); text-align: center; display: grid; justify-items: center; gap: var(--dw-1); margin-top: 20px; border-radius: 50%; }
-.who-face .dw-round { --d: var(--panel-face); } .who-face .dw-small { padding-top: var(--dw-1); } .face-of { display: block; }
+.who-face { position: relative; flex: none; width: var(--panel-face); margin-top: 20px; }
+.who-face .dw-round { --d: var(--panel-face); }  .who-face > button { display: block; border-radius: 50%; }
 
 .who.is-chapter { margin-top: -10px; } .is-chapter .act { gap: 8px; margin-bottom: calc(var(--dw-1) + 8px); } .is-chapter .icon { width: 1.15rem; height: 1.15rem; stroke-width: 1.8; }
 
@@ -57,13 +57,12 @@
 .told > p { max-width: none; } .told .dw-caption, .dates .dw-caption, .named .dw-caption { line-height: 1.3; }
 .how-is { position: relative; display: inline-flex; gap: .5em; font-family: var(--dw-sans); line-height: 1.4; vertical-align: baseline; white-space: nowrap; color: var(--dw-ink-3); }
 .told > .how-is, .acts-of > .how-is { font-size: var(--dw-t-fact); min-height: var(--panel-row); align-items: center; }
-button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; } button.how-is.is-sure .dw-link { font-weight: 400; color: var(--dw-ink-3); }
+button.how-is .dw-link, .act .dw-link, .more-of { font-weight: 550; color: var(--dw-ink); } .act .dw-link:is(.dw-story) { font-weight: 400; }
 button.how-is::before, .more-of::before { content: ''; position: absolute; inset: -13px -6px; }
 .more-of { position: relative; font-family: var(--dw-sans); color: var(--dw-ink); }
 .how-says { display: grid; gap: var(--dw-2); padding-top: var(--dw-2); line-height: 1.45; animation: fade var(--dw-press); }
 .how-says ul { display: grid; gap: var(--dw-3); } .how-says b { display: block; font-weight: 550; color: var(--dw-ink); } .how-says li > span { display: block; }
 .gap { word-spacing: .35em; }
-.sure-of { font-family: var(--dw-sans); color: var(--dw-ink-3); white-space: nowrap; }
 .act { display: inline-flex; align-items: center; min-height: var(--panel-row); color: var(--dw-ink); } .act:disabled { opacity: .5; }
 .life .acts-of { margin-top: var(--dw-2); }
 .acts-of { display: flex; flex-wrap: wrap; gap: 0 var(--dw-5); align-items: center; }
@@ -75,19 +74,22 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .row-of > span:first-child { min-width: 0; overflow-wrap: break-word; } .row-of > .is-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; } .row-of .dw-small { line-height: 1.25; }
 .row-of .dw-round { flex: none; --d: var(--panel-face-row); margin-block: -3px; }
 
+/* With a "?" in the row, the name is the button, as large as the row, and the "?" is over it. */
+.row-of.has-mark { position: relative; } .has-mark .dw-name { text-align: left; } .has-mark .dw-name::after { content: ''; position: absolute; inset: 0; }
+
 /* ---- the red line from them to Conor */
 .line-of h3 { font-weight: 400; margin: 0 0 var(--dw-1); }
 .line-of li { position: relative; padding-left: 30px; }
-/* Each row draws its half of the way up and its half of the way down, so either can be broken where a step isn't on record. The first of those has its word beside it, in `--more` room over the row. */
-.line-of { --told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px); --solid: linear-gradient(var(--dw-red), var(--dw-red)); --none: linear-gradient(transparent, transparent); }
-.line-of li { --up: var(--solid); --down: var(--solid); --more: 0px; margin-top: var(--more); } .line-of .has-word { --more: 1rem; } .line-of .has-word:first-child { --more: 1.5rem; } .line-of .up-told { --up: var(--told); } .line-of .down-told { --down: var(--told); } .line-of li:first-child:not(.up-told, .has-word) { --up: var(--none); } .line-of li:last-child { --down: var(--none); }
-.line-of li::before { content: ''; position: absolute; left: calc((var(--line-dot) - var(--line-wide)) / 2); top: calc(-1px - var(--more)); bottom: -1px; width: var(--line-wide); background: var(--up) top / 100% calc(50% + var(--more) / 2 + 1px) no-repeat, var(--down) bottom / 100% calc(50% - var(--more) / 2 + 1px) no-repeat; }
-.line-of .step-says { position: absolute; left: 30px; top: calc(var(--more) / -2); translate: 0 -50%; line-height: 1; color: var(--dw-ink-3); }
+/* Each row draws its half of the way up and its half of the way down. */
+.line-of { --solid: linear-gradient(var(--dw-red), var(--dw-red)); --none: linear-gradient(transparent, transparent); }
+.line-of li { --up: var(--solid); --down: var(--solid); } .line-of li:first-child { --up: var(--none); } .line-of li:last-child { --down: var(--none); }
+.line-of li::before { content: ''; position: absolute; left: calc((var(--line-dot) - var(--line-wide)) / 2); top: -1px; bottom: -1px; width: var(--line-wide); background: var(--up) top / 100% calc(50% + 1px) no-repeat, var(--down) bottom / 100% calc(50% + 1px) no-repeat; }
 .line-of li::after { content: ''; position: absolute; left: 0; top: calc(50% - var(--line-dot) / 2); width: var(--line-dot); height: var(--line-dot); box-sizing: border-box; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
 .line-of .is-more::after { background: #fcfdfb; border: 2px solid var(--dw-red); }
-@media (forced-colors: active) { .line-of li::before { background: CanvasText; } .line-of :is(.up-told, .down-told)::before { background: none; border-left: 2px dashed CanvasText; } }
+@media (forced-colors: active) { .line-of li::before { background: CanvasText; } }
 
 /* ---- pictures, in their real shape */
+.print-unsure { position: relative; display: block; width: fit-content; max-width: 100%; }
 .print-of { display: block; width: min(100%, var(--most, 100%)); text-align: left; }
 .print-of .dw-print img { display: block; width: 100%; height: auto; aspect-ratio: var(--shape); object-fit: contain; }
 /* The row that's about them. The print has a white edge of its own, so the band is placed on the paper inside it. */
@@ -107,7 +109,6 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 .chapters-of { display: grid; justify-items: start; margin-block: -6px; } .chapters-of .act { text-align: left; } .chapters-of .act > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding-block: 5px; }
 .chapter { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dw-4); } .chapter .dw-caption { line-height: 1.5; text-wrap: pretty; }
 .chapter figure { margin: var(--dw-1) 0 var(--dw-2); } .chapter figcaption { padding-top: var(--dw-2); max-width: 27rem; }
-.chapter-open h3 { font-weight: 400; margin: 0 0 var(--dw-1); } .chapter-open ul { display: grid; gap: var(--dw-1); }
 .how-says a { color: var(--dw-ink); white-space: nowrap; }
 /* A record there's a picture of. Its words run on with the rest, and it's a little taller than it looks for a finger. */
 .paper-of { cursor: pointer; padding: 5px 0; color: var(--dw-ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -190,7 +191,8 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .every-in section { grid-template-columns: minmax(0, 1fr); row-gap: var(--dw-2); margin-top: var(--dw-6); }
   .every-in li button { width: 100%; } .every-in li button > .dw-round { order: 0; } .every-in .words-of:last-child { margin: 0 calc(var(--face) + 12px) 0 0; }
 }
-.every-out { margin-top: var(--dw-7); } .every-out a { text-decoration: none; min-height: 44px; }
+.every-out { margin-top: var(--dw-7); display: flex; gap: var(--dw-5); } .every-out a { text-decoration: none; min-height: 44px; }
+.credits { display: grid; gap: var(--dw-4); max-width: 34rem; margin: 0; } .credits dd { margin: 2px 0 0; line-height: 1.45; } .credits a { color: var(--dw-ink); }
 .every-in [aria-current] .dw-name { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -204,7 +206,7 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 @media (prefers-reduced-motion: no-preference) {
   /* The field is already where it ends up. Only the glass behind the words grows into it. */
   .find:not(.is-phone) .find-field { transition: left var(--dw-open) var(--dw-ease); }
-  .find-open:active, .who-face:active { scale: .96; }
+  .find-open:active, .who-face > button:active { scale: .96; }
   .find.is-open:not(.is-phone) .find-field { animation: find-grow var(--dw-open) var(--dw-ease) backwards; }
   .find.is-phone.is-here.is-open .find-field { animation: find-widen var(--dw-open) var(--dw-ease) backwards; }
   .is-here:not(.is-phone).is-open .find-results { animation: find-drop var(--dw-close) var(--dw-ease) 60ms backwards; }
@@ -235,12 +237,12 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   /* One height for all of them (rowHigh). A long line of a record stops at two screens and shows its start, and the whole of it is a press away. */
   .prints:not(.is-all) .dw-print { max-width: none; } .prints:not(.is-all) .print-of .dw-print img { height: var(--row); aspect-ratio: auto; object-fit: cover; object-position: left; }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
-  .ground-sheet, .ground-sheet.full { height: calc(92dvh + var(--below)); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
+  .ground-sheet { --peek: max(46dvh, 24.6rem); min-height: calc(var(--peek) + var(--below)); max-height: calc(100dvh - var(--top) - 5rem + var(--below)); /* pulled up, it's as tall as its words, and always clear of Back and the zoom */ transform: translate3d(0, calc(100% - var(--below) - var(--peek)), 0); } .ground-sheet.full { transform: none; }
   /* Only half of it shows, so its own end is far below the window. Its words are gone by the bar all the same: this stays at the window's bottom, in the sheet's color, while the sheet is there. Coming back from the name, it waits for the sheet to be up. */
   .ground::after { content: ''; position: absolute; z-index: 3; inset: 0 0 calc(-1 * var(--sink)); pointer-events: none; background: var(--sheet-end); mask-image: var(--under-bar); transition: opacity .16s .24s; }
   .ground:is(.is-ink, .gone)::after { opacity: 0; transition: opacity .1s; } .ground-sheet { --panel-end: #000; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
-  .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
+  .ground-sheet .grip { position: absolute; z-index: 1; inset: 0 0 auto; height: 34px; border: 0; padding: 0; background: none; } .ground-sheet .grip i { position: absolute; left: 50%; top: 9px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--dw-line); }
   .every-in { padding: var(--dw-page-top) 20px 120px; }
 }
 /* With room beside it, the list ends 24px before an open page or search. */
@@ -261,12 +263,10 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
 }
 /* With letters twice the size on a narrow screen, the dates go over their words. */
 @media (max-width: 24rem) { .dates > li { grid-template-columns: minmax(0, 1fr); } }
-/* On a phone "Probably Celia" stays on one line under the face, unless the type is large. The smallest phones on their side give that room to the name. */
 .sheet-scroll { container: sheet / inline-size; }
-@media (max-width: 560px), (max-width: 760px) and (min-height: 481px), (max-height: 480px) and (min-width: 761px) { @container sheet (min-width: 17rem) { .who-face { width: auto; min-width: var(--panel-face); justify-items: end; } .who-face .dw-small { white-space: nowrap; } } }
 /* With letters twice the size on a phone, the face goes under the name, so a long name and the years have the whole width. */
 @media (max-width: 760px) { @container sheet (max-width: 15rem) {
   .who h2 { --size: 44px; } .who.has-face h2 { --clear: 44px; } .who .years > span:first-child { white-space: normal; }
   .dates > li { grid-template-columns: minmax(0, 1fr); }
-  .who.has-face { flex-direction: column; gap: 12px; } .who.has-face > div { flex: none; width: 100%; } .who-face { width: auto; margin-top: 0; justify-items: start; }
+  .who.has-face { flex-direction: column; gap: 12px; } .who.has-face > div { flex: none; width: 100%; } .who-face { margin-top: 0; }
 } }
