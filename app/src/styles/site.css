@@ -104,6 +104,8 @@ input::placeholder { color: var(--cream-2); opacity: 1; } input::-webkit-search-
 /* The same height as the page up in the flight, so going down and up doesn't change it. The zoom stands beside it. */
 @media (min-width: 761px) { .ground:not(.is-ink) .zoom { right: calc(var(--edge) + var(--panel) + var(--s-4)); } }
 .reads { position: absolute; left: 50%; bottom: calc(var(--foot) + .2rem); translate: -50% 0; padding: 1rem 1.8rem 1.1rem; text-align: center; width: max-content; max-width: min(40rem, calc(100vw - 2rem)); background: rgb(var(--slate) / .92); animation: rise .5s var(--ease) both; } .reads b { font: 400 var(--d-s)/1.1 var(--dw-serif); } .reads p { margin-top: .3rem; }
+/* Closer and Farther stand to its right, two buttons and their padding wide. It's centered, so it keeps that much clear on both sides. */
+@media (min-width: 761px) and (min-height: 481px) { .ground .reads { max-width: min(40rem, calc(100vw - 2 * (var(--edge) + 7rem + var(--s-4)))); text-wrap: balance; } }
 
 /* ---- the list: paper, dark ink, nothing moving */
 /* Somebody's page opens over the plain list, not behind it. */
