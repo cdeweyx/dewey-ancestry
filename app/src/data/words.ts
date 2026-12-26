@@ -55,6 +55,9 @@ export function yearsOf(p: Person): { years: string; label: string } {
 export const sayYears = (p: Person) => { const { years, label } = yearsOf(p); return [years, label].filter(Boolean).join('\u2002') }
 const dates = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 
+/** The label to put beside some words. "Probably" is said once: words that already say it need no label, and after a sentence that isn't in doubt it would read as if that one were. Every view uses this one rule. */
+export const beside = <L extends Label | string>(label: L | null | undefined, words: string | null | undefined): L | null => (!label || (label === 'Probably' && /\bprobably\b/i.test(words ?? '')) ? null : label)
+
 /** The person everybody else is related to: "Conor". */
 export const middleName = (f: Pick<Family, 'get'>) => { const p = f.get('you'); return p ? firstName(p) || conor(p).split(' ')[0] : '' }
 /** A first and last name, like everybody else's. The middle one is only for searching. */

@@ -1,5 +1,6 @@
 import type { Family } from '../../data/family.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
+import { beside } from '../../data/words.ts'
 import type { Cut, Part } from '../../ui/fit.ts'
 
 /** The file made for this view: parts/views/timeline/moments.json in the data folder. */
@@ -11,8 +12,8 @@ export function lastWord(words: string): [string, string] {
 }
 export interface Moment { id: string; year: number; title: string; text: string; label: Label | null; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; /** those parts in files of their own */ cuts: { part: Cut | null; phone: Cut[] | null; small: Cut | null } }
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
-/** How sure it is. "Probably" is said once: words that already say it need no label, and after a sentence that isn't in doubt it would read as if that one were. */
-const label = (v: unknown, text: string) => { const l = LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null; return l === 'Probably' && /\bprobably\b/i.test(text) ? null : l }
+/** How sure it is, unless its own words say so. */
+const label = (v: unknown, text: string) => beside(LABELS.find((l) => l === String(v ?? '').replace('’', "'")), text)
 
 /** What a moment may show. "words" means never a picture, whatever the file says. "strip" means only the cut strip, with no way from it to the
  *  whole page. A rule we don't know shows nothing. */

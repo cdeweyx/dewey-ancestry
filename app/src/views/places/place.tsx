@@ -2,7 +2,7 @@ import type { ComponentChildren, CSSProperties, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
+import { beside, kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { truth } from '../../ui/person.tsx'
@@ -134,8 +134,7 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
       <ul role="list">{left.map(({ who, move, to }) => {
         const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
         const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t ? [{ path: p, name: t.name }] : [] })
-        // A sentence that already says probably doesn't need the word again after it.
-        const label = move?.label ?? line?.label, sure = label === 'Probably' && /\bprobably\b/i.test(move?.words ?? '') ? null : label
+        const sure = beside(move?.label ?? line?.label, move?.words)
         return <li key={x.person.id} class="dw-story">
           {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${afterName(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? `${firstName(x.person)}${x.next?.kind === 'died' ? '' : ' was'} ` : ''}${nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
           {sure && <Told>{sure}</Told>}

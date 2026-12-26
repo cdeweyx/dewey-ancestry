@@ -1,0 +1,57 @@
+// Under How We Know, a record there's a picture of opens it, and one without is only words. And "Probably" is said once: node tests/papers.mjs [site folder] [chromium|webkit]
+import * as pw from 'playwright'
+import { startServer } from '../server/server.mjs'
+
+const [root = 'build/sample', engine = 'chromium'] = process.argv.slice(2), port = +(process.env.PORT ?? 4356), server = await startServer({ root, port, stay: true })
+const b = await pw[engine].launch(), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }
+
+// The made-up family's own records say only "Drawn for this sample", so one person is lent some that say where they're from.
+const LONG = 'Passenger list of the Merrow, London, September 1635', line = (year, text, label, source) => ({ year, text, label, source })
+const lend = (j) => {
+  const p = Array.isArray(j.people) ? null : j.people?.p1; if (!p) return j // the file with what a page says
+  const page = p.pictures.find((x) => x.kind === 'Record'), as = (id, year, source, more = {}) => ({ ...page, id, title: `The ${id} page`, year, source, sizes: page.sizes.map((s) => ({ ...s, src: `${s.src}?${id}` })) /* a file each, or they'd be one picture */, ...more })
+  p.story = { text: 'Walter was probably the first of them in Ohio.', label: 'Probably', source: '1940 census', year: null }
+  p.pictures = [...p.pictures.filter((x) => x !== page), as('first', 1940, '1940 census, Summit County, Ohio, sheet 1A'), as('second', 1950, '1950 census, Summit County, Ohio, sheet 2B'), as('kept', 1930, '1930 census, Summit County, Ohio', { wall: false }), as('ship', 1635, 'The Original Lists of Persons of Quality, page 131')]
+  p.lines = [line(1930, 'Lived on Tremont Street.', 'On record', '1930 census, Summit County, Ohio'), line(1942, 'Enlisted at Akron.', 'On record', 'Enlistment card'), line(1950, 'Probably lived on Tremont Street.', 'Probably', '1950 census, Summit County, Ohio, and the family'), line(1952, 'Moved to Canton.', 'Probably', LONG)]
+  return j
+}
+try {
+  for (const [w, h, touch, size] of [[1440, 900], [390, 844, true], [320, 640, true, 200], [844, 390, true]]) {
+    const at = `${w}x${h}${size ? `, text at ${size}%` : ''}`, c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, reducedMotion: 'reduce' }), p = await c.newPage(), W = (n) => p.waitForTimeout(n); p.setDefaultTimeout(9000); p.on('pageerror', (e) => ok(false, `${at}: an error, ${e.message}`))
+    try {
+      if (size) await p.addInitScript((n) => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `html{font-size:${n}% !important}`; document.head.append(s) }), size)
+      await p.route(/data\/[\w-]+\.json/, async (r) => { const res = await r.fetch(), j = await res.json().catch(() => null); await (j ? r.fulfill({ response: res, json: lend(j) }) : r.fulfill({ response: res })) })
+      await p.goto(`http://localhost:${port}/?views#/everyone/p1`); await p.waitForSelector('.sheet .life'); await W(700)
+      const all = p.locator('.sheet .life .act', { hasText: 'The Whole Life' }); if (await all.count()) { await all.click(); await W(400) }
+
+      // The label isn't there when the words beside it say it, and it is when they don't.
+      const rows = await p.locator('.sheet .dates > li').evaluateAll((l) => l.map((e) => [e.querySelector('p')?.textContent, e.querySelector('.sure-of')?.textContent ?? '']))
+      const of = (s) => rows.find((r) => r[0].startsWith(s))?.[1]
+      ok(of('Probably lived') === '' && of('Moved to Canton') === 'Probably', `${at}: "Probably" is beside the one that doesn't say so, and not the one that does (${JSON.stringify(rows.map((r) => r[1]))})`)
+      const told = p.locator('.sheet .told').first(), how = told.locator('.how-is')
+      ok(await how.innerText() === 'How We Know', `${at}: a story that says probably has How We Know after it, not the label`)
+      await how.click(); await W(200); const said = await told.locator('.how-says').innerText()
+      ok(/^Probably\. We think this is right, but no record settles it\.\s+1940 census$/.test(said), `${at}: and that says what it means (${said.replace(/\s+/g, ' ')})`)
+
+      const life = p.locator('.sheet .life .told'); await life.locator('.how-is').click(); await W(200)
+      const press = await life.locator('.how-says [role=button], .how-says button').allInnerTexts(), words = await life.locator('.how-says').innerText()
+      ok(press.join('|').replace(/\u00a0/g, ' ') === `1950 census|${LONG}`, `${at}: only the records with a picture on the page can be pressed (${press.join(', ')})`)
+      const beside = await life.locator('.paper-of').first().evaluate((e) => { const r = document.createRange(), t = e.nextSibling; r.setStart(t, 0); r.setEnd(t, 1); return [t.data.slice(0, 1), Math.round(r.getBoundingClientRect().top - [...e.getClientRects()].at(-1).top)] })
+      ok(beside[0] === ',' && Math.abs(beside[1]) < 14, `${at}: the comma after it is on its line (${beside})`)
+      ok(await life.locator('.how-says li').evaluateAll((l) => l.every((e) => e.querySelector('span')?.textContent.trim())), `${at}: no date there has nothing after it`)
+      ok(/1930 census/.test(words) && /Enlistment card/.test(words), `${at}: the others are still said, one of them a picture that's kept for one story`)
+      const over = await p.evaluate(() => { const e = document.querySelector('.sheet .sheet-scroll'); return e.scrollWidth - e.clientWidth }); ok(over <= 0, `${at}: nothing runs off the side (${over})`)
+      if (process.env.SHOTS) { await life.locator('.how-says').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.SHOTS}/papers-${engine}-${w}.png` }) }
+
+      // Pressed, by keyboard, and closed again: the page is as it was, and the reading position is on the same record.
+      const shown = () => p.evaluate(() => [...document.querySelectorAll('.ar-open h1, .ar-open h2')].map((e) => e.textContent).join(' ')), link = life.locator('.paper-of').first()
+      for (const [way, go] of [['pressed', () => (touch ? link.tap() : link.click())], ['by Enter', async () => { await link.focus(); await p.keyboard.press('Enter') }], ['by Space', async () => { await link.focus(); await p.keyboard.press('Space') }]]) {
+        await link.scrollIntoViewIfNeeded(); await W(100); const y = await p.evaluate(() => document.querySelector('.sheet .sheet-scroll').scrollTop); await go(); await p.waitForSelector('.ar-open'); await W(500)
+        const title = await shown(); await p.keyboard.press('Escape'); await p.waitForSelector('.ar-open', { state: 'detached' }); await W(300)
+        const back = await p.evaluate(() => ({ on: document.activeElement?.textContent, y: document.querySelector('.sheet .sheet-scroll')?.scrollTop, open: document.querySelectorAll('.life .how-says').length }))
+        ok(/The second page/.test(title), `${at}, ${way}: it opens the page it names (${title})`); ok(back.on === '1950 census' && back.open === 1 && Math.abs(back.y - y) < 90, `${at}, ${way}: closing it comes back to that record (${JSON.stringify(back)}, from ${y})`)
+      }
+    } catch (e) { ok(false, `${at}: stopped, ${e.message.split('\n').slice(0, 3).join(' ')}`) } finally { await c.close() }
+  }
+} finally { await b.close(); server.close?.() }
+console.log(bad.length ? `${bad.length} wrong` : 'Every record opens the page it names, and nothing else can be pressed.'); process.exit(bad.length ? 1 : 0)
