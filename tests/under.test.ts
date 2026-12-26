@@ -24,3 +24,8 @@ test('nothing pinned is on top where Safari looks for a color', () => {
 test('no fog at the foot of a page', () => {
   for (const f of ['index.html', 'src/app.tsx', 'src/styles/views.css']) assert.doesNotMatch(read(f), /is-foot/)
 })
+
+test('the land at a town goes on below the window, and hands over the whole map', () => {
+  assert.match(read('src/styles/site.css'), /\.ground-host \{ position: fixed; inset: 0 0 calc\(-1 \* var\(--sink\)\)/)
+  assert.match(read('src/app.tsx'), /\{ canvas: canvas\.current, flight: x \}/)
+})
