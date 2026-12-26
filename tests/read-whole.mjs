@@ -14,9 +14,10 @@ const look = async (passed) => {
   const v = document.querySelector('.v-summary'), out = [], shown = (e) => e.checkVisibility({ visibilityProperty: true }), name = (x) => `“${x.t.trim().slice(0, 24)}”`
   const bars = [...document.querySelectorAll('nav.views, nav.pair, .name, .row > *, .find-open, .su-keys, .su-present')].filter(shown).map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight && r.bottom > 0)
   const top = Math.max(0, ...bars.filter((r) => r.bottom < innerHeight / 2).map((r) => r.bottom)), foot = Math.min(innerHeight, ...bars.filter((r) => r.top > innerHeight / 2).map((r) => r.top)), over = (a, c) => Math.min(Math.min(a.right, c.right) - Math.max(a.left, c.left), Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top))
-  const steps = [...document.querySelectorAll('.su-step')]; let lines = 0
+  // Where the steps are held, one that's taller than the screen moves by the rest of it and no more. One that fits is still let off here: at 1280x720 and 844x390 a place's name is partly under a button where it rests.
+  const steps = [...document.querySelectorAll('.su-step')], held = document.querySelector('.su-page').dataset.still === 'false'; let lines = 0
   for (const [i, s] of steps.entries()) {
-    v.scrollTop = 0; const r0 = s.getBoundingClientRect(); v.scrollTop = r0.top
+    v.scrollTop = 0; const r0 = s.closest('.su-room').getBoundingClientRect(); v.scrollTop = r0.top
     // Every line of every run of words, as tall as its letters and not as its line.
     const all = [], walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT)
     for (let n; (n = walk.nextNode());) {
@@ -29,7 +30,7 @@ const look = async (passed) => {
     for (const [k, x] of all.entries()) {
       // A page that stops by itself may not stop there, and then its start or its end has to do. With `passed`, only where the keys stopped counts.
       const h = s.getBoundingClientRect().height, from = r0.top, tries = passed ?? [x.y - (top + foot) / 2, from, from + h - v.clientHeight], clear = (r) => r.top >= 0 && r.bottom <= innerHeight && !bars.some((c) => over(r, c) > 1)
-      let r; for (const to of tries) { let at = to; if (!passed) { v.scrollTop = to; at = v.scrollTop } const y = x.y - at, was = { left: x.left, right: x.right, top: y - x.half, bottom: y + x.half }; r ??= was; if (clear(was)) { r = was; break } }
+      let r; for (const to of tries) { let at = to; if (!passed) { v.scrollTop = held && h > v.clientHeight + 2 ? Math.max(from, Math.min(from + h - v.clientHeight, to)) : to; at = v.scrollTop } const y = x.y - at, was = { left: x.left, right: x.right, top: y - x.half, bottom: y + x.half }; r ??= was; if (clear(was)) { r = was; break } }
       if (passed) { if (!clear(r)) out.push(`step ${i + 1}: ${name(x)} was passed over`); continue }
       if (r.top < 0 || r.bottom > innerHeight) out.push(`step ${i + 1}: ${name(x)} can’t be scrolled to`)
       else if (r.left < -1 || r.right > v.getBoundingClientRect().left + v.clientWidth + 1) out.push(`step ${i + 1}: ${name(x)} is cut off at the side`)

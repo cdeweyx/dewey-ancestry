@@ -10,7 +10,7 @@
   .v-summary:has(.su-page[data-moves='true']:not([data-moving])) { scroll-snap-type: y mandatory; }
   .v-summary .su-room { scroll-snap-align: start; scroll-snap-stop: always; }
   /* A step a little taller than the screen stops at its end too, or its last lines would never hold still. */
-  .v-summary [data-fits='false'] .su-step { scroll-snap-align: end; scroll-snap-stop: always; }
+  .v-summary [data-fits='false'] .su-room::after { content: ''; display: block; scroll-snap-align: end; scroll-snap-stop: always; }
 }
 
 /* ---- the names that slide, over everything, and what goes to the next step */
@@ -21,6 +21,8 @@
 .v-summary [data-flying] :is(.su-year, .su-where) { opacity: var(--late, 1); }
 /* What's coming is late, so it isn't under a name on its way. Faces and the photo come first. */
 .v-summary [data-flying] .su-step:not(.is-plain) :is(.su-said, .su-two, .su-quote, .su-who) { opacity: var(--late, 1); }
+/* The name beside it waits until the one that's landing is out of its way. */
+.v-summary [data-flying] .su-two > .is-other { opacity: calc((var(--late, 1) - .4) / .6); }
 .v-summary .su-ways > * { pointer-events: auto; }
 .v-summary .su-next { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; color: var(--dw-ink); cursor: pointer; left: calc(50cqw - 24px); top: calc(100cqh - var(--row, 98px) - 56px); }
 .v-summary .su-next[hidden] { display: none; }
@@ -37,13 +39,15 @@
 .v-summary .su-lost { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; padding: 0 9%; color: var(--dw-ink-2); font: 400 var(--dw-t-fact)/1.25 var(--dw-sans); text-align: center; text-wrap: balance; }
 .v-summary .su-round > .su-lost { font-size: min(var(--dw-t-fact), var(--d) * .13); }
 
-/* The two steps with nothing but words stay where they are and fade, so they never go under the name, the bar, or anybody else's name. */
+/* The step that's showing stays where it is while the page scrolls by under it, and one fades into the next. The browser holds it, with no code, so it's as steady on a phone as the glass.
+   Its room is as tall as before, and what holds it goes on a screen above and below that. One a little taller than the screen (`--over`) moves by that much and no more. */
 .v-summary .su-room { position: relative; }
-.v-summary [data-fits='true'][data-still='false'] .su-room:has(.is-plain) { height: 100cqh; }
-.v-summary [data-fits='true'][data-still='false'] .su-hold:has(.is-plain) { position: absolute; inset: -100cqh 0; pointer-events: none; }
-.v-summary [data-fits='true'][data-still='false'] .is-plain { position: sticky; top: 0; }
-.v-summary [data-fits='true'][data-still='false'] .is-plain:not([data-away]) { pointer-events: auto; }
-.v-summary .su-step[data-away] { opacity: 0; pointer-events: none; }
+.v-summary [data-still='false'] .su-room { display: flow-root; pointer-events: none; }
+.v-summary [data-still='false'] .su-room:not(:first-child) > .su-hold { margin-top: -100cqh; } .v-summary [data-still='false'] .su-room:not(:last-child) > .su-hold { margin-bottom: -100cqh; }
+.v-summary [data-still='false'] .su-room:not(:first-child) > .su-hold::before, .v-summary [data-still='false'] .su-room:not(:last-child) > .su-hold::after { content: ''; display: block; height: 100cqh; }
+.v-summary [data-still='false'] .su-pin:not([data-away]) { position: sticky; top: calc(-1 * var(--over, 0px)); bottom: calc(-1 * var(--over, 0px)); }
+.v-summary [data-still='false'] .su-pin:not([data-away]) { pointer-events: auto; }
+.v-summary .su-pin[data-away] { opacity: 0; pointer-events: none; }
 
 /* ---- a step */
 .v-summary .su-step { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100cqh; padding: calc(76px + env(safe-area-inset-top)) var(--edge) calc(var(--row, 98px) + 12px); }
