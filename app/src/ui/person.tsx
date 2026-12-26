@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { type Family, type Kin, type Near, around, stepWord, toConor, unsureStep } from '../data/family.ts'
+import { type Family, type Kin, type Near, around, toConor, unsureStep } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
 import type { Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
@@ -145,7 +145,8 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
 export function FamilyOf({ f, p, onOpen, line = false }: { f: Family; p: Person; onOpen(id: string): void; /** The red line comes right after */ line?: boolean }) {
   const groups = around(f, p, line)
   if (!groups.length) return null
-  const step = (x: Person) => unsureStep(x, p) ?? unsureStep(p, x)
+  // Why we aren't sure of a parent. It's about the child, so it's on the child's page and nowhere else: not the parent's, and not the red line.
+  const step = (x: Person) => unsureStep(x, p)
   return <section class="family"><h3 class="sr">Family</h3>{groups.map((g, i) => <Rows key={i} rows={g} onOpen={onOpen} unsure={step} />)}</section>
 }
 /** Names to press, with what each one is right after it. A long run of brothers or children opens in place. */
@@ -171,8 +172,6 @@ function Line({ f, p, onOpen, onPicture }: { f: Family; p: Person; onOpen(id: st
   const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   if (!lineShows(f, p)) return null
   const fold = !all && down.length > 7, at = down.map((_, i) => i), show = fold ? [...at.slice(0, 3), null, ...at.slice(-3)] : at
-  /** Why we aren't sure the first one down is this person's child. A step farther down is about two other people, so its "?" is on their pages and not here. */
-  const unsure = down[0] && unsureStep(p, down[0])
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
   const whys = [...steps].reverse().flatMap((s, i, up) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link && (link.why || link.record || link.says) ? [{ child, parent: s.person, link }] : [] })
   return (
@@ -180,9 +179,8 @@ function Line({ f, p, onOpen, onPicture }: { f: Family; p: Person; onOpen(id: st
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
       <ol>{show.map((n) => {
         if (n === null) return <li key="more" class="is-more"><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
-        // The first one says what they are to this person, since that's what the "?" is about.
-        const x = down[n], role = (n ? apart(f, x) : first?.role ?? (unsure && stepWord(f, p, x))) || ''
-        return <li key={x.id}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={role} unsure={n ? undefined : unsure} onOpen={onOpen} />}</li> })}</ol>
+        const x = down[n], role = (n ? apart(f, x) : first?.role) || ''
+        return <li key={x.id}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={role} onOpen={onOpen} />}</li> })}</ol>
       <LineKnown whys={whys} f={f} onPicture={onPicture} />
     </section>
   )
