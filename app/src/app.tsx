@@ -69,7 +69,7 @@ export function App({ f: family }: { f: Family }) {
   const before = useRef<string | null>(null)
   const last = useRef(route), under = useRef<Route | null>(null), someone = useRef<string | null>(null)
   if (last.current !== route) { under.current = last.current; before.current = route.at === 'home' && pageOn(last.current) === route.id && came.byPress ? route.id : null; last.current = route }
-  leftAt(route); someone.current = pageOn(route) ?? someone.current
+  leftAt(route, small); someone.current = pageOn(route) ?? someone.current
   const list = route.at === 'list', every = route.at === 'everyone' ? route : null, view = route.at === 'view' ? route : null
   // The list and the views beside the map cover it. The map is put away meanwhile, and never loads just to wait behind them.
   const away = list || !!every || !!view
@@ -383,7 +383,7 @@ export function App({ f: family }: { f: Family }) {
       <p class="sr" role="status">{say}</p>
 
       {switching && !list && route.at !== 'home' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
-      <Nav route={route} small={small} dim={dim} inert={over?.is === 'find' && small} finding={over?.is === 'find'} onStart={() => { if (over?.is === 'picture') leaveOver(toStart); else toStart() }} />
+      <Nav route={route} small={small} dim={dim} covered={small && over?.is === 'picture'} inert={over?.is === 'find' && small} finding={over?.is === 'find'} onStart={() => { if (over?.is === 'picture') leaveOver(toStart); else toStart() }} />
 
       {!away && <main class={`hud${person && route.at === "person" && !seen ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {route.at === 'above' && switching && <h1 class="sr">{f.site.title}</h1>}

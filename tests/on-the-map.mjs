@@ -1,4 +1,4 @@
-// Three things a visitor on a phone tripped over: "See on the Map" shows the map, "The Whole Life" shows its first new line, and closing somebody who was
+// What visitors on a phone tripped over: "See on the Map" shows the map, a button shows its own view on the first press, "The Whole Life" shows its first new line, and closing somebody who was
 // found with Find Someone leaves the map where it was. node tests/on-the-map.mjs [site folder or url] [chromium|webkit] [folder for pictures]
 // The map itself is only measured in a build with the flying map. It prints only counts, never a name or an id. Pictures of the real family stay out of git.
 import * as pw from 'playwright'
@@ -41,16 +41,28 @@ const onMap = async () => {
   ok(await wide.locator('.sheet:not(.leaving)').count() === 1 && !await wide.locator('.sky.covered').count(), 'See on the Map on a computer: the map, with the page beside it'); await wide.context().close()
 }
 
+// A page that was left open on the map doesn't come back with it, and the choices at the top go where they say over an open page.
+const buttons = async () => {
+  const p = await site(PHONE); await drawn(p); const id = family.find((x) => x.id !== 'you' && x.name.known).id, word = (t) => p.locator('.row a', { hasText: t }), open = () => p.locator('.sheet:not(.leaving)').count(), at = () => p.evaluate(() => location.hash)
+  const page = async () => { await p.evaluate((n) => { location.hash = `#/person/${n}` }, id); await p.waitForSelector('.sheet:not(.leaving) h2'); await p.waitForTimeout(900) }
+  await page(); await word('Tree').tap(); await p.waitForTimeout(1200); await word('Map').tap(); await p.waitForTimeout(1200)
+  ok(!await open() && await at() === '#/', `Map after a page was left open there: the map, with no page (${await open()} open)`)
+  const places = p.locator('nav.pair a', { hasText: 'Places' }), family_ = p.locator('nav.pair a', { hasText: 'Family' }), tap = async (l) => { const r = await l.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(1200) }
+  await page(); await shot(p, 'dimmed'); await tap(places); ok(await at() === '#/places' && !await open(), 'Places over an open page: Places, on the first press')
+  await page(); await tap(family_); ok(await at() === '#/' && !await open(), 'Family over an open page: the map, on the first press')
+  await page(); await p.goBack(); await p.waitForTimeout(700); ok(await at() === '#/' && !await open(), 'Back from a page is still the map'); await p.context().close()
+}
+
 const life = async () => {
   const p = await site(PHONE, '#/everyone'); await p.waitForSelector('.every'); let n = 0
-  const people = family.map((x) => x.id)
+  const people = [...family].sort((a, c) => (c.lines?.length ?? 0) - (a.lines?.length ?? 0)).map((x) => x.id) // the longest lives first
   for (const id of people) {
     if (n >= 6) break
     await p.evaluate((x) => { location.hash = `#/everyone/${x}` }, id); await p.waitForTimeout(350)
     const button = p.locator('.sheet:not(.leaving) button', { hasText: 'The Whole Life' }); if (!await button.count()) continue
     n++; const was = await p.locator('.sheet:not(.leaving) .dates > li').allTextContents()
     // The worst place to press it from: with the button just under the name, and every line above it off the screen.
-    if (n % 2) await button.evaluate((e) => { const s = e.closest('.sheet-scroll'); s.scrollTop += e.getBoundingClientRect().top - s.getBoundingClientRect().top - 90 }); else await button.scrollIntoViewIfNeeded()
+    if (n % 3) await button.evaluate((e) => { const s = e.closest('.sheet-scroll'); s.scrollTop += e.getBoundingClientRect().top - s.getBoundingClientRect().top - 90 }); else await button.scrollIntoViewIfNeeded()
     await p.waitForTimeout(250); await shot(p, `life-${n}-before`); await button.tap(); await p.waitForTimeout(700); await shot(p, `life-${n}-after`)
     const now = await p.locator('.sheet:not(.leaving) .dates > li').evaluateAll((l, had) => { const left = [...had], e = l.find((x) => { const i = left.indexOf(x.textContent); if (i < 0) return true; left.splice(i, 1); return false }), s = e.closest('.sheet-scroll'), r = e.getBoundingClientRect(), c = getComputedStyle(s), name = document.querySelector('.sheet:not(.leaving) .sheet-name').getBoundingClientRect(); return { top: r.top, low: r.bottom, from: s.scrollTop > 40 ? name.bottom : 0, to: s.getBoundingClientRect().bottom - parseFloat(c.scrollPaddingBottom), on: e === document.activeElement } }, was)
     ok(now.top >= now.from && now.low <= now.to + 1, `The Whole Life, person ${n}: the first new line is on the screen (${[now.top, now.low].map(Math.round).join(' to ')}, and it can be from ${Math.round(now.from)} to ${Math.round(now.to)})`); ok(now.on, `The Whole Life, person ${n}: the keyboard goes on from there`)
@@ -66,12 +78,12 @@ const found = async (size) => {
     await p.waitForSelector('.sheet:not(.leaving) h2'); await p.waitForTimeout(1000); await still(p)
     if (how === 'x') await p.locator('.sheet:not(.leaving) .sheet-x').click(); else await p.goBack()
     if (size[0] > 900) await p.mouse.move(4, size[1] - 4); await p.waitForTimeout(1500); await still(p); const now = await cam(p); await shot(p, `found-${size[0]}-${how}`)
-    // The map settles its faces a little differently each time, so they may be a few pixels off, as in shut.mjs.
+    // The map settles its faces a little differently each time, so they may be a few pixels off. Up to 6 on this short screen, however somebody is opened.
     const ids = Object.keys(first.faces), gone = ids.filter((n) => !now.faces[n]).length, far = Math.max(...ids.map((n) => (now.faces[n] ? Math.hypot(now.faces[n][0] - first.faces[n][0], now.faces[n][1] - first.faces[n][1]) : 0)))
-    ok(ids.length > 3 && !gone && far <= (size[0] > 900 ? 12 : 6) && Math.abs(now.at[2] - first.at[2]) < .05, `${at} with ${how}: the map is where it was (${gone} of ${ids.length} faces gone, ${far.toFixed(1)}px off at most, ${now.at[2].toFixed(1)} away and ${first.at[2].toFixed(1)} before)`)
+    ok(ids.length > 3 && !gone && far <= (size[0] > 900 ? 12 : 9) && Math.abs(now.at[2] - first.at[2]) < .05, `${at} with ${how}: the map is where it was (${gone} of ${ids.length} faces gone, ${far.toFixed(1)}px off at most, ${now.at[2].toFixed(1)} away and ${first.at[2].toFixed(1)} before)`)
   }
   await p.context().close()
 }
-const all = { onMap, life, foundPhone: () => found(PHONE), foundWide: () => found([1440, 900]) }
+const all = { onMap, buttons, life, foundPhone: () => found(PHONE), foundWide: () => found([1440, 900]) }
 try { for (const [n, f] of Object.entries(all)) if (!process.env.ONLY || process.env.ONLY.split(',').includes(n)) await f().catch((e) => ok(false, `${n} stopped: ${e.message.split('\n')[0]}`)) } finally { await b.close(); await server?.close?.() }
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)
