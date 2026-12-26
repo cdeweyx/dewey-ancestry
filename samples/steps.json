@@ -299,6 +299,7 @@
    "words": "It's on the first page of a notebook the family kept. The other pages are lists of fish and prices, and one drawing of a gull.",
    "label": "Family story",
    "source": "Nell Voss's notebook, 1852",
+   "doubt": "That it's Nell's is a family story.",
    "together": [
     [
      "Joseph"
@@ -442,6 +443,7 @@
    "words": "One is still on a wall in Lancaster. It says \"Open late.\" Raymond's sister called the letters \"a little crooked, like Raymond.\"",
    "label": "Family story",
    "source": "Told by Raymond's sister, 1988",
+   "doubt": "It's a family story.",
    "together": [
     [
      "Joseph",
@@ -502,6 +504,7 @@
    "words": "It's the one behind June, Wren and Paul.",
    "label": "Family story",
    "source": "Told by June, 2008",
+   "doubt": "It's a family story.",
    "together": [
     [
      "Joseph",
