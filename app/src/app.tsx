@@ -26,7 +26,7 @@ import { labelOf, spotAt } from './views/names.ts'
 import { Name, takeStrip, useStrip } from './views/name.tsx'
 import { leftAt, Nav, switching } from './views/switcher.tsx'
 import { renew, tryAgain } from './news.ts'
-import type { Offer } from './views/view.ts'
+import type { MapLoan, Offer } from './views/view.ts'
 
 type Over = null | { is: 'find' } | { is: 'picture'; list: Picture[]; i: number; /** The one that was pressed, and its button */ from: number; button: HTMLElement | null }
 type FlightState = 'loading' | 'ok' | 'bad'
@@ -74,7 +74,9 @@ export function App({ f: family }: { f: Family }) {
   const list = route.at === 'list', every = route.at === 'everyone' ? route : null, view = route.at === 'view' ? route : null, credits = route.at === 'credits'
   // The list and the views beside the map cover it. The map is put away meanwhile, and never loads just to wait behind them.
   const away = list || !!every || !!view || credits
-  live.current = { route, away }
+  // A view can have the map for itself, and then it's awake under it. It loads and wakes for that view the way it does for its own page.
+  const [lent, setLent] = useState<0 | 1 | 2>(0), wanted = !away || !!lent, asleep = away && lent < 2
+  live.current = { route, away: asleep }
   const person = route.at === 'person' || route.at === 'home' ? f.get(route.id) : undefined
   /** On a phone, somebody's place on the map without their page over it. Pressing their face opens the page. */
   const seen = small && route.at === 'person' && !!route.map && !!person
@@ -126,7 +128,7 @@ export function App({ f: family }: { f: Family }) {
 
   // ---- the flight
   const tellInset = useCallback(() => {
-    if (live.current.away) return // the map stays as it was left
+    if (live.current.away || live.current.route.at === 'view') return // the map stays as it was left
     const upright = innerHeight > innerWidth, phone = document.documentElement.clientWidth <= 760 && upright, onPerson = live.current.route.at === 'person'
     const base = phone ? { top: onPerson ? 100 : 76, right: 80, bottom: 92, left: 0 } : { top: 76, right: 0, bottom: 104, left: 0 }
     // With the frame, nothing stands at the sides of a phone: only the row, below. An open page takes most of the height, and there a
@@ -165,7 +167,7 @@ export function App({ f: family }: { f: Family }) {
   const askRest = () => { setNoRest(false); getRest(family.site).then(() => setFull(true), async (e) => { console.warn('The pages did not come:', e); if (await renew()) return; setNoRest(true) }) }
   useEffect(() => { if (need) askRest() }, [need])
   useEffect(() => {
-    if (away && !flight.current) return // a view beside the map never waits for the maps, or loads them
+    if (!wanted && !flight.current) return // a view beside the map never waits for the maps, or loads them
     if (flight.current) return
     let gone = false
     setState('loading'); setSlow(false); setPart(0)
@@ -199,7 +201,7 @@ export function App({ f: family }: { f: Family }) {
     }
     start().catch((e) => { console.warn('The flight did not start:', e); if (url) fetch(url, { method: 'HEAD' }).catch(() => {}); if (!gone) again(e?.reason) }).finally(() => clearTimeout(t))
     return () => { gone = true; clearTimeout(t) }
-  }, [tryNo, away])
+  }, [tryNo, wanted])
   // The still of the Overview stays up until the land and the closest faces are really on screen, so there's never a blank sea between them
   // and nobody blinks. Then it's lined up with the map to the pixel, and the map comes in over it.
   const [land0, setLand0] = useState(false)
@@ -232,9 +234,9 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => { if (!bare) return; const t = setTimeout(() => setCalm(false), 500); return () => clearTimeout(t) }, [bare])
   useEffect(() => { flight.current?.setReduced(s.still || calm) }, [s.still, state, calm])
   useEffect(() => {
-    const tell = () => { flight.current?.setActive(!document.hidden && !away && !landed, { unload: landed && small }) }
+    const tell = () => { flight.current?.setActive(!document.hidden && !asleep && !landed, { unload: landed && small }) }
     tell(); document.addEventListener('visibilitychange', tell); return () => document.removeEventListener('visibilitychange', tell)
-  }, [away, landed, state])
+  }, [asleep, landed, state])
 
   const land = person && f.site.parts.landing ? f.site.landings[person.id] : undefined
   const ground = route.at === 'home' && land ? person!.id : null
@@ -274,6 +276,12 @@ export function App({ f: family }: { f: Family }) {
   }
 
   const first = useRef(true), flown = useRef('')
+  const loan = useMemo<MapLoan>(() => ({
+    hold(n) { setLent(n); if (!n) { first.current = true; flown.current = ''; (globalThis as any).__flight?.ghost?.(0) } }, // home at once, the next time somebody's on the map
+    now() { const m = (globalThis as any).__flight, x = flight.current; return ready.current && x && m?.ghost && m.proj ? { setView: (v) => x.setView(v), ghost: m.ghost, proj: m.proj } : null },
+  }), [])
+  const ready = useRef(false); ready.current = state === 'ok' && land0 && lent === 2
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-film', !!lent) }, [!!lent])
   useEffect(() => {
     if (state !== 'ok' || away) return
     // Back from a view to the same place: the map is where it was left, so nothing moves.
@@ -376,7 +384,7 @@ export function App({ f: family }: { f: Family }) {
   return (
     <>
       <a class="skip" href="#/everyone">Everyone’s Names on One Page</a>
-      <div data-state={state} class={`sky${drawn || !still.has() ? ' drawn' : ''}${covered ? ' covered' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
+      <div data-state={state} class={`sky${drawn || !still.has() ? ' drawn' : ''}${covered && lent < 2 ? ' covered' : ''}`} inert={covered || over?.is === 'picture' || undefined}>
         <canvas key={tryNo} ref={canvas} class="flight" tabIndex={0} onPointerDown={(e) => e.currentTarget.blur() /* the press gives it back, without the keyboard's ring */} role="application" aria-describedby="map-says" aria-label={`${f.site.title} from above. Arrow keys fly, plus and minus go closer and farther. Everyone’s names are also on one page.`} />
         <div ref={labels} class="flight-labels" aria-hidden="true" />
       </div>
@@ -407,7 +415,7 @@ export function App({ f: family }: { f: Family }) {
       {!full && away && <main class="view dw dw-wall" id="main"><div class="view-say">{waiting}</div></main>}
       {full && list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => closeTo({ at: 'list', id: null })} onFly={(id) => { if (id) seeOnMap(id); else go({ at: 'above' }) }} onPicture={picture} />}
 
-      {full && view && <Frame f={f} route={view} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onSheet={setSheet} onOffer={setOffers} onPicture={picture} />}
+      {full && view && <Frame f={f} route={view} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} map={loan} onSheet={setSheet} onOffer={setOffers} onPicture={picture} />}
 
       {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => closeTo({ at: 'everyone', id: null })} onSee={seeOnMap} onPicture={picture} />}
       {full && credits && <Credits f={f} inert={shut} />}

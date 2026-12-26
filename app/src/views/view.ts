@@ -4,6 +4,9 @@ import type { Picture } from '../data/types.ts'
 
 /** One thing a view has that somebody could look for by name, like a place. `as` is the name without anything in front of it. */
 export interface Offer { id: string; name: string; as?: string; /** a few words under it */ under: string; go(): void }
+/** The map, lent to a view that flies it. It's the Overview's own, on its own canvas, under the view: a second one would be a second set of maps to load. */
+export interface FilmMap { setView(v: { x: number; z: number; d: number; sel: null }): void; /** 1 is only the land and the sea. 0 brings back the family's lines and faces */ ghost(n: number): void; /** where a point on the map is on the screen, and how far in front */ proj(x: number, y: number, z: number): number[] }
+export interface MapLoan { /** 0 gives it back, 1 keeps it asleep and near, 2 is on the screen */ hold(n: 0 | 1 | 2): void; /** The map, once it has land on it. Null until then, and when it couldn't be opened */ now(): FilmMap | null }
 /** What every view is given. It needs nothing else from the app: see docs/views.md. */
 export interface ViewProps {
   f: Family
@@ -31,6 +34,8 @@ export interface ViewProps {
   setSheet(open: boolean): void
   /** What this view has besides people, for Find Someone to offer first when somebody types its name. Call it with nothing on the way out. */
   offer(rows: Offer[] | null): void
+  /** The map under this view, for one that flies it. It starts at home again afterwards. */
+  map: MapLoan
   /** A phone */
   small: boolean
   /** Less motion was asked for */

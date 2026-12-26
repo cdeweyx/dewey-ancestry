@@ -1,0 +1,57 @@
+/* The film. The stage is held still by the browser while the page scrolls under it, and everything on it is drawn in play.ts. */
+.v-summary .su-x-film { --su-red: color-mix(in srgb, var(--dw-red) 74%, var(--dw-dot)); position: relative; height: var(--su-all, 400vh); --say: clamp(1.55rem, .8rem + 1.7cqw, 2.75rem); --left: max(5cqw, var(--edge)); --foot: calc(98px + 34px); --mine: min(36cqw, var(--say) * 14); }
+.v-summary .su-x-stage { position: sticky; top: 0; height: var(--su-h, 100cqh); overflow: hidden; contain: layout paint; }
+.v-summary .su-x-stage > :is(.su-x-still, .su-x-dusk, .su-x-lines, .su-x-layer, .su-x-veil) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.v-summary .su-x-lines { color: var(--su-red); }
+.v-summary .su-x-still { object-fit: cover; opacity: 0; transition: opacity .35s; }
+.v-summary .su-x-dusk { opacity: 0; background: var(--dw-ink); mix-blend-mode: multiply; }
+.v-summary .su-x-layer { visibility: hidden; opacity: 0; will-change: opacity; }
+.v-summary .su-x-layer.is-window { background: var(--dw-ink); } .v-summary .su-x-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v-summary .su-x-behind { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.v-summary .su-x-layer.is-light { background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 60% 34%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); }
+.v-summary .su-x-layer.is-dark:not(.is-window) { background: color-mix(in srgb, var(--dw-ink) 48%, black) radial-gradient(ellipse 62% 70% at 68% 40%, color-mix(in srgb, var(--dw-dot-rim) 62%, black), transparent 74%); }
+/* A little shade behind the words, and none anywhere else */
+.v-summary .su-x-veil { opacity: 0; } .v-summary .is-window::after { content: ''; position: absolute; inset: 0; } .v-summary .su-x-veil.is-dark, .v-summary .is-window::after { background: radial-gradient(ellipse 66% 74% at 6% 96%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .9), rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .72) 50%, transparent 82%); }
+.v-summary .su-x-veil.is-light { background: radial-gradient(ellipse 62% 70% at 6% 96%, rgb(from var(--dw-wall-light) r g b / .9), rgb(from var(--dw-wall-light) r g b / .5) 50%, transparent 78%); }
+
+/* One place to read, at the lower left: whose side it is, where and when, and under it one line */
+.v-summary .su-x-said { position: absolute; left: var(--left); bottom: var(--foot); width: var(--mine); font-size: var(--say); }
+.v-summary .su-x-line { position: absolute; left: 0; bottom: 0; width: 100%; margin: 0; font: 400 1em/1.16 var(--dw-serif); font-variant-numeric: lining-nums; text-wrap: balance; color: var(--dw-ink); opacity: 0; pointer-events: none; }
+.v-summary .su-x-line[data-on] { pointer-events: auto; } .v-summary .su-x-line.is-big { font-size: 1.36em; line-height: 1.06; }
+.v-summary .su-x-line a { color: inherit; text-decoration: underline; text-decoration-color: rgb(from currentColor r g b / .34); text-decoration-thickness: 1px; text-underline-offset: .16em; }
+.v-summary .su-x-side { position: absolute; left: var(--left); bottom: calc(var(--foot) + .7rem); margin: 0; font: 450 var(--dw-t-fact)/1.3 var(--dw-sans); color: var(--dw-ink-2); }
+.v-summary .su-x-side b { display: block; font-weight: 600; color: var(--dw-ink); } .v-summary .su-x-side span { display: block; }
+.v-summary .su-x-film[data-dark] :is(.su-x-line, .su-x-side b) { color: white; } .v-summary .su-x-film[data-dark] .su-x-side { color: rgb(from white r g b / .8); }
+
+/* A photo or a page stands to the right of the words, whole */
+.v-summary .su-x-frame { position: absolute; margin: 0; left: calc(var(--left) + var(--mine) + 4cqw); right: max(5cqw, 108px); top: var(--dw-page-top); bottom: calc(98px + 10px); display: grid; place-items: center; container: frame / size; }
+.v-summary .su-x-print { position: relative; width: 100cqw; height: calc(100cqh - 34px); translate: 0 -17px; overflow: hidden; background: var(--dw-glass-read); box-shadow: 0 1px 2px rgb(from var(--dw-ink) r g b / .3), 0 18px 44px rgb(from var(--dw-ink) r g b / .3); }
+.v-summary .su-x-sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; } .v-summary .su-x-sheet img { display: block; width: 100%; height: 100%; }
+.v-summary .su-x-hi { position: absolute; background: var(--dw-dot); opacity: 1; mix-blend-mode: multiply; transform: scaleX(0); transform-origin: 0 50%; border-radius: .2em; }
+.v-summary .su-x-layer figcaption { position: absolute; left: 0; bottom: 0; font: 400 var(--dw-t-small)/1.3 var(--dw-sans); color: var(--dw-ink-2); } .v-summary .is-dark figcaption { color: rgb(from white r g b / .78); }
+/* A photo fills its side of the screen, and its edges go off into the dark or the light around it */
+.v-summary .is-photo .su-x-frame { top: 48px; right: 0; bottom: 0; left: calc(var(--left) + var(--mine) - 2cqw); }
+.v-summary .su-x-photo { position: relative; height: 100cqh; width: min(100cqh * var(--ratio), var(--most)); aspect-ratio: var(--ratio); overflow: hidden; --edges: linear-gradient(to right, transparent, black 9%, black 91%, transparent), linear-gradient(to bottom, transparent, black 5%, black 76%, transparent); mask-image: var(--edges); mask-composite: intersect; }
+.v-summary .su-x-photo-in { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 12%; }
+/* By candlelight only the line being read is bright */
+.v-summary .is-dark .su-x-print::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 74% 46% at 50% 50%, transparent 30%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .8) 78%, rgb(from var(--dw-ink) calc(r * .4) calc(g * .4) calc(b * .4) / .97)); }
+.v-summary .is-dark .su-x-print { box-shadow: none; }
+.v-summary .is-photo figcaption { left: -1cqw; bottom: calc(98px + 14px); }
+/* The four last names over it */
+.v-summary .has-tree .su-x-frame { top: 92px; align-items: end; } .v-summary .has-tree .su-x-photo { --tall: min(84cqh, 100cqw / var(--ratio)); height: var(--tall); width: calc(var(--tall) * var(--ratio)); --edges: linear-gradient(to right, transparent, black 10%, black 88%, transparent), linear-gradient(to bottom, transparent, black 18%, black 80%, transparent); }
+.v-summary .su-x-tree { --tall: min(84cqh, 100cqw / var(--ratio)); position: absolute; left: 50%; top: 0; width: calc(var(--tall) * var(--ratio)); height: calc(100cqh - var(--tall)); translate: -50% 0; }
+.v-summary .su-x-last { position: absolute; top: 0; translate: -50% 0; font: 400 clamp(1.3rem, 5.4cqw, 2.4rem)/1 var(--dw-serif); color: rgb(from var(--dw-ink) r g b / var(--on, 1)); opacity: 0; }
+.v-summary .su-x-tree svg { position: absolute; left: 0; top: 2.9rem; width: 100%; height: calc(100% - 2.9rem); overflow: visible; } .v-summary .su-x-drop { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v-summary :is(.su-x-tree, .su-x-drop) path { fill: none; stroke: var(--dw-red); stroke-width: 2.6; vector-effect: non-scaling-stroke; stroke-opacity: var(--on, 1); }
+.v-summary .su-x-tree path, .v-summary .su-x-drop path { clip-path: inset(-10% -100% 100% -100%); }
+
+.v-summary .su-x-film .su-next { left: auto; right: 32px; top: auto; bottom: calc(98px + 30px); width: 54px; height: 54px; } .v-summary .su-x-stage > .su-present.is-top { margin: 0; }
+.v-summary .su-x-whole { position: absolute; right: max(5cqw, 108px); bottom: calc(98px + 2px); min-height: 44px; padding: 0 18px; border: 0; font: 450 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink); cursor: pointer; }
+
+@container su (max-width: 47.5em) {
+  .v-summary .su-x-film { --say: clamp(1.45rem, 6.7cqw, 1.8rem); --left: 20px; --foot: calc(var(--row, 68px) + 26px); --mine: calc(100cqw - 40px); }
+  .v-summary .su-x-frame { left: 16px; right: 16px; top: 72px; bottom: auto; height: 50cqh; } .v-summary .su-x-print { height: calc(100cqh - 30px); }
+  .v-summary .su-x-veil.is-dark, .v-summary .is-window::after { background: linear-gradient(transparent 44%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .74) 66%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .9)); } .v-summary .su-x-veil.is-light { background: linear-gradient(transparent 46%, rgb(from var(--dw-wall-light) r g b / .72) 66%, rgb(from var(--dw-wall-light) r g b / .94)); }
+  .v-summary .su-x-film .su-next { right: 14px; bottom: calc(var(--row, 68px) + 14px); width: 48px; height: 48px; opacity: .92; } .v-summary .su-x-line { padding-right: 58px; box-sizing: border-box; }
+  .v-summary .su-x-whole { right: auto; left: 16px; bottom: auto; top: calc(72px + 50cqh + 4px); } .v-summary .is-photo .su-x-frame { left: 0; right: 0; top: 60px; height: 58cqh; } .v-summary .has-tree .su-x-frame { top: 72px; height: 58cqh; } .v-summary .is-photo figcaption { left: 20px; bottom: 4px; } .v-summary .su-x-last { font-size: clamp(1.05rem, 6.2cqw, 1.5rem); }
+}

@@ -129,3 +129,6 @@ html:has([data-cover][data-fits]) .row { visibility: hidden; } /* Full Screen in
 :root:not([data-dim]) .view:has([data-fits='true'])::after { display: none; } /* a phone's page over it still fades under the row */
 /* Held sideways, a step that fits has names in the corners beside the bar, and nothing goes under it. */
 @media (max-height: 480px) and (orientation: landscape) { html:has(.view [data-fits='true']) .mist { visibility: hidden; } }
+
+/* The Story flies the map that's under it: nothing of the page's own is in the way, and the map's names wait. */
+html[data-film] .view[data-view='summary'] { background: none; } html[data-film] .flight-labels { opacity: 0 !important; } html:has(.view [data-dark]) .mist { visibility: hidden; }
