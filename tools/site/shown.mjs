@@ -9,6 +9,8 @@ const NOTES = [
   ['our files', /\b(family|data|finds|saved|our) (file|page|copy)\b|\bpicture we hold\b|\bscans? opened\b|\bmachine-read\b/],
   ['how we worked', /\b(this exact (picture|slide|face|frame)|who confirmed this|[Ww]e['’]ve (added|fixed|changed|moved)|we (added|fixed|cropped)|search (excerpts|summary)|Matched to|is kept)\b|\bcropped to\b/],
   ['a label used as a plain word', /\b(is|are) (Probably|On record|Family story)(?! because)\b/],
+  // Where a page says how it knows something, the research's labels don't belong in any form. "We don't know." on its own is the whole answer, and stays.
+  ['a label from the research', /\b(probably|on record|family story)\b|\bwe don['’]t know\b(?!(?<=^we don['’]t know)\.?$)/i, null, /^(source|says|record|why)$/],
   ['an empty holder', /\bNot held\b|\bnot opened\b/],
   ['“you”', /\b([Yy]ou|[Yy]our|[Yy]ours)\b/],
 ]
@@ -24,8 +26,9 @@ export function* words(x, at = '') {
 }
 /** What's in these words that's a note to ourselves: which pattern, and the words it caught. */
 export function noteIn(text, key = '') {
+  if (/^(Probably|On record|Family story)\.?$/.test(text.trim())) return `a label from the research, "${text}"`
   if (!/\s/.test(text)) return null // one word alone is an id, a date or a name
-  for (const [what, by, quotes] of NOTES) { if (what === '“you”' && key === 'reads') continue; /* a record's own words, line by line */ const m = by.exec(quotes ? text : unquoted(text)); if (m) return `${what}, "${m[0]}"` }
+  for (const [what, by, quotes, only] of NOTES) { if ((what === '“you”' && key === 'reads') || (only && !only.test(key))) continue; /* a record's own words, line by line */ const m = by.exec(quotes ? text : unquoted(text)); if (m) return `${what}, "${m[0]}"` }
   return null
 }
 /** Each place a note got through: the page, the pattern and the line. `allowed` are the few places somebody has looked at and said yes to. */

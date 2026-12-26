@@ -16,6 +16,8 @@ import { keepWhole, censusTitles, cleanPerson, credit, heldFiles, joinLines, lin
 // @ts-expect-error plain scripts
 import { marriedOn } from '../tools/site/couples.mjs'
 // @ts-expect-error plain scripts
+import { notATown, readLandings } from '../tools/site/landing.mjs'
+// @ts-expect-error plain scripts
 import { noteIn, notesIn } from '../tools/site/shown.mjs'
 // @ts-expect-error plain scripts
 import { changed, stampOf } from '../tools/still/stamp.mjs'
@@ -330,6 +332,43 @@ test('the research’s labels never leave the data folder, in the family’s own
   const { out, site } = await make({ finds: { items: [item('one')] }, chapters: readChapters(path.join(samples, 'chapters')), story: tale(step()), parts: { flight: null, landing: null, views } })
   for (const f of all(out).filter((x) => x.endsWith('.json'))) assert.doesNotMatch(readFileSync(f, 'utf8'), /"label":|"On record"|"Probably"|"Family story"|"weakest"|"doubt"/, path.basename(f))
   assert.equal(JSON.parse(readFileSync(path.join(out, site.views.places, 'words.json'), 'utf8')).moves[0].unsure, 'Two towns.')
+})
+/** A made-up landing: one town, two people in it, one of them nobody in the family. */
+const pic = `UklGR${'aB3/'.repeat(20)}==`
+const landing = (change: (town: any, put: (n: string, text: string) => void) => void = () => {}) => {
+  const at = mkdtempSync(path.join(box, 'landing-')), put = (n: string, text: string) => { mkdirSync(path.dirname(path.join(at, n)), { recursive: true }); writeFileSync(path.join(at, n), text) }
+  const label = { text: 'Merrowton', at: [1, 2], lay: { px: 40, rect: [0, 0, 9, 9], text: [{ t: 'Merrowton', x: 1, z: 2 }] } }, look = { lite: 1, at: [0, 0], floor: 90, label }
+  const town = { v: 'a1', level: 'place', place: 'Merrowton', dir: 'places/merrowton', years: ['1901'], town: { name: 'Merrowton', lat: 40, lon: -89, close: 'x' }, view: { ...look, phone: look }, words: { land: [{ text: 'The Merrows farmed here.', source: 'The 1900 census', label: 'Probably' }], landOlder: [{ text: 'A mill town.', source: 'A map', label: 'On record' }], card: [{ text: 'Their card.', source: 'A card', label: 'Family story', unsure: 'Two cards say so.' }], maps: [{ tick: '1901' }] } }
+  for (const n of ['landing.js', 'open.js', 'hosted-ok']) put(n, '')
+  put('places/merrowton/facts.js', 'LAND("facts",{"sets": [{"roads": [[1.5,-2e-3]], "town": null}], "lat": 40})\n'); put('places/merrowton/lite/far.js', `LAND("far",{"b": [-1, 2], "h": "${pic}"})`); put('places/merrowton/card/0_1_2.js', `TILE('card',0,1,2,'${pic}')`); put('places/elsewhere/far.js', 'LAND("far",{})')
+  change(town, put); put('index.js', `LANDINGS(${JSON.stringify({ p2: town, p999: { ...town, place: 'Nowhere' } })})`)
+  return at
+}
+test('the landing goes in from a list of what it may hold, with none of the research’s labels', async () => {
+  const go = (from: string) => make({ parts: { flight: null, landing: from } })
+  const from = landing(), { out, site } = await go(from), dir = path.join(out, path.dirname(site.parts.landing)), towns = readLandings(dir)
+  assert.deepEqual(Object.keys(towns), ['p2'], 'and only for the people in this copy'); assert.deepEqual(Object.keys(site.landings), ['p2'])
+  assert.deepEqual(towns.p2.words, { land: [{ text: 'The Merrows farmed here.', source: 'The 1900 census' }], landOlder: [{ text: 'A mill town.', source: 'A map' }], card: [{ text: 'Their card.', source: 'A card', unsure: 'Two cards say so.' }], maps: [{ tick: '1901' }] })
+  assert.equal(towns.p2.view.label.text, 'Merrowton'); assert.equal(towns.p2.view.phone.label.lay.text[0].t, 'Merrowton', 'the name drawn on the ground is no label')
+  assert.deepEqual(all(dir).filter((f) => !f.endsWith('.gz')).map((f) => path.relative(dir, f)).sort(), ['hosted-ok', 'index.js', 'landing.js', 'open.js', 'places/merrowton/card/0_1_2.js', 'places/merrowton/facts.js', 'places/merrowton/lite/far.js'], 'a town nobody here has stays home')
+  // A browser keeps these files for good, so a list that says something else needs another folder.
+  const again = async (text: string) => { const f = path.join(from, 'index.js'), s = statSync(f), was = readFileSync(f, 'utf8'); writeFileSync(f, was.replace('A mill town.', text)); utimesSync(f, s.atime, s.mtime); return (await go(from)).site.parts.landing }
+  assert.notEqual(await again('A milk town.'), site.parts.landing)
+  for (const [why, change] of [
+    [/words\.land\[0\]\.hunch is a field the site doesn't know/, (t: any) => { t.words.land[0].hunch = 'Two farms.' }], [/\.notes is a field/, (t: any) => { t.notes = 'x' }], [/\.place has parts/, (t: any) => { t.place = { label: 'Probably' } }],
+    [/doesn't say which folder/, (t: any) => { t.dir = '../finds' }], [/isn't there/, (t: any) => { t.dir = 'places/gone' }], [/doesn't know: notes\.md/, (_: any, put: any) => put('notes.md', 'x')], [/merrowton\/names\.json isn't/, (_: any, put: any) => put('places/merrowton/names.json', '{}')],
+    [/it has "who"/, (_: any, put: any) => put('places/merrowton/near.js', 'LAND("near",{"who": 1})')], [/it has "Probably"/, (_: any, put: any) => put('places/merrowton/near.js', 'LAND("near",{"at": "Probably"})')],
+    [/landing\/p2\/words\/land\/0\/source has a label from the research, "Probably"/, (t: any) => { t.words.land[0].source = 'Probably the 1900 census' }], [/a person’s number, "p400"/, (t: any) => { t.words.card[0].text = 'His card, see p400.' }],
+  ] as [RegExp, any][]) await assert.rejects(go(landing(change)), (e: Error) => /nothing was replaced/.test(e.message) && why.test(e.message), String(why))
+  for (const bad of ['LAND("far",{}) // from the 1900 map', 'fetch("card")', `LAND("far",{"h": "${pic} x"})`, 'LAND("far",{"s": `Ada Merrow`})']) assert.ok(notATown(bad), bad)
+})
+test('where a page says how it knows, the research’s labels stop the build in any form', () => {
+  for (const key of ['source', 'says', 'record', 'why']) {
+    for (const bad of ['Born there, probably.', 'Probably his brother’s farm.', 'It’s on record in the county.', 'A family story from Ada.', 'We don’t know who they were.', 'Two lists. We don’t know.']) assert.match(noteIn(bad, key) ?? '', /a label from the research/, `${key}: ${bad}`)
+    for (const good of ['We don’t know.', 'We don’t know', 'The clerk wrote “probably dead” beside it.', 'In the family tree', 'From the time they married, they farmed.', 'The county record, page 4.']) assert.equal(noteIn(good, key), null, `${key}: ${good}`)
+  }
+  for (const word of ['Probably', 'On record', 'Family story']) assert.ok(noteIn(word, 'text'), word)
+  assert.equal(noteIn('They probably walked.', 'text'), null, 'and the words of a story are the Writer’s')
 })
 test('a picture kept off Artifacts keeps its mark all the way, in both parts of the file', async () => {
   const { site } = await make({ finds: { items: [item('one', { artifacts: false }), item('two', { wall: false })] } }), mine = (s: any) => s.people.find((p: any) => p.id === 'p2').pictures.map((x: any) => [x.id, x.wall, x.artifacts])

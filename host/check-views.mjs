@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
+import { runInNewContext } from 'node:vm'
 const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
@@ -18,6 +19,8 @@ const familyYes = new Set(); { const F = read(path.join(DATA, 'family/family.jso
 const KNOWN = { flight: ['parts/flight', 'flight/next'], landing: ['parts/landing'], records: ['parts/records'], view_artifacts: ['parts/views/artifacts'], view_places: ['parts/views/places'], view_timeline: ['parts/views/timeline'], view_tree: ['parts/views/tree'], view_summary: [] }
 const says = (x, out = new Set()) => { if (typeof x === 'string') out.add(x); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (!Array.isArray(x)) out.add(k); says(v, out) } return out }
 // Strips cut out of scans while the site is packed: a cuts folder beside the view's lists, which say what each is from. check-strips.py looks at the pictures themselves.
+// The landing's list of towns is a script, so it's run on its own to read it. The builder writes it again without the research's labels.
+const townsIn = (f) => { let list = null; const box = { LANDINGS: (v) => { list = v } }; box.window = box; runInNewContext(readFileSync(f, 'utf8'), box, { timeout: 1000 }); return JSON.parse(JSON.stringify(list)) }
 const asks = (x, all = []) => { if (x && typeof x === 'object') { if (typeof x.picture === 'string' && x.cuts) all.push(x); Object.values(x).forEach((y) => asks(y, all)) } return all }, plain = (x) => (Array.isArray(x) ? x.map(plain) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'cuts').map(([k, y]) => [k, plain(y)])) : x)
 const count = {}; let strips = 0
 for (const n of folders) {
@@ -33,6 +36,12 @@ for (const n of folders) {
     // The builder takes held ids out of a view's list, so a list may say less than ours, and never more.
     const mine = base.endsWith('.json') && ours.filter((x) => path.basename(x) === base)
     if (mine?.length) { const all = new Set(mine.flatMap((x) => [...says(read(x))])), extra = [...says(plain(read(f)))].filter((s) => !all.has(s)); if (extra.length) wrong.push(`${rel(f)} says ${extra.length} things our own copy doesn't`); continue }
+    if (kind === 'landing' && rel(f) === `parts/${n}/index.js`) {
+      const own = townsIn(path.join(DATA, 'parts/landing/index.js')), here = townsIn(f)
+      if (readFileSync(f, 'utf8') !== `LANDINGS(${JSON.stringify(here)})\n`) wrong.push(`${rel(f)} has more in it than its list of towns`)
+      for (const [id, x] of Object.entries(here ?? {})) { const all = says(own?.[id]), extra = [...says(x)].filter((s) => !all.has(s)); if (extra.length) wrong.push(`${rel(f)} says ${extra.length} things about one town our own list doesn't`); for (const [k, v] of Object.entries(x?.words ?? {})) if ([v].flat().some((y) => y && typeof y === 'object' && 'label' in y)) wrong.push(`${rel(f)} still has the research's labels, in ${k}`) }
+      continue
+    }
     wrong.push(`${rel(f)} isn't the same as any file in ${from.join(' or ')}. Either it's from somewhere else, or ours changed after the build`)
   }
   const here = path.join(parts, n), listed = new Set()
