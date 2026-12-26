@@ -1,6 +1,7 @@
 import { comes, travel, type Spot, type Trip } from './towns.ts'
 // The three names are the same three things all the way down, and how close they stand is the story. Each step has its own real names in their places.
 // Between two steps those are hidden, and one set over the page slides from the first places to the next, as far as the page has been scrolled.
+// Nothing here ever moves a step against the scroll to hold it still. An iPhone scrolls first and tells the page after, so that came a frame late every time, and the page shook. The browser holds the steps itself (`su-pin`).
 // A page where a step doesn't fit on the screen (large text, a phone on its side) scrolls like any other, and so does one with less motion: each step is still.
 
 /** The size the sliding names are drawn at. They're only ever made smaller or a little larger from there. */
@@ -8,7 +9,7 @@ export const DRAWN = 100
 interface Place { x: number; y: number; k: number; here: boolean }
 
 /** Between two steps: the old one's words are gone before the new one's come, so the names cross an empty page. */
-const out = (t: number) => 1 - Math.min(1, t / .22), into = (t: number) => Math.max(0, Math.min(1, (t - .5) / .4)), late = (t: number) => Math.max(0, Math.min(1, (t - .78) / .22)), smooth = (t: number) => t * t * (3 - 2 * t)
+const out = (t: number, by = .22) => 1 - Math.min(1, t / by), into = (t: number, from = .5) => Math.max(0, Math.min(1, (t - from) / .4)), late = (t: number) => Math.max(0, Math.min(1, (t - .78) / .22)), smooth = (t: number) => t * t * (3 - 2 * t)
 /** Moves with the first touch, and still lands softly. */
 export const eased = (t: number) => t * .45 + smooth(t) * .55
 /** Where one name is, and how clear, a share `t` of the way between two steps. One that's off the page for a step waits where it was, and comes back only once what that step said is all gone. */
@@ -44,9 +45,9 @@ const TAKES = 950, /** How long a step is there whole before a press made on the
 export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; /** Somebody pressed something on a step that's still on its way: it's there at once */ land(i: number): void; /** Something else was pressed: the step that's on its way is there at once */ finish(): void; stop(): void }
 /** Runs the page. `onStep` hears which step it's on, once it's there. */
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut, onStep }: { still: boolean; /** the step it opens on */ first: number; /** Somebody's page has just closed, and the keyboard is on its way back to what opened it */ shut(): boolean; onStep(i: number): void }): Drift {
-  const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), held = steps.filter((s) => s.matches('.is-plain')), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
+  const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
   const touch = matchMedia('(pointer: coarse)').matches
-  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0, more = 0, beat = 0, way = 0, seen = 0
+  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], calm: boolean[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0, more = 0, beat = 0, way = 0, seen = 0
 
   const measure = () => {
     const was = tops, y = box.scrollTop, size = [wide, high].join()
@@ -61,18 +62,20 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut,
     tops = all.map((r) => r.top - zero.top + box.scrollTop); over = all.map((r) => (r.height > high + 1.5 ? r.height - high : 0)); fits = !over.some(Boolean)
     // A thumb goes down a step that's a little taller like any page, and the names leave from its end.
     moves = fits || (touch && wide < high && over.every((x) => x < high * .4)); if (!moves) { page.dataset.fits = page.dataset.moves = 'false'; delete page.dataset.tight; for (const s of steps) s.style.removeProperty('--n'); all = rooms.map((s) => s.getBoundingClientRect()); tops = all.map((r) => r.top - zero.top + box.scrollTop); over = all.map((r) => (r.height > high + 1.5 ? r.height - high : 0)) }
-    page.dataset.fits = String(fits); page.dataset.moves = String(moves); page.dataset.still = String(still || !moves)
+    page.dataset.fits = String(fits); page.dataset.moves = String(moves); page.dataset.still = String(still || !moves); for (const [n, r] of rooms.entries()) r.style.setProperty('--over', `${over[n]}px`)
     widths = air.map((e) => e.offsetWidth); places = []; pairs = steps.map((s) => [...s.querySelectorAll<HTMLElement>('.su-pair .su-round')])
     for (const [n, s] of steps.entries()) places.push(air.map((_, k): Place => {
       const e = s.querySelector<HTMLElement>(`[data-name="${k}"]`), old = places[n - 1]?.[k]
       if (!e) return old ? { ...old, here: false } : { x: 0, y: 0, k: .3, here: false }
-      const r = e.getBoundingClientRect(); return { x: r.left - zero.left, y: r.top - all[n].top, k: parseFloat(getComputedStyle(e).fontSize) / DRAWN, here: true }
+      const r = e.getBoundingClientRect(); return { x: r.left - zero.left, y: r.top - s.getBoundingClientRect().top, k: parseFloat(getComputedStyle(e).fontSize) / DRAWN, here: true }
     }))
     // A name that comes back to an edge after a step away comes back where it will wait, and one that comes back to somebody's side goes there from where it was.
     for (const [n, s] of steps.entries()) for (const k of air.keys()) if (n && !places[n - 1][k].here && places[n][k].here && s.querySelector(`.su-wait [data-name="${k}"]`)) places[n - 1][k] = { ...places[n][k], here: false }
     // The first time the names come, each comes clear where it stands.
     for (const k of air.keys()) { const n = places.findIndex((p) => p[k].here); for (let j = 0; j < n; j++) places[j][k] = { ...places[n][k], here: false } }
-    trips = steps.map((s, i) => (steps[i + 1] ? journeys(s, steps[i + 1], i, all, zero.left) : new Map()))
+    trips = steps.map((s, i) => (steps[i + 1] ? journeys(s, steps[i + 1], i, zero.left) : new Map()))
+    // Where no name has anywhere to go, nothing has to cross an empty page, so there isn't one: the next step's words come as the last one's go.
+    calm = steps.map((s, i) => !!steps[i + 1] && !s.matches('.is-places') && air.every((_, k) => { const a = places[i][k], b = places[i + 1][k]; return !a.here || !b.here || Math.hypot(b.x - a.x, b.y - a.y + over[i]) < 24 }))
     long = page.offsetHeight
     // The page keeps its step, and how far down it was, when the window or the text changes size under it. Where it's scrolled to by now can't say which step that was.
     const turned = size !== [wide, high].join()
@@ -86,8 +89,8 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut,
   }
   const spot = (e: HTMLElement, top: number, left: number): Spot => { const r = e.getBoundingClientRect(), c = getComputedStyle(e), z = parseFloat(c.fontSize); return { x: r.left - left, y: r.top - top + (r.height - z) / 2, k: z / DRAWN, wide: r.width, color: (c.color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) } }
   /** What each place does between this step and the next. One that isn't here fades with its own step. */
-  const journeys = (a: HTMLElement, b: HTMLElement, i: number, all: DOMRect[], left: number) => {
-    const out = new Map<HTMLElement, Trip>(), on = (s: HTMLElement, t: string) => [...s.querySelectorAll<HTMLElement>('[data-place]')].find((e) => e.dataset.place === t), here = (s: HTMLElement, e: HTMLElement) => spot(e, all[s === a ? i : i + 1].top + (s === a ? over[i] : 0), left)
+  const journeys = (a: HTMLElement, b: HTMLElement, i: number, left: number) => {
+    const out = new Map<HTMLElement, Trip>(), on = (s: HTMLElement, t: string) => [...s.querySelectorAll<HTMLElement>('[data-place]')].find((e) => e.dataset.place === t), here = (s: HTMLElement, e: HTMLElement) => spot(e, s.getBoundingClientRect().top + (s === a ? over[i] : 0), left)
     if (!a.matches('.is-places')) return out
     const big = [...b.querySelectorAll<HTMLElement>('.su-town [data-place]')]
     for (const e of towns) {
@@ -101,9 +104,9 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut,
     return out
   }
   const where = (y: number) => { let i = 0; while (i < tops.length - 1 && tops[i + 1] <= y + 1) i++; return i }
-  const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; steps[i].style.removeProperty('--late'); steps[i].style.translate = ''; for (const r of pairs[i] ?? []) r.style.transform = ''; for (const e of steps[i].querySelectorAll<HTMLElement>('[data-gone]')) delete e.dataset.gone } lit = [] }
-  // The words with the page to themselves hold still (`su-hold`) and only fade, so on every other step they're there and clear as glass.
-  const alone = (...shown: number[]) => { for (const s of held) { const no = page.dataset.fits === 'true' && page.dataset.still === 'false' && !shown.some((i) => steps[i] === s); if (no) s.dataset.away = ''; else delete s.dataset.away } }
+  const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; steps[i].style.removeProperty('--late'); for (const r of pairs[i] ?? []) r.style.transform = ''; for (const e of steps[i].querySelectorAll<HTMLElement>('[data-gone]')) delete e.dataset.gone } lit = [] }
+  // Every step holds still (`su-pin`) and only fades, so just one of them is there to be seen and pressed.
+  const alone = (shown: number) => { for (const [i, s] of steps.entries()) { const no = page.dataset.still === 'false' && i !== shown; if (no) s.dataset.away = ''; else delete s.dataset.away } }
   const arrive = (i: number) => {
     const y = box.scrollTop - tops[i]; part = y / (y < 0 ? high : rooms[i].offsetHeight || 1); if (i === at) return
     at = i; onStep(i)
@@ -119,15 +122,14 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut,
     if (t < .003 || t > .997) { rest(); alone(t > .5 ? i + 1 : i); if (goal < 0) arrive(t > .5 ? i + 1 : i); return }
     if (still) return
     if (lit[0] !== i) { rest(); const go = trips[i]; for (const e of towns) { if (!go.has(e)) e.style.opacity = '0'; else for (const s of [steps[i], steps[i + 1]]) for (const x of s.querySelectorAll<HTMLElement>('[data-place]')) if (x.dataset.place === e.dataset.town) x.dataset.gone = '' } }
-    lit = [i, i + 1]; alone(i, i + 1); page.dataset.flying = ''
-    steps[i].style.opacity = String(out(t)); steps[i + 1].style.opacity = String(into(t)); steps[i + 1].style.setProperty('--late', String(late(t)))
-    // Between the places nothing goes by but the places themselves: both steps hold still, and one fades into the other.
-    if (steps[i].matches('.is-places')) { steps[i].style.translate = `0 ${y - start}px`; steps[i + 1].style.translate = `0 ${y - next}px` }
-    const all = air.map((_, k) => { const a = places[i][k]; const b = places[i + 1][k], y = a.y - over[i]; return between({ ...a, y }, a.here && !b.here ? { ...b, y: y - t * (next - start) / eased(t) } : b, t) }), by = apart(all.map((p, k) => ({ x: p.x, y: p.y, wide: widths[k] * p.k, tall: DRAWN * p.k, end: places[i + 1][k].y })))
-    for (const [k, e] of air.entries()) { const p = all[k]; e.style.opacity = String(first3(i) ? smooth(Math.max(0, Math.min(1, (t - .68) / .14))) : p.clear); e.style.transform = `translate3d(${p.x}px, ${p.y + by[k]}px, 0) scale(${p.k})` }
+    lit = [i, i + 1]; alone(t < .42 ? i : i + 1); page.dataset.flying = ''
+    const goes = calm[i] ? out(t, .42) : out(t), here = calm[i] ? into(t, .4) : into(t)
+    steps[i].style.opacity = String(goes); steps[i + 1].style.opacity = String(here); steps[i + 1].style.setProperty('--late', String(calm[i] ? 1 : late(t)))
+    const all = air.map((_, k) => { const b = places[i + 1][k], was = places[i][k], a = calm[i] && !was.here ? { ...b, here: false } : { ...was, y: was.y - over[i] }; return between(a, a.here && !b.here ? { ...(calm[i] ? a : b), y: a.y, here: false } : b, t) }), by = apart(all.map((p, k) => ({ x: p.x, y: p.y, wide: widths[k] * p.k, tall: DRAWN * p.k, end: places[i + 1][k].y })))
+    for (const [k, e] of air.entries()) { const p = all[k]; e.style.opacity = String(first3(i) ? smooth(Math.max(0, Math.min(1, (t - .68) / .14))) : !calm[i] || p.clear === 1 ? p.clear : places[i][k].here ? goes : places[i + 1][k].here ? here : 0); e.style.transform = `translate3d(${p.x}px, ${p.y + by[k]}px, 0) scale(${p.k})` }
     for (const [e, trip] of trips[i]) { const p = travel(trip, t, wide); e.style.opacity = String(p.clear); e.style.color = `rgb(${p.color.map(Math.round).join(' ')})`; e.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${p.k})` }
     // Two faces come together as their names do.
-    const spread = (1 - smooth(into(t))) * Math.min(wide * .16, 160); for (const [k, r] of pairs[i + 1].entries()) r.style.transform = `translate3d(${k ? spread : -spread}px, 0, 0)`
+    const spread = (1 - smooth(here)) * Math.min(wide * .16, 160); for (const [k, r] of pairs[i + 1].entries()) r.style.transform = `translate3d(${k ? spread : -spread}px, 0, 0)`
   }
 
   /** The places give way to the three names here, and there's more to see, so it takes longer. */
