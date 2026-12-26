@@ -12,7 +12,7 @@ const site = await (await fetch(`${url}data/site.json`)).json(), real = !!(site.
 const FLIGHT = (slow) => `export const createFlight = async ({ canvas }) => { const gl = canvas.getContext('webgl2', { alpha: false, preserveDrawingBuffer: false }); let on = true, raf = 0
   const draw = () => { raf = 0; if (!on) return; const w = canvas.width = canvas.clientWidth, h = canvas.height = canvas.clientHeight; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w / 2, h); gl.clearColor(.35, .5, .65, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.scissor(w / 2, 0, w, h); gl.clearColor(.9, .85, .7, 1); gl.clear(gl.COLOR_BUFFER_BIT); raf = requestAnimationFrame(draw) }
   window.__flight = { people: [] }; draw()
-  const own = { setActive(yes) { if (yes === on) return Promise.resolve(true); if (!yes) { on = false; cancelAnimationFrame(raf); return Promise.resolve(true) } return new Promise((ok) => setTimeout(() => { on = true; if (!raf) draw(); ok(true) }, ${slow})) }, getView: () => ({}), destroy() { on = false } }
+  const own = { setActive(yes) { if (yes === on) return Promise.resolve(true); if (!yes) { on = false; cancelAnimationFrame(raf); raf = 0; return Promise.resolve(true) } return new Promise((ok) => setTimeout(() => { on = true; if (!raf) draw(); ok(true) }, ${slow})) }, getView: () => ({}), destroy() { on = false } }
   return new Proxy(own, { get: (o, k) => (k === 'then' ? undefined : o[k] ?? (() => Promise.resolve())) }) }`
 // And a town that takes a second and a half to climb out of.
 const LANDING = `(() => { const said = (text) => ({ label: 'On record', text, source: 'Drawn for this test' })

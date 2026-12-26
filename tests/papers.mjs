@@ -57,7 +57,7 @@ try {
       }
 
       // The made-up family's own openings, one of each kind: a doubt in its own words, one with none, and one on record.
-      for (const [id, label, says] of [['p410', 'Probably', /^The census and the store’s own accounts .* that Otto was born\.\s+1920 census$/], ['p541', 'Probably', /^Probably\. We think this is right, but no record settles it\.\s+A school register, 1911$/], ['p181', 'How We Know', /^A family Bible$/]]) {
+      for (const [id, label, says] of [['p410', 'Probably', /^The census and the store’s own accounts .* that Otto was born\.\s+1920 census$/], ['p541', 'Probably', /^Probably\. We think this is right, but no record settles it\.\s+A school register, 1911$/], ['p181', 'On record', /^A family Bible$/]]) {
         await p.goto(`http://localhost:${port}/?views#/everyone/${id}`); const o = p.locator('.sheet .told').filter({ has: p.locator('p.dw-story') }).first(); await o.waitFor(); await W(500)
         const press = o.locator('.how-is'), word = (await press.innerText()).replace(/\u00a0/g, ' '); await (touch ? press.tap() : press.click()); await W(200); const got = (await o.locator('.how-says').innerText()).replace(/\u00a0/g, ' ')
         ok(word === label && says.test(got), `${at}: ${id}'s opening says "${word}", and pressed, "${got.replace(/\s+/g, ' ')}"`)
