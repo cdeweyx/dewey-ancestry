@@ -55,12 +55,12 @@
 .v-timeline .tl-means:not(:empty) { margin-top: 8px; }
 .v-timeline .tl li { transition: opacity var(--dw-press); }
 .v-timeline .tl li.tl-faded { opacity: .4; }
-.v-timeline .tl-whom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
+.v-timeline .tl-whom { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
 /* Where a list is too narrow for its longest names, they go onto two lines, so people stand further apart than those lines do. It's room inside a row, so a short name doesn't make its row any taller. */
 .v-timeline .tl-who { container: people / inline-size; }
 @container people (width < 21rem) { .v-timeline .tl-stories .tl-whom { padding-block: .3rem; } }
 @container people (width < 17rem) { .v-timeline .tl-whom.tl-whom { padding-block: .4rem; } }
-.v-timeline .tl-who button { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+.v-timeline .tl-who button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; text-align: left; }
 .v-timeline .tl-who button[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 
 @keyframes timeline-in { from { opacity: 0; } }
@@ -91,7 +91,7 @@
 .v-timeline .tl-sheet .tl-more { margin-top: 18px; }
 .v-timeline .tl-sheet .dw-year { font-size: min(var(--dw-t-year), 72px); }
 .v-timeline .tl-sheet .tl-who { display: grid; margin-top: 18px; }
-.v-timeline .tl-sheet .tl-who button { width: 100%; justify-content: space-between; }
+.v-timeline .tl-sheet .tl-who button { padding-block: 5px; }
 /* On its side the moment stands beside the rows, where a person's page does, and nothing is dimmed. */
 @media (max-height: 480px) and (min-width: 561px) {
   .v-timeline .tl-rows[data-beside] { padding-right: calc(var(--panel-wide) + var(--panel-side) + 20px); }

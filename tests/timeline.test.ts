@@ -10,7 +10,8 @@ import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanMoments, copyMoments, keepWhole, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, staysWhole, windowOn } from '../app/src/ui/fit.ts'
-import { frameFor, hadMoments, lastWord, loadMoments, readMoments } from '../app/src/views/timeline/moments.ts'
+import { kinWord } from '../app/src/data/words.ts'
+import { frameFor, hadMoments, lastWord, loadMoments, readMoments, whoIs } from '../app/src/views/timeline/moments.ts'
 import { slideFor } from '../app/src/views/timeline/room.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
@@ -42,6 +43,11 @@ test('moments come oldest first, and a picture or a person this family doesn’t
   const got = readMoments(f, { moments: [m('b', 1900, { people: ['Gran', 'nobody', 'Gran'], picture: 'gone', label: 'We don’t know' }), m('a', 1800), m('a', 1850), { id: 'bad' }] })
   assert.deepEqual(got.map((x) => x.id), ['a', 'b']); assert.deepEqual(got[1].people.map((p) => p.id), ['Gran']); assert.equal(got[1].pic, null); assert.equal(got[1].label, "We don't know")
   assert.deepEqual(readMoments(f, null), [])
+})
+test('everybody in a story has who they are to Conor, and two with one name have their years too', () => {
+  const f = three(), [a] = readMoments(f, { moments: [{ id: 'a', year: 1900, title: 'A title', text: 'Some words.', people: ['Gran', 'Ma'] }] })
+  assert.deepEqual(a.says, a.people.map((p) => kinWord(f, p))); assert.ok(a.says.every((x) => x && !/\byour?\b/i.test(x)))
+  const p = f.get('Gran')!; assert.equal(whoIs(f, p, true), `${kinWord(f, p)}, 1910 to 2000`); assert.equal(whoIs(f, f.get('you')!, false), '')
 })
 test('“Probably” is said once, by the words or by the label', () => {
   const say = (text: string, label: string) => readMoments(three(), { moments: [{ id: 'a', year: 1900, title: 'A title', text, label }] })[0].label

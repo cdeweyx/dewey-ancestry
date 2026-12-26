@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { lifespan } from '../../data/family.ts'
-import { kinWord, nameFor } from '../../data/words.ts'
+import { nameFor } from '../../data/words.ts'
 import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
-import type { Label, Person, Picture as Pic } from '../../data/types.ts'
+import type { Label, Picture as Pic } from '../../data/types.ts'
 import { Columns, PartOf, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
 import { PictureRow, whole } from '../../ui/picture-row.tsx'
@@ -126,9 +125,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
     <h2 class="dw-part" ref={heading} tabIndex={-1}>{whole(tidy(m.title))}</h2>
   </>
-  // Years stand beside a name only when somebody else in the same story has it too.
-  const apart = (p: Person) => (m.people.some((q) => q !== p && nameFor(f, q) === nameFor(f, p)) ? lifespan(p) || kinWord(f, p) : '')
-  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{apart(p) && <span class="dw-small">{apart(p)}</span>}</span><Round p={p} /></button></li>)}</ul>
+  const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p, i) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{m.says[i] && <span class="dw-small">{tidy(m.says[i])}</span>}</span><Round p={p} /></button></li>)}</ul>
   const seen = m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} cut={m.cuts.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)
   const more = <p class="dw-story">{rest}<span class="tl-last">{last} {m.label && <Sure label={m.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
   return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
