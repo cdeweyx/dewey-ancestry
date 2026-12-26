@@ -10,6 +10,8 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
+import { packed } from '../host/packed.mjs'
+// @ts-expect-error plain scripts
 import { keepWhole, censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { marriedOn } from '../tools/site/couples.mjs'
@@ -514,6 +516,15 @@ test('a note about size becomes a limit, and never reaches the page', () => {
   assert.deepEqual(sizeNote('It is a stamp, so show it small.'), { max: null, missing: '' })
   assert.deepEqual(sizeNote('One column of the card isn\'t shown. It\'s covered with a plain box. Nobody knows the date.'), { max: null, missing: 'Nobody knows the date.', cut: 'One column of the card isn\'t shown. It\'s covered with a plain box.' })
   assert.deepEqual(sizeNote('The other half is torn off.'), { max: null, missing: 'The other half is torn off.' })
+})
+
+test('the upload check allows one picture inside a page, the name’s cloth, and only character for character', () => {
+  const cloth = /data:image\/webp;base64,[^"]+/.exec(readFileSync(new URL('../app/src/art/the-deweys-case.svg', import.meta.url), 'utf8'))![0], page = (pic: string) => `<image href="${pic}"/>`, start = cloth.indexOf(',') + 1
+  for (const f of ['index.html', 'assets/index-KCl7ATih.js']) assert.deepEqual(packed(f, page(cloth)), [], f)
+  const raw = Buffer.from(cloth.slice(start), 'base64'); raw[2000] ^= 1; assert.match(packed('index.html', page(cloth.slice(0, start) + raw.toString('base64')))[0], /picture inside/, 'one byte changed')
+  for (const more of ['A', '=AAAA']) assert.match(packed('index.html', page(cloth + more))[0], /picture inside/, 'something added on the end')
+  assert.match(packed('index.html', page(cloth.replace('webp', 'png')))[0], /picture inside/); for (const f of ['data/site.json', 'parts/view_places-1/index.js', 'other/index.html']) assert.equal(packed(f, page(cloth)).length, 1, f)
+  assert.equal(packed('index.html', page(cloth) + page(`data:image/jpeg;base64,${'A'.repeat(5000)}`)).length, 1, 'another one beside it')
 })
 
 test('git refuses the real family: names, photos, databases and family files', () => {

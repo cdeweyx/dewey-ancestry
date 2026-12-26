@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { packed } from './packed.mjs'
 const [, , SITE, DATA, REPO] = process.argv
 const sharp = createRequire(path.join(REPO, 'package.json'))('sharp'); sharp.concurrency(1)
 const wrong = [], note = [], unmarked = [], json = (f, d) => (existsSync(path.join(DATA, f)) ? JSON.parse(readFileSync(path.join(DATA, f), 'utf8')) : d)
@@ -100,7 +101,7 @@ const parts = process.env.CORES === '1' ? [...(await run(0)), ...(await run(1))]
 const hits = parts.sort((a, b) => b[0] - a[0]), nearTrim = hits.find((x) => x[0] <= LIMIT) ?? [0, 'none', 'none']
 for (const [a, rel, id, why, real] of hits) if (a > LIMIT) (real >= 0.5 ? wrong : note).push(real >= 0.5 ? `${rel} is a held page with its edges trimmed or turned round: ${id} (${why}, ${a.toFixed(2)} alike in fine detail, ink ${real.toFixed(2)})` : `${rel} has the shape of ${id} (${a.toFixed(2)}) and not its ink (${real.toFixed(2)}, where the same page gives 0.7 or more), so it's another picture`)
 // Pictures tucked inside a page, script or data file, and any kind of file I don't know.
-for (const f of site) { const b = readFileSync(f); if (/\.(html|js|css|json|svg|txt|webmanifest)$/.test(f)) { for (const m of b.toString('latin1').matchAll(/data:(image\/(?!svg)[a-z]+|application\/pdf);base64,([A-Za-z0-9+/=]{4000,})/g)) wrong.push(`${path.relative(SITE, f)} has a picture inside it (${m[1]}, ${Math.round(m[2].length * 0.75 / 1024)} KB)`) } else if (!pictures.some((p) => p.f === f)) other.set(path.extname(f), (other.get(path.extname(f)) ?? 0) + 1) }
+for (const f of site) { const b = readFileSync(f); if (/\.(html|js|css|json|svg|txt|webmanifest)$/.test(f)) { wrong.push(...packed(path.relative(SITE, f), b.toString('latin1'))) } else if (!pictures.some((p) => p.f === f)) other.set(path.extname(f), (other.get(path.extname(f)) ?? 0) + 1) }
 note.push(`${kinds.length} different pictures checked for trimmed and turned copies, nearest miss ${nearTrim[0].toFixed(2)} (${nearTrim[1]} and ${nearTrim[2]})`, `Files that aren't pictures or text: ${[...other].map(([k, n]) => `${n} ${k || 'with no ending'}`).join(', ') || 'none'}`)
 const marks = new Set(unmarked.filter(existsSync).map((f) => sum(f).slice(0, 12))), bare = new Set(pictures.map((p) => /[0-9a-f]{12,}/.exec(path.basename(p.f))?.[0].slice(0, 12)).filter((h) => marks.has(h))); if (marks.size) note.push(`${marks.size} family pictures have no mark for where they go, ${bare.size} of them in this build`)
 // A covered page has to be covered in the build too: flat where the page itself has ink.
