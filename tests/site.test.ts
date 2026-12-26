@@ -221,9 +221,19 @@ test('the story comes along only when the Summary is switched on, and then it ha
 })
 test('a step links whoever its words name and the screen doesn’t already, and refuses what can’t be shown', async () => {
   const s = await second({ words: 'Walter met Josephine Merrow and Arthur.', people: ['p1', 'p194', 'p409'] }); assert.equal(s.words, 'Walter met [Josephine Merrow](p194) and Arthur.')
-  assert.deepEqual([s.big, s.note, s.together], [[{ text: 'Walter', id: 'p1' }], 'On record: A book', [[0], [1]]]); assert.equal((await second({ print_bold: false })).quiet, true)
+  assert.deepEqual([s.big, s.note, s.together], [[{ text: 'Walter', id: 'p1' }], 'A book', [[0], [1]]]); assert.equal((await second({ print_bold: false })).quiet, true)
   for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ bold: 'It is 123-45-6789' }, /Social Security/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ kind: 'dance' }, /kind of step/], [{ together: [['Walter']] }, /where each/], [{ together: [['Walter'], ['Nobody']] }, /Nobody/], [{ kind: 'photo' }, /no photo/]] as const) await assert.rejects(told(tale(step(bad))), why)
   await assert.rejects(told({ ...tale(), names: ['Walter', 'Nobody'] }), /can't tell who Nobody is/)
+})
+test('a source stands alone, and a step we aren’t sure of has to say so itself', async () => {
+  const note = async (o: any) => (await second({ label: 'Probably', source: 'Town records, 1639', ...o })).note, silent = /Step 2 is "(Probably|Family story|We don't know)", and nothing on it says so/
+  assert.equal(await note({ doubt: 'Walter was probably a cooper.' }), 'Town records, 1639. Walter was probably a cooper.'); assert.equal(await note({ source: 'A list, etc.', doubt: 'It is probably his.' }), 'A list, etc. It is probably his.')
+  assert.equal(await note({ words: 'He was probably a cooper.' }), 'Town records, 1639'); assert.equal(await note({ bold: 'Probably a cooper.', doubt: null }), 'Town records, 1639')
+  assert.equal(await note({ label: 'On record' }), 'Town records, 1639'); assert.equal(await note({ label: null }), 'Town records, 1639'); assert.equal(await note({ label: 'Family story', words: 'The family says he was a cooper.' }), 'Town records, 1639')
+  assert.equal(await note({ label: 'Family story', doubt: 'It’s a family story.' }), 'Town records, 1639. It’s a family story.'); assert.equal(await note({ label: 'We don’t know', words: 'We don’t know who he was.' }), 'Town records, 1639')
+  for (const o of [{ label: 'Family story' }, { label: 'Family story', words: 'His family was probably large.' }, { label: 'Family story', doubt: 'It is probably his.' }, { label: "We don't know" }]) await assert.rejects(note(o), silent)
+  await assert.rejects(note({}), silent); await assert.rejects(note({ words: 'An improbably tall cooper.' }), silent); await assert.rejects(note({ bold: 'Probably a cooper.', print_bold: false }), silent, 'a bold line nobody sees doesn’t count')
+  await assert.rejects(note({ label: 'On record', doubt: 'It is probably his.' }), /has a doubt, and its label doesn't/); await assert.rejects(note({ doubt: 'His \u2014 probably.' }), /em dash/)
 })
 test('the made-up story brings its three names together: apart, then two, then all of them, and off the page twice', async () => {
   const out = path.join(box, 'merrows'), read = (f: string) => JSON.parse(readFileSync(path.join(samples, f), 'utf8'))

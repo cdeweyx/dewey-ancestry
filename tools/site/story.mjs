@@ -6,6 +6,8 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], KINDS = ['places', 'names', 'quote', 'plain', 'faces', 'name and face', 'photo']
+/** How a step's own words say its label, for the three that aren't sure. */
+const SAYS = { Probably: /\bprobabl[ey]\b/i, 'Family story': /\bfamily (stor(y|ies)|says|said|tells|told)\b/i, "We don't know": /\bdon['\u2019]t know\b/i }
 const LINE = [480, 860, 1290], COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const str = (v) => (typeof v === 'string' ? v.trim() : ''), list = (v) => (Array.isArray(v) ? v : [])
 /** Words as they read, without the marks around a linked name. */
@@ -36,6 +38,9 @@ export function linkNames(words, ids, people, tell = () => {}) {
   }
   return out
 }
+
+/** The small line under a step: the source, and what we aren't sure of in a sentence of its own. */
+const noteOf = (source, doubt) => [doubt && source && !/[.!?]$/.test(source) ? `${source}.` : source, doubt].filter(Boolean).join(' ')
 
 const inside = (r) => Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number') && r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= 1.001 && r[1] + r[3] <= 1.001
 
@@ -72,6 +77,10 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
     if (!KINDS.includes(s.kind)) throw new Error(`${where} is a kind of step we don't have (${s.kind})`)
     for (const id of [...ids, ...list(s.faces).map((x) => x.person)]) if (!byId.has(id)) throw new Error(`${where} lists somebody who isn't in the family file (${id})`)
     const label = str(s.label).replace('\u2019', "'"); if (label && !LABELS.includes(label)) throw new Error(`${where}: "${label}" isn't one of the four labels`)
+    // No label is printed, since "Probably" in front of a source reads as if the paper were in doubt. So a step we aren't sure of has to say so in its words, or in `doubt`, a sentence after the source.
+    const says = SAYS[label], doubt = words(s.doubt, where)
+    if (doubt && !says) throw new Error(`${where} has a doubt, and its label doesn't`)
+    if (says && !says.test([s.print_bold === false ? '' : str(s.bold), str(s.words), doubt].join(' '))) throw new Error(`${where} is "${label}", and nothing on it says so`)
     // Where a family was, and when. The places are in the order they were lived in, and each step says which of the names its places lead to.
     if (s.kind === 'places' && (list(s.years).length !== list(s.big).length || !list(s.big).length)) throw new Error(`${where} needs a year, or null, for each of its places`)
     const leads = s.kind === 'places' ? list(s.leads_to).map((n) => { const at = three.indexOf(n); if (at < 0) throw new Error(`${where} leads to ${n}, who isn't one of the ${three.length} names`); return at }) : null
@@ -102,7 +111,7 @@ export async function packSteps({ story, looks = {}, ready, from, write, people,
     steps.push({
       kind: s.kind, big, ...(leads ? { leads } : {}), ...(faces.length ? { faces } : {}), ...(photo ? { photo } : {}), ...(lines.length ? { lines } : {}), ...(s.places ? { places: three.map((n) => words(s.places[n], where)) } : {}),
       bold: words(s.bold, where), ...(s.print_bold === false ? { quiet: true } : {}), words: linkNames(words(s.words, where), others, byId, (id) => warn(`${where}: two people share a first name, so nobody is linked (${id})`)),
-      note: [label, words(s.source, where)].filter(Boolean).join(': '), together, people: ids, at, ...(number ? { old: number } : {}),
+      note: noteOf(words(s.source, where), doubt), together, people: ids, at, ...(number ? { old: number } : {}),
     })
   }
   const text = JSON.stringify({ format: 2, title: words(story.title, 'The title'), names, steps })
