@@ -8,7 +8,7 @@ export const fold = (s: string) => s.toLowerCase().replace(/[øåæðþßłđœ�
 /** Letters of any alphabet, with the marks some of them carry */
 const words = (s: string) => fold(s).split(/[^\p{L}\p{M}\p{N}×]+/u).filter(Boolean)
 
-/** `also` is the married name that matched, in words. */
+/** `also` is the married name that matched, the name of somebody they enslaved, or another way their own name is written, in words. */
 export interface Hit { person: Person; score: number; why: string; also: string; /** It matched a name the short form leaves out, so show the whole name. */ whole: boolean }
 interface Entry { person: Person; name: string[]; /** The words that show in a list. A match anywhere else brings up the whole name. */ short: string[]; other: { words: string[]; say: string }[]; place: string[]; relation: string[]; years: string; near: number }
 export type Index = Entry[]
@@ -20,7 +20,7 @@ export function buildIndex(f: Family): Index {
     person: p,
     name: p.name.known ? words(p.id === 'you' ? `${p.ownName ?? ''} ${p.name.full} me myself` : /* his middle name finds him, though no page shows it */ p.name.full + ' ' + p.name.short) : [],
     short: words(p.id === 'you' ? `${p.ownName ?? p.name.full} me myself` : p.name.known ? p.name.short : ''),
-    other: otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })),
+    other: [...otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })), ...(p.enslaved ?? []).map((e) => ({ words: words(e.name), say: e.says })), ...(p.spelled ?? []).map((s) => ({ words: words(s), say: `also written ${s}` }))],
     place: words(p.places.map((s) => s.name).join(' ')),
     relation: words(relationOf(f, p)),
     near: closeness(f, p),
