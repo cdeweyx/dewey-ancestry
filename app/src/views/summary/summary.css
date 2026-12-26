@@ -29,8 +29,8 @@
 .v-summary .su-ring > :first-child { opacity: .13; }
 .v-summary .su-ring > :last-child { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); }
 .v-summary [data-fits='false'] .su-next { visibility: hidden; }
-/* Out of the way while the names move, and still the button a keyboard is on. */
-.v-summary [data-flying] .su-next { opacity: 0; pointer-events: none; }
+/* The arrow stays where it is while the names go by under it, so it can be pressed again. A thumb on it then presses, and never drags the page. */
+.v-summary [data-moving] .su-ways > * { touch-action: none; }
 .v-summary [data-lost] { visibility: hidden; }
 /* A picture that didn't come keeps its frame and its shape, and says so in it. */
 .v-summary :is(.su-round, .su-line, .su-whole):has(> .su-lost) { position: relative; background: var(--dw-wall-edge); }
@@ -256,6 +256,9 @@
 
 /* A tablet held upright: the step sits lower, near the middle of what's there. */
 @container su (min-width: 700px) and (orientation: portrait) {
+  /* The words reach the right edge here, so Next is at the bottom, as on a phone. */
+  .v-summary .su-next { left: calc(50cqw - 27px); right: auto; top: calc(100cqh - var(--row, 98px) - 62px); }
+  .v-summary[class] .su-page:not([data-cover]) .is-apart .su-town:nth-child(n + 3) { margin-bottom: 64px; }
   .v-summary .su-page:not([data-cover]) .su-step:not(.is-open, .is-plain) { padding-top: 15cqh; }
 }
 

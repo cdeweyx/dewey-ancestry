@@ -2,7 +2,7 @@ import type { ComponentChildren, CSSProperties, Ref } from 'preact'
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
-import { kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
+import { beside, kindWord, kinWord, nameFor, NOT_OURS } from '../../data/words.ts'
 import type { Label } from '../../data/types.ts'
 import { altFor, faceOf, MEANS, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { truth } from '../../ui/person.tsx'
@@ -10,7 +10,7 @@ import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Spa
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Gap, Shown, Under } from './shown.tsx'
-import { aboard, afterName, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotParts, stayYears, underSay, yearsSay } from './say.ts'
+import { aboard, afterName, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shipsSay, shotParts, stayYears, underSay, yearsSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -134,8 +134,7 @@ function Left({ f, places, files, area, part, stays, onPerson, onPlace }: Common
       <ul role="list">{left.map(({ who, move, to }) => {
         const x = who[0], end = places.byId.get(to.at(-1)![0]), ship = move ? undefined : files.atlas.voyages.find((v) => v.people.includes(x.person.id)), line = ship && shipLine(x.person, ship.ship)
         const ways = to.flatMap((p) => { const a = places.byId.get(p[0]), t = p[1] ? a?.parts.find((q) => q.id === p[1]) : a; return t ? [{ path: p, name: t.name }] : [] })
-        // A sentence that already says probably doesn't need the word again after it.
-        const label = move?.label ?? line?.label, sure = label === 'Probably' && /\bprobably\b/i.test(move?.words ?? '') ? null : label
+        const sure = beside(move?.label ?? line?.label, move?.words)
         return <li key={x.person.id} class="dw-story">
           {move ? <Linked text={tidy(move.words)} ways={[...ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) })), ...move.people.flatMap((id) => f.get(id) ?? []).map((p) => ({ name: calledIn(tidy(move.words), f, p), say: twin(f, stays, p), go: () => onPerson(p.id) })).filter((w) => w.name)]} /> : <><button class="pl-in dw-link" onClick={() => onPerson(x.person.id)}>{nameFor(f, x.person)}</button>{line ? ` ${afterName(tidy(line.text))} ` : x.next?.kind === 'died' ? ' ' : ' was '}{end && <Linked text={`${line ? `${firstName(x.person)}${x.next?.kind === 'died' ? '' : ' was'} ` : ''}${nextSay(x, there(end))}.`} ways={ways.map((w) => ({ name: inside(w.name), go: () => onPlace(w.path) }))} />}</>}
           {sure && <Told>{sure}</Told>}
@@ -201,7 +200,7 @@ export function ShipPage({ ship, ...c }: Common & { ship: Sailing }) {
 
 /** The ships we know. The chapter tells it. Until there is one, each ship has the family file's own lines, and no word that they were the only ones who crossed. */
 export function Crossings(c: Common) {
-  const { f, files, heading, onPerson, onPlace } = c, all = sailings(files.atlas), says = files.words.crossings, years = all.map((v) => v.year)
+  const { f, files, heading, onPerson, onPlace } = c, all = sailings(files.atlas), says = files.words.crossings
   const lines = (ids: string[], ship: string) => ids.flatMap((id) => { const p = f.get(id), l = shipLine(p, ship); return p && l ? [{ p, l }] : [] })
   // The first paragraph's own picture leads the page.
   const pics = says?.chapter?.pictures.flatMap((x) => { const pic = pictureById(f, x.find); return pic ? [{ after: x.after, pic }] : [] }) ?? [], top = pics.find((x) => x.after === 1)?.pic
@@ -209,7 +208,7 @@ export function Crossings(c: Common) {
     <article class="pl-place pl-crossings">
       <header class="pl-head">
         <h1 class="dw-person" ref={heading} tabIndex={-1}>The Crossings</h1>
-        {years.length > 0 && <p class="dw-fact">{held(yearsSay([[Math.min(...years), Math.max(...years)]]))}</p>}
+        {all.length > 0 && <p class="dw-fact">{shipsSay(all)}</p>}
         {!says?.chapter && <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>}
       </header>
       {top && <Paper pic={top} cuts={files.atlas.cuts} short onPress={() => c.onPicture(pics.map((x) => x.pic), pics.findIndex((x) => x.pic === top))} />}

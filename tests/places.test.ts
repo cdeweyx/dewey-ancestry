@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { type Dot, fitFor, lay, leanFor, type Own, whole } from '../app/src/views/places/lay.ts'
-import { aboard, afterName, cantPlace, leaving, nearest, nextSay, opening, sailings, shotParts, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { aboard, afterName, cantPlace, leaving, nearest, nextSay, opening, sailings, shipShown, shipsSay, shotParts, whoSay, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 import { offered } from '../app/src/data/search.ts'
 // @ts-expect-error a plain script
 import { ashore, shipsAshore } from '../tools/places/water.mjs'
@@ -254,4 +254,19 @@ test('where somebody went reads as a sentence, in a place we can name and in one
   assert.equal(nextSay(went('home', 1827), 'somewhere in Ohio'), 'somewhere in Ohio by 1827')
   assert.equal(nextSay(went('died', 1840), 'somewhere in Ohio'), 'died somewhere in Ohio, 1840')
   assert.equal(nextSay(went('buried', null), 'Ohio'), 'buried in Ohio')
+})
+test('the crossings say they’re ships, and show one before any list', () => {
+  assert.equal(shipsSay([{ year: 1868 }, { year: 1635 }]), 'Ships, 1635\u00a0to\u00a01868')
+  assert.deepEqual([shipsSay([{ year: 1868 }]), shipsSay([])], ['Ships, 1868', 'Ships'])
+  const voyage = { id: 'swift', ship: 'Swift', year: 1868, pictures: ['list', 'gone'], from: { name: 'A' }, to: { name: 'B' } }
+  const shown = (...pictures: { id: string; kind: string }[]) => shipShown({ site: {}, people: [{ pictures }], beside: [] } as never, { atlas: { areas: [], parts: [], voyages: [voyage] }, words: { crossings: { chapter: { pictures: [{ find: 'list' }, { find: 'ship' }] } } } } as never)?.id
+  assert.equal(shown({ id: 'list', kind: 'Record' }, { id: 'ship', kind: 'From the time' }), 'ship')
+  assert.equal(shown({ id: 'list', kind: 'Record' }), 'list')
+  assert.equal(shown(), undefined, 'and none at all is only the words')
+})
+test('somebody beside a place says who they are to Conor, in the words Artifacts uses, and never “you”', () => {
+  const all = [...merrows.people, ...merrows.beside], said = all.map((p) => whoSay(merrows, p))
+  assert.ok(said.some((x) => /^\p{Lu}.+, great-grandfather$/u.test(x)), said.join(' | '))
+  for (const x of said) assert.doesNotMatch(x, /\byour?\b|, $|^,|undefined/i)
+  for (const p of all.filter((p) => !p.name.known)) assert.equal(new Set(whoSay(merrows, p).toLowerCase().split(', ')).size, whoSay(merrows, p).split(', ').length, 'nobody is said twice')
 })

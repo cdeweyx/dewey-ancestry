@@ -1,5 +1,5 @@
 import type { Family } from '../../data/family.ts'
-import { cap, kindWord, middleName, nameFor } from '../../data/words.ts'
+import { beside, cap, kindWord, middleName, nameFor } from '../../data/words.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
 import { INK, READS, SOFT, STANDS, STRIP, THIN } from './look.ts'
 import { keepOff } from './private.ts'
@@ -65,7 +65,7 @@ function saidAt(title: string, names: string[]): { at: number; own: boolean } | 
  *  title that names nobody, like "In the garden", gets the name of whoever is in it. */
 function whoUnder(f: Family, people: string[], title: string, pic: Picture, label: string | null): string {
   if (label && label !== 'Probably') return kindWord(label)
-  if (label && /\bprobably\b/i.test(title)) return ''
+  if (label && !beside(label, title)) return ''
   const all = people.map((id) => { const p = f.get(id)!, name = called(f, p), first = p.id === 'you' ? name : p.name.known ? p.name.short.split(' ')[0] : name; return { first, said: saidAt(title, [first, p.name.known ? p.name.first : '']) } })
   const said = all.filter((x) => x.said).sort((a, b) => a.said!.at - b.said!.at)
   if (!label) return said.length || all.length > 2 ? '' : list([...new Set(all.map((x) => x.first))])

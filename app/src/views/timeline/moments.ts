@@ -1,4 +1,5 @@
 import type { Family } from '../../data/family.ts'
+import { beside, kinWord, nameFor, underName } from '../../data/words.ts'
 import type { Label, Person, Picture } from '../../data/types.ts'
 import type { Cut, Part } from '../../ui/fit.ts'
 
@@ -9,10 +10,10 @@ export function lastWord(words: string): [string, string] {
   const s = words.replace(/ (?=\p{Lu}\.)/gu, '\u00a0'), at = Math.max(s.lastIndexOf(' '), s.lastIndexOf('-')) + 1
   return [s.slice(0, at), s.slice(at)]
 }
-export interface Moment { id: string; year: number; title: string; text: string; label: Label | null; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; /** those parts in files of their own */ cuts: { part: Cut | null; phone: Cut[] | null; small: Cut | null } }
+export interface Moment { id: string; year: number; title: string; text: string; label: Label | null; date: string; place: string; /** the place in fewer words, for a row */ near: string; /** what its picture is a picture of, in a few words */ brief: string; people: Person[]; /** who each of them is to Conor, in the same order */ says: string[]; pic: Picture | null; /** the part of it that's shown on a computer, and the parts on a phone */ part: Part | null; phone: Part[] | null; mark: [number, number] | null; /** where its small picture looks: left, top and height. `false` when it's too thin to cut */ small: [number, number, number] | false | null; /** those parts in files of their own */ cuts: { part: Cut | null; phone: Cut[] | null; small: Cut | null } }
 const LABELS: Label[] = ['On record', 'Probably', 'Family story', "We don't know"]
-/** How sure it is. "Probably" is said once: words that already say it need no label, and after a sentence that isn't in doubt it would read as if that one were. */
-const label = (v: unknown, text: string) => { const l = LABELS.find((l) => l === String(v ?? '').replace('’', "'")) ?? null; return l === 'Probably' && /\bprobably\b/i.test(text) ? null : l }
+/** How sure it is, unless its own words say so. */
+const label = (v: unknown, text: string) => beside(LABELS.find((l) => l === String(v ?? '').replace('’', "'")), text)
 
 /** What a moment may show. "words" means never a picture, whatever the file says. "strip" means only the cut strip, with no way from it to the
  *  whole page. A rule we don't know shows nothing. */
@@ -27,6 +28,11 @@ function cutsOf(m: Raw, base: string): Moment['cuts'] {
   const all = (use: string): Cut[] => (m.cuts ?? []).filter((c) => c.use === use).map((c) => ({ at: c.at, w: c.w, h: c.h, sizes: c.sizes.map((s) => ({ w: s.w, src: base + s.src })) })), phone = all('phone')
   return { part: all('look')[0] ?? null, phone: phone.length && phone.length === m.phone?.length ? phone : null, small: all('small')[0] ?? null }
 }
+/** Who somebody is to Conor, in the words Artifacts has beside a name. Two people in these stories with one name have their years too. With no name to go by, the relation is the name already. */
+export function whoIs(f: Family, p: Person, shared: boolean): string {
+  const is = kinWord(f, p)
+  return !is || is === nameFor(f, p) ? '' : shared ? underName(f, p).map((x) => x.text).join(', ') : is
+}
 /** Oldest first, with only the people and pictures this family has. A picture that isn't in this build is left out, and the words stay. */
 export function readMoments(f: Family, file: unknown, base = ''): Moment[] {
   const d = (file ?? {}) as { moments?: Raw[] }
@@ -37,8 +43,10 @@ export function readMoments(f: Family, file: unknown, base = ''): Moment[] {
     if (!m?.id || seen.has(m.id) || !Number.isFinite(m.year) || !m.title || !m.text) return []
     seen.add(m.id)
     const found = allowed(looking(pics.get(m.picture ?? ''), m.look), m.show), pic = found && m.whole ? { ...found, whole: true, line: null, zoom: null } : found, cut: Pick<Raw, 'look' | 'phone' | 'mark'> = pic && !m.show && !pic.whole ? m : {}
-    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, label: label(m.label, m.text), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
+    return [{ id: m.id, year: m.year, date: m.date || String(m.year), title: m.title, text: m.text, label: label(m.label, m.text), place: m.place ?? '', near: m.short?.place ?? m.place ?? '', brief: m.short?.from ?? m.source ?? '', people: [...new Set(m.people ?? [])].flatMap((id) => f.get(id) ?? []), says: [], pic, part: cut.look ?? null, phone: cut.phone ?? null, mark: (cut.look && cut.mark) ?? null, small: pic && !pic.whole ? m.small ?? null : null, cuts: cutsOf(m, base) }]
   })
+  const names = [...new Set(moments.flatMap((m) => m.people))].map((p) => nameFor(f, p)), shared = new Set(names.filter((n, i) => names.indexOf(n) !== i))
+  for (const m of moments) m.says = m.people.map((p) => whoIs(f, p, shared.has(nameFor(f, p))))
   return moments.map((m, i) => [m, i] as const).sort(([a, i], [b, j]) => a.year - b.year || i - j).map(([m]) => m)
 }
 

@@ -109,6 +109,8 @@
 .v-places .pl-list > section > .dw-part { font-size: 1.75rem; }
 .v-places .pl-list .pl-lines { margin-top: var(--dw-2); }
 .v-places .pl .pl-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; width: 100%; min-height: 44px; padding-block: 9px; box-sizing: border-box; }
+/* One person's place: they're on a line of their own, so a place never reads as the first half of a name. */
+.v-places .pl .pl-line.is-one { display: grid; gap: 1px; }
 
 /* ---- one place: the same page in a phone's sheet and in the glass beside the map */
 .v-places .pl .pl-sheet { z-index: 4; display: flex; flex-direction: column; padding: 0; overflow: hidden; }

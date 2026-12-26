@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'preact'
 import { useMemo } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
-import { nameFor } from '../../data/words.ts'
 import { AMERICA, type Area, inTurn, type Places, slug } from './count.ts'
 import type { Files } from './files.ts'
 import { landPic, Shown, Under } from './shown.tsx'
+import { tidy } from '../../ui/bits.tsx'
 import { PictureRow } from '../../ui/picture-row.tsx'
-import { dims, held, lookOf, shotParts, underSay, yearsBrief } from './say.ts'
+import { dims, held, lookOf, sailings, shipShown, shipsSay, shotParts, underSay, whoSay, yearsBrief } from './say.ts'
 
 interface Props { f: Family; places: Places; files: Files; /** who matches what's typed in Find Someone */ lit: ReadonlySet<string> | null; onPlace(id: string): void; /** asks for the map again, on a computer where it didn't come */ onRetry?: () => void }
 
@@ -31,14 +31,14 @@ export function List({ f, places, files, lit, onPlace, onRetry }: Props) {
       </button>}
       <ul class="pl-rows" role="list">
         {others.map((a) => <li key={a.id}><PlaceRow f={f} files={files} a={a} lit={lit} onPlace={onPlace} /></li>)}
-        {(files.atlas.voyages.length > 0) && <li><button class="pl-line" data-place="crossings" onClick={() => onPlace('crossings')}><span class="dw-name">The Crossings</span></button></li>}
+        {(files.atlas.voyages.length > 0) && <li><div data-place="crossings"><PictureRow title="The Crossings" under={shipsSay(sailings(files.atlas))} pic={shipShown(f, files)} onPress={() => onPlace('crossings')} /></div></li>}
       </ul>
       {rest.map(([country, list]) => (
         <section key={country} aria-labelledby={`pl-in-${slug(country)}`}>
           <h2 class="dw-part" id={`pl-in-${slug(country)}`}>{country || 'Elsewhere'}</h2>
           <ul class="pl-lines" role="list">{list.map((a) => {
             const one = a.stays.length === 1 ? a.stays[0].person : null, name = a.wide && country ? `Somewhere in ${a.name}` : a.name
-            return <li key={a.id}><button class={`pl-line${dims(lit, a.stays) ? ' is-dim' : ''}`} data-place={a.id} onClick={() => onPlace(a.id)}><span class="dw-name">{name}</span> <span class="dw-small">{one ? nameFor(f, one) : held(yearsBrief(a.runs))}</span></button></li>
+            return <li key={a.id}><button class={`pl-line${one ? ' is-one' : ''}${dims(lit, a.stays) ? ' is-dim' : ''}`} data-place={a.id} onClick={() => onPlace(a.id)}><span class="dw-name">{name}{one && <span class="sr">,</span>}</span> <span class="dw-small">{one ? tidy(whoSay(f, one)) : held(yearsBrief(a.runs))}</span></button></li>
           })}</ul>
         </section>
       ))}

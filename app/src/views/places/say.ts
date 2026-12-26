@@ -1,5 +1,5 @@
 import { closeness, type Family } from '../../data/family.ts'
-import { kindWord, nameFor } from '../../data/words.ts'
+import { kindWord, kinWord, lower, nameFor } from '../../data/words.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay, type Voyage } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
@@ -113,6 +113,15 @@ export function byPart(a: Area, few = 5, short = 24): { part: Area['parts'][numb
 /** Every ship we know, in the order they sailed, with where it was going. One with no crossing on record has no way. */
 export interface Sailing { id: string; ship: string; year: number; label: Voyage['label']; people: string[]; pictures: string[]; way: string }
 export const sailings = ({ voyages, ships = [] }: Atlas): Sailing[] => [...voyages.map((v) => ({ ...v, pictures: v.pictures ?? [], way: v.landed ? `${v.from.name} to ${v.to.name}` : `From ${v.from.name}, bound for ${v.to.name}` })), ...ships.map((v) => ({ ...v, pictures: v.pictures ?? [], way: '' }))].sort((a, b) => a.year - b.year)
+/** What the crossings are, in a list and on their own page: "Ships, 1635 to 1904". */
+export const shipsSay = (all: Pick<Sailing, 'year'>[]) => { const y = all.map((v) => v.year); return y.length ? `Ships, ${held(yearsSay([[Math.min(...y), Math.max(...y)]]))}` : 'Ships' }
+/** The picture for all of them: a ship itself when the family has one, and a ship's list when it hasn't. */
+export function shipShown(f: Pick<Family, 'site' | 'people' | 'beside'>, { atlas, words }: Files): Picture | null {
+  const all = [...(words.crossings?.chapter?.pictures.map((x) => x.find) ?? []), ...sailings(atlas).flatMap((v) => v.pictures)].flatMap((id) => pictureById(f, id) ?? [])
+  return all.find((x) => x.kind !== 'Record') ?? all[0] ?? null
+}
+/** Somebody in one line, and who they are to Conor: "Amos Merrow, great-grandfather". Somebody with no name is only the second. */
+export const whoSay = (f: Family, p: Person) => { const name = nameFor(f, p), is = kinWord(f, p); return [name, is !== name && lower(is)].filter(Boolean).join(', ') }
 /** Who to name under a ship when all the ships are on one page: whoever Conor comes from, and how many more there were. One more is named too. */
 export function aboard(all: Person[]): { named: Person[]; more: string } {
   const named = all.filter((p) => p.back !== null), rest = all.filter((p) => p.back === null), theirs = (p: Person) => p.parents.some((q) => named.some((n) => n.id === q.id))
