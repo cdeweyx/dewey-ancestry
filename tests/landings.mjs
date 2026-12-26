@@ -27,7 +27,7 @@ try {
     await page.evaluate((x) => { location.hash = `#/person/${x}` }, id); await page.waitForTimeout(1800)
     const early = loaded.slice(n).filter((x) => x[0].includes('/landing/')).length
     const at = Date.now()
-    await page.getByRole('button', { name: /^Go down to/ }).click()
+    await page.getByRole('button', { name: /^Go Down to/ }).click()
     for (const ms of [150, 500, 900]) { await page.waitForTimeout(ms === 150 ? 150 : ms === 500 ? 350 : 400); await page.screenshot({ path: path.join(out, `${id}-${ms}.jpg`), type: 'jpeg', quality: 80 }) }
     await page.waitForSelector('.ground.on', { timeout: 30000 }); const took = Date.now() - at
     await page.waitForTimeout(6000); await page.screenshot({ path: path.join(out, `${id}-land.jpg`), type: 'jpeg', quality: 84 })

@@ -23,3 +23,9 @@ test('an address that stays the same is drawn once', async () => {
   const Probe = () => { drawn.push(href(useRoute())); return null }, root = { nodeType: 1, childNodes: [], firstChild: null, insertBefore() {}, removeChild() {} } as unknown as Element
   at.hash = '#/tree'; render(h(Probe, null), root); await settled(); assert.equal(drawn.length, 1)
 })
+
+test('somebody’s place on the map, without their page, is an address of its own', async () => {
+  const { parse, href } = await import('../app/src/route.ts')
+  for (const a of ['#/person/p1', '#/person/p1?on=map', '#/person/p1?chapter=c']) assert.equal(href(parse(a)), a)
+  assert.deepEqual(parse('#/person/p1?on=map'), { at: 'person', id: 'p1', map: true }); assert.equal('map' in parse('#/person/p1?chapter=c&on=map'), false)
+})

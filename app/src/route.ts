@@ -3,7 +3,7 @@ import type { ViewId } from './views/names.ts'
 
 export type Route =
   | { at: 'above' }
-  | { at: 'person'; id: string; chapter?: string }
+  | { at: 'person'; id: string; chapter?: string; map?: true } // `map`: on a phone it's the map with them in the middle, and their page stays closed
   | { at: 'home'; id: string } // on the ground at somebody's place
   | { at: 'list'; id: string | null }
   | { at: 'everyone'; id: string | null; chapter?: string } // every name on one page, and whose page is open over it
@@ -17,7 +17,7 @@ export const openViews = (ids: readonly string[]) => { open = ids }
 export function parse(hash: string): Route {
   const [where, more = ''] = hash.replace(/^#\/?/, '').split('?')
   const [a, b, ...rest] = where.split('/').map(plain), asked = new URLSearchParams(more), slug = asked.get('chapter'), chapter = slug ? { chapter: slug } : {}
-  if (a === 'person' && b) return { at: 'person', id: b, ...chapter }
+  if (a === 'person' && b) return { at: 'person', id: b, ...chapter, ...(!slug && asked.get('on') === 'map' ? { map: true as const } : {}) }
   if (a === 'home' && b) return { at: 'home', id: b }
   if (a === 'list') return { at: 'list', id: b || null }
   if (a === 'everyone') return { at: 'everyone', id: b || null, ...(b ? chapter : {}) }
@@ -26,7 +26,7 @@ export function parse(hash: string): Route {
 }
 export function href(r: Route): string {
   if (r.at === 'above') return '#/'
-  const ask = [r.at === 'view' && r.person ? `person=${encodeURIComponent(r.person)}` : '', 'chapter' in r && r.chapter ? `chapter=${encodeURIComponent(r.chapter)}` : ''].filter(Boolean).join('&'), more = ask ? `?${ask}` : ''
+  const ask = [r.at === 'view' && r.person ? `person=${encodeURIComponent(r.person)}` : '', 'chapter' in r && r.chapter ? `chapter=${encodeURIComponent(r.chapter)}` : r.at === 'person' && r.map ? 'on=map' : ''].filter(Boolean).join('&'), more = ask ? `?${ask}` : ''
   if (r.at === 'view') return `#/${[r.view, ...r.path].map(encodeURIComponent).join('/')}${more}`
   return `#/${r.at}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${more}`
 }

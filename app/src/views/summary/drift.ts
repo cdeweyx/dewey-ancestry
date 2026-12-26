@@ -41,7 +41,7 @@ export function pushes() {
 }
 
 const TAKES = 950
-export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; stop(): void }
+export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; /** Somebody pressed something on a step that's still on its way: it's there at once */ land(i: number): void; stop(): void }
 /** Runs the page. `onStep` hears which step it's on, once it's there. */
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), held = steps.filter((s) => s.matches('.is-plain')), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
@@ -94,7 +94,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
       const t = e.dataset.town!, p = on(a, t), q = on(b, t), k = big.indexOf(q!), n = Number(e.dataset.to) - 1, line = b.querySelector<HTMLElement>(`[data-where="${n}"]`), name = b.querySelector<HTMLElement>(`[data-name="${n}"]`)
       if (p && line && name) {
         const to = here(b, line), at = here(b, name), z = at.k * .8, wide = e.offsetWidth, right = at.x + at.wide / 2 > innerWidth / 2 ? 1 : 0, end = { ...to, wide: wide * to.k, x: to.x + right * (to.wide - wide * to.k) }
-        out.set(e, { from: here(a, p), to: end, by: { ...at, k: z, wide: wide * z, x: at.x + right * (at.wide - wide * z), y: at.y + DRAWN * at.k * .16 }, at: right ? [.2, .55] : p.closest('.su-town') ? [.16, .38] : [.1, .42] })
+        out.set(e, { from: here(a, p), to: end, by: { ...at, k: z, wide: wide * z, x: at.x + right * (at.wide - wide * z), y: at.y + DRAWN * at.k * .16 }, at: n === 1 ? [.2, .55] : p.closest('.su-town') ? [.16, .38] : [.1, .42], swing: n === 1 && high < 480 ? innerWidth * .28 : 0 })
       } else if (p && q && !(a.matches('.is-apart') && k < 0)) out.set(e, { from: here(a, p), to: here(b, q), at: [.12, k < 0 ? .84 : big.length > 2 ? .46 : .68] })
       else if (!p && q && k > 0) out.set(e, comes(here(b, big[k - 1]), here(b, q), k, big.length - 1, b.matches('.is-ground')))
     }
@@ -146,6 +146,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     frame = requestAnimationFrame(tick)
   }
   const jump = (i: number) => { halt(); box.scrollTop = tops[i]; arrive(i); draw() }
+  const land = (i: number) => { const y = box.scrollTop; if (moves && (goal >= 0 || i !== at || y < tops[i] - 1 || y > tops[i] + over[i] + 1)) jump(i) }
   const by = (n: number) => go((goal >= 0 ? goal : Math.max(0, at)) + n)
 
   // About half of what the bars leave clear at a time, so no line is ever passed over.
@@ -187,7 +188,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   measure(); box.scrollTop = tops[first]; draw()
   // A name is another width once its own letters have come. Not in this same moment: the frame has just put a new page at its top, and that isn't the step it opens at.
   document.fonts?.ready.then(() => requestAnimationFrame(() => { if (!gone) measure() }))
-  return { go, by, read, jump, stop() {
+  return { go, by, read, jump, land, stop() {
     gone = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
     box.removeEventListener('touchstart', down); removeEventListener('touchend', up); removeEventListener('touchcancel', up); page.removeEventListener('focusin', onFocus)
     removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); removeEventListener('pointerdown', onPress, true)

@@ -234,6 +234,9 @@ button.how-is::before, .more-of::before { content: ''; position: absolute; inset
   .prints:not(.is-all) .dw-print { max-width: none; } .prints:not(.is-all) .print-of .dw-print img { height: var(--row); aspect-ratio: auto; object-fit: cover; object-position: left; }
   /* Down at a town it's half as tall until it's pulled up, so the land shows. */
   .ground-sheet, .ground-sheet.full { height: calc(92dvh + var(--below)); } .ground-sheet { transform: translate3d(0, calc(92dvh - max(46dvh, 24.6rem)), 0); } .ground-sheet.full { transform: none; }
+  /* Only half of it shows, so its own end is far below the window. Its words are gone by the bar all the same: this stays at the window's bottom, in the sheet's color, while the sheet is there. Coming back from the name, it waits for the sheet to be up. */
+  .ground::after { content: ''; position: absolute; z-index: 3; inset: 0 0 calc(-1 * var(--sink)); pointer-events: none; background: var(--sheet-end); mask-image: var(--under-bar); transition: opacity .16s .24s; }
+  .ground:is(.is-ink, .gone)::after { opacity: 0; transition: opacity .1s; } .ground-sheet { --panel-end: #000; }
   .ground-sheet .sheet-scroll { flex: 1; } .ground-sheet:not(.full) .sheet-scroll { overflow: hidden; touch-action: none; }
   .ground-sheet .grip { position: absolute; z-index: 1; padding: 0; margin: 0; } .ground-sheet .grip i { background: var(--dw-line); }
   .every-in { padding: var(--dw-page-top) 20px 120px; }
