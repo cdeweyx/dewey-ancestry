@@ -225,6 +225,14 @@ test('a step links whoever its words name and the screen doesn’t already, and 
   for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ bold: 'It is 123-45-6789' }, /Social Security/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ kind: 'dance' }, /kind of step/], [{ together: [['Walter']] }, /where each/], [{ together: [['Walter'], ['Nobody']] }, /Nobody/], [{ kind: 'photo' }, /no photo/]] as const) await assert.rejects(told(tale(step(bad))), why)
   await assert.rejects(told({ ...tale(), names: ['Walter', 'Nobody'] }), /can't tell who Nobody is/)
 })
+test('a source stands alone when a step is only probable, and the step itself has to say what is', async () => {
+  const note = async (o: any) => (await second({ label: 'Probably', source: 'Town records, 1639', ...o })).note, silent = /Step 2 is only probable, and nothing on it says so/
+  assert.equal(await note({ doubt: 'Walter was probably a cooper.' }), 'Town records, 1639. Walter was probably a cooper.'); assert.equal(await note({ source: 'A list, etc.', doubt: 'It is probably his.' }), 'A list, etc. It is probably his.')
+  assert.equal(await note({ words: 'He was probably a cooper.' }), 'Town records, 1639'); assert.equal(await note({ bold: 'Probably a cooper.', doubt: null }), 'Town records, 1639')
+  assert.deepEqual([await note({ label: 'On record' }), await note({ label: 'Family story' }), await note({ label: null })], ['On record: Town records, 1639', 'Family story: Town records, 1639', 'Town records, 1639'])
+  await assert.rejects(note({}), silent); await assert.rejects(note({ words: 'An improbably tall cooper.' }), silent); await assert.rejects(note({ bold: 'Probably a cooper.', print_bold: false }), silent, 'a bold line nobody sees doesn’t count')
+  await assert.rejects(note({ label: 'On record', doubt: 'It is probably his.' }), /has a doubt, and its label isn't "Probably"/); await assert.rejects(note({ doubt: 'His \u2014 probably.' }), /em dash/)
+})
 test('the made-up story brings its three names together: apart, then two, then all of them, and off the page twice', async () => {
   const out = path.join(box, 'merrows'), read = (f: string) => JSON.parse(readFileSync(path.join(samples, f), 'utf8'))
   await pack({ family: read('family.json'), finds: read('finds.json'), story: read('steps.json'), looks: read('steps-looks.json'), title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds: samples }, dist, out })

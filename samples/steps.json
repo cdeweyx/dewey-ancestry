@@ -34,6 +34,7 @@
    "words": "The oldest page we have is a parish book from the 1600s. The South Carolina side kept no books until much later. By 1870 all of it had come down to three children: Joseph, Ida and Daniel.",
    "label": "Probably",
    "source": "Church register, Little Marrow, England, 1604",
+   "doubt": "Some family links are only probable.",
    "together": null,
    "record": null,
    "people": [
@@ -68,6 +69,7 @@
    "words": "They caught fish, then cut timber, then kept bees. In Hartford they lost a barn to the river, twice. Nobody knows why they left Vermont. In Kentucky a Voss won a mule in a raffle, and named it Governor.",
    "label": "Probably",
    "source": "Salem records, 1641",
+   "doubt": "The Salem fishermen and the Hartford Vosses are probably one family.",
    "together": null,
    "record": null,
    "people": [
@@ -91,7 +93,7 @@
    "faces": [],
    "bold": "Ida's parents met in Missouri in 1853, at a fair neither of them had meant to go to.",
    "print_bold": true,
-   "words": "Her father, Edmund Voss, was selling honey there. Her mother, Nell Hale, had walked over from the next farm to complain about a goat.",
+   "words": "Her father, Edmund Voss, was probably selling honey there. Her mother, Nell Hale, had walked over from the next farm to complain about a goat.",
    "label": "Probably",
    "source": "Marriage book, 1853",
    "together": null,
@@ -120,6 +122,7 @@
    "words": "They sailed in 1848 with nine children and a stove. The stove went over the side in a storm. In Wisconsin they found a lake, and built boats again. The first one sank with a piano on it, in 1851, and people still look for it when the water is low.",
    "label": "Probably",
    "source": "Quebec passenger list, 1848",
+   "doubt": "All three boats' crews were probably Joseph's family.",
    "together": null,
    "record": null,
    "people": [
@@ -143,7 +146,7 @@
    "faces": [],
    "bold": "Daniel's grandfather, Anton Lockwood, tuned church bells in Germany.",
    "print_bold": true,
-   "words": "He came over in 1838 with his tools in a violin case. In Boston he found work on clocks, since the bells there were rung by hand. His daughter kept the shop's books and later ran it. She was Daniel's mother.",
+   "words": "He came over in 1838 with his tools in a violin case. In Boston he found work on clocks, since the bells there were rung by hand. His daughter kept the shop's books and later ran it. She was probably Daniel's mother.",
    "label": "Probably",
    "source": "1840 and 1850 censuses, Boston",
    "together": null,
@@ -259,6 +262,7 @@
    "words": "In 1880 Ida kept the light and Arthur kept the boats. They had a daughter, Keziah. Ida's log says \"calm\" 212 times.",
    "label": "Probably",
    "source": "1870 and 1880 censuses, Ohio and Maine",
+   "doubt": "Keziah's middle name was probably Wren.",
    "together": [
     [
      "Joseph"
@@ -380,7 +384,7 @@
    "faces": [],
    "bold": "Daniel Lockwood's father built bridges, and moved the family every spring.",
    "print_bold": true,
-   "words": "Daniel had lived in nine towns by the age of 16. In 1884 the last bridge was in Lancaster. Daniel stayed there with Samuel Carter, a painter of signs.",
+   "words": "Daniel had probably lived in nine towns by the age of 16. In 1884 the last bridge was in Lancaster. Daniel stayed there with Samuel Carter, a painter of signs.",
    "label": "Probably",
    "source": "1870 census, Galveston, Texas",
    "together": [
