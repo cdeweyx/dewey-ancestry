@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Family } from '../data/family.ts'
 import type { Person, Picture } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
-import { came, go, href, shutChapter, type Route } from '../route.ts'
+import { came, closeTo, go, href, type Route } from '../route.ts'
 import { useFocusHere } from '../ui/bits.tsx'
 import { Page } from '../ui/page.tsx'
 import { useEnds } from './ends.ts'
@@ -27,7 +27,7 @@ class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { 
 }
 
 interface Props {
-  f: Family; route: At; under: Route | null; last: string | null; start: number; small: boolean; still: boolean; inert: boolean
+  f: Family; route: At; last: string | null; start: number; small: boolean; still: boolean; inert: boolean
   /** What Find Someone takes, and who matches in it */ room: { right: number; bottom: number }; lit: ReadonlySet<string> | null
   onSheet(open: boolean): void
   onOffer(rows: Offer[] | null): void
@@ -35,7 +35,7 @@ interface Props {
 }
 
 /** A view, and one person's page over it. The map is put away meanwhile. */
-export function Frame({ f, route, under, last, start, small, still, inert, room, lit, onSheet, onOffer, onPicture }: Props) {
+export function Frame({ f, route, last, start, small, still, inert, room, lit, onSheet, onOffer, onPicture }: Props) {
   const id = route.view, here = href(bare(route)), box = useRef<HTMLDivElement>(null)
   const [got, setGot] = useState<{ id: ViewId; view: View } | null>(null)
   const [bad, setBad] = useState(false), [slow, setSlow] = useState(false)
@@ -81,18 +81,11 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
   if (opened.current !== view) { opened.current = view; withPage.current = !!route.person }
   const heading = useFocusHere<HTMLHeadingElement>(view, !!view && !withPage.current)
 
-  // A page that was opened from here closes with a step back. One that came with the address just closes.
-  const close = () => { if (came.byPress && under?.at === 'view' && href(under) === here) history.back(); else go(bare(route), true) }
+  const close = () => closeTo(bare(route)), shutChapter = () => closeTo({ ...route, chapter: undefined })
   // Somewhere else in the view with that page closed, as one press. Its own step goes away first, so Back never opens it again.
-  const onWay = useRef(false)
-  const leave = (path: string[], replace: boolean) => {
-    if (onWay.current) return // pressed twice
-    const to = { ...bare(route), path }
-    if (!(route.person && came.byPress && under?.at === 'view' && href(under) === here)) return go(to, replace)
-    onWay.current = true; addEventListener('hashchange', () => { onWay.current = false; go(to, replace) }, { once: true }); history.back()
-  }
+  const leave = (path: string[], replace: boolean) => { const on = () => go({ ...bare(route), path }, replace); if (route.person) closeTo(bare(route), on); else on() }
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) { if (route.chapter) shutChapter(route, under); else close() } }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && route.person && !inert && !e.defaultPrevented) { if (route.chapter) shutChapter(); else close() } }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   })
 
@@ -103,14 +96,14 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
     <main class="view dw dw-wall" id="main" data-view={id} inert={inert || undefined}>
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} inert={(small && !!route.person && !!f.get(route.person)) || undefined} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
-          <Now f={f} path={route.path} setPath={(path, how = 'step', who) => (who === null ? leave(path, how === 'replace') : go({ ...route, path }, how === 'replace'))} person={route.person} last={last}
+          <Now f={f} path={route.path} setPath={(path, how = 'step', who) => (how === 'close' ? closeTo({ ...route, path, chapter: undefined }) : who === null ? leave(path, how === 'replace') : go({ ...route, path }, how === 'replace'))} person={route.person} last={last}
             openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p, ...(small ? { map: true as const } : {}) })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet} offer={onOffer}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}
         {bad && <div class="view-say" role="alert"><p>{labelOf(id)} didn’t open.</p><button class="btn main" ref={again} onClick={() => setTry(tryNo + 1)}>Try Again</button></div>}
       </div>
-      <PersonOver f={f} id={route.person} from={route.path.at(-1)} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter(route, under))} onClose={close} onInset={takes} />
+      <PersonOver f={f} id={route.person} from={route.path.at(-1)} small={small} onPicture={onPicture} onOpen={(p) => go({ ...route, person: p, chapter: undefined })} chapter={route.chapter} onChapter={(c) => (c ? go({ ...route, chapter: c }) : shutChapter())} onClose={close} onInset={takes} />
     </main>
   )
 }

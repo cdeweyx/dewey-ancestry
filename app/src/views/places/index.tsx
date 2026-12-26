@@ -31,12 +31,9 @@ export default function PlacesView(v: ViewProps) {
     const a = places!.byId.get(to[0] ?? ''), p = a?.parts.find((x) => x.id === to[1]), stays = p?.stays ?? a?.stays
     if (stays?.length === 1) return openPerson(stays[0].person.id)
     opener.current = { el: document.activeElement as HTMLElement | null, to: to.join('/') }
-    direct.current = !page && to.length > 0
     setPath(to, 'step', person ? null : undefined) // whoever's page is open makes way
   }
-  /** Closing a sheet steps back to the list it came from. One that came with the address, or after another, just closes. */
-  const direct = useRef(false), closing = useRef('')
-  const close = () => { if (closing.current === page) return; closing.current = page; if (direct.current && opener.current?.to === page) history.back(); else setPath([]); direct.current = false }
+  const close = () => setPath([], 'close')
   useEffect(() => {
     if (!page || person) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !root.current?.closest('[inert]')) close() }
@@ -46,7 +43,7 @@ export default function PlacesView(v: ViewProps) {
   const was = useRef<string | null>(null)
   useLayoutEffect(() => {
     if (!places) return
-    const old = was.current; was.current = page; closing.current = ''
+    const old = was.current; was.current = page
     const el = root.current!, h = el.querySelector<HTMLElement>('.pl-place h1'), nowhere = () => !document.activeElement || document.activeElement === document.body
     // The title that had the focus while the files came is gone, so the one that took its place gets it.
     if (old === null) { if (nowhere()) (page ? h : el.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true }); return }

@@ -32,11 +32,7 @@ export default function Artifacts({ f, path, setPath, person, openPerson, small,
   // On a phone it's a sheet, so the name and the two choices dim with the wall behind it.
   useEffect(() => { setSheet(!!one) }, [!!one])
 
-  const pre = picked ? [picked] : [], stepped = useRef(false), closing = useRef(false)
-  const open = (x: string) => { stepped.current = true; setPath([...pre, x]) }
-  const close = () => { if (stepped.current) { stepped.current = false; closing.current = true; history.back() } else setPath(pre, 'replace') }
-  // A step back that only came to another picture hasn't closed it yet.
-  useEffect(() => { if (!closing.current) return; closing.current = false; if (id) setPath(pre, 'replace') }, [id])
+  const pre = picked ? [picked] : [], open = (x: string) => setPath([...pre, x]), close = () => setPath(pre, 'close')
 
   const was = useRef(sort), top = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => { if (was.current !== sort) { was.current = sort; top.current?.closest('.view-in')?.scrollTo(0, 0) } }, [sort])

@@ -33,12 +33,65 @@ export function href(r: Route): string {
 /** Whether the last change was a press in the app, and not the browser's Back or Forward. */
 export const came = { byPress: false, pressing: false }
 /** Goes there as a new step, or in place of the step it's on. */
-export const go = (r: Route, replace = false) => { if (location.hash === href(r)) return; came.pressing = true; if (replace) location.replace(href(r)); else location.hash = href(r) }
+export const go = (r: Route, replace = false) => {
+  const to = href(r); if (location.hash === to) return
+  coming = replace ? trail() : next(); came.pressing = true
+  if (replace) location.replace(to); else location.hash = to
+  if (location.hash === to) stamp()
+}
 
-/** Closes a chapter back to the page it was opened from: a step back when that's the step before this one, so Back never returns to it by surprise. */
-export function shutChapter(r: Extract<Route, { at: 'person' | 'everyone' | 'view' }>, under: Route | null) {
-  const page = { ...r, chapter: undefined }
-  if (came.byPress && under && href(under) === href(page)) history.back(); else go(page, true)
+// ---- what's under what
+// Every step in the browser's history carries the addresses of the steps before it. So whatever closes can find what was under it, however many
+// people were opened in between, and after a reload too. A step that only has something over its page, like an open picture, starts with a ~.
+const OVER = '~', MOST = 80
+const trail = (): string[] => history.state?.trail ?? now.trail
+const mark = () => (history.state?.over || history.state?.deep ? OVER : '') + (location.hash || '#/')
+const next = () => [...trail(), mark()].slice(-MOST)
+let now: { trail: string[]; mark: string } = { trail: [], mark: '' }, coming: string[] | null = null, closing = 0
+const note = () => { now = { trail: trail(), mark: mark() } }
+/** Gives the step it's on its trail. One that came by a link, or was typed, came after the step before it. A browser may refuse when it's asked too often, and then the last trail stays. */
+function stamp() {
+  if (!history.state?.trail) try { history.replaceState({ ...history.state, trail: coming ?? [...now.trail, now.mark].slice(-MOST) }, '') } catch { /* the next one */ }
+  coming = null; note()
+}
+/** A step for something over the page it's on: a picture, or the way down to a record. */
+export const pushOver = (state: object) => { history.pushState({ ...state, trail: next() }, ''); note() }
+/** Changes what this step says is over its page. */
+export const putOver = (state: object) => { history.replaceState({ ...state, trail: trail() }, ''); note() }
+/** Starts keeping the trail. Called once, before anything is drawn. */
+export function keepTrail() {
+  if (!history.state?.trail) history.replaceState({ ...history.state, trail: [] }, '')
+  note()
+  addEventListener('popstate', () => { clearTimeout(closing); closing = 0; if (history.state?.trail) note() })
+  addEventListener('hashchange', stamp)
+}
+
+/** Whether a step was on top of this page: the same page with more open on it. */
+function onTopOf(step: string, page: Route): boolean {
+  const s = parse(step.replace(OVER, ''))
+  if (page.at === 'above') return s.at === 'above' || s.at === 'person' || s.at === 'home'
+  if (page.at === 'view') return s.at === 'view' && s.view === page.view && page.path.every((x, i) => s.path[i] === x) && (!page.person || s.person === page.person)
+  return s.at === page.at && (!page.id || s.id === page.id)
+}
+/** How many steps back this page is, or 0 when it isn't under what's open now. */
+export function stepsTo(page: Route, before: string[]): number {
+  const to = href(page)
+  for (let i = before.length - 1; i >= 0; i--) { if (!before[i].startsWith(OVER) && href(parse(before[i])) === to) return before.length - i; if (!onTopOf(before[i], page)) return 0 }
+  return 0
+}
+/**
+ * The one way anything closes. `page` is what's under it. When it's among the steps before this one, it goes back to it, past everybody who was
+ * opened on top of it since, so an X never opens anything and Back never finds a closed page again. When it isn't, as with an address
+ * that was typed, the page takes the place of what's closed. `then` goes on from there.
+ */
+export function closeTo(page: Route, then?: () => void) {
+  if (closing || location.hash === href(page)) return
+  const n = stepsTo(page, trail())
+  if (!n) return then ? then() : go(page, true)
+  closing = window.setTimeout(() => { closing = 0 }, 1500) // pressed twice, it closes once
+  // A step from before the site was updated has no trail, so it looks where it landed.
+  addEventListener('hashchange', () => { if (then) then(); else if (href(parse(location.hash)) !== href(page)) go(page, true) }, { once: true })
+  history.go(-n)
 }
 
 export function useRoute(): Route {

@@ -5,6 +5,7 @@ import { nameFor } from '../data/family.ts'
 import { kinLine, longest } from '../data/words.ts'
 import type { Label, Person } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
+import { pushOver } from '../route.ts'
 import { loadLanding, type LandStep, type OnTheGround, type Words } from '../landing.ts'
 import { tidy, useFocusHere } from './bits.tsx'
 import { Told, Years } from './person.tsx'
@@ -86,7 +87,7 @@ export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, ri
   useEffect(() => {
     if (gone || state !== 'ok') return
     const want = DEEP[step], have = deep()
-    if (want > have) for (let n = have + 1; n <= want; n++) history.pushState({ deep: n }, '')
+    if (want > have) for (let n = have + 1; n <= want; n++) pushOver({ deep: n })
     else if (want < have) history.go(want - have)
   }, [step, gone, state])
   useEffect(() => {
