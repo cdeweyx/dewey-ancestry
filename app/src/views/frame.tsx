@@ -104,7 +104,7 @@ export function Frame({ f, route, under, last, start, small, still, inert, room,
       <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} inert={(small && !!route.person && !!f.get(route.person)) || undefined} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step', who) => (who === null ? leave(path, how === 'replace') : go({ ...route, path }, how === 'replace'))} person={route.person} last={last}
-            openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet} offer={onOffer}
+            openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p, ...(small ? { map: true as const } : {}) })} start={start} small={small} still={still} inset={inset} lit={lit} setSheet={onSheet} offer={onOffer}
             base={base ? new URL(base, document.baseURI).href : null} heading={heading} />
         </Guard>}
         {!Now && !bad && slow && <p class="view-say" role="status">Opening…</p>}

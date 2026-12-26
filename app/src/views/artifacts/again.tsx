@@ -1,15 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-
-/** Runs `again` when the connection is back, for as long as `on`. A phone can say it's back a moment before it is, so it tries once more after that. */
-export function useBack(on: boolean, again: () => void) {
-  const now = useRef({ on, again }), later = useRef(0); now.current = { on, again }
-  useEffect(() => {
-    if (!on) return
-    const back = () => { now.current.again(); clearTimeout(later.current); later.current = window.setTimeout(() => { if (now.current.on) now.current.again() }, 3000) }
-    addEventListener('online', back); return () => removeEventListener('online', back)
-  }, [on])
-  useEffect(() => () => clearTimeout(later.current), [])
-}
+import { useBack } from '../../ui/back.ts'
 
 /** A picture that didn't come. It's asked for again by a press, or by itself when the connection is back, and it stays lost until it's really here. */
 export function useAgain(src: string, onHere?: () => void) {

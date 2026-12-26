@@ -1,11 +1,12 @@
 import { Fragment } from 'preact'
-import { useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, doubtOf, breaks, heardDoubt, toConor, wordsFor } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife, whereNot } from '../data/life.ts'
 import type { Label, Person, Picture as Pic, Section } from '../data/types.ts'
 import { inkOf, leadsLine } from '../data/ink.ts'
 import { apart, firstName, fromTo, keptAt, kindWord, kinLine, longest, lower, middleName, nameFor, notThem, own, pagesSaid, yearsOf } from '../data/words.ts'
 import { familyKnows, picturesOf } from '../data/chapters.ts'
+import { ARRIVE, CALM, STILL, isStill } from '../motion.ts'
 import { useSmall } from '../settings.ts'
 import { Gap, MEANS, Picture, Round, altFor, faceOf, picName, tidy } from './bits.tsx'
 import { ChapterLinks } from './chapter.tsx'
@@ -204,6 +205,23 @@ function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void
 function Dates({ f, p, called, onPicture }: { f: Family; p: Person; /** The name at the top of the page */ called: string; onPicture: Props['onPicture'] }) {
   const { dated, undated, quiet } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
   const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length, not = all || !left ? whereNot(f, p) : ''
+  // The rest goes in among the lines above the button, which may be off the screen by then. So the first new line comes to where the button was.
+  const list = useRef<HTMLOListElement>(null), from = useRef(0)
+  const wholeLife = (e: MouseEvent) => { from.current = (e.currentTarget as HTMLElement).getBoundingClientRect().top; setAll(true) }
+  useLayoutEffect(() => {
+    if (!open || !list.current) return
+    const rows = [...list.current.children] as HTMLElement[], n = dated.findIndex((m) => !few.includes(m)), first = rows[n < 0 ? dated.length : n], page = first?.closest<HTMLElement>('.sheet-scroll')
+    if (!first || !page) return
+    const look = () => {
+      const box = page.getBoundingClientRect(), pad = getComputedStyle(page), top = box.top + (parseFloat(pad.scrollPaddingTop) || 0), end = box.bottom - (parseFloat(pad.scrollPaddingBottom) || 0), now = first.getBoundingClientRect()
+      if (now.top >= top - 1 && now.bottom <= end) return
+      page.scrollTop += now.top - Math.max(top, Math.min(from.current, top + (end - top) / 2))
+    }
+    look(); first.tabIndex = -1; first.focus({ preventScroll: true })
+    const seen = new Set(few.map((m) => dated.indexOf(m))), still = isStill()
+    rows.forEach((e, i) => { if (!seen.has(i)) e.animate({ opacity: [0, 1] }, { duration: still ? STILL : CALM, easing: ARRIVE }) })
+    const t = requestAnimationFrame(look); return () => cancelAnimationFrame(t) // some browsers hold their own place in a page once more after this
+  }, [open])
   // A section goes in the order of the life, after everything from its year or earlier.
   const show: (Moment | { year: number; section: Section })[] = all ? [...dated] : [...few]
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
@@ -214,13 +232,13 @@ function Dates({ f, p, called, onPicture }: { f: Family; p: Person; /** The name
   const whole = [...rows, ...quiet]
   return (
     <section class="life"><h3 class="sr">Life</h3>
-      <ol class="dates">
+      <ol class="dates" ref={list}>
         {show.map((m, i) => 'section' in m ? <li key={m.section.id} class="is-part"><Named s={m.section} onPicture={onPicture} /></li> : row(m, `${i} ${m.text}`))}
         {all && undated.map((m, i) => row(m, `no ${i}`))}
         {not && <li key="where"><span class="dw-fact when" /><p class="dw-caption">{not}</p></li>}
       </ol>
       <div class="told">
-        <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">The Whole Life</span></button>}</div>
+        <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={wholeLife}><span class="dw-link">The Whole Life</span></button>}</div>
         {on && <div class="how-says dw-small"><Reasons of={whole} known={known} /></div>}
       </div>
       {p.name.known && p.id !== 'you' && p.name.full !== called && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}

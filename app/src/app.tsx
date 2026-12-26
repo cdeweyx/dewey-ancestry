@@ -64,7 +64,7 @@ export function App({ f: family }: { f: Family }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const labels = useRef<HTMLDivElement>(null)
   const flight = useRef<Flight | null>(null)
-  const insets = useRef<Partial<Inset>>({}), roomNow = useRef({ right: 0, bottom: 0 }), [room, setRoom] = useState(roomNow.current), [lit, setLit] = useState<ReadonlySet<string> | null>(null), [offers, setOffers] = useState<Offer[] | null>(null)
+  const insets = useRef<Partial<Inset>>({}), roomNow = useRef({ right: 0, bottom: 0 }), rowNow = useRef(68), [room, setRoom] = useState(roomNow.current), [lit, setLit] = useState<ReadonlySet<string> | null>(null), [offers, setOffers] = useState<Offer[] | null>(null)
   const live = useRef({ route, away: false })
   // The page you came down from, when it's the step just before this one. Going back up is then a step back, and not one more step.
   const before = useRef<string | null>(null)
@@ -76,6 +76,8 @@ export function App({ f: family }: { f: Family }) {
   const away = list || !!every || !!view
   live.current = { route, away }
   const person = route.at === 'person' || route.at === 'home' ? f.get(route.id) : undefined
+  /** On a phone, somebody's place on the map without their page over it. Pressing their face opens the page. */
+  const seen = small && route.at === 'person' && !!route.map && !!person
 
   // Anything that opens over the page closes with the browser's Back, which is what a thumb reaches for on a phone.
   // The step says what's open, so Forward opens the same thing again.
@@ -131,7 +133,10 @@ export function App({ f: family }: { f: Family }) {
     // face would slide under the name. Held sideways it's as little as the name and the row take.
     if (switching && document.querySelector('.row')) {
       // Measured, so the clock's space and the home bar's are in it: 54 and 68 from the edges without them.
-      const name = document.querySelector('.name')?.getBoundingClientRect().bottom ?? 54, row = innerHeight - document.querySelector('.row')!.getBoundingClientRect().top
+      const name = document.querySelector('.name')?.getBoundingClientRect().bottom ?? 54, bar = document.querySelector('.row')!.getBoundingClientRect()
+      // Find Someone puts the row away on a phone. Then it counts as where it was, or the map would back off to make room for a row as tall as the screen, and come back to that.
+      if (bar.height) rowNow.current = innerHeight - bar.top
+      const row = rowNow.current
       Object.assign(base, upright ? { top: onPerson ? name + 10 : 0, right: 0, bottom: row + 30 } : { top: name, right: 0, bottom: row })
     }
     if (document.querySelector('.hint')) base.bottom += 76 // nobody stands behind the tip
@@ -140,7 +145,7 @@ export function App({ f: family }: { f: Family }) {
     flight.current?.setInset({ top: base.top, right: Math.max(base.right, i.right ?? 0), bottom: Math.max(base.bottom, i.bottom ?? 0), left: 0 })
   }, [])
   const takeRoom = useCallback((i: Partial<Inset>) => { const r = { right: i.right ?? 0, bottom: i.bottom ?? 0 }; if (r.right === roomNow.current.right && r.bottom === roomNow.current.bottom) return; roomNow.current = r; setRoom(r); tellInset() }, [])
-  useEffect(tellInset, [learn, person?.id, state, away]) // a page can close while another view covers the map
+  useEffect(tellInset, [learn, person?.id, state, away, over?.is === 'find']) // a page can close while another view covers the map
   useEffect(() => { addEventListener('resize', tellInset); return () => removeEventListener('resize', tellInset) }, [])
   // Maps that fail to load, lose the graphics chip or draw nothing get two more tries by themselves, each on a new canvas, since a lost
   // connection stays with the old one. After that the page says so, and everything but the map still works.
@@ -287,6 +292,9 @@ export function App({ f: family }: { f: Family }) {
   useEffect(() => { const who = f.site.hosted ? null : person ?? (view?.person ? f.get(view.person) : null), at = who ? nameFor(f, who) : list || every ? 'Everyone' : view ? labelOf(view.view) : ''; document.title = at ? `${at}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view])
 
   const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id, chapter: undefined } : { at: 'person', id })
+  /** From a page with no map in it. A computer has room for the map and the page. A phone doesn't, so there it's only the map, and Back brings the page back. */
+  const seeOnMap = (id: string) => go({ at: 'person', id, ...(small ? { map: true as const } : {}) })
+  useEffect(() => { if (seen) canvas.current?.focus({ preventScroll: true }) }, [seen])
   /** Reads a chapter in the page that's open, or closes the one being read. */
   const read = (slug: string | null) => { if (route.at !== 'person' && route.at !== 'everyone') return; if (slug) go({ ...route, chapter: slug }); else shutChapter(route, under.current) }
   /** Home always flies. The map wakes with its motion off, so somebody who presses early turns it back on. */
@@ -295,8 +303,8 @@ export function App({ f: family }: { f: Family }) {
   // The lit word: back to how this view opens, with nobody's page over it.
   const [starts, setStarts] = useState(0)
   // On an upright phone a sheet dims what's behind it, the name and the choices too. Held sideways it stands beside the view, so nothing is dimmed. The row stays bright, over the sheet.
-  const [sheet, setSheet] = useState(false), dim = tall && (sheet || !!pageOn(route) || over?.is === 'picture')
-  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && tall && !!pageOn(route)) }, [tall, route])
+  const [sheet, setSheet] = useState(false), dim = tall && (sheet || !!pageOn(route) && !seen || over?.is === 'picture')
+  useEffect(() => { document.documentElement.toggleAttribute('data-dim', switching && tall && !!pageOn(route) && !seen) }, [tall, route, seen])
   const toStart = () => { if (!view) return home(); const s = spotAt(view.view, view.path); go({ at: 'view', view: view.view, path: s.part ? [s.part] : [], person: null }); setStarts((n) => n + 1) }
   const picture = (l: Picture[], i: number) => full && setOver({ is: 'picture', list: l, i, from: i, button: lastPressed() })
   /** Somebody in an open picture was pressed. On their own page already, it only closes. */
@@ -357,7 +365,7 @@ export function App({ f: family }: { f: Family }) {
   if (wasOver.current !== over) { left.current = !over && wasOver.current?.is === 'picture' ? wasOver.current : null; wasOver.current = over; if (over) nth.current++ }
   // The same for a person's page.
   const wasOn = useRef<Person | null>(null), off = useRef<Person | null>(null)
-  const onPage = route.at === 'person' && person ? person : null
+  const onPage = route.at === 'person' && person && !seen ? person : null
   if (wasOn.current !== onPage) { off.current = !onPage && route.at === 'above' ? wasOn.current : null; wasOn.current = onPage }
   useEffect(() => { if (onPage || !off.current) return; const t = setTimeout(() => { off.current = null; redraw((n) => n + 1) }, 300); return () => clearTimeout(t) }, [onPage])
   const page = onPage ?? off.current
@@ -378,7 +386,7 @@ export function App({ f: family }: { f: Family }) {
       {switching && !list && route.at !== 'home' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
       <Nav route={route} small={small} dim={dim} inert={over?.is === 'find' && small} finding={over?.is === 'find'} onStart={() => { if (over?.is === 'picture') leaveOver(toStart); else toStart() }} />
 
-      {!away && <main class={`hud${person && route.at === "person" ? " with-person" : ""}`} id="main" inert={shut || undefined}>
+      {!away && <main class={`hud${person && route.at === "person" && !seen ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {route.at === 'above' && switching && <h1 class="sr">{f.site.title}</h1>}
         {route.at === 'above' && !dim && f.site.madeUp && <p class="made-up dw dw-small">{madeUpSay(f.site)}</p>}
         {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
@@ -390,18 +398,18 @@ export function App({ f: family }: { f: Family }) {
           {state === 'ok' && !(person && small) && !upright && !switching && <div class="zoom pane" data-g="34,.7,.42"><button class="icon-btn" onClick={() => flight.current?.zoom(1.5)} aria-label="Closer"><Icon name="plus" /></button><button class="icon-btn" onClick={() => flight.current?.zoom(1 / 1.5)} aria-label="Farther"><Icon name="minus" /></button></div>}
           {state === 'ok' && !switching && learn < 3 && !over && !(small && person) && <Hint n={learn} small={small} person={!!person} onSkip={() => { setLearn(3); set({ learned: true }) }} />}
         </>}
-        {(page || route.at === 'person') && (page
+        {(page || route.at === 'person' && !seen) && (page
           ? <Page f={f} p={page} wait={waiting} chapter={route.at === 'person' ? route.chapter : undefined} leaving={!onPage} small={small} swap={!!down} closeText="Close" onClose={() => go({ at: 'above' })} onChapter={(c) => read(c)} onInset={(i) => { insets.current = i; tellInset() }} onOpen={open} onPicture={picture} onLand={f.site.parts.landing ? () => go({ at: 'home', id: page.id }) : null} />
           : <div class="center-say pane" role="alert"><p>We can’t find that person.</p><button class="btn main" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button></div>)}
         {route.at === 'home' && !ground && <div class="center-say pane" role="alert"><p>There’s no map for this person.</p><button class="btn main" onClick={home}>Back</button></div>}
       </main>}
 
       {!full && away && <main class="view dw dw-wall" id="main"><div class="view-say">{waiting}</div></main>}
-      {full && list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { go(id ? { at: 'person', id } : { at: 'above' }) }} onPicture={picture} />}
+      {full && list && <ListView f={f} small={small} id={route.id} canFly={state !== 'bad'} onOpen={(id) => go({ at: 'list', id })} onAll={() => go({ at: 'list', id: null })} onFly={(id) => { if (id) seeOnMap(id); else go({ at: 'above' }) }} onPicture={picture} />}
 
       {full && view && <Frame f={f} route={view} under={under.current} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onSheet={setSheet} onOffer={setOffers} onPicture={picture} />}
 
-      {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={(id) => { go({ at: 'person', id }) }} onPicture={picture} />}
+      {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => go({ at: 'everyone', id: null })} onSee={seeOnMap} onPicture={picture} />}
       {switching && <div class="mist is-top" aria-hidden="true" />}
       {finds && <Find f={f} offers={offers} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onOffer={(o) => leaveOver(o.go)} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} from={picked.from} button={picked.button} onTurn={turned} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}

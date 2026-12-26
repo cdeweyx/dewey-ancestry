@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Family } from '../../data/family.ts'
 import { tidy } from '../../ui/bits.tsx'
-import { useBack } from '../artifacts/again.tsx'
+import { useBack } from '../../ui/back.ts'
 import { piecesOf, shapeOf, spotsOf, waitsOf, type Face, type Shot, type Size, type Spot, type Story } from './story.ts'
 
 interface Going { f: Family; /** The step's own address, for a link that's opened in another tab */ at: string; /** Null in Full Screen, where a press goes on */ onPerson: ((id: string) => void) | null; /** Near enough that its pictures are fetched */ near: boolean; /** It's the step on the screen */ now: boolean; onPicture: ((id: string) => (() => void) | null) | null }

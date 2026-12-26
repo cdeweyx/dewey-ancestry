@@ -23,6 +23,7 @@ function Bar({ kind, label, inert, children, lit }: { kind: string; label: strin
   useLayoutEffect(() => {
     const b = bar.current!; let was = document.documentElement.hasAttribute('data-two-rows')
     const put = () => {
+      if (!b.offsetWidth) return // put away while somebody searches, it has no width, and that isn't large text
       // A phone's four words in large text: two rows of two when they're wider than the bar.
       if (kind === 'words') {
         b.classList.remove('is-two')
