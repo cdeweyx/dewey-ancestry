@@ -41,12 +41,12 @@ export function pushes() {
 }
 
 const TAKES = 950, /** How long a step is there whole before a press made on the way to it goes on */ SEEN = 300
-export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; /** Somebody pressed something on a step that's still on its way: it's there at once */ land(i: number): void; stop(): void }
+export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; /** Somebody pressed something on a step that's still on its way: it's there at once */ land(i: number): void; /** Something else was pressed: the step that's on its way is there at once */ finish(): void; stop(): void }
 /** Runs the page. `onStep` hears which step it's on, once it's there. */
-export function drift(page: HTMLElement, box: HTMLElement, { still, first, onStep }: { still: boolean; /** the step it opens on */ first: number; onStep(i: number): void }): Drift {
+export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut, onStep }: { still: boolean; /** the step it opens on */ first: number; /** Somebody's page has just closed, and the keyboard is on its way back to what opened it */ shut(): boolean; onStep(i: number): void }): Drift {
   const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), held = steps.filter((s) => s.matches('.is-plain')), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
   const touch = matchMedia('(pointer: coarse)').matches
-  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0, more = 0, beat = 0
+  let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0, more = 0, beat = 0, way = 0, seen = 0
 
   const measure = () => {
     const was = tops, y = box.scrollTop, size = [wide, high].join()
@@ -150,6 +150,9 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   }
   const jump = (i: number) => { halt(); box.scrollTop = tops[i]; arrive(i); draw() }
   const land = (i: number) => { forget(); const y = box.scrollTop; if (moves && (goal >= 0 || i !== at || y < tops[i] - 1 || y > tops[i] + over[i] + 1)) jump(i) }
+  // A thumb's own flick has no step it's going to, so it's the one that way.
+  const going = () => { if (goal >= 0) return goal; const y = box.scrollTop, i = where(y), next = tops[i + 1]; if (next === undefined) return i; const start = tops[i] + over[i], t = (y - start) / (next - start); return t < .003 ? i : t > .997 || way > 0 ? i + 1 : i }
+  const finish = () => { if (stale()) forget(); else land(going()) }
   // A press during a slide counts once, and waits for its step to be seen first. One that turns back goes at once, since that step was just here.
   const by = (n: number) => { if (goal < 0) go(Math.max(0, at) + n); else if (goal + n === at) go(at); else more = n }
 
@@ -168,7 +171,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
     const t = (y - tops[i]) / (next - tops[i]); if (t < .003 || t > .997) return
     go(y > from ? (t > .1 ? i + 1 : i) : t < .9 ? i : i + 1)
   }
-  const onScroll = () => { if (stale()) return; draw(); clearTimeout(idle); if (!touch) idle = window.setTimeout(() => { settle(); from = box.scrollTop }, 170) }
+  const onScroll = () => { if (stale()) return; const y = box.scrollTop; if (y !== seen) way = y > seen ? 1 : -1; seen = y; draw(); clearTimeout(idle); if (!touch) idle = window.setTimeout(() => { settle(); from = box.scrollTop }, 170) }
   const push = pushes()
   const onWheel = (e: WheelEvent) => {
     if (!fits || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
@@ -181,6 +184,8 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   const hold = (i: number) => { if (!fits || goal >= 0) return; goal = i; requestAnimationFrame(() => { if (gone || goal !== i || frame) return; goal = -1; box.scrollTop = tops[i]; draw() }) }
   const onFocus = (e: FocusEvent) => {
     const now = goal >= 0 ? goal : at, i = steps.findIndex((s) => s.contains(e.target as Node)); if (i < 0 || i === now) return
+    // The story can go on beside somebody's page. The name that opened it may be a step back by then, and the keyboard stays with the story.
+    if (!tab && shut()) return steps[now].querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
     if (tab && !steps.some((s) => s.contains(e.relatedTarget as Node | null))) { const all = [...steps[now].querySelectorAll<HTMLElement>('a[href], button')].filter((x) => x.checkVisibility({ visibilityProperty: true })); (all.at(tab > 0 ? 0 : -1) ?? steps[now].querySelector<HTMLElement>('h2'))?.focus({ preventScroll: fits }); hold(now) }
     else if (fits) go(i)
   }
@@ -192,7 +197,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, onSte
   measure(); box.scrollTop = tops[first]; draw()
   // A name is another width once its own letters have come. Not in this same moment: the frame has just put a new page at its top, and that isn't the step it opens at.
   document.fonts?.ready.then(() => requestAnimationFrame(() => { if (!gone) measure() }))
-  return { go, by, read, jump, land, stop() {
+  return { go, by, read, jump, land, finish, stop() {
     gone = true; halt(); clearTimeout(idle); size.disconnect(); rest(); box.removeEventListener('scroll', onScroll); box.removeEventListener('wheel', onWheel)
     box.removeEventListener('touchstart', down); removeEventListener('touchend', up); removeEventListener('touchcancel', up); page.removeEventListener('focusin', onFocus)
     removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); removeEventListener('pointerdown', onPress, true)

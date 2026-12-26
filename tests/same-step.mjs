@@ -1,6 +1,6 @@
 // The Summary stays on the step somebody is on: node tests/same-step.mjs [site folder] [chromium|webkit]
 // Out of Full Screen by Escape and by its button, a phone turned on its side and back, and the text made larger and smaller again.
-// And by keyboard: Tab after the page is loaded again, Next pressed twice, and Next in Full Screen with large text. Then pictures that don't load, Full Screen from any step, somebody pressed while their step is still sliding in, and the arrow pressed again before a slide is over.
+// And by keyboard: Tab after the page is loaded again, Next pressed twice, and Next in Full Screen with large text. Then pictures that don't load, Full Screen from any step, somebody, or anything else, pressed while a step is still sliding in, and the arrow pressed again before a slide is over.
 import * as pw from 'playwright'
 import { startServer } from '../server/server.mjs'
 
@@ -128,6 +128,39 @@ for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`pressed on th
     await p.waitForFunction(() => /person=/.test(location.hash)); await p.waitForTimeout(500); await p.goBack(); await p.waitForTimeout(900); const now = await step(p); if (now !== i + 1 || await said(p) !== all[i]) off.push(`${i + 1} became ${now}`)
   }
   ok(n > 8 && !off.length, `somebody pressed while their step slides in, and Back, ${w}x${h}: ${off.join(', ') || `${n} times, always on that step`}`)
+})
+// Everything else there is to press while a step is still sliding in: it opens on the step they were going to, and comes back to it.
+for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`anything pressed on the way, ${w}x${h}`, async () => {
+  const p = await open(w, h, touch), off = []; let n = 0; p.setDefaultTimeout(4000)
+  const press = async (css) => { const r = await p.locator(css).first().boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y)) }, away = () => p.waitForFunction(() => !/^#\/summary/.test(location.hash)), home = async () => { await p.waitForFunction(() => /^#\/summary/.test(location.hash) && document.querySelector('.su-step h2')); await p.waitForTimeout(900) }
+  const menu = touch ? 'nav.words a:not([aria-current])' : 'nav.views a:not([aria-current])', find = async () => { await p.waitForSelector('.find-x:visible'); await p.waitForTimeout(1300) }, close = async () => { await press('.find-x:visible'); await p.waitForTimeout(700) }, count = () => p.locator('.su-count').textContent()
+  const ways = {
+    'the menu, and Back': async () => { await press(menu); await away(); await p.waitForTimeout(700); await p.goBack(); await home() },
+    'the menu, and the menu again': async () => { await press(menu); await away(); await p.waitForTimeout(700); await press(touch ? 'nav.words a >> nth=-1' : 'nav.views a >> nth=-1'); await home() },
+    'Find Someone': async () => { await press('.find-open'); await find(); await close() },
+    'Find Someone by its key': async () => { await p.keyboard.press('/'); await find(); await close() },
+    ...(touch ? {} : {
+      'Full Screen': async (to) => { await press('.su-present'); await p.waitForSelector('.su-keys'); await p.waitForTimeout(1200); const said = await count(); await p.keyboard.press('Escape'); await p.waitForSelector('.su-keys', { state: 'detached' }); await p.waitForTimeout(700); return said === `${to} of ${last}` ? '' : `it said ${said}` },
+    }),
+  }
+  for (const [what, run] of Object.entries(ways)) for (const [i, wait] of [[2, 200], [5, 700], [7, 450]]) {
+    await p.evaluate((x) => { location.hash = x }, all[i - 1]); await p.waitForTimeout(500); const deep = await p.evaluate(() => history.length); n++
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(wait); const said_ = await run(i + 1).catch(() => 'it closed by itself, or never came')
+    if (/never/.test(said_)) { off.push(`${what} from ${i}: ${said_}`); await p.goto('about:blank'); await p.goto(`${url}?views${all[0]}`); await home(); continue }
+    const now = await step(p); if (said_ || now !== i + 1 || await said(p) !== all[i]) off.push(`${what} from ${i}: ${said_ || `on ${now} at ${await said(p)}`}`)
+    if (/Find/.test(what) && !touch && await p.evaluate(() => history.length) !== deep) off.push(`${what} left a step behind`)
+  }
+  // On a computer the story goes on beside somebody's page. Closed once the next step is there, or on its way, the story stays on it.
+  if (!touch) for (const how of ['Escape', 'its button']) for (const wait of [300, 1600]) {
+    await p.evaluate((x) => { location.hash = x }, all[6]); await p.waitForTimeout(500); await p.evaluate(() => { const e = document.querySelector('[data-step="7"] a[href]'); e.focus(); e.click() }); await p.waitForSelector('.sheet-x'); await p.waitForTimeout(700); await press('.su-next'); await p.waitForTimeout(wait); n++
+    if (how === 'Escape') await p.keyboard.press('Escape'); else await press('.sheet-x'); await p.waitForSelector('.sheet-x', { state: 'detached' }); await p.waitForTimeout(1500); if (await step(p) !== 8 || await said(p) !== all[7]) off.push(`somebody's page closed by ${how} ${wait} ms after going on: on ${await step(p)}`)
+  }
+  // Out of Full Screen while a step slides in there.
+  if (!touch) for (const how of ['Escape', 'its button']) {
+    await p.evaluate((x) => { location.hash = x }, all[2]); await p.waitForTimeout(500); await press('.su-present'); await p.waitForSelector('.su-keys'); await p.waitForTimeout(900); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300); n++
+    if (how === 'Escape') await p.keyboard.press('Escape'); else await press('[aria-label="Leave Full Screen"]'); await p.waitForSelector('.su-keys', { state: 'detached' }); await p.waitForTimeout(1300); if (await step(p) !== 4 || await said(p) !== all[3]) off.push(`out of Full Screen by ${how}: on ${await step(p)}`)
+  }
+  ok(n > 11 && !off.length, `anything pressed while a step slides in, ${w}x${h}: ${off.join('; ') || `${n} times, always the step it was going to`}`)
 })
 for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`the arrow, ${w}x${h}`, async () => {
   const p = await open(w, h, touch), box = await p.locator('.su-next').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, press = () => (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y))

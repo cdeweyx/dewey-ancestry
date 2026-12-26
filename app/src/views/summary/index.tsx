@@ -29,10 +29,11 @@ export default function Summary(props: ViewProps) {
   const [at, setAt] = useState(asked), [full, setFull] = useState(false), box = () => page.current!.closest<HTMLElement>('.v-summary')!
   // The address follows the step, in place of the last one, so Back leaves the story and a copied link opens where it was copied.
   const live = useRef({ setPath, path, person, openPerson }); live.current = { setPath, path, person, openPerson }
-  const own = useRef(asked)
+  const own = useRef(asked), shut = useRef(-Infinity), whose = useRef(person)
+  useLayoutEffect(() => { if (whose.current && !person) shut.current = performance.now(); whose.current = person }, [person])
   useLayoutEffect(() => {
     if (!story) return
-    const d = drift(page.current!, box(), { still, first: own.current, onStep(i) { own.current = i; setAt(i); if (stepAt(live.current.path, steps) !== i) live.current.setPath(pathOf(steps, i), 'replace') } })
+    const d = drift(page.current!, box(), { still, first: own.current, shut: () => performance.now() - shut.current < 800, onStep(i) { own.current = i; setAt(i); if (stepAt(live.current.path, steps) !== i) live.current.setPath(pathOf(steps, i), 'replace') } })
     run.current = d
     return () => { d.stop(); run.current = null }
   }, [story, still, full])
@@ -71,12 +72,28 @@ export default function Summary(props: ViewProps) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [full, n])
 
+  // The menu, Find Someone and the rest of the frame can be pressed while a step is still sliding in. That step and its address come first, so Back, the menu and Find Someone all come back to it.
+  useEffect(() => {
+    let again = false
+    const press = (e: MouseEvent) => {
+      const on = (e.target as Element).closest?.<HTMLElement>('a[href], button'), was = location.hash
+      if (!on || again || page.current!.contains(on) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      run.current?.finish()
+      // What's pressed goes by the address, so it's pressed once that has been heard. Find Someone doesn't, and a phone only brings up its keyboard within the press itself.
+      if (location.hash === was || on.matches('.find-open')) return
+      e.preventDefault(); e.stopImmediatePropagation()
+      addEventListener('hashchange', () => requestAnimationFrame(() => { again = true; on.click(); again = false }), { once: true })
+    }
+    const key = (e: KeyboardEvent) => { if (e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) run.current?.finish() }
+    addEventListener('click', press, true); addEventListener('keydown', key, true); return () => { removeEventListener('click', press, true); removeEventListener('keydown', key, true) }
+  }, [])
+
   // Full Screen is the same page with nothing else on it, for a TV. The browser keeps Escape for itself there, so leaving full screen leaves this too.
-  const enter = () => { const go = () => setFull(true); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
-  const leave = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setFull(false) }
+  const enter = () => { run.current?.finish(); const go = () => setFull(true); (document.documentElement.requestFullscreen?.() ?? Promise.resolve()).then(go, go) }
+  const leave = () => { run.current?.finish(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setFull(false) }
   useEffect(() => {
     if (!full) return
-    const was = !!document.fullscreenElement, out = () => { if (was && !document.fullscreenElement) setFull(false) }
+    const was = !!document.fullscreenElement, out = () => { if (was && !document.fullscreenElement) { run.current?.finish(); setFull(false) } }
     let lock: { release(): Promise<void> } | null = null, gone = false
     const wake = () => { if (!document.hidden) (navigator as any).wakeLock?.request('screen').then((l: any) => { if (gone) l.release(); else lock = l }, () => {}) } // the screen stays awake while somebody's talking
     wake(); document.addEventListener('fullscreenchange', out); document.addEventListener('visibilitychange', wake); page.current?.querySelector<HTMLElement>('.su-keys')?.focus({ preventScroll: true })
