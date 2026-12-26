@@ -289,7 +289,7 @@ One step to a screen, and nothing on it that isn't the step. The largest thing i
 - **An old school print stays small** (about 100px on a phone, 140px on a computer), since its dots show when it's large.
 - **The two steps about people with no last names** have only words, larger, with the page to themselves. No names, no pictures, and nothing moves.
 - **The last step** is one photo, whole, with the three names large and stepped: beside it on a computer, above it on a phone.
-- **Going on:** scroll, swipe, the arrow keys, or the round glass button. It's at the right on a computer and at the bottom on a phone. A thin ring on it fills as the story goes, and that's all that says how far along it is. The names start to move with the first touch.
+- **Going on:** scroll, swipe, the arrow keys, or the round glass button. It's at the right on a computer, and at the bottom on a phone and on a tablet held upright, where the words reach the right edge. A thin ring on it fills as the story goes, and that's all that says how far along it is. The names start to move with the first touch.
 - **With a person's page open** on a computer, the step fits itself to the room that's left.
 - **Full Screen** is the same page for a whole room, with Back, "3 of 17", Next and Leave in one glass bar at the bottom. A press anywhere goes on. On a computer its button is in the top row on every step, beside Find Someone, and it opens on the step somebody is on. With little room, or large text, the button is only its picture.
 - **A picture that didn’t come** keeps its frame and says "The picture didn’t open." in it. It comes by itself when the connection is back.

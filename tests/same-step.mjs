@@ -149,6 +149,21 @@ for (const [w, h, touch] of [[390, 844, true], [1440, 900]]) soon(`the arrow, ${
   ok(!gone && frames > 100, `the arrow is there to press the whole way, ${w}x${h}: gone in ${gone} of ${frames} frames`)
   ok(!got.length, `a press during a slide counts once, and no step goes by unseen, ${w}x${h}: ${got.join('; ') || 'every time'}`)
 })
+// The arrow is never over a step's own words. On a tablet held upright it was, where the words reach the right edge.
+for (const [w, h, touch] of [[820, 1180, true], [768, 1024, true], [390, 844, true], [1280, 720]]) soon(`the arrow beside the words, ${w}x${h}`, async () => {
+  const p = await open(w, h, touch), under = []; let seen = 0
+  for (const [i, to] of all.entries()) {
+    await p.evaluate((to) => { location.hash = to }, to); await p.waitForTimeout(350)
+    const [n, over] = await p.evaluate((i) => {
+      const r = document.querySelector('.su-next').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, walk = document.createTreeWalker(document.querySelectorAll('.su-step')[i], NodeFilter.SHOW_TEXT), over = []; let n = 0
+      if (!r.width) return [0, over]
+      for (let t; (t = walk.nextNode());) { if (!t.data.trim() || t.parentElement.closest('.sr') || !t.parentElement.checkVisibility({ visibilityProperty: true })) continue; const c = document.createRange(), half = parseFloat(getComputedStyle(t.parentElement).fontSize) * .36; c.selectNodeContents(t)
+        for (const l of c.getClientRects()) { n++; const mid = (l.top + l.bottom) / 2, dx = Math.max(l.left - x, 0, x - l.right), dy = Math.max(mid - half - y, 0, y - mid - half); if (Math.hypot(dx, dy) < r.width / 2) over.push(t.data.trim().slice(0, 20)) } }
+      return [n, over] }, i)
+    seen += n; if (over.length) under.push(`${i + 1}: ${over[0]}`)
+  }
+  ok(seen > 50 && !under.length, `the arrow is over no words, ${w}x${h}: ${under.join('; ') || `${seen} lines`}`)
+})
 // A few at a time in the one browser.
 await Promise.all([0, 1, 2, 3].map(async () => { for (let run; (run = later.shift());) await run() }))
 await b.close(); await server?.close?.()
