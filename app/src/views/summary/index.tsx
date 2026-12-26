@@ -133,8 +133,8 @@ export default function Summary(props: ViewProps) {
       </div>
       <div class="su-steps">{story.steps.map((s, i) => (
         <div key={i} class={`su-room${lit && !s.people.some((id) => lit.has(id)) ? ' is-faded' : ''}`}>
-          <div class="su-hold"><One f={f} story={story} i={i} at={['#/summary', ...pathOf(steps, i)].join('/')} near={rest || Math.abs(i - at) < 2} now={i === at} onPerson={full ? null : (id) => from(i, () => live.current.openPerson(id))} onPicture={full ? null : onPicture(i)}
-            head={i ? undefined : title} /></div>
+          <div class="su-hold"><div class="su-pin"><One f={f} story={story} i={i} at={['#/summary', ...pathOf(steps, i)].join('/')} near={rest || Math.abs(i - at) < 2} now={i === at} onPerson={full ? null : (id) => from(i, () => live.current.openPerson(id))} onPicture={full ? null : onPicture(i)}
+            head={i ? undefined : title} /></div></div>
         </div>
       ))}</div>
     </div>
