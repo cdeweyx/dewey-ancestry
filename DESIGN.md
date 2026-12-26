@@ -272,6 +272,7 @@ The same painted land and sea as the Overview, seen from straight above, still a
 - **A place open** is the same map, closer. A town is a gold dot. A place known only by its district says "Around", over a soft patch of gold with no edge. The biggest town gets its dot and name first, and a smaller one that would touch either waits until you're closer. A bigger dot means more people, and no count goes on it: people who lived in two towns count in both, so the numbers wouldn't add up to the place's.
 - **Its page,** in the same order on a computer and a phone: the name, the country and years, one picture edge to edge with its caption, the closest people, All 40 People, the chapter, Where They Went, then Next.
 - **A place's picture** is often of the place, not of the family. Its caption says where and when, and "Not from the family" goes beside it.
+- **The phone's list** ends its picture rows with The Crossings: a real ship, whole, and "Ships" with the years, the same line its page starts with. A place where only one person lived has them on a line of their own under it, with who they are to Conor ("Amos Merrow, great-grandfather"), so a place and a name never read as one.
 - **People we can't put on the map** are one underlined line at the bottom left ("4 People Not on the Map"). It opens their names.
 
 ## The Summary

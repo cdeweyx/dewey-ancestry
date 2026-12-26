@@ -10,7 +10,7 @@ import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Spa
 import type { Chapter, Files } from './files.ts'
 import { PlaceRow } from './list.tsx'
 import { Gap, Shown, Under } from './shown.tsx'
-import { aboard, afterName, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shotParts, stayYears, underSay, yearsSay } from './say.ts'
+import { aboard, afterName, byPart, cantPlace, held, inside, leaving, lookOf, nearest, opening, pictureById, nextSay, type Sailing, sailings, shipLine, shipsSay, shotParts, stayYears, underSay, yearsSay } from './say.ts'
 
 interface Common { f: Family; small: boolean; places: Places; files: Files; person: string | null; lit: ReadonlySet<string> | null; heading: Ref<HTMLHeadingElement> | null; onPlace(path: string[]): void; onPerson(id: string): void; onPicture(l: Picture[], i: number): void }
 
@@ -201,7 +201,7 @@ export function ShipPage({ ship, ...c }: Common & { ship: Sailing }) {
 
 /** The ships we know. The chapter tells it. Until there is one, each ship has the family file's own lines, and no word that they were the only ones who crossed. */
 export function Crossings(c: Common) {
-  const { f, files, heading, onPerson, onPlace } = c, all = sailings(files.atlas), says = files.words.crossings, years = all.map((v) => v.year)
+  const { f, files, heading, onPerson, onPlace } = c, all = sailings(files.atlas), says = files.words.crossings
   const lines = (ids: string[], ship: string) => ids.flatMap((id) => { const p = f.get(id), l = shipLine(p, ship); return p && l ? [{ p, l }] : [] })
   // The first paragraph's own picture leads the page.
   const pics = says?.chapter?.pictures.flatMap((x) => { const pic = pictureById(f, x.find); return pic ? [{ after: x.after, pic }] : [] }) ?? [], top = pics.find((x) => x.after === 1)?.pic
@@ -209,7 +209,7 @@ export function Crossings(c: Common) {
     <article class="pl-place pl-crossings">
       <header class="pl-head">
         <h1 class="dw-person" ref={heading} tabIndex={-1}>The Crossings</h1>
-        {years.length > 0 && <p class="dw-fact">{held(yearsSay([[Math.min(...years), Math.max(...years)]]))}</p>}
+        {all.length > 0 && <p class="dw-fact">{shipsSay(all)}</p>}
         {!says?.chapter && <p class="dw-story">{says ? tidy(says.text) : 'These are the ships we’ve found. Others in the family crossed too.'}{says?.label && <Told>{says.label}</Told>}</p>}
       </header>
       {top && <Paper pic={top} cuts={files.atlas.cuts} short onPress={() => c.onPicture(pics.map((x) => x.pic), pics.findIndex((x) => x.pic === top))} />}
