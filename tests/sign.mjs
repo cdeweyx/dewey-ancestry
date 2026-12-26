@@ -49,9 +49,9 @@ try {
     p = await fresh(w, h); await p.goto(`${url}?views#/home/${who}`); await down(p); await p.mouse.move(w * .4, h * .6); await p.waitForTimeout(7000); await p.keyboard.press('Escape')
     const mine = await watch(p, 15000); ok(right(mine), `${w}x${h}, a town opened by its address, then Back: the name gets a piece (${mine.join(', ')})`); await p.context().close()
 
-    // 3. The same, with the keyboard on the name while it's still climbing.
+    // 3. The same, with the keyboard on the name while it's still climbing. Tab goes through the open page first, and a real one can have 25 stops or more.
     p = await fresh(w, h); await p.goto(`${url}?views#/home/${who}`); await down(p); await p.mouse.move(w * .4, h * .6); await p.waitForTimeout(7000); await p.keyboard.press('Escape'); await p.waitForSelector('.name'); let n = 0
-    const there = () => p.evaluate(() => !!document.activeElement?.closest('.name')); while (n++ < 20 && !await there()) await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+    const there = () => p.evaluate(() => !!document.activeElement?.closest('.name')); while (n++ < 80 && !await there()) await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
     const early = await p.locator('.ground').count() > 0, key = await there(), tabbed = await watch(p, 15000); await shot(p, `tab-${w}`)
     ok(key && early && right(tabbed), `${w}x${h}, Tab to the name during the climb: it gets a piece (${tabbed.join(', ')}${key ? '' : ', and Tab never got there'}${early ? '' : ', and the climb was over'})`); await p.context().close()
   })
