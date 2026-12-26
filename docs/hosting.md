@@ -28,6 +28,8 @@ The names, dates and places of everyone in the family file are in the hosted cop
 
 ## Putting a new version up
 
+The upload routine, its scripts and the history of every upload are in `hosting/README.md` in the data folder (`~/Documents/development/projects.nosync/dewey-ancestry-data`), not in git. Read it before an upload. The steps below are the short version.
+
 1. `python3 -I site-content/mark-hosted.py`, in the data folder. New pictures start as "this Mac only", and this marks the ones that may go up.
 2. When the family file, the map or a face has changed: `npm run stills`, with no other browser open. It takes the stills of the Overview again and puts them in `site/stills/opening/overview` in the data folder. Look at them, then add an empty `hosted-ok` file there. The build stops if any of the three has changed since they were taken.
 3. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.

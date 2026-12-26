@@ -4,7 +4,7 @@ A private family-history site: the family from above. Forward is back in time, l
 
 - **Family data never goes in git.** It lives in `~/Documents/development/projects.nosync/dewey-ancestry-data`. Ask before sending any name, date, place, photo or record to a search, a model or any other service.
 - **Living people show the same as everyone else,** on the hosted site too. The one limit: never search for them online. Use only the family's own tree and what Conor tells us.
-- **Views:** Overview (the live map) is the main one. The others are Tree, Artifacts, Timeline, Places and Summary. Find someone is a glass search control. The plain list stays until the Tree and Find someone work fully by keyboard and screen reader, then it goes.
+- **Views:** Overview (the live map) is the main one. The others are Tree, Artifacts, Timeline, Places and Summary. Find someone is a glass search control. The plain list stays.
 - **Reading the tree:** use `tools/stock`, on the read-only copy in that folder. It prints counts, towns and years only, and those results stay out of git too.
 - **No scraping or signing in to Ancestry.** `docs/research/02-ancestry-export.md` has the allowed routes.
 - **Truth labels, in words:** On record, Probably, Family story, We don't know. Pictures: Photo, Record, Not from the family ("From the time" in the data), Drawing. A caption says only what the picture or page shows.

@@ -17,7 +17,7 @@ Pick somebody and you drop to their home, open their things, and keep going unti
 - **Overview** is the main view: the live map you fly over, described below as the view from above.
 - **The others** are Tree, Artifacts, Timeline, Places and Summary.
 - **Find someone** is a glass search control.
-- **The plain list goes away** once the Tree and Find someone work fully by keyboard and screen reader. It stays until then.
+- **The plain list stays.**
 
 ## The flight, step by step
 
@@ -195,7 +195,7 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 | 5 | Living people show the same as everyone else. The one limit is that nobody searches for them online. This replaces asking each person first | Everywhere, the hosted site too, behind the password | Yes, Conor's call |
 | 6 | Solid needs a source at every step, and the card says how strong the weakest link is. Everyone else is faint, says Family story, and has no landing | The view from above and each person's card | The Lead's call, for Conor to change |
 | 7 | The live map is the main view, called Overview. The others are Tree, Artifacts, Timeline, Places and Summary | The whole site | Yes |
-| 8 | Find someone is a glass search control. The plain list goes away once the Tree and Find someone work fully by keyboard and screen reader | Every view | Yes |
+| 8 | Find someone is a glass search control. The plain list stays | Every view | Yes |
 | 9 | The site is hosted at `ancestry.conordewey.com`, behind a password, at $0 | Hosting | Yes |
 
 ## Where this came from

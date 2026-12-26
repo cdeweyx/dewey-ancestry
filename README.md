@@ -36,6 +36,7 @@ npm start              # opens it at http://localhost:4317
 
 - `app/` is the site: Preact and TypeScript, built with Vite. `app/src/data` is the family logic, `app/src/ui` is what you see.
 - `app/src/flight/types.ts` is what the site needs from the view from above. The real flight and the landing are dropped into the data folder's `parts/`, and `plain.ts` stands in when there isn't one.
+- **The map's own source code** isn't in git. It's in `flight/source` in the data folder (`~/Documents/development/projects.nosync/dewey-ancestry-data`). The next change to it is waiting in `flight/next-time`, with a note on what it still needs.
 - `tools/site/pack.mjs` puts a site together. `verify.mjs` checks it before it replaces the last one.
 - `server/` runs it on this Mac. It can also let a phone on the same Wi-Fi in, with a new password each time.
 - `host/` is the online copy's password page, and the scripts that check, upload and undo a version.
