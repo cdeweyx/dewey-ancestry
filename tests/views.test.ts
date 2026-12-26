@@ -28,7 +28,8 @@ test('a view that isn’t open yet leads to the map', () => {
 })
 test('a phone’s four words lead to the same places as a computer’s names', () => {
   const words = (...on: string[]) => wordsFor((s: Spot) => on.includes(keyOf(s))).map((w) => [w.label, w.two.map((s) => s.label)])
-  assert.deepEqual(words('map', 'places', 'tree', 'tree/fan', 'artifacts', 'artifacts/records', 'summary', 'timeline'), [['Map', ['Family', 'Places']], ['Tree', ['Tree', 'Fan']], ['Artifacts', ['Photos', 'Records']], ['Story', ['Summary', 'Timeline']]])
+  assert.deepEqual(words('map', 'places', 'tree', 'tree/fan', 'artifacts', 'artifacts/records', 'summary', 'timeline'), [['Map', ['Family', 'Places']], ['Tree', ['Tree', 'Fan']], ['Artifacts', ['Photos', 'Records']], ['Story', ['Story', 'Timeline']]])
+  assert.deepEqual(VIEWS.map((v) => v.label), ['Tree', 'Artifacts', 'Places', 'Timeline', 'Story'], 'and a computer’s go in this order')
   assert.deepEqual(words('map', 'timeline'), [['Map', ['Family']], ['Story', ['Timeline']]], 'only what’s switched on')
   for (const v of VIEWS) assert.ok(WORDS.some((w) => w.two.some((s) => s.view === v.id && !s.part)), `${v.id} has a word on a phone`)
   assert.equal(spotAt('tree', ['fan', 'p1']).label, 'Fan'); assert.equal(spotAt('tree', ['p1']).label, 'Tree'); assert.equal(spotAt('timeline', ['1880']).label, 'Timeline')

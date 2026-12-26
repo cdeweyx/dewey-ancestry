@@ -52,7 +52,7 @@ export function weigh(dir, who) {
   const files = [['index.html', squeezed(path.join(dir, 'index.html'))]], gone = [], stills = []
   for (const [tag] of html.matchAll(/<(?:link|script)\b[^>]*>/g)) {
     const at = /(?:href|src)="(?:\.\/)?([^"]+)"/.exec(tag)?.[1], media = /media="([^"]+)"/.exec(tag)?.[1]
-    if (!at || (/rel="icon"/.test(tag))) continue
+    if (!at || /rel="(apple-touch-)?icon"/.test(tag) /* the browser asks for its icons when it likes, and the door has the phone’s */) continue
     const f = path.join(dir, at), still = /data-still="(\w+)"/.exec(tag)?.[1]
     if (still) { if (still === mine) stills.push([at, existsSync(f) ? squeezed(f) : gone.push(at) && 0]); continue }
     if (media && (media === PHONE) !== phone) continue

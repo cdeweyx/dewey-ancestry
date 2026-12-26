@@ -248,7 +248,6 @@ export class Stage {
     const nb = nameBox(n); w.style.cssText = `--s:${l.size}px;--w:${(l.w + 1).toFixed(1)}px;--dy:${(l.at === 'right' ? 0 : l.at === 'piece' ? l.dy! : nb.y0 - n.y).toFixed(1)}px;--dx:${(l.at === 'piece' ? l.dx! : l.at === 'right' ? n.r + look.besideDot : 0).toFixed(1)}px${l.turn ? `;--turn:${l.turn.toFixed(4)}rad` : ''}${l.at === 'piece' && n.r ? `;--hang:${(look.fanGap + l.h / 2).toFixed(1)}px` : ''}`
     for (const t of l.lines) w.append(tag('span', 'tree-line', t))
     if (l.sub) w.append(tag('small', 'tree-sub', l.sub))
-    if (l.note) w.append(tag('small', 'tree-sub', l.note))
     if (l.then) w.append(tag('small', 'tree-then', l.then))
     el.append(w)
     if (nth >= 0) { el.classList.add('is-arriving'); el.style.setProperty('--wait', `${Math.round(Math.min(nth * look.move.each, 0.9) * 1000)}ms`) } else if (!fresh) { el.classList.remove('is-arriving'); w.classList.add('is-new'); old?.classList.add('is-going'); if (old) setTimeout(() => old.remove(), 220) }
@@ -349,7 +348,7 @@ export class Stage {
       const lit = red.get(l.key)
       for (const q of lit ? besides(l, lit.from, lit.to, get) : strokes(l, get)) {
         const mine = l.is === 'spine' || (l.is === 'family' && !!l.line && (q.kid === l.line || (!!q.parent && !!get(q.parent)?.node.slot))), who = l.is === 'family' ? [...(q.kid ? [q.kid, ...l.parents] : l.parents)] : l.is === 'spine' ? [l.from, l.to] : l.parents
-        const paint = (pts = q.pts, much = 1) => { g.strokeStyle = css(mine ? mix(mix(RED, WALL, pale.x), GRAY, dim) : GRAY, on * alpha(...who) * (1 - 0.5 * this.seek.x) * much * leads(l, q, there)); g.lineWidth = mine && !(l.is === 'family' && q.parent && l.thin?.includes(q.parent)) ? look.redWidth + (look.lineWidth - look.redWidth) * dim : look.lineWidth; const story = l.is === 'spine' ? l.story : l.is === 'family' && (q.parent ? l.story.includes(q.parent) : l.story.length === l.parents.length && q.kid === l.line); g.setLineDash(story ? look.broken : []); this.path(pts, look.corner); g.stroke(); g.setLineDash([]) }
+        const paint = (pts = q.pts, much = 1) => { g.strokeStyle = css(mine ? mix(mix(RED, WALL, pale.x), GRAY, dim) : GRAY, on * alpha(...who) * (1 - 0.5 * this.seek.x) * much * leads(l, q, there)); g.lineWidth = mine && !(l.is === 'family' && q.parent && l.thin?.includes(q.parent)) ? look.redWidth + (look.lineWidth - look.redWidth) * dim : look.lineWidth; this.path(pts, look.corner); g.stroke() }
         const some = this.up < 1 && l.is === 'family' && l.parents.some((k) => this.waits.has(k)), all = !some ? () => paint() : q.kid && this.waits.has(q.kid) ? () => paint(q.pts, this.up) : () => {
           const { comes, stays, on } = parted(q, l.parents.length === 2)
           if (comes) paint(comes, this.up); if (stays) paint(stays); if (on && l.is === 'family' && q.kid === l.line) paint(on, 1 - this.up)
@@ -367,16 +366,15 @@ export class Stage {
   }
   /** The way down to Conor, as far as it's come. */
   private lit(w: Way, get: (k: string) => Body | undefined, a: number) {
-    const g = this.ctx!, legs = w.legs.flatMap((l) => { const all = route(l.link, l.from, l.to, get), pts = all && this.shown(l.from) < 1 ? (this.waits.has(l.to) ? null : all.slice(1)) : all; return pts && pts.length > 1 ? [{ pts, story: 'story' in l.link && (l.link.is === 'spine' ? l.link.story : l.link.story.includes(l.from)) }] : [] })
+    const g = this.ctx!, legs = w.legs.flatMap((l) => { const all = route(l.link, l.from, l.to, get), pts = all && this.shown(l.from) < 1 ? (this.waits.has(l.to) ? null : all.slice(1)) : all; return pts && pts.length > 1 ? [{ pts }] : [] })
     const long = (p: Pt[]) => p.reduce((n, q, i) => n + (i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0), all = legs.map((l) => long(l.pts)); let left = all.reduce((x, y) => x + y, 0) * w.run.x
     g.strokeStyle = css(RED, a); g.lineWidth = look.markWidth
     legs.forEach((l, i) => {
       if (left <= 0) return
       let pts = l.pts
       if (left < all[i]) { let n = left; pts = [l.pts[0]]; for (let j = 1; j < l.pts.length && n > 0; j++) { const [p, q] = [l.pts[j - 1], l.pts[j]], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, t = Math.min(1, n / d); pts.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); n -= d } }
-      left -= all[i]; g.setLineDash(l.story ? look.broken : []); this.path(pts, look.corner); g.stroke()
+      left -= all[i]; this.path(pts, look.corner); g.stroke()
     })
-    g.setLineDash([])
   }
   /** Straight pieces with small round corners. */
   private path(p: Pt[], r: number) {

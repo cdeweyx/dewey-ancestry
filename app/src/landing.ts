@@ -2,8 +2,8 @@ import type { Inset } from './flight/types.ts'
 import type { Person } from './data/types.ts'
 
 // The landing is built apart from this app and dropped in as one script.
-export interface Said { label: string; text: string; source: string }
-export interface Words { land: Said[]; landOlder?: Said[]; card?: Said[]; maps: Said[]; drawing?: Said; credit?: string; ink?: { title: string; note: string }; buttons?: Record<string, string> }
+export interface Said { text: string; source: string; unsure?: string }
+export interface Words { land: Said[]; landOlder?: Said[]; card?: Said[]; /** One for each map of the town, by its year. */ maps: { tick?: string; text?: string }[]; ink?: { title: string; note: string }; buttons?: Record<string, string> }
 export type LandStep = 'land' | 'page' | 'ink'
 export interface OnTheGround { ready: Promise<void>; toPage(): void; toInk(): void; toLand(): void; back(): void; setYear(t: number): void; zoom(f: number): void; setInset(i: Inset): void; pause(on: boolean): void; close(): void
   /** Take the flight's last picture and carry on down from exactly there. Settles on the ground. */

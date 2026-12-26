@@ -10,17 +10,17 @@ import type { Person, Picture, Site, When } from '../app/src/data/types.ts'
 // @ts-expect-error a plain script
 import { cleanMoments, copyMoments, keepWhole, pictured, ruleIn, shorten } from '../app/src/views/timeline/moments.mjs'
 import { fitOf, partOf, staysWhole, windowOn } from '../app/src/ui/fit.ts'
-import { kinWord } from '../app/src/data/words.ts'
-import { frameFor, hadMoments, lastWord, loadMoments, readMoments, whoIs } from '../app/src/views/timeline/moments.ts'
+import { kinWord, lastWord } from '../app/src/data/words.ts'
+import { frameFor, hadMoments, loadMoments, readMoments, whoIs } from '../app/src/views/timeline/moments.ts'
 import { slideFor } from '../app/src/views/timeline/room.ts'
 // @ts-expect-error a plain script
 import { pack as buildSite } from '../tools/site/pack.mjs'
 
 const w = (text: string): When => ({ year: Number(/\d{4}/.exec(text)![0]), about: /about|before|after/.test(text), text })
-type Bit = { born?: string; died?: string; living?: boolean; from?: [string, 'father' | 'mother', Person['parents'][0]['label']?][]; spouses?: string[]; home?: number; back?: number }
+type Bit = { born?: string; died?: string; living?: boolean; from?: [string, 'father' | 'mother'][]; spouses?: string[]; home?: number; back?: number }
 const make = (id: string, b: Bit): Person => ({
   id, name: { full: `${id} Merrow`, short: `${id} Merrow`, first: id, last: 'Merrow', known: true }, living: !!b.living, back: b.back ?? 1, relation: '', spouses: b.spouses ?? [], children: [],
-  parents: (b.from ?? []).map(([id, role, label]) => ({ id, role, ...(label ? { label } : {}) })), born: b.born ? w(b.born) : null, died: b.died ? w(b.died) : null,
+  parents: (b.from ?? []).map(([id, role]) => ({ id, role })), born: b.born ? w(b.born) : null, died: b.died ? w(b.died) : null,
   places: b.home ? [{ kind: 'home', year: b.home, until: null, about: false, name: 'Akron, Ohio', lat: null, lon: null, close: null }] : [], proof: null, story: null, lines: [], pictures: [],
 })
 const family = (all: Record<string, Bit>) => buildFamily({ format: 1, people: Object.entries(all).map(([id, b]) => make(id, b)), relatives: [] } as unknown as Site)
@@ -35,24 +35,19 @@ test('a file of moments that doesn’t come is a failure to try again, and is ne
   } finally { globalThis.fetch = real }
 })
 const three = () => family({
-  you: { born: '1990', living: true, back: 0, from: [['Ma', 'mother']] }, Ma: { born: '1960', living: true, from: [['Gran', 'mother', 'On record']] }, Gran: { born: '1910', died: '2000', back: 2, from: [['Old', 'father', 'Probably']] },
-  Old: { born: '1830', died: '1920', back: 3, from: [['Far', 'father', 'Family story']] }, Far: { born: '1750', died: '1840', back: 4 },
+  you: { born: '1990', living: true, back: 0, from: [['Ma', 'mother']] }, Ma: { born: '1960', living: true, from: [['Gran', 'mother']] }, Gran: { born: '1910', died: '2000', back: 2, from: [['Old', 'father']] },
+  Old: { born: '1830', died: '1920', back: 3, from: [['Far', 'father']] }, Far: { born: '1750', died: '1840', back: 4 },
 })
 test('moments come oldest first, and a picture or a person this family doesn’t have is left out', () => {
   const f = three(), m = (id: string, year: number, more = {}) => ({ id, year, title: 'A title', text: 'Some words.', ...more })
-  const got = readMoments(f, { moments: [m('b', 1900, { people: ['Gran', 'nobody', 'Gran'], picture: 'gone', label: 'We don’t know' }), m('a', 1800), m('a', 1850), { id: 'bad' }] })
-  assert.deepEqual(got.map((x) => x.id), ['a', 'b']); assert.deepEqual(got[1].people.map((p) => p.id), ['Gran']); assert.equal(got[1].pic, null); assert.equal(got[1].label, "We don't know")
+  const got = readMoments(f, { moments: [m('b', 1900, { people: ['Gran', 'nobody', 'Gran'], picture: 'gone', label: 'We don’t know', unsure: 'Two mills burned.' }), m('a', 1800), m('a', 1850), { id: 'bad' }] })
+  assert.deepEqual(got.map((x) => x.id), ['a', 'b']); assert.deepEqual(got[1].people.map((p) => p.id), ['Gran']); assert.equal(got[1].pic, null); assert.equal(got[1].unsure, 'Two mills burned.'); assert.ok(!('label' in got[1]), 'the research’s label stays behind')
   assert.deepEqual(readMoments(f, null), [])
 })
 test('everybody in a story has who they are to Conor, and two with one name have their years too', () => {
   const f = three(), [a] = readMoments(f, { moments: [{ id: 'a', year: 1900, title: 'A title', text: 'Some words.', people: ['Gran', 'Ma'] }] })
   assert.deepEqual(a.says, a.people.map((p) => kinWord(f, p))); assert.ok(a.says.every((x) => x && !/\byour?\b/i.test(x)))
   const p = f.get('Gran')!; assert.equal(whoIs(f, p, true), `${kinWord(f, p)}, 1910 to 2000`); assert.equal(whoIs(f, f.get('you')!, false), '')
-})
-test('“Probably” is said once, by the words or by the label', () => {
-  const say = (text: string, label: string) => readMoments(three(), { moments: [{ id: 'a', year: 1900, title: 'A title', text, label }] })[0].label
-  assert.equal(say('He was probably her brother. We don’t know what came after.', 'Probably'), null); assert.equal(say('Probably her brother.', 'Probably'), null)
-  assert.equal(say('We can’t be sure it’s him.', 'Probably'), 'Probably'); assert.equal(say('He was probably her brother.', 'Family story'), 'Family story')
 })
 test('a story gets clear of an open page: all of the moment when there’s room, then over the names, then narrower too', () => {
   const at = (w: number) => { const edge = Math.max(w * .0778, w / 2 - 608), from = edge + Math.min(380, w * .264); return { edge, from, to: Math.min(from + 700, w - 127) } }, page = (w: number) => slideFor(at(w), w - 532 - 24, 136)

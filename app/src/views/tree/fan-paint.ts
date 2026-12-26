@@ -28,29 +28,24 @@ export function drawFan(g: CanvasRenderingContext2D, s: FanScene, l: FanLight) {
   g.restore()
 }
 
-/** One red edge around the whole way to Conor. Where the pieces get thinner than their own edge it gives way to one line, out to the last of them. A step that's only a family story is broken. */
+/** One red edge around the whole way to Conor. Where the pieces get thinner than their own edge it gives way to one line, out to the last of them. */
 function around(g: CanvasRenderingContext2D, { cx, cy, wheel }: FanScene, path: { n: FanNode; out: number }[], zoom: number) {
   g.strokeStyle = look.red; g.lineWidth = look.markWidth / zoom; g.lineJoin = 'round'
   const P = Math.PI, slim = path.findIndex(({ n }) => (n.wedge.a1 - n.wedge.a0) * n.wedge.r0 * zoom < (n.slot!.back > look.sliver[wheel ? 1 : 0] ? 30 : 9))
   // A phone's dot is bigger than the pieces it's about, so the edge stops far enough short of it for the line to show.
   const last = path.at(-1)?.n.wedge, short = wheel && last && (slim >= 0 || last.r1 - last.r0 < 18) ? path.findIndex(({ n }) => n.wedge.r1 > (last.r0 + last.r1) / 2 - 14) : -1, thin = short > 1 && (slim < 0 || short < slim) ? short : slim, edge = thin < 0 ? path : path.slice(0, thin), tail = thin < 0 ? [] : path.slice(thin)
-  for (const story of [false, true]) {
-    g.beginPath(); const put = (r: number, a: number) => g.moveTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r), to = (r: number, a: number) => g.lineTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r)
-    edge.forEach(({ n, out }, i) => {
-      if (n.story !== story) return
-      const { a0, a1, r0 } = n.wedge, next = edge[i + 1]?.n.wedge
-      if (!i) { put(r0, a0); g.arc(cx, cy, r0, a0 + P, a1 + P) }
-      put(r0, a0); to(out, a0); g.arc(cx, cy, out, a0 + P, (next ? next.a0 : a1) + P)
-      put(r0, a1); to(out, a1); if (next) g.arc(cx, cy, out, a1 + P, next.a1 + P, true)
-    })
-    tail.forEach(({ n, out }, i) => {
-      if (n.story !== story) return
-      // on a phone it runs straight out to them. Everybody on the way is in line with it, since each piece stands over the one before
-      const mid = (w: FanNode['wedge']) => { const { a0, a1 } = wheel ? last! : w; return (a0 + a1) / 2 }, before = i ? tail[i - 1] : edge.at(-1)
-      if (before) put(i ? (before.n.wedge.r0 + before.out) / 2 : before.out, mid(i ? before.n.wedge : n.wedge)); else put(n.wedge.r0, mid(n.wedge))
-      to((n.wedge.r0 + out) / 2, mid(n.wedge))
-    })
-    g.lineCap = story ? 'butt' : 'round'; g.setLineDash(story ? (!wheel ? look.broken : edge.some(({ n }) => n.story) ? look.wheelBroken : look.wheelFine).map((x) => x / zoom) : []); g.stroke()
-  }
-  g.setLineDash([])
+  g.beginPath(); const put = (r: number, a: number) => g.moveTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r), to = (r: number, a: number) => g.lineTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r)
+  edge.forEach(({ n, out }, i) => {
+    const { a0, a1, r0 } = n.wedge, next = edge[i + 1]?.n.wedge
+    if (!i) { put(r0, a0); g.arc(cx, cy, r0, a0 + P, a1 + P) }
+    put(r0, a0); to(out, a0); g.arc(cx, cy, out, a0 + P, (next ? next.a0 : a1) + P)
+    put(r0, a1); to(out, a1); if (next) g.arc(cx, cy, out, a1 + P, next.a1 + P, true)
+  })
+  tail.forEach(({ n, out }, i) => {
+    // on a phone it runs straight out to them. Everybody on the way is in line with it, since each piece stands over the one before
+    const mid = (w: FanNode['wedge']) => { const { a0, a1 } = wheel ? last! : w; return (a0 + a1) / 2 }, before = i ? tail[i - 1] : edge.at(-1)
+    if (before) put(i ? (before.n.wedge.r0 + before.out) / 2 : before.out, mid(i ? before.n.wedge : n.wedge)); else put(n.wedge.r0, mid(n.wedge))
+    to((n.wedge.r0 + out) / 2, mid(n.wedge))
+  })
+  g.lineCap = 'round'; g.stroke()
 }

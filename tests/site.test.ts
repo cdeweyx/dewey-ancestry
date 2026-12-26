@@ -29,12 +29,16 @@ import { isDrawn, nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 import { isNewer, renew, tryAgain } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
+import { parseCredits } from '../tools/site/credits.mjs'
+// @ts-expect-error plain scripts
+import { livingIn, unsureWrong } from '../tools/site/unsure.mjs'
+// @ts-expect-error plain scripts
 import { packChapters, readChapters, isTitled } from '../tools/site/chapters.mjs'
 // @ts-expect-error plain scripts
 import { fingerprint, traces, verify } from '../tools/site/verify.mjs'
 // @ts-expect-error plain scripts
 import { startServer } from '../server/server.mjs'
-import { areMarried, buildFamily, doubtOf, heardDoubt } from '../app/src/data/family.ts'
+import { areMarried, buildFamily } from '../app/src/data/family.ts'
 import { apart, between, pushes } from '../app/src/views/summary/drift.ts'
 import { endsOf, pathOf, shapeOf, spotsOf, stepAt, waitsOf } from '../app/src/views/summary/story.ts'
 import { comes, travel } from '../app/src/views/summary/towns.ts'
@@ -54,12 +58,12 @@ const item = (id: string, extra = {}) => ({ id, file: `ready/${id}.jpg`, face: `
 const make = (o: any = {}) => { const out = path.join(box, `out-${Math.random().toString(36).slice(2)}`); return pack({ family: sample(), finds: { items: [] }, title: 'T', dirs: { photos: path.join(samples, 'pictures'), finds }, dist, out, ...o }).then((r: any) => ({ out, r, site: JSON.parse(readFileSync(path.join(out, 'data/site.json'), 'utf8')) })) }
 const all = (d: string): string[] => readdirSync(d).flatMap((n) => { const f = path.join(d, n); return statSync(f).isDirectory() ? all(f) : [f] })
 
-test('a label or a picture changes on the next build, and nothing is left behind', async () => {
-  const a = await make({ finds: { items: [item('one'), item('two', { label: 'Family story' })] } })
+test('a note or a picture changes on the next build, and nothing is left behind', async () => {
+  const a = await make({ finds: { items: [item('one'), item('two', { unsure: 'Two boys had that name.' })] } })
   const pics = (s: any) => s.site.people.find((p: any) => p.id === 'p2').pictures
-  assert.deepEqual(pics(a).map((x: any) => [x.id, x.label]), [['one', 'Probably'], ['two', 'Family story']])
+  assert.deepEqual(pics(a).map((x: any) => [x.id, x.unsure]), [['one', undefined], ['two', 'Two boys had that name.']])
   const b = await make({ finds: { items: [item('two')] } })
-  assert.deepEqual(pics(b).map((x: any) => [x.id, x.label]), [['two', 'Probably']])
+  assert.deepEqual(pics(b).map((x: any) => [x.id, x.unsure]), [['two', undefined]])
   const gone = pics(a)[0].sizes[0].src.slice(4, 20)
   assert.ok(!all(b.out).some((f) => f.includes(gone)))
   const c = await make({ finds: { items: [item('one'), item('two')] }, off: ['one'] })
@@ -88,7 +92,8 @@ test('the family file comes in two parts, and together they’re the whole of it
   const first = read('first'), rest = read('rest')
   assert.equal(first.rest, `data/${names.find((n) => n.startsWith('rest-'))}`)
   // The first part has every name, date, place and link, and nothing a page would say.
-  for (const [i, p] of site.people.entries()) for (const k of ['id', 'name', 'places', 'spouses', 'children', 'back', 'relation']) assert.deepEqual(first.people[i][k], p[k])
+  for (const [i, p] of site.people.entries()) for (const k of ['id', 'name', 'spouses', 'children', 'back', 'relation']) assert.deepEqual(first.people[i][k], p[k])
+  assert.deepEqual(first.people.map((p: any) => p.places), site.people.map((p: any) => p.places.map(({ unsure, ...x }: any) => x)), 'and why we aren’t sure of one comes with the page')
   assert.ok(first.people.every((p: any) => !p.lines.length && !p.story && p.pictures.every((x: any) => x.face && x.sizes.length === 1 && !x.caption)))
   assert.ok(first.people.find((p: any) => p.id === 'p2').pictures.length === 1)
   delete first.rest; addRest(first, rest); assert.deepEqual({ ...first, stills: [] }, site)
@@ -224,18 +229,14 @@ test('the story comes along only when the Summary is switched on, and then it ha
 test('a step links whoever its words name and the screen doesn’t already, and refuses what can’t be shown', async () => {
   const s = await second({ words: 'Walter met Josephine Merrow and Arthur.', people: ['p1', 'p194', 'p409'] }); assert.equal(s.words, 'Walter met [Josephine Merrow](p194) and Arthur.')
   assert.deepEqual([s.big, s.note, s.together], [[{ text: 'Walter', id: 'p1' }], 'A book', [[0], [1]]]); assert.equal((await second({ print_bold: false })).quiet, true)
-  for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ bold: 'It is 123-45-6789' }, /Social Security/], [{ label: 'Surely' }, /four labels/], [{ people: ['p777'] }, /p777/], [{ kind: 'dance' }, /kind of step/], [{ together: [['Walter']] }, /where each/], [{ together: [['Walter'], ['Nobody']] }, /Nobody/], [{ kind: 'photo' }, /no photo/]] as const) await assert.rejects(told(tale(step(bad))), why)
+  for (const [bad, why] of [[{ words: 'One \u2014 two' }, /em dash/], [{ bold: 'It is 123-45-6789' }, /Social Security/], [{ people: ['p777'] }, /p777/], [{ kind: 'dance' }, /kind of step/], [{ together: [['Walter']] }, /where each/], [{ together: [['Walter'], ['Nobody']] }, /Nobody/], [{ kind: 'photo' }, /no photo/]] as const) await assert.rejects(told(tale(step(bad))), why)
   await assert.rejects(told({ ...tale(), names: ['Walter', 'Nobody'] }), /can't tell who Nobody is/)
 })
-test('a source stands alone, and a step we aren’t sure of has to say so itself', async () => {
-  const note = async (o: any) => (await second({ label: 'Probably', source: 'Town records, 1639', ...o })).note, silent = /Step 2 is "(Probably|Family story|We don't know)", and nothing on it says so/
-  assert.equal(await note({ doubt: 'Walter was probably a cooper.' }), 'Town records, 1639. Walter was probably a cooper.'); assert.equal(await note({ source: 'A list, etc.', doubt: 'It is probably his.' }), 'A list, etc. It is probably his.')
-  assert.equal(await note({ words: 'He was probably a cooper.' }), 'Town records, 1639'); assert.equal(await note({ bold: 'Probably a cooper.', doubt: null }), 'Town records, 1639')
-  assert.equal(await note({ label: 'On record' }), 'Town records, 1639'); assert.equal(await note({ label: null }), 'Town records, 1639'); assert.equal(await note({ label: 'Family story', words: 'The family says he was a cooper.' }), 'Town records, 1639')
-  assert.equal(await note({ label: 'Family story', doubt: 'It’s a family story.' }), 'Town records, 1639. It’s a family story.'); assert.equal(await note({ label: 'We don’t know', words: 'We don’t know who he was.' }), 'Town records, 1639')
-  for (const o of [{ label: 'Family story' }, { label: 'Family story', words: 'His family was probably large.' }, { label: 'Family story', doubt: 'It is probably his.' }, { label: "We don't know" }]) await assert.rejects(note(o), silent)
-  await assert.rejects(note({}), silent); await assert.rejects(note({ words: 'An improbably tall cooper.' }), silent); await assert.rejects(note({ bold: 'Probably a cooper.', print_bold: false }), silent, 'a bold line nobody sees doesn’t count')
-  await assert.rejects(note({ label: 'On record', doubt: 'It is probably his.' }), /has a doubt, and its label doesn't/); await assert.rejects(note({ doubt: 'His \u2014 probably.' }), /em dash/)
+test('a step’s source stands alone, its label changes nothing, and why we aren’t sure is beside it', async () => {
+  const of = async (o: any) => { const { note, unsure, label } = await second({ source: 'Town records, 1639', ...o }); return [note, unsure, label] }
+  for (const label of ['Probably', 'Family story', 'We don’t know', 'On record', null]) assert.deepEqual(await of({ label }), ['Town records, 1639', undefined, undefined])
+  assert.deepEqual(await of({ unsure: 'Two men had that name.' }), ['Town records, 1639', 'Two men had that name.', undefined])
+  await assert.rejects(of({ doubt: 'It could be his.' }), /has a "doubt"\. It's called "unsure" now/); await assert.rejects(of({ unsure: 'His \u2014 or not.' }), /em dash/)
 })
 test('the made-up story brings its three names together: apart, then two, then all of them, and off the page twice', async () => {
   const out = path.join(box, 'merrows'), read = (f: string) => JSON.parse(readFileSync(path.join(samples, f), 'utf8'))
@@ -260,11 +261,6 @@ test('a place slides from step to step, a new one comes from the east, and each 
   const go = all({ from: at(280, 700), to: at(200, 130, .6, 170), at: [0, 1] }); assert.deepEqual([go[0], go[50]].map((p) => [p.x, p.y, p.k, p.clear]), [[280, 700, .24, 1], [200, 130, .6, 1]]); for (const [i, p] of go.entries()) { assert.ok(!i || p.y <= go[i - 1].y); assert.ok(p.x + p.wide <= 381, 'its right edge stays by the edge of the page') }
   const come = all(comes(at(200, 130), at(20, 300, .6, 250), 1, 1, false)); assert.equal(come[0].clear, 0); assert.ok(come[0].x > 20 && come[50].x === 20 && come[50].clear === 1); for (const [i, p] of come.entries()) assert.ok(!i || p.x <= come[i - 1].x, 'west all the way')
   const give = all({ from: at(20, 340, .98, 250), by: at(20, 420, .6, 150), to: at(24, 500, .19, 48), at: [.1, .42] }); assert.equal(give[0].k, .98); assert.ok(Math.abs(give[25].k - .6) < .01, 'it stops at the size of a name'); assert.deepEqual([give[50].k, give[50].clear], [.19, 0], 'and is gone once the words under the name are there')
-})
-test('doubt stays on the step of a line it’s about, and is said in words', () => {
-  const at = (id: string, up?: string, label?: any): any => ({ person: { id, parents: up ? [{ id: up, label }] : [] } }), line = [at('a'), at('b', 'a', 'Probably'), at('c', 'b', 'On record'), at('d', 'c')]
-  assert.deepEqual(line.slice(1).map((x, i) => doubtOf(line[i], x)), ['Probably', '', '']); assert.equal(doubtOf(at('a'), at('b', 'a', 'In the family tree')), 'Family story')
-  assert.deepEqual((['Probably', 'Family story', "We don't know"] as const).map((l) => heardDoubt(l, 'Ann')), ['probably Ann’s child', 'Ann’s child: Family story', 'Ann’s child: We don’t know'])
 })
 test('a link opens its step, and a year from the old Summary, or anything else, opens the first', () => {
   const steps = [{ at: 'far-away' }, { at: 'joseph-and-ida', old: 1 }, { at: 'the-photo', old: 2 }]
@@ -318,9 +314,33 @@ test('a husband or wife who goes missing stops the build by name, and a reworded
   // Somebody who's left the family file isn't looked for.
   await make({ couples: { before: ['p777+p778'] } })
 })
-test('a label we don’t use stops the build', async () => {
-  const family = sample(); family.people[3].lines = [{ text: 'x', label: 'Definitely' }]
-  await assert.rejects(make({ family }), /truth labels/)
+test('a note on why we aren’t sure stops the build when it’s about somebody living, is empty, or is where the site can’t show it', async () => {
+  const wrong = (files: object, alive: string[] = []) => unsureWrong(files, new Set(alive)).join('\n'), dead = (more: object) => ({ people: [{ id: 'p1', living: false, ...more }] })
+  assert.equal(wrong({ family: dead({ born: { year: 1900, unsure: 'Two lists.' }, parents: [{ id: 'p2', unsure: 'Two families.' }], places: [{ unsure: 'Two towns.' }], lines: [{ unsure: 'Two men.' }], story: { unsure: 'Two stories?' } }) }), '')
+  for (const [bad, why] of [[{ born: { unsure: '' } }, /nothing in it/], [{ born: { unsure: 'Two \u2014 or three.' } }, /em dash/], [{ born: { unsure: 'two lists' } }, /whole sentence/], [{ name: { unsure: 'Two names.' } }, /can't show it/], [{ story: { doubt: 'Two men.' } }, /called "unsure" now/]] as const) assert.match(wrong({ family: dead(bad) }), why)
+  // Nobody living, whether the note is on them or on something they're in.
+  assert.deepEqual([...livingIn({ people: [{ id: 'a', living: true }, { id: 'b', living: false }], relatives: [{ id: 'c' }] })], ['a', 'c'], 'and nobody is taken for dead because the file doesn’t say')
+  const alive = ['kid']
+  for (const files of [{ family: { people: [{ id: 'kid', born: { unsure: 'Two lists.' } }] } }, { family: dead({ parents: [{ id: 'kid', unsure: 'Two families.' }] }) }, { finds: { items: [{ id: 'x', people: ['p1', 'kid'], unsure: 'Two girls.' }] } }, { finds: { sections: [{ id: 's', people: ['kid'], unsure: 'Two girls.' }] } }, { story: { steps: [{ people: ['kid'], unsure: 'Two girls.' }] } }, { story: { steps: [{ faces: [{ person: 'kid' }], unsure: 'Two girls.' }] } }, { moments: { moments: [{ id: 'm', people: ['kid'], unsure: 'Two girls.' }] } }, { words: { moves: [{ people: ['kid'], unsure: 'Two girls.' }] } }, { atlas: { voyages: [{ people: ['kid'], unsure: 'Two girls.' }] } }, { chapters: [{ slug: 'c', paragraphs: [{ unsure: 'Two girls.', claims: [{ people: ['kid'] }] }] }] }, { landing: { kid: { words: { land: [{ unsure: 'Two houses.' }] } } } }]) assert.match(wrong(files, alive), /about somebody living \(kid\)/, JSON.stringify(files))
+  const family = sample(); family.people.find((p: any) => p.id === 'you').born = { year: 1990, about: false, text: '1990', unsure: 'Two lists.' }
+  await assert.rejects(make({ family }), /nothing was replaced[\s\S]*you\.born has an "unsure", and it's about somebody living/)
+})
+test('the research’s labels never leave the data folder, in the family’s own file or a view’s', async () => {
+  const views = path.join(box, 'labeled'), dir = path.join(views, 'places'); mkdirSync(dir, { recursive: true }); writeFileSync(path.join(dir, 'words.json'), JSON.stringify({ places: { a: { text: 'x', label: null } }, moves: [{ from: 'a', to: 'b', words: 'x', label: 'Probably', people: ['p1'], unsure: 'Two towns.' }] }))
+  const { out, site } = await make({ finds: { items: [item('one')] }, chapters: readChapters(path.join(samples, 'chapters')), story: tale(step()), parts: { flight: null, landing: null, views } })
+  for (const f of all(out).filter((x) => x.endsWith('.json'))) assert.doesNotMatch(readFileSync(f, 'utf8'), /"label":|"On record"|"Probably"|"Family story"|"weakest"|"doubt"/, path.basename(f))
+  assert.equal(JSON.parse(readFileSync(path.join(out, site.views.places, 'words.json'), 'utf8')).moves[0].unsure, 'Two towns.')
+})
+test('a picture kept off Artifacts keeps its mark all the way, in both parts of the file', async () => {
+  const { site } = await make({ finds: { items: [item('one', { artifacts: false }), item('two', { wall: false })] } }), mine = (s: any) => s.people.find((p: any) => p.id === 'p2').pictures.map((x: any) => [x.id, x.wall, x.artifacts])
+  assert.deepEqual(mine(site), [['one', undefined, false], ['two', false, undefined]]); assert.deepEqual(mine(split(site).first), [['one', undefined, false]], 'and it can still be their round face')
+  assert.deepEqual(lostMark({ people: [{ pictures: [{ id: 'one' }, { id: 'two', wall: false }] }], relatives: [] }, { items: [{ id: 'one', artifacts: false }, { id: 'two', wall: false }] }), ['one'])
+})
+test('the credits are paragraphs with links, and a mark the page doesn’t know stops the build', async () => {
+  const said = parseCredits('# Credits\n\n**The map:** [An atlas](https://example.org/a), under\n[CC BY 4.0](https://example.org/b). Moved by hand.\n')
+  assert.deepEqual(said, [{ what: 'The map', says: [{ name: 'An atlas', url: 'https://example.org/a' }, ', under ', { name: 'CC BY 4.0', url: 'https://example.org/b' }, '. Moved by hand.'] }])
+  for (const bad of ['No lead at all.', '**The map:** a *bold* word', '**The map:** [An atlas](http://example.org)', '| Line | Why |']) assert.throws(() => parseCredits(bad), /credit/i, bad)
+  assert.deepEqual((await make({ credits: said })).site.credits, said); assert.ok(!('credits' in (await make()).site))
 })
 test('somebody taken out of the family file can’t leave a trace, and the old site stays up', async () => {
   const { out } = await make()
@@ -511,11 +531,11 @@ test('a picture marked to go up whose rights aren’t settled stops a hosted bui
   await assert.rejects(make({ finds: { items: [], sections: [section] }, hosted: true }), /two: Unclear/)
 })
 
-test('a note about size becomes a limit, and never reaches the page', () => {
-  assert.deepEqual(sizeNote('The date is a guess. The scan is small, so show it no wider than about 1,300 pixels.'), { max: 1300, missing: 'The date is a guess.' })
-  assert.deepEqual(sizeNote('It is a stamp, so show it small.'), { max: null, missing: '' })
-  assert.deepEqual(sizeNote('One column of the card isn\'t shown. It\'s covered with a plain box. Nobody knows the date.'), { max: null, missing: 'Nobody knows the date.', cut: 'One column of the card isn\'t shown. It\'s covered with a plain box.' })
-  assert.deepEqual(sizeNote('The other half is torn off.'), { max: null, missing: 'The other half is torn off.' })
+test('a note about size becomes a limit, and neither it nor what’s still missing reaches the page', () => {
+  assert.deepEqual(sizeNote('The date is a guess. The scan is small, so show it no wider than about 1,300 pixels.'), { max: 1300 })
+  assert.deepEqual(sizeNote('It is a stamp, so show it small.'), { max: null })
+  assert.deepEqual(sizeNote('One column of the card isn\'t shown. It\'s covered with a plain box. Nobody knows the date.'), { max: null, cut: 'One column of the card isn\'t shown. It\'s covered with a plain box.' })
+  assert.deepEqual(sizeNote('The other half is torn off.'), { max: null })
 })
 
 test('the upload check allows one picture inside a page, the name’s cloth, and only character for character', () => {
@@ -619,21 +639,21 @@ test('nothing loads on a phone before the password, and a wrong one is slowed do
   } finally { s.close() }
 })
 
-test('a chapter is on the page of whoever it’s about, with its labels, and never says where a file is on this Mac', async () => {
+test('a chapter is on the page of whoever it’s about, with why we aren’t sure of a paragraph, and never says where a file is on this Mac', async () => {
   const chapters = readChapters(path.join(samples, 'chapters')), { site, r } = await make({ chapters })
   const [c] = site.chapters
   assert.equal(r.chapters, 1); assert.deepEqual(c.about, ['p1', 'p194'], 'one mention isn’t being in the story')
   assert.deepEqual(c.pictures.map((x: any) => [x.id, x.after]), [['page-p1-0', 1]], 'a picture that isn’t in this copy is left out')
+  assert.deepEqual(c.paragraphs.map((q: any) => !!q.unsure), [false, false, true]); assert.ok(!('open' in c), 'what nobody has found out stays in the research')
   assert.equal(c.paragraphs[0].how[1].url, 'https://example.org/census/1950'); assert.equal(c.paragraphs[0].how[0].url, undefined)
   assert.doesNotMatch(JSON.stringify(site), /\/Users\/|status|"where"/)
   assert.deepEqual((await make()).site.chapters, [], 'and with none finished, nobody’s page says a thing')
 })
 test('a chapter with something wrong in it stops the build', () => {
-  const [c] = readChapters(path.join(samples, 'chapters')), go = (x: any) => packChapters([x], { ids: new Set(['p1', 'p194']), pictures: new Set(), label: (l: string) => { if (l === 'Maybe') throw new Error('not a label'); return l }, warn: () => {} })
+  const [c] = readChapters(path.join(samples, 'chapters')), go = (x: any) => packChapters([x], { ids: new Set(['p1', 'p194']), pictures: new Set(), warn: () => {} })
   assert.throws(() => go({ ...c, title: 'One thing \u2014 another' }), /em dash/)
   assert.throws(() => go({ ...c, teaser: 'It’s in /Users/somebody/file.jpg' }), /folder on this Mac/)
   assert.throws(() => go({ ...c, slug: 'Not Plain' }), /short name/)
-  assert.throws(() => go({ ...c, paragraphs: [{ text: 'x', claims: [{ says: 'x', label: 'Maybe', source: '', people: [] }] }] }), /not a label/)
   assert.deepEqual(go({ ...c, about: ['p194'] })[0].about, ['p194'], 'the file can say whose page it’s on')
 })
 test('the name’s strip comes from the coast: nearest to 60% sea, or the first free spot with none', () => {

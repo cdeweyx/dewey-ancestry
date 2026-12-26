@@ -2,9 +2,9 @@
 export const VIEWS = [
   { id: 'tree', label: 'Tree' },
   { id: 'artifacts', label: 'Artifacts' },
-  { id: 'timeline', label: 'Timeline' },
   { id: 'places', label: 'Places' },
-  { id: 'summary', label: 'Summary' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'summary', label: 'Story' }, // it was called Summary, and its address and its code still are
 ] as const
 export type ViewId = (typeof VIEWS)[number]['id']
 export const MAP = 'Overview'
@@ -17,7 +17,7 @@ export const WORDS: readonly { label: string; two: readonly [Spot, Spot]; phone?
   { label: 'Map', two: [{ view: 'map', label: 'Family' }, { view: 'places', label: 'Places' }] },
   { label: 'Tree', two: [{ view: 'tree', label: 'Tree' }, { view: 'tree', part: 'fan', label: 'Fan' }] },
   { label: 'Artifacts', two: [{ view: 'artifacts', label: 'Photos' }, { view: 'artifacts', part: 'records', label: 'Records' }], phone: true }, // on a computer that view draws three choices of its own
-  { label: 'Story', two: [{ view: 'summary', label: 'Summary' }, { view: 'timeline', label: 'Timeline' }] },
+  { label: 'Story', two: [{ view: 'summary', label: 'Story' }, { view: 'timeline', label: 'Timeline' }] },
 ]
 export const keyOf = (s: { view: string; part?: string }) => (s.part ? `${s.view}/${s.part}` : s.view)
 const SPOTS = WORDS.flatMap((w) => w.two)

@@ -1,18 +1,16 @@
 // The family file, format 1. It's built outside this repo, so every field gets checked before use.
-export type Label = 'On record' | 'Probably' | 'Family story' | "We don't know" | 'In the family tree'
+/** Why we aren't sure of something, in one sentence. Few things have it, and each of those gets the "?" (ui/unsure.tsx). The research's own labels, like "Probably", never leave the data folder. */
+interface Unsure { unsure?: string }
 export type PictureKind = 'Photo' | 'Record' | 'From the time' | 'Drawing'
 
-export interface When { year: number; about: boolean; text: string; label?: Label; source?: string }
-export interface Spot {
+export interface When extends Unsure { year: number; about: boolean; text: string; source?: string }
+export interface Spot extends Unsure {
   kind: 'born' | 'baptized' | 'home' | 'journey' | 'died' | 'buried'
   year: number | null; until: number | null; about: boolean; name: string
   lat: number | null; lon: number | null; close: 'town' | 'near' | 'county' | 'region' | null
-  label?: Label
 }
-export interface ParentLink { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; label?: Label; record?: string; held?: string; says?: string }
-export interface Line { text: string; label: Label; source?: string; year?: number | null }
-/** What a page opens with. `doubt` is one sentence on why we aren't sure of it, for whoever presses "Probably" */
-export interface Opening extends Line { doubt?: string }
+export interface ParentLink extends Unsure { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; record?: string; held?: string; says?: string }
+export interface Line extends Unsure { text: string; source?: string; year?: number | null }
 export interface Person {
   id: string
   name: { full: string; short: string; first: string; last: string; known: boolean }
@@ -21,8 +19,6 @@ export interface Person {
   back: number | null
   /** "Grandmother", "Aunt" */
   relation: string
-  /** Living, or as close as a grandparent, an aunt or a cousin. The family knows their dates first hand, so no date of theirs says how sure we are. Worked out in `buildFamily` */
-  near?: boolean
   /** the family asked for no other surname on their page or in the search */
   birthNameOnly?: boolean
   spouses: string[]
@@ -38,26 +34,26 @@ export interface Person {
   born: When | null
   died: When | null
   places: Spot[]
-  proof: { level: 'solid' | 'family story'; weakest: string } | null
-  story: Opening | null
+  /** Whether every step to them has a source. Of two ways to somebody, the family takes the one that has */
+  proof: { level: 'solid' | 'family story' } | null
+  story: Line | null
   lines: Line[]
   pictures: Picture[]
 }
 /** A picture or page, ready to show. `src` is the smallest file that's still sharp at that width. */
 /** Several records that belong together, in one place in a life. */
-export interface Section {
-  id: string; year: number; title: string; text: string; label: Label; why: string; missing: string
+export interface Section extends Unsure {
+  id: string; year: number; title: string; text: string; why: string
   named: { name: string; year: number; age: string; text: string; scan: Picture | null }[]
-  census: { year: number; text: string; label: Label; why: string; missing: string; pages: Picture[] } | null
+  census: (Unsure & { year: number; text: string; why: string; pages: Picture[] }) | null
 }
-export interface Picture {
+export interface Picture extends Unsure {
   id: string
   kind: PictureKind
   people: string[]
   title: string
   caption: string
   why: string
-  sure: string
   source: string
   url: string | null
   year: number | null
@@ -77,11 +73,10 @@ export interface Picture {
   reads: string
   /** Only one story uses it, so it never hangs in Artifacts. Anything without this does. */
   wall?: false
+  /** Off the Artifacts wall, and still on the page of everybody in it, where it can be their round face */
+  artifacts?: false
   /** A square crop of the face, for a round frame */
   face: { w: number; src: string }[] | null
-  label: string | null
-  /** For anything that isn't certain, what would settle it */
-  missing: string
   /** The widest a small scan should ever be shown, in pixels */
   max?: number | null
   /** For a record with a part worth reading: that line, cut small, square and twice as wide as it is tall */
@@ -97,13 +92,13 @@ export interface Landing { pitch?: number; at?: { lat: number; lon: number; name
 export interface Chapter {
   slug: string; title: string; years: string; teaser: string
   about: string[]
-  paragraphs: { text: string; how: { says: string; label: Label; source: string; url?: string }[] }[]
+  paragraphs: (Unsure & { text: string; how: { says: string; source: string; url?: string }[] })[]
   /** By the picture's id, after this many paragraphs, with the chapter's own words under it */
   pictures: { id: string; caption: string; after: number }[]
-  /** What nobody has found out yet */
-  open: string[]
 }
-export interface RecordPrint { src: string; w: number; h: number; title: string; label: Label; year: number | null }
+export interface RecordPrint { src: string; w: number; h: number; title: string; year: number | null }
+/** Whose work something on the site is, for the one page of credits */
+export interface Credit { what: string; says: (string | { name: string; url: string })[] }
 export interface Site {
   format: 1
   title: string
@@ -117,6 +112,7 @@ export interface Site {
   /** A small print of the page that names somebody, for people with no photo */
   records?: Record<string, RecordPrint>
   chapters?: Chapter[]
+  credits?: Credit[]
   parts: { flight: string | null; landing: string | null }
   /** Where the rest of the family file is, when this is only its first part */
   rest?: string

@@ -11,8 +11,6 @@
   --dw-deep: #1b322d; --dw-lens-pale: #d6dfe7;
   --dw-dot: #f2c14e; --dw-dot-rim: #7a4a12; --dw-mark: rgb(242 193 78 / .26);
   /* A step that isn't on record, down the page and across it. In an svg it's stroke-dasharray="5 5". */
-  --dw-told: repeating-linear-gradient(var(--dw-red) 0 5px, transparent 5px 10px);
-  --dw-told-across: repeating-linear-gradient(90deg, var(--dw-red) 0 5px, transparent 5px 10px);
   --dw-fan-1: #b3c8d8; --dw-fan-2: #c3d3b5; --dw-fan-3: #e6d3ac; --dw-fan-12: #bccdc6;
 
   --dw-serif: Goudy, 'Goudy Old Style', Georgia, serif;
@@ -63,6 +61,17 @@
 .dw-fact { font-size: var(--dw-t-fact); color: var(--dw-ink-2); }
 .dw-small { font-size: var(--dw-t-small); color: var(--dw-ink-2); }
 .dw-quiet { color: var(--dw-ink-3); }
+/* The one mark for something we aren't sure of: a small "?" right after the words, or on a picture's lower right corner. A finger has 44px, and the bubble it opens is over everything. */
+.dw-kept { white-space: nowrap; }
+.dw-unsure { position: relative; z-index: 1; display: inline-block; margin-left: .3em; font: 550 11px/1 var(--dw-sans); white-space: normal; vertical-align: baseline; }
+.dw-unsure > button { position: relative; display: block; border: 0; padding: 0; background: none; color: var(--dw-ink-3); font: inherit; cursor: pointer; translate: 0 -.12em; }
+.dw-unsure > button::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; translate: -50% -50%; }
+.dw-unsure i { display: grid; place-items: center; width: 17px; height: 17px; box-sizing: border-box; border: 1px solid currentColor; border-radius: 50%; font-style: normal; }
+.dw-unsure > [aria-expanded='true'] i, .dw-unsure.is-corner > [aria-expanded='true'] i { background: var(--dw-ink); border-color: var(--dw-ink); color: #fff; }
+.dw-unsure > button:focus-visible { outline: none; } .dw-unsure > button:focus-visible i { outline: 2px solid var(--dw-ink); outline-offset: 2px; }
+.dw-unsure.is-corner { position: absolute; right: 2px; bottom: 2px; margin: 0; } .dw-unsure.is-corner i { width: 22px; height: 22px; border: 0; background: var(--dw-glass-read); box-shadow: 0 0 0 1px rgb(21 34 56 / .18), 0 1px 3px rgb(20 35 55 / .25); font-size: 13px; } .dw-unsure.is-corner > button { translate: none; }
+.dw-why { position: fixed; inset: auto; margin: 0; border: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 12px 16px 13px; border-radius: 18px; background: var(--dw-glass-read); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); color: var(--dw-ink); font: 400 var(--dw-t-small)/1.4 var(--dw-sans); letter-spacing: 0; text-align: left; text-wrap: pretty; white-space: normal; }
+@media (forced-colors: active) { .dw-why { border: 1px solid; } }
 
 /* Glass: what's behind it, softly blurred. The same everywhere, the map too, so a bar that stays put while the view changes doesn't change with it. What's read from is solid. */
 .dw-glass { border: 0; border-radius: 999px; background: var(--dw-glass); -webkit-backdrop-filter: blur(9px) saturate(1.4); backdrop-filter: blur(9px) saturate(1.4); box-shadow: var(--dw-glass-edge), var(--dw-glass-fall); }

@@ -12,6 +12,8 @@ export const LOW = '(max-width: 760px) and (not ((max-height: 480px) and (min-wi
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize)
 /** How much of the sheet shows when it isn't pulled up. */
 const peek = () => Math.round(Math.max(innerHeight * 0.46, 24.6 * rem()))
+/** Whether a phone's sheet has more than what shows of it. */
+export const moreBelow = (e: HTMLElement) => !matchMedia(LOW).matches || e.offsetHeight - below() > peek() + 1
 /** What scrolls in a sheet. A view that brings its own sheet marks it with `data-scroll`, since it can't use the site's own class name. */
 const SCROLLS = ':is(.sheet-scroll, [data-scroll])'
 const slid = (y: number) => `translate3d(0,${y}px,0)`
@@ -37,7 +39,7 @@ export function usePull({ small, enter, shut, quit, fill = false, leaving = fals
   const scroller = () => box.current!.querySelector<HTMLElement>(`:scope > ${SCROLLS}`)
   const low = () => small && matchMedia(LOW).matches
   const tall = () => box.current!.offsetHeight - below()
-  const rest = (f: boolean) => (f || fill ? 0 : tall() - peek())
+  const rest = (f: boolean) => (f || fill ? 0 : Math.max(0, tall() - peek()))
   const pos = () => run.current?.now().x[0] ?? held.current ?? rest(live.current.full)
   const put = (y: number | null) => { held.current = y; box.current!.style.transform = y === null ? '' : slid(y) }
   const slide = (from: number, to: number, v: number, end: () => void, k?: number) => { run.current?.stop(); put(to); run.current = settle(box.current!, [from], [to], [v], ([y]) => ({ transform: slid(y) }), () => { run.current = null; end() }, k) }
@@ -173,10 +175,10 @@ function swap(box: HTMLElement, old: { nodes: Element[]; top: number; high: numb
 export function edge(box: HTMLElement, was: number) {
   const now = box.offsetHeight, how = { duration: OPEN, easing: GLASS }; if (isStill() || Math.abs(now - was) < 3) return
   if (matchMedia(LOW).matches) {
-    if (box.classList.contains('ground-sheet')) return // always its full height
+    if (box.matches('.ground-sheet:not(.full)')) return // its top stays where it is, and the rest is below the window
     const off = now - was
     box.animate({ top: [`${off}px`, '0px'] }, { ...how, pseudoElement: '::before' })
-    for (const e of box.querySelectorAll(':scope > .sheet-x, :scope > .sheet-bar, :scope > .sheet-scroll')) e.animate({ transform: [`translateY(${off}px)`, 'translateY(0)'] }, { ...how, composite: 'add' })
+    for (const e of box.querySelectorAll(':scope > .sheet-x, :scope > .sheet-bar, :scope > .grip, :scope > .sheet-scroll')) e.animate({ transform: [`translateY(${off}px)`, 'translateY(0)'] }, { ...how, composite: 'add' })
     return
   }
   const most = Math.max(now, was), done = () => { box.style.minHeight = '' }

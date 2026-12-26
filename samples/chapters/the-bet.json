@@ -11,7 +11,7 @@
   { "text": "Eight years before that, Walter had enlisted at Akron. The way the family tells it, he went eleven days after a brother did, and the two of them argued about who’d be home first.", "claims": [
    { "says": "Walter enlisted at Akron in 1942", "label": "On record", "source": "Enlistment card", "where": null, "people": ["p1"] },
    { "says": "He went eleven days after a brother", "label": "Family story", "source": "Told at a kitchen table", "where": null, "people": ["p1"] } ] },
-  { "text": "That argument was probably the bet. Walter came home second, and every Christmas for thirty years Josephine wrapped a silver dollar for him to mail.", "claims": [
+  { "unsure": "It fits what two grandchildren were told, and neither heard it from Walter.", "text": "That argument was the bet. Walter came home second, and every Christmas for thirty years Josephine wrapped a silver dollar for him to mail.", "claims": [
    { "says": "The bet was about who’d be home first", "label": "Probably", "source": "It fits what two grandchildren were told, and neither heard it from Walter", "where": null, "people": ["p1"] },
    { "says": "Josephine wrapped a silver dollar every Christmas", "label": "Probably", "source": "Two grandchildren say the same thing", "where": null, "people": ["p194", "p2"] } ] }
  ],

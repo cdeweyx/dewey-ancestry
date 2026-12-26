@@ -12,8 +12,8 @@ try {
     const at = `town ${i + 1}, ${size}`
     try {
       await p.evaluate((x) => { location.hash = `#/home/${x}` }, id); await p.waitForSelector('.ground.on', { timeout: 40000 }); await p.waitForTimeout(1500)
-      if (!await p.locator('.ground').getByRole('button', { name: 'See the Record' }).count()) { none++; continue }
-      await press('See the Record'); await p.waitForSelector('.ground.is-page'); await p.waitForTimeout(1300)
+      if (!await p.locator('.ground').getByRole('button', { name: 'Record', exact: true }).count()) { none++; continue }
+      await press('Record'); await p.waitForSelector('.ground.is-page'); await p.waitForTimeout(1300)
       const gone = []
       for (let n = 0; n < +times; n++) {
         // Every frame from the press on, for three seconds after it's open.

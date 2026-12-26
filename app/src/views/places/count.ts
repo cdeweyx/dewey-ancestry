@@ -1,5 +1,5 @@
 import type { Family } from '../../data/family.ts'
-import type { Label, Person, Spot } from '../../data/types.ts'
+import type { Person, Spot } from '../../data/types.ts'
 
 // Who was where, worked out from the family file. Nothing here knows a real place: the names people use for a district, and which
 // farms and parishes belong to it, come from atlas.json in this view's own folder of files.
@@ -55,9 +55,9 @@ export interface PartRule extends Omit<AreaRule, 'country' | 'wide'> {
 /** A crossing with a named ship. `landed` is false when the record says only where they were bound. */
 /** `line` is the way it's drawn on the paper, over water: `node tools/places/water.mjs` checks that. `t` is how far along its name goes, by length, and `dy` how far off the line. `drop` is how much lower it sits in a smaller window. `fade` is where it starts to fade and where it's gone. `narrow` is for a smaller window. */
 export interface Way { way: [number, number][]; t: number; dy: number; drop?: number; fade?: [[number, number], [number, number]] }
-export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; label: Label; from: Port; to: Port; landed: boolean; people: string[]; /** its list, or the ship itself, best first. Never another ship like it */ pictures?: string[] }
+export interface Voyage { line?: Way & { narrow?: Way }; id: string; ship: string; year: number; unsure?: string; from: Port; to: Port; landed: boolean; people: string[]; /** its list, or the ship itself, best first. Never another ship like it */ pictures?: string[] }
 /** A ship somebody was on where the record isn't about the crossing. It gets the record's own sentence, and never a line on the map. */
-export interface Ship { id: string; ship: string; year: number; label: Label; people: string[]; pictures?: string[] }
+export interface Ship { id: string; ship: string; year: number; unsure?: string; people: string[]; pictures?: string[] }
 /** Where to cut a ship's list, and which lines are the family's, each in shares of the picture. `of` is part of its file's name, so a picture that's been cut again since never gets gold on somebody else's line. */
 export interface Cut { of: string; /** the top and the height that show */ keep: [number, number]; /** the same, with more to read under it */ short?: [number, number]; /** left, top, width and height */ lines?: [number, number, number, number][] }
 export interface Port { name: string; at: [number, number] }
@@ -220,11 +220,6 @@ export function leaders(p: Places, most = 12): Area[] {
 export function inTurn(p: Places): Area[] {
   const all = leaders(p), first = all.find((a) => a.first) ?? all[0], rest = all.filter((a) => a !== first)
   return first ? [first, ...rest.sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999) || b.stays.length - a.stays.length)] : []
-}
-/** How well we know a place. When fewer than half of its people have a source at every step, it's a family story, and the page says so once. */
-export function toldAs(stays: Stay[]): Label | null {
-  const known = stays.filter((s) => s.person.proof)
-  return known.length && known.filter((s) => s.person.proof!.level === 'solid').length * 2 < known.length ? 'Family story' : null
 }
 /** Whoever we know was here at some point in these years. Nobody is guessed into a year. */
 export const during = (stays: Stay[], from: number, to: number) => stays.filter((s) => s.from !== null && s.from <= to && s.to! >= from)

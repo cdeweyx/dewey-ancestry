@@ -6,8 +6,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { DATA } from '../../../../tools/site/data-folder.mjs'
+import { livingIn, note, unsureWrong } from '../../../../tools/site/unsure.mjs'
 
-const LABELS = ['On record', 'Probably', 'Family story', "We don't know"], HOSTED = 'hosted too'
+const HOSTED = 'hosted too'
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 
 /** A caption says only what the picture shows. A source lists records one after another, so it's the one from the moment's year, or the first. The rest backs up the words. */
@@ -30,14 +31,13 @@ export function picturesIn(finds) {
   return all
 }
 /** Only what the page shows. Where a record is, its address and the notes stay behind. */
-export function cleanMoments(list, people, pictures) {
-  const seen = new Set(), wrong = []
+export function cleanMoments(list, people, pictures, living = new Set()) {
+  const seen = new Set(), wrong = unsureWrong({ moments: { moments: list } }, living)
   const moments = list.map((m) => {
     const bad = (why) => wrong.push(`${m.id}: ${why}`)
     if (!m.id || seen.has(m.id)) bad('the id is missing or used twice'); seen.add(m.id)
     if (!Number.isInteger(m.year)) bad('no year')
     if (!m.title || !m.text) bad('no title or no words')
-    if (m.label && !LABELS.includes(m.label)) bad("a label we don't use")
     for (const id of m.people ?? []) if (!people.has(id)) bad(`${id} isn't in the family file`)
     if (m.picture && !pictures.has(m.picture)) bad("its picture isn't in the finds list")
     if (/politis|\b\d{3}-\d{2}-\d{4}\b/i.test(JSON.stringify([m.title, m.text, m.place, m.date, m.source]))) bad('it has words that never go on the site')
@@ -46,7 +46,7 @@ export function cleanMoments(list, people, pictures) {
     let show = null
     try { show = ruleIn(m.note) } catch (e) { bad(e.message) }
     if (show === 'words' && m.picture) bad('it has a picture, and its note says never to show one')
-    return { id: m.id, year: m.year, date: m.date ?? '', title: m.title, text: m.text, people: m.people ?? [], label: m.label ?? null, picture: m.picture ?? null, place: m.place ?? '', ...(m.picture ? { source: pictured(String(m.source ?? ''), m.year) } : {}), ...(show ? { show } : {}) }
+    return { id: m.id, year: m.year, date: m.date ?? '', title: m.title, text: m.text, people: m.people ?? [], ...note(m), picture: m.picture ?? null, place: m.place ?? '', ...(m.picture ? { source: pictured(String(m.source ?? ''), m.year) } : {}), ...(show ? { show } : {}) }
   })
   if (wrong.length) throw new Error(`\n- ${wrong.join('\n- ')}`)
   return moments
@@ -104,7 +104,7 @@ export function copyMoments(data) {
   const family = read(path.join(data, 'family/family.json')), finds = read(path.join(data, 'finds/finds.json')), pictures = picturesIn(finds)
   const files = readdirSync(from).filter((n) => /^moments.*\.json$/.test(n)).sort()
   const people = new Set([...family.people, ...(family.relatives ?? [])].map((p) => p.id)), marks = path.join(from, 'summary-looks.json'), cuts = path.join(data, 'parts/views/timeline-cuts.json'), short = path.join(data, 'parts/views/timeline-short.json')
-  let moments = shorten(looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), existsSync(short) ? read(short) : null)
+  let moments = shorten(looksFor(cleanMoments(files.flatMap((n) => read(path.join(from, n)).moments), people, pictures, livingIn(family)), existsSync(marks) ? read(marks) : null, existsSync(cuts) ? read(cuts) : null, pictures, path.join(data, 'finds')), existsSync(short) ? read(short) : null)
   const rules = path.join(data, 'site-content/picture-rules.json')
   if (existsSync(rules)) moments = keepWhole(moments, read(rules))
   if (!moments.length) throw new Error('there are no moments in it')

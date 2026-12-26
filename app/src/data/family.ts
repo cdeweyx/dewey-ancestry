@@ -1,18 +1,12 @@
-import type { Label, Person, Site, Spot } from './types.ts'
+import type { Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
 import { callsThemWed, recordWeds, saysTheyWed } from './wed.ts'
 export { callThem, cap, nameFor, relationWord } from './words.ts'
 
 export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | null }
 
-/** What's said about one step, from a parent to their child, when it isn't on record. The words go beside the line, on a person's page and in the Summary. */
-export const doubtOf = (from: Pick<Step, 'person'>, to: Pick<Step, 'person'>): Label | '' => { const l = to.person.parents.find((q) => q.id === from.person.id)?.label; return !l || l === 'On record' ? '' : l === 'In the family tree' ? 'Family story' : l }
-/** The one rule for a broken line, in every view: only Family story breaks it. Probably stays whole. */
-export const breaks = (l: Label | '' | null | undefined) => l === 'Family story' || l === 'In the family tree'
-/** The word beside each row of a line: the first of each kind has it. A fold stands for several steps, and the one that breaks its line is the one it says. */
-export const wordsFor = (rows: Label[][]) => { const said = new Set<Label>(); return rows.map((d) => { const l = d.find(breaks) ?? d.find((x) => !said.has(x)); if (!l || said.has(l)) return undefined; said.add(l); return l }) }
-/** What's said about a step, for somebody listening. It comes after the child's name: "probably Bartholomew’s child". */
-export const heardDoubt = (l: Label, parent: string) => (l === 'Probably' ? `probably ${own(parent)} child` : `${own(parent)} child: ${l.replace("'", '’')}`)
+/** Why we aren't sure of one step, from a parent to their child, when there's a reason. */
+export const unsureStep = (from: Person, to: Person) => to.parents.find((q) => q.id === from.id)?.unsure
 
 export interface Family {
   site: Site
@@ -97,7 +91,6 @@ export function buildFamily(site: Site): Family {
     first: years.length ? Math.min(...years) : 1500,
     last: years.length ? Math.max(...years) : 1950,
   }
-  for (const p of all) p.near = p.living || closeness(f, p) < 2.7 // cousins are 2.6, their children 2.8, and great-grandparents 3
   return f
 }
 
@@ -176,6 +169,8 @@ export function childOf(f: Family, p: Person): string {
   const is = manOrWoman(f, p)
   return `${is === 'man' ? 'Son' : is === 'woman' ? 'Daughter' : 'Child'} of ${who}`
 }
+/** Whose child somebody is, in a word or two, for a step on the red line: "Walter’s son". */
+export const stepWord = (f: Family, parent: Person, child: Person) => { const who = firstName(parent), is = { man: 'son', woman: 'daughter', '': 'child' }[manOrWoman(f, child) ?? '']; return who ? `${who}’s ${is}` : is[0].toUpperCase() + is.slice(1) }
 /** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
 export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 const firsts = new WeakMap<Site, Set<string>>()

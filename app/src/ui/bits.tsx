@@ -1,7 +1,7 @@
 import { picturesOf } from '../data/chapters.ts'
 import type { Family } from '../data/family.ts'
 import type { Person, Picture as Pic } from '../data/types.ts'
-import { kindWord, underName } from '../data/words.ts'
+import { underName } from '../data/words.ts'
 import { type ComponentChildren, Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Part } from './fit.ts'
@@ -17,11 +17,11 @@ export function Picture({ pic, width, alt, class: cls, part }: { pic: Pic; width
   return <img loading="lazy" decoding="async" class={cls} data-part={part?.join(' ')} alt={alt} width={pic.width} height={pic.height} draggable={false} onError={() => setBad(true)} sizes={width} srcset={pic.sizes.map((s) => `${s.src} ${s.w}w`).join(', ')} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} />
 }
 
-/** The space before a label that follows some words. It goes away when the label drops to the next line, so nothing is left indented. */
+/** The space before "Record", after some words. It goes away when that drops to the next line, so nothing is left indented. */
 export const Gap = () => <span class="gap"> </span>
 export const faceOf = (p: Person) => picturesOf(p).find((x) => x.face) ?? null
-/** What to call a picture: its title, or a short caption, or just what kind of thing it is. */
-export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : kindWord(x.kind)))
+/** What to call a picture: its title, or a short caption, or just what it is. */
+export const picName = (x: Pic) => tidy(x.title || (x.caption && x.caption.length < 60 ? x.caption.replace(/\.$/, '') : '') || (x.face ? 'Portrait' : x.kind === 'Record' || x.kind === 'Photo' ? x.kind : 'Picture'))
 export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' && p && x.face ? `${p.name.short}` : x.title, x.caption].filter(Boolean).join('. '))
 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */

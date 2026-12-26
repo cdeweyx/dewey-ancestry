@@ -11,7 +11,7 @@ import path from 'node:path'
 import { DATA, REPO } from './data-folder.mjs'
 import { fingerprint, traces } from './verify.mjs'
 
-const OURS = new Set(['app/public/icon.svg', 'app/public/fonts/hanken.woff2', 'app/public/fonts/goudy.woff2', 'samples/pictures/walter.svg', 'samples/pictures/page.svg', 'samples/ready/bench.svg', 'samples/ready/directory.svg', 'samples/ready/harbour.svg', 'samples/ready/ship-list.svg', 'samples/ready/street.svg', 'tools/site/icon.icns'])
+const OURS = new Set(['app/public/icon.svg', 'app/public/favicon.ico', 'app/public/fonts/hanken.woff2', 'app/public/fonts/goudy.woff2', 'samples/pictures/walter.svg', 'samples/pictures/page.svg', 'samples/ready/bench.svg', 'samples/ready/directory.svg', 'samples/ready/harbour.svg', 'samples/ready/ship-list.svg', 'samples/ready/street.svg', 'tools/site/icon.icns'])
 const TEXT = /\.(m?[jt]sx?|jsonc?|html|css|md|txt|py|sh|yml|yaml|toml|svg|plist|csv|webmanifest)$|^(\.gitignore|\.gitkeep|LICENSE|README)$/i
 const BINARY_OK = /\.(woff2|icns)$/
 // Names of historic public people, such as mapmakers, are fine.

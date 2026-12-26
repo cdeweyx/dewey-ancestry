@@ -15,7 +15,7 @@ Pick somebody and you drop to their home, open their things, and keep going unti
 ## The views
 
 - **Overview** is the main view: the live map you fly over, described below as the view from above.
-- **The others** are Tree, Artifacts, Timeline, Places and Summary.
+- **The others** are Tree, Artifacts, Places, Timeline and Story.
 - **Find someone** is a glass search control.
 - **The plain list stays.**
 
@@ -39,8 +39,8 @@ Dragging, scrolling or pinching does all of it, and so does tapping. There's a b
 How a person looks tells you how well we know the way back to them.
 
 - **Solid:** every parent link between you and them has a source.
-- **Faint, labeled "Family story":** at least one link has no source. Everyone behind that link is faint too, however good their own records are.
-- **A source isn't always proof.** Some sources back a link without naming the parent. So a solid person's card says in words how strong the weakest link is: "A record names the parent at every step", or "One step rests on a source that doesn't name the parent".
+- **Faint:** at least one link has no source. Everyone behind that link is faint too, however good their own records are.
+- **A source isn't always proof.** Some sources back a link without naming the parent.
 - **"On record" is stricter than solid.** A parent link only says On record when somebody has read a record that names the parent.
 - **Dates that can't be right break the chain,** like a child born before their parent. Everyone behind that link is faint until somebody checks it.
 - **No landing without a record.** A faint person can have a bubble and a card, but you can't land at their home.
@@ -97,7 +97,7 @@ The view from above needs one old map for each era and part of the world, wide e
 4. **We only know the country.** You see an old map of it, and the bubble sits at the edge: "Every record gives only the country."
 5. **Nothing shows that place that early.** The ground goes to blank paper: "No map we've found goes back this far."
 
-**What's real and what we drew.** The outline and number of floors come from the map, when it gives them. Roof shapes, trees, light, weather and moving water are ours, so the view says **Drawing** and names the map it's based on. As you go back, a building leaves at the first map that draws buildings and doesn't have it. We say "not on the 1903 map", and never guess the year it was built.
+**What's real and what we drew.** The outline and number of floors come from the map, when it gives them. Roof shapes, trees, light, weather and moving water are ours. As you go back, a building leaves at the first map that draws buildings and doesn't have it. We say "not on the 1903 map", and never guess the year it was built.
 
 ## The check on the tree
 
@@ -136,8 +136,7 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 
 ## Keeping it true
 
-- Every statement says one of four things in words: **On record, Probably, Family story, We don't know.**
-- Every picture says **Photo, Record, From the time,** or **Drawing.**
+- The research gives every statement one of four labels: **On record, Probably, Family story, We don't know.** They stay in the data folder. The site shows a "?" with the reason, only where we truly aren't sure, and leaves out what's in between.
 - No invented faces, voices or quotes. No colorizing. No stranger's face or profile for a relative.
 - A caption says only what the picture or the page shows.
 - A parent link with no source is **Family story**, and so is everyone behind it. A link with a source that doesn't name the parent is **Probably**.
@@ -189,12 +188,12 @@ Everything goes in `~/Documents/development/projects.nosync/dewey-ancestry-data`
 | # | The change, in plain words | Where it lands | Answer |
 |---|---|---|---|
 | 1 | The first thing we build is the flight with one real person. It starts only after the links behind that person are checked and there's a page we're allowed to show | Everything | Yes |
-| 2 | We draw rooftops and trees from the old maps and label them Drawing | The landing | Yes. Without it, you land on flat paper |
+| 2 | We draw rooftops and trees from the old maps | The landing | Yes. Without it, you land on flat paper |
 | 3 | Time comes first in the view from above, and place second. This replaces the choice between one town, several towns and the fanlight | The view from above | Yes, Conor's call |
 | 4 | We can look up old maps by town or county and year on library and government sites, and never send a person's name | The maps | Yes |
 | 5 | Living people show the same as everyone else. The one limit is that nobody searches for them online. This replaces asking each person first | Everywhere, the hosted site too, behind the password | Yes, Conor's call |
-| 6 | Solid needs a source at every step, and the card says how strong the weakest link is. Everyone else is faint, says Family story, and has no landing | The view from above and each person's card | The Lead's call, for Conor to change |
-| 7 | The live map is the main view, called Overview. The others are Tree, Artifacts, Timeline, Places and Summary | The whole site | Yes |
+| 6 | Solid needs a source at every step. Everyone else is faint, and has no landing | The view from above and each person's card | The Lead's call, for Conor to change |
+| 7 | The live map is the main view, called Overview. The others are Tree, Artifacts, Places, Timeline and Story | The whole site | Yes |
 | 8 | Find someone is a glass search control. The plain list stays | Every view | Yes |
 | 9 | The site is hosted at `ancestry.conordewey.com`, behind a password, at $0 | Hosting | Yes |
 

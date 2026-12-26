@@ -11,6 +11,7 @@ import { came, closeTo, go, href, parse, pushOver, putOver, useRoute, type Route
 import { useSettings, useSmall, useTall } from './settings.ts'
 import { faceOf, lastPressed } from './ui/bits.tsx'
 import { closestSay, kinInside, kinLine, kinWord, madeUpSay } from './data/words.ts'
+import { Credits } from './ui/credits.tsx'
 import { Everyone } from './ui/everyone.tsx'
 import { Find } from './ui/find.tsx'
 import { Ground } from './ui/ground.tsx'
@@ -70,9 +71,9 @@ export function App({ f: family }: { f: Family }) {
   const last = useRef(route), under = useRef<Route | null>(null), someone = useRef<string | null>(null)
   if (last.current !== route) { under.current = last.current; before.current = route.at === 'home' && pageOn(last.current) === route.id && came.byPress ? route.id : null; last.current = route }
   leftAt(route, small); someone.current = pageOn(route) ?? someone.current
-  const list = route.at === 'list', every = route.at === 'everyone' ? route : null, view = route.at === 'view' ? route : null
+  const list = route.at === 'list', every = route.at === 'everyone' ? route : null, view = route.at === 'view' ? route : null, credits = route.at === 'credits'
   // The list and the views beside the map cover it. The map is put away meanwhile, and never loads just to wait behind them.
-  const away = list || !!every || !!view
+  const away = list || !!every || !!view || credits
   live.current = { route, away }
   const person = route.at === 'person' || route.at === 'home' ? f.get(route.id) : undefined
   /** On a phone, somebody's place on the map without their page over it. Pressing their face opens the page. */
@@ -182,7 +183,7 @@ export function App({ f: family }: { f: Family }) {
           const x = face[Math.min(1, face.length - 1)], src = new URL(x.src, document.baseURI).href
           return pic.max && x.w < 300 ? { src, max: Math.round(x.w / 4.6) } : src // a small print stays small enough to be sharp
         },
-        record: (id) => { const r = f.site.records?.[id]; return r ? { ...r, src: new URL(r.src, document.baseURI).href } : null },
+        record: (id) => { const r = f.site.records?.[id]; return r ? { ...r, label: '', src: new URL(r.src, document.baseURI).href } : null },
         words: (id) => { const p = f.get(id); return p ? { name: nameFor(f, p), kin: kinWord(f, p), line: kinLine(f, p) } : null },
         quality: small ? 'light' : 'full', reduced: s.still || still.has(), onProgress: setPart, // the still is the way in, so the land doesn't need its own fade
       })
@@ -288,7 +289,7 @@ export function App({ f: family }: { f: Family }) {
     else fly((x) => x.select(null))
   }, [route.at, person?.id, state])
   // A browser keeps every title in its history, so online a title says the view and never whose page it is.
-  useEffect(() => { const who = f.site.hosted ? null : person ?? (view?.person ? f.get(view.person) : null), at = who ? nameFor(f, who) : list || every ? 'Everyone' : view ? labelOf(view.view) : ''; document.title = at ? `${at}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view])
+  useEffect(() => { const who = f.site.hosted ? null : person ?? (view?.person ? f.get(view.person) : null), at = who ? nameFor(f, who) : credits ? 'Credits' : list || every ? 'Everyone' : view ? labelOf(view.view) : ''; document.title = at ? `${at}, ${f.site.title}` : f.site.title }, [person?.id, list, every, view, credits])
 
   const open = (id: string) => go(every ? { at: 'everyone', id } : view ? { ...view, person: id, chapter: undefined } : { at: 'person', id })
   /** From a page with no map in it. A computer has room for the map and the page. A phone doesn't, so there it's only the map, and Back brings the page back. */
@@ -388,7 +389,7 @@ export function App({ f: family }: { f: Family }) {
       {!away && <main class={`hud${person && route.at === "person" && !seen ? " with-person" : ""}`} id="main" inert={shut || undefined}>
         {route.at === 'above' && switching && <h1 class="sr">{f.site.title}</h1>}
         {route.at === 'above' && !dim && f.site.madeUp && <p class="made-up dw dw-small">{madeUpSay(f.site)}</p>}
-        {(ground ?? down) && f.get(ground ?? down) && <Ground key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
+        {(ground ?? down) && f.get(ground ?? down) && <Ground onPicture={picture} covered={!!over} key={ground ?? down} f={f} p={f.get(ground ?? down)!} still={s.still} small={small} gone={!ground} rise={rise} onRisen={() => risen.current()} join={join} out={out} arrive={() => (state === 'ok' ? Promise.race([arriving.current, new Promise((ok) => setTimeout(ok, 9000))]) : Promise.resolve())} onInset={(i) => { groundInset.current = i; tellInset() }} onShown={(on) => { if (on) flight.current?.setActive(false, { unload: small }); setLanded(on) }} onLeave={() => { const id = (ground ?? down)!; if (before.current === id) history.back(); else go({ at: 'person', id }) }} />}
         {state === 'loading' && !asked && (slow || !still.has()) && <div class="center-say pane"><p role="status">Opening the map…</p>{slow && <button class="btn" onClick={() => go({ at: 'everyone', id: null })}>Everyone</button>}</div>}
         {(state === 'bad' || asked) && <Broken busy={state !== 'bad'} onRetry={askAgain} onList={() => go({ at: 'everyone', id: person?.id ?? null })} />}
         {route.at !== 'home' && <>
@@ -409,6 +410,7 @@ export function App({ f: family }: { f: Family }) {
       {full && view && <Frame f={f} route={view} last={someone.current} start={starts} small={small} still={s.still} inert={shut} room={room} lit={lit} onSheet={setSheet} onOffer={setOffers} onPicture={picture} />}
 
       {full && every && <Everyone f={f} searching={over?.is === 'find'} id={every.id} chapter={every.chapter} onChapter={read} small={small} canFly={state !== 'bad'} inert={shut} onOpen={open} onClose={() => closeTo({ at: 'everyone', id: null })} onSee={seeOnMap} onPicture={picture} />}
+      {full && credits && <Credits f={f} inert={shut} />}
       {switching && <div class="mist is-top" aria-hidden="true" />}
       {finds && <Find f={f} offers={offers} small={small} open={over?.is === 'find'} inert={over?.is === 'picture' && !small} onOpen={() => setOver({ is: 'find' })} onClose={() => setOver(null)} onPick={(id) => leaveOver(() => open(id))} onOffer={(o) => leaveOver(o.go)} onEveryone={every ? null : () => leaveOver(() => go({ at: 'everyone', id: null }))} onLit={setLit} onInset={takeRoom} />}
       {picked && <OpenPicture key={nth.current} f={f} list={picked.list} start={picked.i} from={picked.from} button={picked.button} onTurn={turned} small={small} still={s.still} high={list} leaving={!over} onClose={() => setOver(null)} onGone={() => { left.current = null; redraw((n) => n + 1) }} openPerson={openFrom} />}

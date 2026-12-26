@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { papersIn } from '../app/src/data/papers.ts'
 import type { Picture } from '../app/src/data/types.ts'
-import { beside } from '../app/src/data/words.ts'
 
 // Everybody and every place here is made up.
 const pic = (id: string, year: number | null, source: string, more: Partial<Picture> = {}) => ({ id, year, source, title: id, kind: 'Record', ...more }) as Picture
@@ -51,12 +50,4 @@ test('a picture kept for one story, or that isn’t a record, never opens from h
   assert.deepEqual(links([{ ...KENT, wall: false } as Picture], '1900 census'), [])
   assert.deepEqual(links([{ ...KENT, kind: 'Photo' } as Picture], '1900 census'), [])
   assert.deepEqual(links([{ ...KENT, wall: false } as Picture, OSLO], '1900 census'), [])
-})
-test('"Probably" is said once, by one rule for every view', () => {
-  assert.equal(beside('Probably', 'Probably born in Ohio.'), null)
-  assert.equal(beside('Probably', 'The Walter here is probably him.'), null)
-  assert.equal(beside('Probably', 'Born in Ohio.'), 'Probably')
-  assert.equal(beside('Probably', 'An improbably long name.'), 'Probably')
-  assert.equal(beside('Family story', 'Probably born in Ohio.'), 'Family story')
-  assert.equal(beside(null, 'Born.'), null)
 })

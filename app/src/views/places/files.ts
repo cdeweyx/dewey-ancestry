@@ -1,4 +1,3 @@
-import type { Label } from '../../data/types.ts'
 import { type Atlas, NO_ATLAS } from './count.ts'
 
 /** A picture of the land, and where it sits on the paper. */
@@ -6,10 +5,12 @@ export interface Land { x: number; y: number; w: number; h: number; sizes: { w: 
 export interface Close extends Land { /** what has to be seen: its middle, then its size */ focus: [number, number, number, number] }
 export interface Lands { /** the one the whole map is */ map: Land; /** what the map moves in to */ close: Record<string, Close>; /** a place's own, a round one, and a small one for a list */ land: Record<string, Land>; round: Record<string, Land>; row: Record<string, Land> }
 /** Written and checked lines for a place, and for a move from one to another. */
-export interface Move { from: string; to: string; words: string; label: Label; people: string[] }
+export interface Move { from: string; to: string; words: string; unsure?: string; people: string[] }
+/** A paragraph we aren't sure of, with why. Any other is only its words. */
+export interface Paragraph { text: string; unsure?: string }
 /** A longer piece about a place. A picture comes after the paragraph it belongs to, counting from 1. */
-export interface Chapter { title: string; paragraphs: string[]; pictures: { find: string; caption: string; after: number }[] }
-export interface Words { places: Record<string, { text: string; label: Label | null; chapter?: Chapter }>; moves: Move[]; crossings: { text: string; label: Label | null; chapter?: Chapter } | null }
+export interface Chapter { title: string; paragraphs: (string | Paragraph)[]; pictures: { find: string; caption: string; after: number }[] }
+export interface Words { places: Record<string, { text: string; unsure?: string; chapter?: Chapter }>; moves: Move[]; crossings: { text: string; unsure?: string; chapter?: Chapter } | null }
 export interface Files { atlas: Atlas; lands: Lands | null; words: Words; /** the map is there, and it didn't come */ failed?: boolean }
 
 const NO_WORDS: Words = { places: {}, moves: [], crossings: null }

@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { MEANS, nameFor } from '../../data/words.ts'
+import { nameFor } from '../../data/words.ts'
 import { Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
-import type { Label, Picture as Pic } from '../../data/types.ts'
+import type { Picture as Pic } from '../../data/types.ts'
 import { Columns, PartOf, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'
 import { PictureRow, whole } from '../../ui/picture-row.tsx'
+import { Words } from '../../ui/unsure.tsx'
 import type { ViewProps } from '../view.ts'
-import { frameFor, lastWord, type Moment } from './moments.ts'
+import { frameFor, type Moment } from './moments.ts'
 import { Years } from './years.tsx'
 import { MomentSheet } from './sheet.tsx'
 import { slideFor, useHold } from './room.ts'
@@ -113,13 +114,12 @@ export function Rows({ f, moments, at, start, setPath, openPerson, openPicture, 
 const faded = (m: Moment, lit: ViewProps['lit']) => (lit && !m.people.some((p) => lit.has(p.id)) ? 'tl-faded' : undefined)
 /** A strip too thin to be cut this small says nothing, so the year stands there, as it does with no picture. */
 const standsIn = (m: Moment) => !m.pic || m.small === false
-/** The year is said once: here, or where the picture would be. How sure we are waits for the words it's about, since beside a title alone it reads as doubt about the title. */
+/** The year is said once: here, or where the picture would be. A "?" waits for the words it's about, since beside a title alone it reads as doubt about the title. */
 const under = (m: Moment) => [standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', ')
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
 /** One moment. On a computer the year, the title and the people hold still beside the picture and the words. On a phone it all goes down one edge. */
 function One({ m, f, moments, small = false, person, openPerson, openPicture, heading }: OneProps) {
-  const [why, setWhy] = useState(false), [rest, last] = lastWord(tidy(m.text))
   const see = () => { const all = [...new Set(moments.flatMap((k) => k.pic ?? []))]; openPicture(all, all.indexOf(m.pic!)) }
   const lead = <>
     <p class="dw-year"><span class="sr">{m.date}</span><span aria-hidden="true">{m.year}</span></p>
@@ -127,7 +127,7 @@ function One({ m, f, moments, small = false, person, openPerson, openPicture, he
   </>
   const who = m.people.length > 0 && <ul class="tl-who">{m.people.map((p, i) => <li key={p.id}><button aria-current={person === p.id ? 'true' : undefined} onClick={() => openPerson(p.id)}><span class="tl-whom"><span class="dw-name">{nameFor(f, p)}</span>{m.says[i] && <span class="dw-small">{tidy(m.says[i])}</span>}</span><Round p={p} /></button></li>)}</ul>
   const seen = m.pic && (small ? <Shot m={m} pic={m.pic} onOpen={see} /> : <Print pic={m.pic} part={m.part} cut={m.cuts.part} mark={m.mark} alt={altFor(m.pic)} onOpen={see} />)
-  const more = <p class="dw-story">{rest}<span class="tl-last">{last} {m.label && <Sure label={m.label} on={why} onPress={() => setWhy(!why)} />}</span></p>
+  const more = <p class="dw-story"><Words text={tidy(m.text)} unsure={m.unsure} /></p>
   return small ? <article><div class="tl-lead">{lead}</div>{seen}<div class="tl-more">{more}{who}</div></article>
     : <article><Columns left={<>{lead}{who}</>}>{seen}<div class="tl-more">{more}</div></Columns></article>
 }
@@ -144,9 +144,4 @@ function Shot({ m, pic, onOpen }: { m: Moment; pic: Pic; onOpen(): void }) {
       <figcaption>{tidy(m.brief) || picName(pic)}</figcaption>
     </figure>
   )
-}
-/** How sure we are, at the end of the words. A press says what that means. */
-function Sure({ label, on, onPress }: { label: Label; on: boolean; onPress(): void }) {
-  if (!MEANS[label]) return <span class="tl-sure"><span class="dw-small">{tidy(label)}</span></span>
-  return <span class="tl-sure"><button aria-expanded={on} onClick={onPress}><span>{tidy(label)}</span></button><span class="tl-means" role="status">{on && MEANS[label]}</span></span>
 }

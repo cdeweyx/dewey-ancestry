@@ -6,21 +6,17 @@ const WIDEST = 1600
 /** How wide a few words are in the title's type, or in the small one under it. */
 export interface Type { title(text: string): number; small(text: string): number; /** how tall one line of each is */ lines: [number, number] }
 
-/** How many lines these take, turned wherever a word doesn't fit. A label stays in one piece when it can. */
-export function linesAt(words: number[], space: number, w: number, label: number[] = []): number {
+/** How many lines these take, turned wherever a word doesn't fit. */
+export function linesAt(words: number[], space: number, w: number): number {
   let n = words.length ? 1 : 0, at = 0
-  const add = (x: number) => { if (at && at + space + x > w) { n++; at = x } else at += (at ? space : 0) + x }
-  words.forEach(add)
-  if (!label.length) return n
-  const all = label.reduce((a, b) => a + space + b)
-  if (at && at + space + all <= w) return n
-  return n + linesAt(label, space, w)
+  for (const x of words) { if (at && at + space + x > w) { n++; at = x } else at += (at ? space : 0) + x }
+  return n
 }
 /** The way down from one print to the next in a column this wide, with the first one's title and the line under it between them. It's asked thousands of times, so where the lines turn is worked out once. */
-export function wordsOf(title: string, under: string, label: string, type: Type): (w: number) => number {
+export function wordsOf(title: string, under: string, type: Type): (w: number) => number {
   const [a, b] = type.lines, split = (s: string, by: (t: string) => number) => s.split(' ').filter(Boolean).map(by)
-  const top = split(title, type.title), low = split(under, type.small), sure = split(label, type.small), one = type.title('a a') - 2 * type.title('a'), two = type.small('a a') - 2 * type.small('a')
-  const at = (w: number) => COLUMNS.words - 21 - 20.25 + a * linesAt(top, one, w - 0.5) + b * linesAt(low, two, w - 0.5, sure)
+  const top = split(title, type.title), low = split(under, type.small), one = type.title('a a') - 2 * type.title('a'), two = type.small('a a') - 2 * type.small('a')
+  const at = (w: number) => COLUMNS.words - 21 - 20.25 + a * linesAt(top, one, w - 0.5) + b * linesAt(low, two, w - 0.5)
   // Every width where a line turns, narrowest first, and how much room it takes from there on.
   const from: number[] = [], room: number[] = []
   for (let w = SIDEWAYS.narrow, least = at(WIDEST); ;) {
@@ -32,10 +28,10 @@ export function wordsOf(title: string, under: string, label: string, type: Type)
 }
 
 /** The narrowest its words may be: a word is never broken in two. With `lines`, the title and the line under it take no more than that many each, unless that asks for more than `most`. */
-export function leastOf(title: string, under: string, label: string, type: Type, lines?: [number, number], most = 0): number {
-  const split = (s: string, by: (t: string) => number) => s.split(' ').filter(Boolean).map(by), top = split(title, type.title), low = split(under, type.small), sure = split(label, type.small)
-  const word = Math.ceil(Math.max(0, ...top, ...low, ...sure)) + 1; if (!lines) return word
-  const one = type.title('a a') - 2 * type.title('a'), two = type.small('a a') - 2 * type.small('a'), fits = (w: number) => linesAt(top, one, w - 1) <= lines[0] && linesAt(low, two, w - 1, sure) <= lines[1]
+export function leastOf(title: string, under: string, type: Type, lines?: [number, number], most = 0): number {
+  const split = (s: string, by: (t: string) => number) => s.split(' ').filter(Boolean).map(by), top = split(title, type.title), low = split(under, type.small)
+  const word = Math.ceil(Math.max(0, ...top, ...low)) + 1; if (!lines) return word
+  const one = type.title('a a') - 2 * type.title('a'), two = type.small('a a') - 2 * type.small('a'), fits = (w: number) => linesAt(top, one, w - 1) <= lines[0] && linesAt(low, two, w - 1) <= lines[1]
   let w = word; while (w < most && !fits(w)) w += 4
   return w
 }

@@ -18,7 +18,7 @@ const left = new Map<string, number>()
 /** Everybody arrives one after the other the first time, and never again. */
 let arrived = false
 /** Their years on a card, as their page has them: "1822 to 1896" or "Probably 1822 to 1896". Nothing at all when we don't know any. */
-const Lived = ({ p }: { p: Person }) => { const { years } = yearsOf(p); return years ? <small>{years}</small> : null }
+const Lived = ({ p }: { p: Person }) => { const years = yearsOf(p); return years ? <small>{years}</small> : null }
 /** Their face, in every size there is. */
 const faceOf = (p: Person) => { const face = picturesOf(p).find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null }
 /** The drawing keeps its shape down to this size, and past it the whole thing gets smaller. */
@@ -87,7 +87,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       openPerson(n.id); queueMicrotask(() => setTimeout(() => { upTo.current = undefined }, 300))
     },
     over(o) { walk([o.id]) },
-    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kin.word(p), lower(yearsOf(p).years), yearsOf(p).label].filter(Boolean).join(', ') },
+    say(n) { const p = n.id ? f.get(n.id) : null; return !p ? n.label!.lines.join(' ') : n.label?.link ? n.label.lines[0] : [kin.name(p), kin.word(p), lower(yearsOf(p))].filter(Boolean).join(', ') },
     sayOver: (o) => `Everybody before ${kin.name(f.get(o.id)!)}`,
     empty() {},
     point(n) { setCard(n?.slot ? n.slot.person : null) },

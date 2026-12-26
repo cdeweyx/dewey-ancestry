@@ -3,14 +3,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Family } from '../data/family.ts'
 import { nameFor } from '../data/family.ts'
 import { kinLine, longest } from '../data/words.ts'
-import type { Label, Person } from '../data/types.ts'
+import { picturesOf } from '../data/chapters.ts'
+import type { Person, Picture } from '../data/types.ts'
 import type { Inset } from '../flight/types.ts'
 import { pushOver } from '../route.ts'
 import { loadLanding, type LandStep, type OnTheGround, type Words } from '../landing.ts'
 import { tidy, useFocusHere } from './bits.tsx'
-import { Told, Years } from './person.tsx'
+import { Known, Told, Years } from './person.tsx'
 import { Icon } from './icons.tsx'
-import { Grip, edge, usePull } from './sheet.tsx'
+import { Grip, edge, moreBelow, usePull } from './sheet.tsx'
 
 const DEEP: Record<LandStep, number> = { land: 0, page: 1, ink: 2 }
 const deep = (): number => history.state?.deep ?? 0
@@ -19,14 +20,17 @@ const deep = (): number => history.state?.deep ?? 0
 function GroundSheet({ small, label, ready, back, ink, children }: { small: boolean; label: string; /** Its words are here. Until then it has the name. */ ready: boolean; /** Coming back from the ink */ back: boolean; ink(): boolean; children: ComponentChildren }) {
   const { box, full, go, on } = usePull({ small, enter: back, quit: ink })
   useLayoutEffect(() => { const e = box.current!; if (!ready || !e.style.minHeight) return; const was = e.offsetHeight; e.style.minHeight = ''; edge(e, was) }, [ready])
-  return <section ref={box} class={`sheet dw ground-sheet${full ? ' full' : ''}`} data-wait={!ready} aria-label={label} {...on}>{small && <Grip full={full} go={go} />}{children}</section>
+  // Pulling it up is only offered when there's more of it to see.
+  const [more, setMore] = useState(true)
+  useLayoutEffect(() => { const e = box.current!, look = () => setMore(moreBelow(e)), o = new ResizeObserver(look); look(); o.observe(e); return () => o.disconnect() }, [])
+  return <section ref={box} class={`sheet dw ground-sheet${full ? ' full' : ''}`} data-wait={!ready} aria-label={label} {...on}>{small && more && <Grip full={full} go={go} />}{children}</section>
 }
 
 /**
  * On the ground at somebody's place: the land, their page, and the ink of their name. One way back the whole time.
  * `join` hands over the flight's canvas once it's low over the town, or null when the ground has to open by itself.
  */
-export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, rise, out, arrive, join, onInset }: { f: Family; p: Person; still: boolean; small: boolean; gone: boolean; rise: boolean; out: boolean; arrive(): Promise<unknown>; join(): { canvas: HTMLCanvasElement; flight: unknown } | null; onRisen(): void; onInset(i: Inset): void; onLeave(): void; onShown(on: boolean): void }) {
+export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, rise, out, arrive, join, onInset, onPicture, covered }: { onPicture(l: Picture[], i: number): void; /** A picture is open over it */ covered: boolean; f: Family; p: Person; still: boolean; small: boolean; gone: boolean; rise: boolean; out: boolean; arrive(): Promise<unknown>; join(): { canvas: HTMLCanvasElement; flight: unknown } | null; onRisen(): void; onInset(i: Inset): void; onLeave(): void; onShown(on: boolean): void }) {
   const host = useRef<HTMLDivElement>(null)
   const land = useRef<OnTheGround | null>(null)
   const [words, setWords] = useState<Words | null>(null)
@@ -95,9 +99,9 @@ export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, ri
     const f3 = () => { if (!location.hash.startsWith('#/home/')) return; const want = deep(); if (want < DEEP[now.current]) want === 1 ? land.current?.toPage() : land.current?.toLand() }
     addEventListener('popstate', f3); return () => removeEventListener('popstate', f3)
   }, [gone])
-  useEffect(() => { if (gone) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, gone])
+  useEffect(() => { if (gone || covered) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [step, gone, covered])
 
-  const lines = words ? (step === 'land' ? [...(year > 0.5 ? words.landOlder ?? [] : words.land), words.maps[year > 0.5 ? 1 : 0], words.drawing].filter(Boolean) : words.card ?? []) as { label: string; text: string; source: string }[] : []
+  const lines = (step === 'land' ? (year > 0.5 ? words?.landOlder : words?.land) : words?.card) ?? [], pics = picturesOf(p)
   return (
     <div class={`ground is-${step} ${state === 'ok' && !out ? 'on' : ''}${gone ? ' gone' : ''}`} inert={gone || undefined}>
       <div class="ground-host" ref={host} />
@@ -108,10 +112,10 @@ export function Ground({ f, p, still, small, onLeave, onShown, onRisen, gone, ri
         {step !== 'ink' && <GroundSheet ready={!!words} small={small} label={nameFor(f, p)} back={inked.current} ink={() => now.current === 'ink'}>
           <div class="sheet-scroll">
             <header class="who"><div><h2 ref={head} tabIndex={-1} class="dw-person" style={{ '--longest': longest(nameFor(f, p)) }}>{tidy(nameFor(f, p))}</h2><p class="dw-fact">{tidy(kinLine(f, p))}</p><Years p={p} /></div></header>
-            {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'See the Record' : 'Find the Name'}</span></button></div>}
-            {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">Map</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{(m as any).tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text)?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
-            {words && <div class="tolds">{lines.map((l, i) => <Told key={`${step} ${i}`} class="dw-caption" text={l.text} label={l.label.replace('’', "'") as Label} source={l.source} />)}</div>}
-            {step === 'page' && words?.credit && <p class="dw-small">{words.credit}</p>}
+            {words && (step === 'page' || !!words.card?.length) && <div class="acts-of"><button class="act dw-fact" disabled={state !== 'ok'} onClick={() => (step === 'land' ? land.current?.toPage() : land.current?.toInk())}><span class="dw-link">{step === 'land' ? 'Record' : 'Find the Name'}</span></button></div>}
+            {step === 'land' && words && words.maps.length > 1 && <fieldset class="map-years"><legend class="sr">Map</legend>{words.maps.map((m, i) => <label key={i}><input type="radio" name="map" checked={(year > 0.5 ? 1 : 0) === i} onChange={() => { setYear(i); land.current?.setYear(i) }} /><span>{m.tick ?? /\d{4}(?:[–-]\d{2,4}| and \d{4})?/.exec(m.text ?? '')?.[0].replace(/ and \d\d/, '–') ?? `Map ${i + 1}`}</span></label>)}</fieldset>}
+            {lines.length > 0 && <div class="tolds">{lines.map((l, i) => <Told key={`${step} ${i}`} class="dw-caption" text={l.text} unsure={l.unsure} />)}</div>}
+            <Known key={step} of={lines.map((l) => ({ when: '', text: lines.length > 1 ? l.text : '', source: l.source }))} pics={pics} onPicture={onPicture} />
           </div>
         </GroundSheet>}
         {step === 'ink' && words?.ink && <div class="reads pane" role="status"><b>{tidy(words.ink.title)}</b><p>{tidy(words.ink.note)}</p></div>}

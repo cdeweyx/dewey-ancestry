@@ -21,8 +21,8 @@ export default function Timeline(v: ViewProps) {
   return (
     <div class={`tl dw dw-wall${v.still ? ' tl-calm' : ''}`}>
       <h1 class="sr" ref={heading} tabIndex={-1}>Timeline</h1>
-      {bad ? <div class="tl-bad" role="alert"><p>The stories didn’t load.</p><button class="tl-link" onClick={() => tryAgain(() => setAgain(again + 1))}>Try Again</button></div>
-        : moments && (!moments.length ? <p class="tl-bad">There are no stories here yet.</p> : small ? <Rows {...v} moments={moments} at={at} /> : <Stories {...v} moments={moments} at={at} />)}
+      {bad ? <div class="tl-bad" role="alert"><p>The Timeline didn’t load.</p><button class="tl-link" onClick={() => tryAgain(() => setAgain(again + 1))}>Try Again</button></div>
+        : moments && (!moments.length ? <p class="tl-bad">There’s nothing here yet.</p> : small ? <Rows {...v} moments={moments} at={at} /> : <Stories {...v} moments={moments} at={at} />)}
     </div>
   )
 }

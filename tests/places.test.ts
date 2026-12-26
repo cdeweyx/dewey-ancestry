@@ -6,7 +6,7 @@ import type { Person, Site, Spot } from '../app/src/data/types.ts'
 import { areaFor, countPlaces, during, inOrder, inTurn, km, leaders, NO_ATLAS, type Atlas } from '../app/src/views/places/count.ts'
 import type { Move } from '../app/src/views/places/files.ts'
 import { type Dot, fitFor, lay, leanFor, type Own, whole } from '../app/src/views/places/lay.ts'
-import { aboard, afterName, cantPlace, leaving, nearest, nextSay, opening, sailings, shipShown, shipsSay, shotParts, whoSay, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
+import { aboard, afterName, cantPlace, leaving, nearest, nextSay, opening, sailings, shipShown, shipsSay, shotSays, whoSay, yearsBrief, yearsSay } from '../app/src/views/places/say.ts'
 import { offered } from '../app/src/data/search.ts'
 // @ts-expect-error a plain script
 import { ashore, shipsAshore } from '../tools/places/water.mjs'
@@ -115,7 +115,7 @@ test('the biggest place comes first, and the rest from the oldest', () => {
   assert.deepEqual(inTurn(got).map((a) => a.name), ['Ohio', 'Maine', 'Iowa', 'Utah'])
   assert.deepEqual(inTurn(count(NO_ATLAS)), [])
 })
-const move = (from: string, to: string, ...people: string[]): Move => ({ from, to, words: `${from} to ${to}`, label: 'On record', people })
+const move = (from: string, to: string, ...people: string[]): Move => ({ from, to, words: `${from} to ${to}`, people })
 test('a checked move with a stop on the way is told once, with the stop and the end', () => {
   const life = [spot('born', 1900, 'Ada, Ohio'), spot('home', 1920, 'Beloit, Iowa'), spot('died', 1950, 'Provo, Utah')], got = count(NO_ATLAS, person('a', ...life), person('b', ...life))
   const [one, ...more] = leaving(got, NO_ATLAS, [move('Ada, Ohio', 'Provo, Utah', 'a', 'b')], 'ohio', null, got.byId.get('ohio')!.stays)
@@ -191,10 +191,9 @@ test('past the great-grandparents, the people Conor comes from go before their b
   const got = nearest({ get: (id) => all.find((p) => p.id === id) }, all.map((p) => ({ person: p, spots: [], from: null, to: null, next: null })))
   assert.deepEqual(got.map((s) => s.person.id), ['grand', 'aunt', 'great', 'old', 'far', 'sister of an ancestor'])
 })
-test('a picture that isn’t the family’s says so, with a year or without', () => {
-  const look = (title: string, label: string | null) => ({ pic: { title, label, kind: 'From the time' }, shot: null, land: null }) as unknown as Parameters<typeof shotParts>[0]
-  for (const title of ['The harbor in the 1890s', 'The harbor']) for (const label of ['From the time', null]) assert.equal(shotParts(look(title, label)).length, 2)
-  assert.deepEqual(shotParts(look('The harbor in 1890', 'Probably')), ['The harbor in 1890', 'Probably'])
+test('under a place’s picture are the few words about it, and never where it came from', () => {
+  const look = (title: string) => ({ pic: { title, kind: 'From the time' }, shot: null, land: null }) as unknown as Parameters<typeof shotSays>[0]
+  assert.equal(shotSays(look('The harbor in the 1890s')), 'The harbor in the 1890s'); assert.equal(shotSays({ pic: null, shot: null, land: {} } as unknown as Parameters<typeof shotSays>[0]), '')
 })
 test('no ship’s line crosses land, in any size of window', () => {
   // A made-up island in the middle of a made-up sea, with a harbor on each side.
@@ -233,8 +232,8 @@ test('a small dot right against a bigger one waits, and a name keeps clear of a 
   assert.equal(lay([dot('picture', 440, 300, 40, { lead: true, r: 60 }), dot('small', 304, 300, 6)], 1000, 800, []).get('small'), 'l')
 })
 test('the ships in the order they sailed, with where each was going', () => {
-  const v = (id: string, year: number, landed: boolean) => ({ id, ship: id, year, landed, label: 'On record', people: [], from: { name: 'Ashport', at: [1, 1] }, to: { name: 'Newhaven', at: [2, 2] } })
-  const got = sailings({ voyages: [v('Swift', 1850, true), v('Heron', 1700, false)], ships: [{ id: 'Gull', ship: 'Gull', year: 1800, label: 'Probably', people: [] }] } as unknown as Atlas)
+  const v = (id: string, year: number, landed: boolean) => ({ id, ship: id, year, landed, people: [], from: { name: 'Ashport', at: [1, 1] }, to: { name: 'Newhaven', at: [2, 2] } })
+  const got = sailings({ voyages: [v('Swift', 1850, true), v('Heron', 1700, false)], ships: [{ id: 'Gull', ship: 'Gull', year: 1800, people: [] }] } as unknown as Atlas)
   assert.deepEqual(got.map((s) => [s.ship, s.way]), [['Heron', 'From Ashport, bound for Newhaven'], ['Gull', ''], ['Swift', 'Ashport to Newhaven']])
 })
 test('a long opening stops where a sentence does', () => {
