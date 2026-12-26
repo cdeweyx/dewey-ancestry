@@ -1,4 +1,5 @@
 import type { Family } from '../../data/family.ts'
+import type { FilmStory } from './film.ts'
 
 // The story as tools/site/story.mjs writes it: one step to a screen. Every rule about what may be shown is settled there.
 export interface Size { w: number; src: string }
@@ -23,13 +24,14 @@ export interface Step {
 }
 export interface Story { format: 2; title: string; names: { name: string; id: string }[]; steps: Step[] }
 
-const had = new Map<string, Promise<Story>>(), here = new Map<string, Story>()
+export type Told = Story | FilmStory
+const had = new Map<string, Promise<Told>>(), here = new Map<string, Told>()
 /** The story once it's been fetched. Coming back to the view draws it at once, so the page is where it was. */
 export const storyHere = (base: string | null) => (base ? here.get(base) ?? null : null)
-export function loadStory(base: string): Promise<Story> {
+export function loadStory(base: string): Promise<Told> {
   let p = had.get(base)
   if (!p) {
-    p = fetch(`${base}story.json`).then((r) => { if (!r.ok) throw new Error(`The story said ${r.status}`); return r.json() as Promise<Story> })
+    p = fetch(`${base}story.json`).then((r) => { if (!r.ok) throw new Error(`The story said ${r.status}`); return r.json() as Promise<Told> })
     had.set(base, p); p.then((s) => here.set(base, s), () => had.delete(base))
   }
   return p
