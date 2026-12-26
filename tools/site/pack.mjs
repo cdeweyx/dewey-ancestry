@@ -13,6 +13,7 @@ import { packChapters, readChapters } from './chapters.mjs'
 import { checkCuts, cutParts, sourcesOf } from './cuts.mjs'
 import { lostCouples, marriedOn } from './couples.mjs'
 import { cutOuts, ruled } from '../artifacts/which-pages.mjs'
+import { unknownFields } from './fields.mjs'
 import { behindDoor, listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
@@ -38,7 +39,13 @@ const label = (v) => { const s = str(v).replace('’', "'"); if (!LABELS.include
 
 /** The family's own words for a husband or wife, by their id. Only for somebody who's in `spouses`, and never an empty one. */
 const spouseSays = (p) => { const said = Object.entries(p.spouseSays ?? {}).flatMap(([id, w]) => (str(w) && (p.spouses ?? []).includes(id) ? [[id, str(w)]] : [])); return said.length ? { spouseSays: Object.fromEntries(said) } : {} }
-/** One person, with only the fields the site uses. No name in the file means an unnamed place in the family. */
+/** The opening on somebody's page. `doubt` is one sentence on why we aren't sure, and it's shown when "Probably" is pressed, so it stops the build anywhere it couldn't be. */
+const opening = (p) => {
+  const s = p.story, doubt = str(s?.doubt)
+  if (s?.doubt != null && (!doubt || !str(s.text) || label(s.label) !== 'Probably' || /^Probably\./.test(doubt))) throw new Error(`The opening for ${p.id} has a doubt that can't be shown. It takes a sentence that doesn't start with "Probably.", on an opening with words, labeled Probably`)
+  return str(s?.text) ? { text: str(s.text), label: label(s.label), source: str(s.source), year: null, ...(doubt ? { doubt } : {}) } : null
+}
+/** One person, with only the fields the site uses (fields.mjs has the list). No name in the file means an unnamed place in the family. */
 export function cleanPerson(p) {
   const parents = (p.parents ?? []).slice(0, 4).map((q) => ({ role: q.role, id: q.id ?? null, ...(q.why ? { why: str(q.why) } : {}), ...(q.label ? { label: label(q.label) } : {}), ...Object.fromEntries(['record', 'held', 'says'].filter((k) => str(q[k]) && !(k === 'held' && /\bnot (held|opened)\b/i.test(q[k]))).map((k) => [k, str(q[k])])) }))
   const living = p.living !== false
@@ -51,7 +58,7 @@ export function cleanPerson(p) {
     born: when(p.born), died: when(p.died),
     places: (p.places ?? []).map((s) => ({ kind: s.kind, year: s.year ?? null, until: s.until ?? null, about: !!s.about, name: str(s.name), lat: s.lat ?? null, lon: s.lon ?? null, close: s.close ?? null, ...(s.label ? { label: label(s.label) } : {}) })),
     proof: p.proof ? { level: p.proof.level, weakest: str(p.proof.weakest) } : null,
-    story: p.story?.text ? line(p.story) : null,
+    story: opening(p),
     lines: (p.lines ?? []).filter((l) => str(l.text)).map(line),
   }
 }
@@ -260,6 +267,8 @@ export async function picturesOf(everyone, { finds, dirs, off = [], uncut = [], 
 /** `mapOnly` is the small copy the stills are taken from: everybody, and the one picture each round face on the hosted site comes from. */
 export async function pack({ mapOnly = false, family, finds = null, title, dirs, parts, dist, out, hosted = false, known = {}, couples = {}, off = [], crops = {}, joined = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false, saidYes = [], story = null, looks = {}, uncut = [], portraits = [], taken = null }) {
   if (family.format !== 1) throw new Error("The family file isn't format 1")
+  const strange = unknownFields(family)
+  if (strange.length) throw new Error(`Stopped, nothing was replaced. The family file has fields the site doesn't show, so their words would be lost. Show each one, or say in tools/site/fields.mjs why it stays off:\n- ${strange.join('\n- ')}`)
   const everyone = [...family.people, ...(family.relatives ?? [])]
   const ids = new Set(everyone.map((p) => p.id))
   if (ids.size !== everyone.length || !ids.has('you')) throw new Error('The family file has a missing or repeated id')

@@ -10,6 +10,8 @@ import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
 // @ts-expect-error plain scripts
+import { packed } from '../host/packed.mjs'
+// @ts-expect-error plain scripts
 import { keepWhole, censusTitles, cleanPerson, credit, heldFiles, joinLines, lineCuts, licenseOf, listPictures, lostMark, pack, sizeNote, switchedOn, unsettled } from '../tools/site/pack.mjs'
 // @ts-expect-error plain scripts
 import { marriedOn } from '../tools/site/couples.mjs'
@@ -23,7 +25,7 @@ import { otherFaces } from '../tools/still/retake.mjs'
 import { listFirst, nameFirst, PHONE, tooHeavy, weigh } from '../tools/site/first-visit.mjs'
 // @ts-expect-error plain scripts
 import { split } from '../tools/site/split.mjs'
-import { nearestSea, seaIn } from '../app/src/views/sea.ts'
+import { isDrawn, nearestSea, seaIn } from '../app/src/views/sea.ts'
 import { addRest } from '../app/src/data/rest.ts'
 import { isNewer, renew, tryAgain } from '../app/src/news.ts'
 // @ts-expect-error plain scripts
@@ -516,6 +518,15 @@ test('a note about size becomes a limit, and never reaches the page', () => {
   assert.deepEqual(sizeNote('The other half is torn off.'), { max: null, missing: 'The other half is torn off.' })
 })
 
+test('the upload check allows one picture inside a page, the name’s cloth, and only character for character', () => {
+  const cloth = /data:image\/webp;base64,[^"]+/.exec(readFileSync(new URL('../app/src/art/the-deweys-case.svg', import.meta.url), 'utf8'))![0], page = (pic: string) => `<image href="${pic}"/>`, start = cloth.indexOf(',') + 1
+  for (const f of ['index.html', 'assets/index-KCl7ATih.js']) assert.deepEqual(packed(f, page(cloth)), [], f)
+  const raw = Buffer.from(cloth.slice(start), 'base64'); raw[2000] ^= 1; assert.match(packed('index.html', page(cloth.slice(0, start) + raw.toString('base64')))[0], /picture inside/, 'one byte changed')
+  for (const more of ['A', '=AAAA']) assert.match(packed('index.html', page(cloth + more))[0], /picture inside/, 'something added on the end')
+  assert.match(packed('index.html', page(cloth.replace('webp', 'png')))[0], /picture inside/); for (const f of ['data/site.json', 'parts/view_places-1/index.js', 'other/index.html']) assert.equal(packed(f, page(cloth)).length, 1, f)
+  assert.equal(packed('index.html', page(cloth) + page(`data:image/jpeg;base64,${'A'.repeat(5000)}`)).length, 1, 'another one beside it')
+})
+
 test('git refuses the real family: names, photos, databases and family files', () => {
   const names = new Map([[fingerprint('Quentin Zebulon Marsh'), 'p777']])
   const check = (f: string, body: string) => checkFiles([f], { names, read: () => Buffer.from(body) })
@@ -526,6 +537,14 @@ test('git refuses the real family: names, photos, databases and family files', (
   for (const f of ['a.jpg', 'x/y.png', 'tree.ged', 'tree.rmtree', 'clip.mp4']) assert.equal(check(f, 'x').length, 1, f)
   assert.ok(check('a.json', JSON.stringify({ private: true, people: [] }, null, 1)).length)
   assert.equal(realNames('/nowhere', sample()).size, 0)
+})
+test('one file may have a picture inside it, the name on its cloth, and only byte for byte', () => {
+  const at = 'app/src/art/the-deweys-case.svg', real = readFileSync(new URL(`../${at}`, import.meta.url)), check = (f: string, body: Buffer, names = new Map()) => checkFiles([f], { names, read: () => body })
+  assert.deepEqual(check(at, real), [])
+  const inside = real.indexOf(';base64,') + 1000
+  for (const i of [inside, 0, real.length - 1]) { const b = Buffer.from(real); b[i] = b[i] === 65 ? 66 : 65; assert.match(check(at, b)[0] ?? '', /packed inside/, `byte ${i}`) }
+  assert.match(check(at, Buffer.concat([real, Buffer.from('\n')]))[0], /packed inside/); assert.match(check('app/src/art/other.svg', real)[0], /packed inside/, 'the same file by another name')
+  assert.match(check(at, real, new Map([[fingerprint('The Deweys'), 'p777']]))[0] ?? '', /p777/, 'and its words are still read')
 })
 
 const get = (url: string, o: http.RequestOptions = {}, body?: string) => new Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }>((ok, no) => { const r = http.request(url, o, (res) => { let s = ''; res.on('data', (c) => (s += c)); res.on('end', () => ok({ status: res.statusCode!, body: s, headers: res.headers })) }); r.on('error', no); r.end(body) })
@@ -622,6 +641,10 @@ test('the name’s strip comes from the coast: nearest to 60% sea, or the first 
   assert.equal(seaIn([...sea, ...land]), .5); assert.equal(seaIn(land), 0); assert.equal(seaIn([0, 0, 0, 0]), 0)
   assert.equal(nearestSea([0, 1, .5, .1]), 2); assert.equal(nearestSea([0, 0, 0]), 0); assert.equal(nearestSea([]), 0)
 })
+test('a map that hasn’t drawn is never taken for the name: see-through or solid black, whichever its canvas has', () => {
+  assert.equal(isDrawn([0, 0, 0, 255]), false); assert.equal(isDrawn([0, 0, 0, 0]), false); assert.equal(isDrawn([90, 120, 160, 200]), false)
+  for (const px of [[40, 90, 120, 255], [230, 215, 175, 255], [0, 0, 9, 255]]) assert.equal(isDrawn(px), true)
+})
 test('the Summary’s own class names start with su-, so an older style with the same name never lands on it', () => {
   const at = path.join(import.meta.dirname, '../app/src/views/summary'), css = readFileSync(path.join(at, 'summary.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [, c] of css.matchAll(/\.([a-z][a-z-]*)/g)) assert.match(c, /^(su-|dw-|is-|v-summary$)/, c)
@@ -631,6 +654,11 @@ test('the first moment is the Overview: the still under everything, and the name
   const at = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = at('app/index.html'), named = nameFirst(page, 'The Deweys')
   assert.ok(!/bodoni/i.test(page)); assert.ok(page.includes(/const FIRST = '(.+)'/.exec(at('app/src/main.tsx'))![1])); assert.ok(page.indexOf('class="first"') < page.indexOf('id="root"') && page.indexOf('id="root"') < page.indexOf('<script src="./first.js"'))
   assert.ok(/<div class="dw name"[^>]*><span class="dw-case"><svg/.test(named) && named.includes('<path')); assert.equal(nameFirst(page, 'The Merrows'), page); assert.throws(() => nameFirst('<p>', 'The Deweys'), /first moment/)
+})
+test('the name has no live effects: its weave is a small picture, on plain cloth so it’s never bare, and its shadow is a box’s', async () => {
+  const at = (f: string) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8'), svg = at('art/the-deweys-case.svg'), pic = Buffer.from(/<image [^>]*href="data:image\/webp;base64,([^"]+)"/.exec(svg)![1], 'base64'), { width, height } = await sharp(pic).metadata(), css = at('styles/case.css')
+  assert.ok(!/<filter|feTurbulence/.test(svg)); assert.ok(!/drop-shadow|filter:/.test(css)); assert.equal(css.match(/box-shadow:/g)?.length, 2); assert.deepEqual([width, height], [198 * 3, 49 * 3]); assert.ok(pic.length < 6000, `${pic.length} bytes`)
+  assert.ok(svg.indexOf('fill="url(#cloth)"') > 0 && svg.indexOf('fill="url(#cloth)"') < svg.indexOf('<image')); assert.ok(/feTurbulence/.test(at('art/the-deweys-cloth.svg')))
 })
 test('there’s no page before the Overview, in the code or its words', () => {
   const src = new URL('../app/', import.meta.url), files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => /\.(tsx?|css|js|html)$/.test(x))

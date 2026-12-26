@@ -55,6 +55,15 @@ try {
         const back = await p.evaluate(() => ({ on: document.activeElement?.textContent, y: document.querySelector('.sheet .sheet-scroll')?.scrollTop, open: document.querySelectorAll('.life .how-says').length }))
         ok(/The second page/.test(title), `${at}, ${way}: it opens the page it names (${title})`); ok(back.on === '1950 census' && back.open === 1 && Math.abs(back.y - y) < 90, `${at}, ${way}: closing it comes back to that record (${JSON.stringify(back)}, from ${y})`)
       }
+
+      // The made-up family's own openings, one of each kind: a doubt in its own words, one with none, and one on record.
+      for (const [id, label, says] of [['p410', 'Probably', /^The census and the store’s own accounts .* that Otto was born\.\s+1920 census$/], ['p541', 'Probably', /^Probably\. We think this is right, but no record settles it\.\s+A school register, 1911$/], ['p181', 'On record', /^A family Bible$/]]) {
+        await p.goto(`http://localhost:${port}/?views#/everyone/${id}`); const o = p.locator('.sheet .told').filter({ has: p.locator('p.dw-story') }).first(); await o.waitFor(); await W(500)
+        const press = o.locator('.how-is'), word = (await press.innerText()).replace(/\u00a0/g, ' '); await (touch ? press.tap() : press.click()); await W(200); const got = (await o.locator('.how-says').innerText()).replace(/\u00a0/g, ' ')
+        ok(word === label && says.test(got), `${at}: ${id}'s opening says "${word}", and pressed, "${got.replace(/\s+/g, ' ')}"`)
+        const off = await p.evaluate(() => { const e = document.querySelector('.sheet .sheet-scroll'); return e.scrollWidth - e.clientWidth }); ok(off <= 0, `${at}: nothing of it runs off the side (${off})`)
+        if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/opening-${id}-${engine}-${w}.png` })
+      }
     } catch (e) { ok(false, `${at}: stopped, ${e.message.split('\n').slice(0, 3).join(' ')}`) } finally { await c.close() }
   }
 } finally { await b.close(); server.close?.() }

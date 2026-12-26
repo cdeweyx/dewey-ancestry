@@ -11,6 +11,8 @@ export interface Spot {
 }
 export interface ParentLink { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; label?: Label; record?: string; held?: string; says?: string }
 export interface Line { text: string; label: Label; source?: string; year?: number | null }
+/** What a page opens with. `doubt` is one sentence on why we aren't sure of it, for whoever presses "Probably" */
+export interface Opening extends Line { doubt?: string }
 export interface Person {
   id: string
   name: { full: string; short: string; first: string; last: string; known: boolean }
@@ -37,7 +39,7 @@ export interface Person {
   died: When | null
   places: Spot[]
   proof: { level: 'solid' | 'family story'; weakest: string } | null
-  story: Line | null
+  story: Opening | null
   lines: Line[]
   pictures: Picture[]
 }

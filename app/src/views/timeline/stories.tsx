@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { nameFor } from '../../data/words.ts'
-import { MEANS, Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
+import { MEANS, nameFor } from '../../data/words.ts'
+import { Picture, Round, altFor, picName, tidy } from '../../ui/bits.tsx'
 import type { Label, Picture as Pic } from '../../data/types.ts'
 import { Columns, PartOf, Print } from '../../ui/columns.tsx'
 import { partOf } from '../../ui/fit.ts'

@@ -15,6 +15,9 @@ const OURS = new Set(['app/public/icon.svg', 'app/public/fonts/hanken.woff2', 'a
 const TEXT = /\.(m?[jt]sx?|jsonc?|html|css|md|txt|py|sh|yml|yaml|toml|svg|plist|csv|webmanifest)$|^(\.gitignore|\.gitkeep|LICENSE|README)$/i
 const BINARY_OK = /\.(woff2|icns)$/
 // Names of historic public people, such as mapmakers, are fine.
+// The one file allowed a picture inside it: the name on its cloth, by its exact contents. The picture is the green weave, made by cloth.mjs from our own drawing.
+// One byte different and it's refused like any other. Every other rule still reads it.
+const CLOTH = ['app/src/art/the-deweys-case.svg', '555acaecbd291dc1650f0596160c9609c091d6b66df766b8db4bae091fdcbec0']
 
 export function checkFiles(files, { names = new Map(), hashes = new Map(), read }) {
   const wrong = []
@@ -30,7 +33,7 @@ export function checkFiles(files, { names = new Map(), hashes = new Map(), read 
     const text = body.toString('utf8')
     if (/"private"\s*:\s*true/.test(text) && /"people"\s*:/.test(text)) wrong.push(`${f}: this is a real family file`)
     if (/"people"\s*:\s*\[/.test(text) && f.endsWith('.json') && !/"madeUp"\s*:\s*true/.test(text)) wrong.push(`${f}: a family file has to say it's made up`)
-    if (/data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/]{2000}/.test(text)) wrong.push(`${f}: has a picture packed inside it`)
+    if (/data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/]{2000}/.test(text) && !(f === CLOTH[0] && hash === CLOTH[1])) wrong.push(`${f}: has a picture packed inside it`)
     // Only the id is printed, so the check never puts a name in a log.
     for (const id of traces(`${f.replace(/[-_/.]/g, ' ')} . ${text}`, names)) wrong.push(`${f}: has the name of somebody in the real family (${id})`)
   }

@@ -319,7 +319,7 @@ export function App({ f: family }: { f: Family }) {
   const from = useRef<number | null>(null)
   const [settled, setSettled] = useState(false) // the first moments fly by themselves, and don't count as learning
   useEffect(() => { if (!land0) return; const t = setTimeout(() => setSettled(true), 2600); return () => clearTimeout(t) }, [land0])
-  useStrip(canvas, switching && settled && !away)
+  useStrip(canvas, switching && settled && !away && !landed) // under a town, or a view beside it, the map is asleep
   useEffect(() => {
     if (!settled || learn > 1 || state !== 'ok') return
     if (learn === 1) { if (route.at === 'person') { set({ learned: true }); setLearn(3) } return }

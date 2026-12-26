@@ -466,6 +466,11 @@
    "photo": null,
    "lines": [],
    "pages": [],
+   "story": {
+    "text": "Keziah was one of eleven children, and the only one who left Maine.",
+    "label": "On record",
+    "source": "A family Bible"
+   },
    "relation": "",
    "spouses": [],
    "children": []
@@ -671,6 +676,12 @@
    "photo": null,
    "lines": [],
    "pages": [],
+   "story": {
+    "text": "Otto kept a hardware store in Richmond, with a bell on the door that three towns knew.",
+    "label": "Probably",
+    "source": "1920 census",
+    "doubt": "The census and the store's own accounts each have an Otto Voss of the right age, and neither one says where that Otto was born."
+   },
    "relation": "",
    "spouses": [],
    "children": []
@@ -743,6 +754,11 @@
    "photo": null,
    "lines": [],
    "pages": [],
+   "story": {
+    "text": "Mae taught school in Lancaster for two winters.",
+    "label": "Probably",
+    "source": "A school register, 1911"
+   },
    "relation": "",
    "spouses": [],
    "children": []

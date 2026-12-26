@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 47" width="196" height="47">
+  <!-- The case's cloth and its weave, as drawn. A browser works the weave out again on every paint, so the site shows a picture of it: tools/site/cloth.mjs makes that and puts it in the-deweys-case.svg. -->
+  <defs>
+    <filter id="weave" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9 .12" numOctaves="2" seed="4" result="a"/><feTurbulence type="fractalNoise" baseFrequency=".12 .9" numOctaves="2" seed="9" result="b"/><feBlend in="a" in2="b" mode="multiply"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .9 0 0 0 -.18"/></filter>
+    <linearGradient id="cloth" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#2a5a4b"/><stop offset=".5" stop-color="#1f4a3d"/><stop offset="1" stop-color="#173a30"/></linearGradient>
+  </defs>
+  <rect width="196" height="47" fill="url(#cloth)"/><rect width="196" height="47" filter="url(#weave)" opacity=".16"/>
+</svg>

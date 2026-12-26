@@ -104,6 +104,11 @@ Object.assign(walt, {
   ],
   pages: [{ file: 'page.svg', what: 'A made-up census page, 1950', shows: 'Lists Walter, age 31, on Tremont Street.', from: 'Drawn for this sample', free: true }],
 })
+// Three written openings, one of each kind: a doubt in its own words, a doubt with none, and one on record.
+const opens = (id, text, label, source, doubt) => { people.find((p) => p.id === id).story = { text, label, source, ...(doubt ? { doubt } : {}) } }
+opens('p410', 'Otto kept a hardware store in Richmond, with a bell on the door that three towns knew.', 'Probably', '1920 census', 'The census and the store\'s own accounts each have an Otto Voss of the right age, and neither one says where that Otto was born.')
+opens('p541', 'Mae taught school in Lancaster for two winters.', 'Probably', 'A school register, 1911')
+opens('p181', 'Keziah was one of eleven children, and the only one who left Maine.', 'On record', 'A family Bible')
 const deep = people.filter((p) => !p.living && p.back > 5)
 if (deep[0]) name(deep[0], 'Captain Bartholomew Ingebrigtsen Halvorsen Øvre Steinsdalen-Whitcombe', 'Bartholomew Steinsdalen-Whitcombe')
 people.sort((a, b) => a.back - b.back || Number(b.living) - Number(a.living))

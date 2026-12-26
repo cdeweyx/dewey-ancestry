@@ -1,6 +1,6 @@
 import { closeness, type Family } from '../../data/family.ts'
 import { kindWord, kinWord, lower, nameFor } from '../../data/words.ts'
-import type { Person, Picture } from '../../data/types.ts'
+import type { Opening, Person, Picture } from '../../data/types.ts'
 import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay, type Voyage } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
 
@@ -90,7 +90,7 @@ export function leaving(places: Places, atlas: Atlas, moves: Move[], area: strin
   return out.sort((a, b) => rank(a) - rank(b))
 }
 /** The family file's own line about somebody on a ship. */
-export const shipLine = (p: Person | undefined, ship: string) => p && [...p.lines, ...(p.story ? [p.story] : [])].find((l) => l.text.includes(ship))
+export const shipLine = (p: Person | undefined, ship: string): Opening | undefined => p && [...p.lines, ...(p.story ? [p.story] : [])].find((l) => l.text.includes(ship))
 
 /** Nearest to Conor first. Past the great-grandparents, everybody Conor comes from goes before their brothers and sisters. */
 export function nearest(f: Pick<Family, 'get'>, stays: Stay[]): Stay[] {
