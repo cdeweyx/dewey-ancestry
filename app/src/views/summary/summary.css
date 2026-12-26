@@ -39,15 +39,15 @@
 .v-summary .su-lost { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; padding: 0 9%; color: var(--dw-ink-2); font: 400 var(--dw-t-fact)/1.25 var(--dw-sans); text-align: center; text-wrap: balance; }
 .v-summary .su-round > .su-lost { font-size: min(var(--dw-t-fact), var(--d) * .13); }
 
-/* Each step stays where it is while the page scrolls by under it, and one fades into the next. The browser holds it, with no code, so it's as steady on a phone as the glass.
+/* The step that's showing stays where it is while the page scrolls by under it, and one fades into the next. The browser holds it, with no code, so it's as steady on a phone as the glass.
    Its room is as tall as before, and what holds it goes on a screen above and below that. One a little taller than the screen (`--over`) moves by that much and no more. */
 .v-summary .su-room { position: relative; }
 .v-summary [data-still='false'] .su-room { display: flow-root; pointer-events: none; }
 .v-summary [data-still='false'] .su-room:not(:first-child) > .su-hold { margin-top: -100cqh; } .v-summary [data-still='false'] .su-room:not(:last-child) > .su-hold { margin-bottom: -100cqh; }
 .v-summary [data-still='false'] .su-room:not(:first-child) > .su-hold::before, .v-summary [data-still='false'] .su-room:not(:last-child) > .su-hold::after { content: ''; display: block; height: 100cqh; }
-.v-summary [data-still='false'] .su-pin { position: sticky; top: calc(-1 * var(--over, 0px)); bottom: calc(-1 * var(--over, 0px)); }
-.v-summary [data-still='false'] .su-step:not([data-away]) { pointer-events: auto; }
-.v-summary .su-step[data-away] { opacity: 0; pointer-events: none; }
+.v-summary [data-still='false'] .su-pin:not([data-away]) { position: sticky; top: calc(-1 * var(--over, 0px)); bottom: calc(-1 * var(--over, 0px)); }
+.v-summary [data-still='false'] .su-pin:not([data-away]) { pointer-events: auto; }
+.v-summary .su-pin[data-away] { opacity: 0; pointer-events: none; }
 
 /* ---- a step */
 .v-summary .su-step { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100cqh; padding: calc(76px + env(safe-area-inset-top)) var(--edge) calc(var(--row, 98px) + 12px); }

@@ -45,7 +45,7 @@ const TAKES = 950, /** How long a step is there whole before a press made on the
 export interface Drift { go(i: number): void; by(n: number): void; /** On or back through the words: further down a step that's taller than the screen, and to the next one only from its end */ read(n: number): void; jump(i: number): void; /** Somebody pressed something on a step that's still on its way: it's there at once */ land(i: number): void; /** Something else was pressed: the step that's on its way is there at once */ finish(): void; stop(): void }
 /** Runs the page. `onStep` hears which step it's on, once it's there. */
 export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut, onStep }: { still: boolean; /** the step it opens on */ first: number; /** Somebody's page has just closed, and the keyboard is on its way back to what opened it */ shut(): boolean; onStep(i: number): void }): Drift {
-  const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
+  const steps = [...page.querySelectorAll<HTMLElement>('.su-step')], rooms = steps.map((s) => s.closest<HTMLElement>('.su-room')!), pins = steps.map((s) => s.closest<HTMLElement>('.su-pin')!), air = [...page.querySelectorAll<HTMLElement>('.su-flyer:not(.is-town)')], towns = [...page.querySelectorAll<HTMLElement>('.su-flyer.is-town')]
   const touch = matchMedia('(pointer: coarse)').matches
   let tops: number[] = [], over: number[] = [], places: Place[][] = [], fits = false, moves = false, at = first, goal = -1, frame = 0, idle = 0, lit: number[] = [], pairs: HTMLElement[][] = [], widths: number[] = [], trips: Map<HTMLElement, Trip>[] = [], calm: boolean[] = [], touched = false, gone = false, from = 0, wide = 0, high = 0, long = 0, part = 0, tab = 0, more = 0, beat = 0, way = 0, seen = 0
 
@@ -105,8 +105,8 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut,
   }
   const where = (y: number) => { let i = 0; while (i < tops.length - 1 && tops[i + 1] <= y + 1) i++; return i }
   const rest = () => { delete page.dataset.flying; for (const i of lit) { steps[i].style.opacity = ''; steps[i].style.removeProperty('--late'); for (const r of pairs[i] ?? []) r.style.transform = ''; for (const e of steps[i].querySelectorAll<HTMLElement>('[data-gone]')) delete e.dataset.gone } lit = [] }
-  // Every step holds still (`su-pin`) and only fades, so just one of them is there to be seen and pressed.
-  const alone = (shown: number) => { for (const [i, s] of steps.entries()) { const no = page.dataset.still === 'false' && i !== shown; if (no) s.dataset.away = ''; else delete s.dataset.away } }
+  // The step that's showing holds still (`su-pin`) and only fades. The others are clear and in their own rooms, so whatever looks for something on one (a screen reader, say) scrolls all the way to it.
+  const alone = (shown: number) => { for (const [i, p] of pins.entries()) { if (page.dataset.still === 'false' && i !== shown) p.dataset.away = ''; else delete p.dataset.away } }
   const arrive = (i: number) => {
     const y = box.scrollTop - tops[i]; part = y / (y < 0 ? high : rooms[i].offsetHeight || 1); if (i === at) return
     at = i; onStep(i)
@@ -123,7 +123,7 @@ export function drift(page: HTMLElement, box: HTMLElement, { still, first, shut,
     if (still) return
     if (lit[0] !== i) { rest(); const go = trips[i]; for (const e of towns) { if (!go.has(e)) e.style.opacity = '0'; else for (const s of [steps[i], steps[i + 1]]) for (const x of s.querySelectorAll<HTMLElement>('[data-place]')) if (x.dataset.place === e.dataset.town) x.dataset.gone = '' } }
     lit = [i, i + 1]; alone(t < .42 ? i : i + 1); page.dataset.flying = ''
-    const goes = calm[i] ? out(t, .42) : out(t), here = calm[i] ? into(t, .4) : into(t)
+    const goes = calm[i] ? out(t, .42) : out(t), here = calm[i] ? into(t, .42) : into(t)
     steps[i].style.opacity = String(goes); steps[i + 1].style.opacity = String(here); steps[i + 1].style.setProperty('--late', String(calm[i] ? 1 : late(t)))
     const all = air.map((_, k) => { const b = places[i + 1][k], was = places[i][k], a = calm[i] && !was.here ? { ...b, here: false } : { ...was, y: was.y - over[i] }; return between(a, a.here && !b.here ? { ...(calm[i] ? a : b), y: a.y, here: false } : b, t) }), by = apart(all.map((p, k) => ({ x: p.x, y: p.y, wide: widths[k] * p.k, tall: DRAWN * p.k, end: places[i + 1][k].y })))
     for (const [k, e] of air.entries()) { const p = all[k]; e.style.opacity = String(first3(i) ? smooth(Math.max(0, Math.min(1, (t - .68) / .14))) : !calm[i] || p.clear === 1 ? p.clear : places[i][k].here ? goes : places[i + 1][k].here ? here : 0); e.style.transform = `translate3d(${p.x}px, ${p.y + by[k]}px, 0) scale(${p.k})` }
