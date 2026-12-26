@@ -24,6 +24,10 @@ export interface Person {
   spouses: string[]
   /** What a husband or wife is called on this person's page, by their id, in the family's own words: "First wife", "Married 1995". Without it the page works it out */
   spouseSays?: Record<string, string>
+  /** People they enslaved whose names we have, so a search for the name finds this page. `says` is what the row says: "enslaved Silas" */
+  enslaved?: { name: string; says: string }[]
+  /** Other ways their name is written in records or books, so a search for one finds them: "Katrin Merrow" for Catherine */
+  spelled?: string[]
   /** Husbands and wives a record proves that isn't in this copy of the site. Only that they were married, never which record */
   wed?: string[]
   children: string[]

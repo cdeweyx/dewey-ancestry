@@ -55,6 +55,8 @@ export function cleanPerson(p) {
     proof: p.proof ? { level: p.proof.level } : null,
     story: str(p.story?.text) ? line({ ...p.story, year: null }) : null,
     lines: (p.lines ?? []).filter((l) => str(l.text)).map(line),
+    ...(p.enslaved?.length ? { enslaved: p.enslaved.map((e) => ({ name: str(e.name), says: str(e.says) })) } : {}),
+    ...(p.spelled?.length ? { spelled: p.spelled.map(str) } : {}),
   }
 }
 const findFile = (dirs, f, id) => { const at = path.resolve(dirs.finds, f); if (!at.startsWith(path.resolve(dirs.finds, 'ready') + path.sep)) throw new Error(`A picture in the finds list isn't in the ready folder (item ${id})`); return at }

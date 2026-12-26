@@ -39,7 +39,7 @@ test('every field listed as shown does reach the site, so the list can’t say s
     id: 'p1', living: false, back: 2, relation: 'Aunt', spouses: ['p2'], spouseSays: { p2: 'First wife' }, children: ['p3'], born: when(), died: when(),
     name: { full: 'Ada May Merrow', short: 'Ada Merrow', first: 'Ada', last: 'Merrow', known: false }, own_name: { full: 'Ada May Merrow', short: 'Ada Merrow' },
     parents: [{ role: 'father', id: 'p4', why: 'W', label: 'Probably', record: 'R', held: 'An archive', says: 'S', unsure: 'U.' }], places: [{ kind: 'home', year: 1900, until: 1910, about: true, name: 'Ohio', lat: 1, lon: 2, close: 'town', label: 'Probably', unsure: 'U.' }],
-    proof: { level: 'solid', weakest: 'W' }, story: { text: 'T', label: 'Probably', source: 'S', unsure: 'U.' }, lines: [{ text: 'T', label: 'Probably', source: 'S', year: 1900, unsure: 'U.' }],
+    proof: { level: 'solid', weakest: 'W' }, enslaved: [{ name: 'Silas', says: 'enslaved Silas' }], spelled: ['Ada Merow'], story: { text: 'T', label: 'Probably', source: 'S', unsure: 'U.' }, lines: [{ text: 'T', label: 'Probably', source: 'S', year: 1900, unsure: 'U.' }],
     photo: { ...pic('a.jpg'), full: 'b.jpg', together: 'c.jpg', more: [pic('d.jpg')] }, pages: [{ file: 'e.jpg', free: true, what: 'X', shows: 'Y', label: 'Probably', unsure: 'U.', from: 'Z', year: 1900, zoom: [0, 0, 1, 1], reads: 'R', where: 'hosted too', hosting: 'wait' }],
   })
   const shown = async (p: any) => { try { return JSON.stringify([cleanPerson(p), await listPictures([p], null, { photos: '/x', finds: '/x' })]) } catch (e) { return `stopped: ${(e as Error).message}` } }
