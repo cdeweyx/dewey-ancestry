@@ -65,7 +65,7 @@ try {
   await opens(p, 'the Timeline', story, true)
   await go(p, '#/places/new-england', 1500); await p.locator('.v-places .pl-more', { hasText: 'Read On' }).click(); await W(p, 400); await opens(p, 'Places', '.v-places .pl-story button[data-pic]', true)
   for (const [where, to] of [['the Tree', '#/tree?person=p1'], ['Everyone', '#/everyone/p1'], ['the plain list', '#/list/p1'], ['a chapter', '#/tree?person=p1&chapter=the-bet'], ['Artifacts, somebody’s page', '#/artifacts?person=p2']]) { await go(p, to, 1300); const all = p.locator('.sheet .print-of'); if (await all.count()) await opens(p, where, '.sheet .print-of', where !== 'a chapter' || await all.count() > 1); else ok(false, `${where}: there’s a picture to press`) }
-  await go(p, '#/tree?person=p1', 1300); await opens(p, 'a round face', '.sheet .who-face', true)
+  await go(p, '#/tree?person=p1', 1300); await opens(p, 'a round face', '.sheet .who-face button', true)
   // Somebody in the picture: their page opens where that picture was opened.
   await go(p, '#/timeline', 900); await go(p, '#/tree?person=p2', 1300); await p.locator('.sheet .print-of').first().click(); await p.waitForSelector('.ar-room h2'); await W(p, 700)
   await p.locator('.ar-room .ar-people button').first().click(); ok(await shut(p) && /tree\?person=p\d/.test(await hash(p)) && await p.locator('.sheet h2').count() > 0, `pressing somebody in it goes to their page (${await hash(p)})`)

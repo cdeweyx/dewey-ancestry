@@ -47,7 +47,7 @@ try {
     const p = await fresh(); let go; const held = new Promise((r) => { go = r }); await p.route(isRest, async (r) => { await held; await r.continue() })
     await p.goto(url); await live(p); await W(p, 700); await p.evaluate((id) => { location.hash = `#/person/${id}` }, who.id); await p.waitForSelector('.sheet h2'); await W(p, 800)
     ok(/Opening/.test(await p.locator('.sheet').innerText()) && (await p.locator('.sheet h2').innerText()).replace(/\s+/g, ' ').length > 2, 'before it comes, a page has the name and says it’s opening')
-    if (await p.locator('.sheet .who-face').count()) { await p.locator('.sheet .who-face').click(); await W(p, 300); ok(!(await p.locator('.ar-open').count()), 'and a face pressed too soon opens nothing broken') }
+    if (await p.locator('.sheet .who-face').count()) { await p.locator('.sheet .who-face button').first().click(); await W(p, 300); ok(!(await p.locator('.ar-open').count()), 'and a face pressed too soon opens nothing broken') }
     go(); await W(p, 900); ok(!/Opening…/.test(await p.locator('.sheet').innerText()) && await p.locator('.sheet .print-of').count() > 0, 'then the same page fills in, with its pictures'); ok(!p.said.length, `no errors ${p.said.slice(0, 2)}`); await p.context().close()
   }
   { // It never comes, and then it does.

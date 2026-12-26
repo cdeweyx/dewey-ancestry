@@ -31,15 +31,13 @@ try {
       const rows = await p.locator('.sheet .dates > li').evaluateAll((l) => l.map((e) => [e.querySelector('p')?.textContent, e.querySelectorAll('.dw-unsure').length]))
       const of = (s) => rows.find((r) => r[0].startsWith(s))?.[1]
       ok(of('Probably lived') === 0 && of('Moved to Canton') === 1 && rows.reduce((n, x) => n + x[1], 0) === 1, `${at}: one line says why we aren't sure, and it's the only one with a mark (${rows.map((x) => x[1])})`)
-      const told = p.locator('.sheet .told').first(), how = told.locator('.how-is')
-      ok(await how.innerText() === 'How We Know', `${at}: an opening has How We Know after it`)
-      await how.click(); await W(200); const said = await told.locator('.how-says').innerText()
-      ok(/^1940 census$/.test(said), `${at}: and that says only where it came from (${said.replace(/\s+/g, ' ')})`)
+      const told = p.locator('.sheet .told').first(), how = told.locator('.how-is'); ok(await how.innerText() === 'Record', `${at}: an opening read off a paper on this page has Record after it`)
+      await (touch ? how.tap() : how.click()); await p.waitForSelector('.ar-open'); ok(/The first page/.test(await p.locator('.ar-open').innerText()), `${at}: and that opens the paper`); await p.keyboard.press('Escape'); await p.waitForSelector('.ar-open', { state: 'detached' }); await W(300)
 
       const life = p.locator('.sheet .life .told'); await life.locator('.how-is').click(); await W(200)
       const press = await life.locator('.how-says [role=button], .how-says button').allInnerTexts(), words = await life.locator('.how-says').innerText()
-      ok(press.join('|').replace(/\u00a0/g, ' ') === `1950 census|${LONG}`, `${at}: only the records with a picture on the page can be pressed (${press.join(', ')})`)
-      const beside = await life.locator('.paper-of').first().evaluate((e) => { const r = document.createRange(), t = e.nextSibling; r.setStart(t, 0); r.setEnd(t, 1); return [t.data.slice(0, 1), Math.round(r.getBoundingClientRect().top - [...e.getClientRects()].at(-1).top)] })
+      ok(press.join('|').replace(/\u00a0/g, ' ') === `1940 census|1950 census|${LONG}`, `${at}: only the records with a picture on the page can be pressed (${press.join(', ')})`)
+      const beside = await life.locator('.paper-of', { hasText: '1950 census' }).evaluate((e) => { const r = document.createRange(), t = e.nextSibling; r.setStart(t, 0); r.setEnd(t, 1); return [t.data.slice(0, 1), Math.round(r.getBoundingClientRect().top - [...e.getClientRects()].at(-1).top)] })
       ok(beside[0] === ',' && Math.abs(beside[1]) < 14, `${at}: the comma after it is on its line (${beside})`)
       ok(await life.locator('.how-says li').evaluateAll((l) => l.every((e) => e.querySelector('span')?.textContent.trim())), `${at}: no date there has nothing after it`)
       ok(/1930 census/.test(words) && /Enlistment card/.test(words), `${at}: the others are still said, one of them a picture that's kept for one story`)
@@ -47,7 +45,7 @@ try {
       if (process.env.SHOTS) { await life.locator('.how-says').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.SHOTS}/papers-${engine}-${w}.png` }) }
 
       // Pressed, by keyboard, and closed again: the page is as it was, and the reading position is on the same record.
-      const shown = () => p.evaluate(() => [...document.querySelectorAll('.ar-open h1, .ar-open h2')].map((e) => e.textContent).join(' ')), link = life.locator('.paper-of').first()
+      const shown = () => p.evaluate(() => [...document.querySelectorAll('.ar-open h1, .ar-open h2')].map((e) => e.textContent).join(' ')), link = life.locator('.paper-of', { hasText: '1950 census' })
       for (const [way, go] of [['pressed', () => (touch ? link.tap() : link.click())], ['by Enter', async () => { await link.focus(); await p.keyboard.press('Enter') }], ['by Space', async () => { await link.focus(); await p.keyboard.press('Space') }]]) {
         await link.scrollIntoViewIfNeeded(); await W(100); const y = await p.evaluate(() => document.querySelector('.sheet .sheet-scroll').scrollTop); await go(); await p.waitForSelector('.ar-open'); await W(500)
         if (process.env.SHOTS && way === 'pressed') await p.screenshot({ path: `${process.env.SHOTS}/paper-open-${engine}-${w}.png` })
@@ -60,8 +58,8 @@ try {
       for (const [id, why, from] of [['p410', /^The census and the store’s own accounts .* that Otto was born\.$/, '1920 census'], ['p541', null, 'A school register, 1911'], ['p181', null, 'A family Bible']]) {
         await p.goto(`http://localhost:${port}/?views#/everyone/${id}`); const o = p.locator('.sheet .told').filter({ has: p.locator('p.dw-story') }).first(); await o.waitFor(); await W(500)
         const tap = async (l) => { await (touch ? l.tap() : l.click()); await W(200) }, mark = o.locator('.dw-unsure button'); let said = null; if (await mark.count()) { await tap(mark); said = await p.locator('.dw-why').innerText(); await tap(mark) }
-        await tap(o.locator('.how-is')); const got = (await o.locator('.how-says').innerText()).replace(/\u00a0/g, ' ').trim()
-        ok((why ? why.test(said ?? '') : said === null) && got === from && !await p.locator('.dw-why').count(), `${at}: ${id}'s opening ${why ? 'has a mark that says why' : 'has no mark'}, and How We Know has its source (${got})`)
+        const none = !await o.locator('.how-is').count(); await tap(p.locator('.sheet .life .told .how-is').last()); const got = (await p.locator('.sheet .life .how-says').last().innerText()).replace(/\u00a0/g, ' ')
+        ok((why ? why.test(said ?? '') : said === null) && none && got.includes(from) && !await p.locator('.dw-why').count(), `${at}: ${id}'s opening ${why ? 'has a mark that says why' : 'has no mark'}, and How We Know has its source (${got.includes(from)})`)
         const off = await p.evaluate(() => { const e = document.querySelector('.sheet .sheet-scroll'); return e.scrollWidth - e.clientWidth }); ok(off <= 0, `${at}: nothing of it runs off the side (${off})`)
         if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/opening-${id}-${engine}-${w}.png` })
       }
