@@ -28,12 +28,12 @@ export function traces(text, prints) {
   return [...found]
 }
 
-/** The cuts the Summary's story shows. */
+/** The pictures the Story shows: a film's, or the cuts of the steps. */
 const storyCuts = (dir, site) => {
   const f = site.views?.summary && path.join(dir, site.views.summary, 'story.json')
   if (!f || !existsSync(f)) return []
   const s = JSON.parse(readFileSync(f, 'utf8'))
-  return s.steps.flatMap((x) => [...(x.lines ?? []), ...(x.faces ?? []), x.photo]).flatMap((p) => p?.sizes ?? []).map((x) => path.basename(x.src))
+  return (s.shots ? Object.values(s.pics) : s.steps.flatMap((x) => [...(x.lines ?? []), ...(x.faces ?? []), x.photo])).flatMap((p) => p?.sizes ?? []).map((x) => path.basename(x.src))
 }
 
 /** `known` is everybody an earlier build showed, as id to fingerprints, so somebody who's been taken out can't leave a trace behind. */

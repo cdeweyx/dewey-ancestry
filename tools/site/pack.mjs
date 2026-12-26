@@ -20,6 +20,7 @@ import { changed, stampNow, STILLS } from '../still/stamp.mjs'
 import { packLanding } from './landing.mjs'
 import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
+import { packFilm } from './film.mjs'
 import { packSteps } from './story.mjs'
 import { livingIn, note, unlabeled, unsureWrong } from './unsure.mjs'
 import { fingerprint, verify } from './verify.mjs'
@@ -250,7 +251,7 @@ export async function picturesOf(everyone, { finds, dirs, off = [], uncut = [], 
 }
 
 /** `mapOnly` is the small copy the stills are taken from: everybody, and the one picture each round face on the hosted site comes from. */
-export async function pack({ mapOnly = false, family, finds = null, title, dirs, parts, dist, out, hosted = false, known = {}, couples = {}, off = [], crops = {}, joined = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false, saidYes = [], story = null, looks = {}, uncut = [], portraits = [], taken = null, credits = [] }) {
+export async function pack({ mapOnly = false, family, finds = null, title, dirs, parts, dist, out, hosted = false, known = {}, couples = {}, off = [], crops = {}, joined = {}, pitches = {}, birthNameOnly = [], chapters = [], never = [], on = null, needs = [], whole = false, trying = false, saidYes = [], story = null, looks = {}, film = null, filmDir = null, uncut = [], portraits = [], taken = null, credits = [] }) {
   if (family.format !== 1) throw new Error("The family file isn't format 1")
   const strange = unknownFields(family)
   if (strange.length) throw new Error(`Stopped, nothing was replaced. The family file has fields the site doesn't show, so their words would be lost. Show each one, or say in tools/site/fields.mjs why it stays off:\n- ${strange.join('\n- ')}`)
@@ -357,11 +358,12 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
   // The parts of scans those views show, cut from the pictures already in this copy
   const sources = sourcesOf({ ready, pictures, inSections, uncut }); Object.assign(views, await cutParts({ out: tmp, views, sources }))
 
-  // The Summary's story, made fresh for this copy, so a picture that isn't in this copy stops it.
-  if (story && (!on || on.includes('summary'))) {
+  // The Story, made fresh for this copy, so a picture that isn't in this copy stops it. When there's a film it's that, and otherwise the steps that came before it.
+  if ((story || film) && (!on || on.includes('summary'))) {
     if (views.summary || (own && existsSync(path.join(own, 'summary')))) throw new Error('The Summary has a story and a folder of its own files. Keep one')
     const from = new Map([...inSections.map((x) => [x.pic.id, x.from]), ...pictures.map((x) => [x.id, x.from])])
-    views.summary = await packSteps({ story, looks, ready: [...inSections.map((x) => x.pic), ...ready], from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp })
+    const same = { ready: [...inSections.map((x) => x.pic), ...ready], from: (id) => from.get(id), write: (file, widths) => writeSizes(file, tmp, widths), people: [...people, ...relatives], hosted, out: tmp }
+    views.summary = film ? await packFilm({ film, folder: filmDir, ...same }) : await packSteps({ story, looks, ...same })
   }
 
   // Small prints of records, for people with no photo. A hosted build needs their folder marked, and leaves out any print made from a picture that isn't going up.
@@ -436,10 +438,11 @@ if (import.meta.main) {
   const next = process.argv.includes('--next') // a candidate beside the working site, which it never touches
   const dist = path.join(REPO, 'dist')
   if (!real) {
-    const S = path.join(REPO, 'samples')
-    const out = path.join(REPO, 'build/sample')
+    // `--film` makes a second sample beside the first, where the Story is a film.
+    const S = path.join(REPO, 'samples'), asFilm = process.argv.includes('--film')
+    const out = path.join(REPO, asFilm ? 'build/sample-film' : 'build/sample')
     mkdirSync(path.dirname(out), { recursive: true })
-    console.log(await pack({ family: read(path.join(S, 'family.json')), finds: read(path.join(S, 'finds.json')), story: read(path.join(S, 'steps.json')), looks: read(path.join(S, 'steps-looks.json')), chapters: readChapters(path.join(S, 'chapters')), credits: readCredits(path.join(S, 'credits.md')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
+    console.log(await pack({ family: read(path.join(S, 'family.json')), finds: read(path.join(S, 'finds.json')), story: read(path.join(S, 'steps.json')), looks: read(path.join(S, 'steps-looks.json')), ...(asFilm ? { film: (await import('../../samples/film.mjs')).default, filmDir: path.join(S, 'film') } : {}), chapters: readChapters(path.join(S, 'chapters')), credits: readCredits(path.join(S, 'credits.md')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
   } else {
     const out = path.join(DATA, 'site', hosted ? 'hosted' : trial ? 'trial' : next ? 'next' : 'mac')
     if (out.startsWith(REPO)) throw new Error('The real family never goes in this repo')
@@ -462,7 +465,7 @@ if (import.meta.main) {
     const never = [...(keepOff.never ?? []), ...whole].map((f) => path.join(DATA, f))
     mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 })
     if (!process.argv.includes('--fresh')) before = ['next', 'mac', 'hosted'].map((n) => path.join(DATA, 'site', n))
-    console.log(await pack({ family, couples, saidYes: maybe(path.join(DATA, 'site-content/words-allowed.json'), []), trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), ...choices(DATA), story: maybe(process.argv.find((x) => x.startsWith('--story='))?.slice(8) ?? path.join(DATA, 'stories/finished/steps.json'), null), looks: maybe(path.join(DATA, 'stories/finished/steps-looks.json'), {}), title: content.title, credits: readCredits(path.join(DATA, 'site-content/credits.md')), chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), still: path.join(DATA, STILLS) }, taken: await stampNow(DATA, listPictures), dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}) }))
+    console.log(await pack({ family, couples, saidYes: maybe(path.join(DATA, 'site-content/words-allowed.json'), []), trying: !!trial, whole: !trial, ...((hosted || next) && !trial && !process.argv.includes('--every-view') ? switchedOn() : {}), ...choices(DATA), story: maybe(process.argv.find((x) => x.startsWith('--story='))?.slice(8) ?? path.join(DATA, 'stories/finished/steps.json'), null), looks: maybe(path.join(DATA, 'stories/finished/steps-looks.json'), {}), film: maybe(path.join(DATA, 'stories/finished/film/film.json'), null), filmDir: path.join(DATA, 'stories/finished/film'), title: content.title, credits: readCredits(path.join(DATA, 'site-content/credits.md')), chapters: readChapters(path.join(DATA, 'stories/finished')), birthNameOnly: content.birthNameOnly, parts: { flight: content.flight === false && !next ? null : trial ?? path.join(DATA, 'parts/flight'), landing: path.join(DATA, 'parts/landing'), records: path.join(DATA, 'parts/records'), views: path.join(DATA, 'parts/views'), still: path.join(DATA, STILLS) }, taken: await stampNow(DATA, listPictures), dist, out, hosted, known: watch, never, pitches: maybe(path.join(DATA, 'site-content/landings.json'), {}), joined: maybe(path.join(DATA, 'site-content/joined-lines.json'), {}) }))
     for (const p of [...family.people, ...(family.relatives ?? [])]) if (p.id !== 'you' && p.name?.full && p.name.known !== false) known[p.id] = [...new Set([fingerprint(p.name.full), fingerprint(p.name.short || p.name.full)])]
     writeFileSync(seen, JSON.stringify(known), { mode: 0o600 })
     if (!trial) writeFileSync(wed, JSON.stringify(marriedOn(read(path.join(out, 'data/site.json')))), { mode: 0o600 })
