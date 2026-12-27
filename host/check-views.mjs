@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { filmApart, notCleared } from './check-film.mjs'
+import { filmApart, lineFor, notCleared } from './check-film.mjs'
 const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
@@ -79,10 +79,9 @@ if (!films.length && told2.length && existsSync(own)) wrong.push('Our Story is a
 for (const t of films) {
   const list = existsSync(ruled) ? read(ruled).rules : null, rules = new Set(Array.isArray(list) ? list.map((x) => x.id) : [])
   if (!rules.size) wrong.push("Can't read which pictures may only be shown whole (site-content/picture-rules.json), so nobody can say the film keeps to them")
-  const ours = existsSync(own) ? read(own) : null, may = existsSync(sayso) ? read(sayso).pictures : {}, F = read(path.join(DATA, 'family/family.json')), at = (k) => path.join(path.dirname(own), ours.pics[k].file)
+  const ours = existsSync(own) ? read(own) : null, may = existsSync(sayso) ? read(sayso) : null, F = read(path.join(DATA, 'family/family.json')), at = (k) => path.join(path.dirname(own), ours.pics[k].file)
   const person = (id) => { const x = [...F.people, ...(F.relatives ?? [])].find((p) => p.id === id)?.photo; return x?.where === 'hosted too' && !('hosting' in x) }
-  wrong.push(...filmApart(t, ours, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)), cleared: (k) => notCleared(may[k], { sum: existsSync(at(k)) ? sum(at(k)) : null, goes: (id) => mark.get(id), person }) }))
-  const alone = Object.entries(ours?.pics ?? {}).filter(([k, p]) => !p.find && !may[k]).map(([k]) => k); if (alone.length) note.push(`Not photos, and only the film says why they may go up: ${alone.join(', ')}`)
+  wrong.push(...filmApart(t, ours, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)), cleared: (k) => notCleared(lineFor(may, k), { sum: existsSync(at(k)) ? sum(at(k)) : null, goes: (id) => mark.get(id), person }) }))
   note.push(`The Story is a film: ${t.shots.length} shots with ${t.shots.flatMap((x) => x.says ?? []).length} lines compared with ours, ${Object.keys(t.pics).length} pictures checked for their own yes`)
 }
 if (!told2.length && !films.length && folders.some((n) => /^view_summary-/.test(n))) {

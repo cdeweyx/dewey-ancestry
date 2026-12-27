@@ -3,7 +3,7 @@ import test from 'node:test'
 // @ts-expect-error plain scripts
 import { filmWrong } from '../tools/site/film.mjs'
 // @ts-expect-error plain scripts
-import { filmApart, notCleared } from '../host/check-film.mjs'
+import { filmApart, lineFor, notCleared } from '../host/check-film.mjs'
 // @ts-expect-error plain scripts
 import sample from '../samples/film.mjs'
 import family from '../samples/family.json' with { type: 'json' }
@@ -41,13 +41,18 @@ test('the film in a copy that goes up says what ours says, and every picture has
   assert.match(apart((_, ours) => { ours.pics.june.crop = [0, 0, .5, .5] }, { whole: () => true }), /only be shown whole/)
   assert.match(filmApart(made(), null, yes).join(), /none in stories/)
 })
-test('the film can’t give its own photos permission', () => {
+test('the film can’t give its own pictures permission', () => {
   const o = { sum: 'abc', goes: (id: string) => id === 'yes', person: (id: string) => id === 'p1' }, no = (said: any, more = {}) => notCleared(said, { ...o, ...more })
   for (const said of [{ find: 'yes' }, { people: ['p1'] }, { rights: 'The family’s', where: 'hosted too' }]) { assert.equal(no({ sha256: 'abc', ...said }), null); assert.match(no({ sha256: 'old', ...said }), /isn't the file/); assert.match(no({ sha256: 'abc', ...said }, { sum: null }), /isn't the file/) }
   assert.match(no(undefined), /nothing outside the film/); assert.match(no({ sha256: 'abc' }), /one reason/); assert.match(no({ sha256: 'abc', find: 'no', rights: 'x', where: 'hosted too' }), /one reason/)
   for (const said of [{ find: 'no' }, { people: [] }, { people: ['p1', 'p2'] }, { rights: '', where: 'hosted too' }, { rights: 'x', where: 'this Mac only' }, { rights: 'x' }, { rights: 'x', where: 'hosted too', hosting: 'held' }]) assert.ok(no({ sha256: 'abc', ...said }), JSON.stringify(said))
-  // Its own word isn't enough for a photo, whatever it says.
+  // One line for everything we made, and still one exact file at a time.
+  const list = { pictures: { yard: { sha256: 'abc', find: 'yes' } }, made: { rights: 'We drew it', where: 'hosted too', files: { map: 'abc', old: 'before' } } }, line = (k: string, l: any = list) => no(lineFor(l, k))
+  assert.equal(line('yard'), null); assert.equal(line('map'), null); assert.match(line('old'), /isn't the file/)
+  for (const k of ['other', 'toString']) assert.match(line(k), /nothing outside the film/); for (const l of [null, {}, { made: { rights: 'x', where: 'hosted too' } }]) assert.match(line('map', l), /nothing outside the film/)
+  assert.ok(line('map', { made: { ...list.made, where: 'this Mac only' } })); assert.ok(line('map', { made: { ...list.made, hosting: 'held' } }))
+  // Its own word isn't enough for any picture, whatever it says.
   const ours: any = { title: 'T', lines: [], pics: { yard: { file: 'yard.jpg', alt: 'A yard', online: 'The family’s own photo' }, map: { file: 'map.jpg', alt: 'A map', online: 'Our own map' } }, shots: [{ at: 'a', kind: 'photo', pic: 'yard' }, { at: 'b', kind: 'paper', pic: 'map' }] }
-  const film = { format: 3, title: 'T', lines: [], shots: ours.shots, pics: Object.fromEntries(Object.entries(ours.pics).map(([k, p]: any) => [k, { alt: p.alt, w: 1, h: 1, sizes: [{ src: k }] }])) }, look = (cleared: any) => filmApart(film, ours, { goes: () => true, whole: () => false, has: () => true, cleared })
-  assert.deepEqual(look(() => null), []); assert.match(look((k: string) => notCleared(({} as any)[k], o)).join('|'), /^The film's picture yard is a photo, and nothing outside the film says it may go up$/)
+  const film = { format: 3, title: 'T', lines: [], shots: ours.shots, pics: Object.fromEntries(Object.entries(ours.pics).map(([k, p]: any) => [k, { alt: p.alt, w: 1, h: 1, sizes: [{ src: k }] }])) }, look = (cleared: (k: string) => string | null) => filmApart(film, ours, { goes: () => true, whole: () => false, has: () => true, cleared })
+  assert.deepEqual(look(() => null), []); assert.deepEqual(look(() => notCleared(undefined, o)), ['yard', 'map'].map((k) => `The film's picture ${k} can't go up: nothing outside the film says it may go up`))
 })
