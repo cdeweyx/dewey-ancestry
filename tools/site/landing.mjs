@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
+import { notItself } from './folders.mjs'
 import { onlyKnown } from './known.mjs'
 
 const SURE = "For the research. The site says how sure we are only with `unsure`"
@@ -58,6 +59,7 @@ export function packLanding({ from, out, ids, stamp }) {
   const files = []
   for (const n of readdirSync(from)) if (!n.startsWith('.') && !['index.js', 'landing.js', 'open.js', 'hosted-ok', 'places'].includes(n)) wrong.push(`The landing has a file the site doesn't know: ${n}`)
   for (const n of ['landing.js', 'open.js', 'hosted-ok']) if (existsSync(path.join(from, n))) files.push(n)
+  const mark = files.includes('hosted-ok') && notItself('hosted-ok', readFileSync(path.join(from, 'hosted-ok'))); if (mark) wrong.push(`The landing has hosted-ok, and ${mark}`)
   for (const d of wrong.length ? [] : dirs) {
     if (!existsSync(path.join(from, d))) { wrong.push(`The landing's list asks for ${d}, and it isn't there`); continue }
     for (const e of readdirSync(path.join(from, d), { recursive: true, withFileTypes: true })) {

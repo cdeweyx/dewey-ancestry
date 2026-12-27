@@ -18,7 +18,7 @@ import { behindDoor, listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
 import { packLanding } from './landing.mjs'
-import { packFlight, packView } from './folders.mjs'
+import { notItself, packFlight, packView } from './folders.mjs'
 import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
 import { packFilm } from './film.mjs'
@@ -348,6 +348,8 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
     if (made.folder) views[id] = `${made.folder}/`
   }
 
+  // The mark in the folder of record prints goes along with them, further down.
+  const mark = hosted && marked(parts?.records) && notItself('hosted-ok', readFileSync(path.join(parts.records, 'hosted-ok'))); if (mark) unsure.push(`The records have hosted-ok, and ${mark}`)
   if (unsure.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`Stopped, nothing was replaced:\n- ${unsure.join('\n- ')}`) }
 
   // The parts of scans those views show, cut from the pictures already in this copy
