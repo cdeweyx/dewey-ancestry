@@ -34,7 +34,7 @@ The upload routine, its scripts and the history of every upload are in `hosting/
 2. When the family file, the map or a face has changed: `npm run stills`, with no other browser open. It takes the stills of the Overview again and puts them in `site/stills/opening/overview` in the data folder. Look at them, then add an empty `hosted-ok` file there. The build stops if any of the three has changed since they were taken.
 3. `npm run build:hosted`. It copies the finished stories into the Timeline's folder first.
 4. It stops if a view that's on is missing its files, or the stills of the Overview are missing, or their `hosted-ok` mark.
-5. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG. `zsh host/before-upload.sh` runs it with the checks of the views' files and the whole record pages. `host/check-strips.py` looks for pieces of held-back pages.
+5. `node host/check-folder.mjs <built site> <data folder>`. It must print no line that starts with WRONG. `zsh host/before-upload.sh` runs it with the checks of the views' files and the whole record pages. `host/check-strips.py` looks for pieces of held-back pages, and `host/pair.py` compares the copy with the Mac's (`host/README.md`).
 6. Open the build in a browser, at computer and phone sizes.
 7. `cd host && node host.mjs release <built site>`
 

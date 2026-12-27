@@ -13,7 +13,7 @@ if [[ ! -f door-live.sha ]]; then echo "NOTE: no door-live.sha here, so this doe
 # One after the other, on two cores at most, or about one with CORES=1 (beside check-strips.py).
 export UV_THREADPOOL_SIZE=${CORES:-2} VIPS_CONCURRENCY=1 CORES=${CORES:-2}
 check() { echo "== $1"; local n=$1; shift; { TIMEFMT='%E, %P of one core'; time nice "$@" > $out/$n 2> $out/$n.err } 2>&1 || bad=1; cat $out/$n $out/$n.err | cut -c1-300 }
-check views node check-views.mjs $H $D
+check views node check-views.mjs $H $D $R
 check finds node check-folder.mjs $H $D $R
 check pages node check-pages.mjs $H $D $R
 rm -r $out; [[ $(stamp) == $was ]] || { echo "The copy changed while it was being checked. Run this again"; bad=1 }
