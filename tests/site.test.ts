@@ -103,19 +103,19 @@ test('the family file comes in two parts, and together they’re the whole of it
 })
 test('a first visit asks for everything at once, only what its screen needs, and stops the build when it’s too heavy', async () => {
   const parts = path.join(box, 'parts-first'), flight = path.join(parts, 'flight'); mkdirSync(flight, { recursive: true })
-  for (const [n, size] of [['flight.js', 10], ['both.bin', 2000], ['small.webp', 3000], ['big.webp', 90_000]] as const) writeFileSync(path.join(flight, n), 'x'.repeat(size))
-  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'both.bin', 'small.webp'], computer: ['flight.js', 'both.bin', 'big.webp'] }))
+  for (const [n, size] of [['flight.js', 10], ['hh.bin', 2000], ['sat.webp', 3000], ['hd.webp', 90_000]] as const) writeFileSync(path.join(flight, n), mapFile(n, size))
+  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'hh.bin', 'sat.webp'], computer: ['flight.js', 'hh.bin', 'hd.webp'] }))
   const { out } = await make({ parts: { flight } }), on = (who: string) => weigh(out, who).files.map((f: any) => path.basename(f[0]))
   const html = readFileSync(path.join(out, 'index.html'), 'utf8')
   assert.ok(html.indexOf('data-family') < html.indexOf('<script type="module"') && html.includes(`media="${PHONE}"`))
   // The map's files wait in a template, which loads nothing by itself, and only an address with the map in it takes them out.
   assert.ok(!html.replace(/<template data-map>.*?<\/template>/s, '').includes('parts/flight')); assert.ok(html.indexOf('</template>') < html.indexOf('<script type="module"'))
-  assert.ok(on('phone').includes('small.webp') && !on('phone').includes('big.webp') && on('computer').includes('big.webp') && !on('computer').includes('small.webp'))
+  assert.ok(on('phone').includes('sat.webp') && !on('phone').includes('hd.webp') && on('computer').includes('hd.webp') && !on('computer').includes('sat.webp'))
   assert.deepEqual(tooHeavy(out), [])
   assert.match(tooHeavy(out, { phone: 3, computer: 6000 }).join(), /first visit on a phone is \d+ KB, over the 3 KB/)
   mkdirSync(path.join(out, 'fonts'), { recursive: true }); writeFileSync(path.join(out, 'fonts/bodoni.woff2'), ''); assert.match(tooHeavy(out).join(), /typeface the look doesn't use is in the build: bodoni/); rmSync(path.join(out, 'fonts/bodoni.woff2'))
-  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'gone.bin'], computer: ['flight.js'] }))
-  await assert.rejects(make({ parts: { flight } }), /gone\.bin at the start, and it isn't there/)
+  writeFileSync(path.join(flight, 'first.json'), JSON.stringify({ phone: ['flight.js', 'ink0.bin'], computer: ['flight.js'] }))
+  await assert.rejects(make({ parts: { flight } }), /ink0\.bin at the start, and it isn't there/)
   assert.throws(() => listFirst('<title>x</title>', { family: 'x' }), /no script/)
 })
 test('picture files say nothing: no names, no camera details', async () => {
@@ -175,12 +175,54 @@ test('a small print cut from a held-back picture stays home with it', async () =
   assert.ok(!all(out).some((f) => path.basename(f) === '2.jpg'))
 })
 test('a view’s own files come along, and go up only with their mark', async () => {
-  const views = path.join(box, 'views'); mkdirSync(path.join(views, 'tree'), { recursive: true }); writeFileSync(path.join(views, 'tree/lines.json'), '[1]')
+  const views = path.join(box, 'views'); mkdirSync(path.join(views, 'timeline'), { recursive: true }); writeFileSync(path.join(views, 'timeline/moments.json'), '{"moments":[]}')
   const { out, site } = await make({ parts: { views } })
-  assert.match(site.views.tree, /^parts\/view_tree-[0-9a-f]{10}\/$/); assert.equal(readFileSync(path.join(out, site.views.tree, 'lines.json'), 'utf8'), '[1]')
+  assert.match(site.views.timeline, /^parts\/view_timeline-[0-9a-f]{10}\/$/); assert.equal(readFileSync(path.join(out, site.views.timeline, 'moments.json'), 'utf8'), '{"moments":[]}')
   assert.deepEqual((await make({ parts: { views }, hosted: true })).site.views, {})
-  writeFileSync(path.join(views, 'tree/hosted-ok'), ''); assert.ok((await make({ parts: { views }, hosted: true })).site.views.tree)
-  assert.deepEqual((await make({ parts: { views }, on: ['summary'] })).site.views, {}, 'a view that isn’t switched on keeps its files home'); assert.ok((await make({ parts: { views }, on: ['tree'] })).site.views.tree)
+  writeFileSync(path.join(views, 'timeline/hosted-ok'), ''); assert.ok((await make({ parts: { views }, hosted: true })).site.views.timeline)
+  assert.deepEqual((await make({ parts: { views }, on: ['summary'] })).site.views, {}, 'a view that isn’t switched on keeps its files home'); assert.ok((await make({ parts: { views }, on: ['timeline'] })).site.views.timeline)
+})
+/** One of the map's files, or a picture, of about this size, with nothing in it. */
+const chunk = (kind: string, size: number) => { const b = Buffer.alloc(8 + size + (size & 1)); b.write(kind, 0, 'latin1'); b.writeUInt32LE(size, 4); return b }
+const webp = (size = 20, more: Buffer[] = []) => { const all = [chunk('VP8 ', size), ...more], b = Buffer.alloc(12); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(4 + all.reduce((n, x) => n + x.length, 0), 4); b.write('WEBP', 8, 'latin1'); return Buffer.concat([b, ...all]) }
+const mapFile = (n: string, size = 20) => (n.endsWith('.webp') ? webp(size) : n.endsWith('.bin') ? Buffer.concat([Buffer.from([0x1f, 0x8b]), Buffer.alloc(size)]) : Buffer.from(' '.repeat(size)))
+/** The start of the one small file a phone's map begins with, and what's packed after it. */
+const firstBin = (head: any, rest: Buffer) => { const j = Buffer.from(JSON.stringify(head)), n = Buffer.alloc(4); n.writeUInt32LE(j.length); return Buffer.concat([n, j, rest]) }
+test('the map’s own folder goes in from a list: a file, a field or a word nobody has looked at stops the build', async () => {
+  const go = async (change: (put: (n: string, b: string | Buffer) => void) => void = () => {}) => {
+    const flight = mkdtempSync(path.join(box, 'flight-')), put = (n: string, b: string | Buffer) => { mkdirSync(path.dirname(path.join(flight, n)), { recursive: true }); writeFileSync(path.join(flight, n), b) }
+    for (const n of ['flight.js', 'hh.bin', 'ink0.bin', 'ink0_m.bin', 'ink0_l.webp', 'sat.webp']) put(n, mapFile(n))
+    put('hosted-ok', ''); put('d.woff2', 'old'); put('ground.json', '{"x0":-1,"idx":[1,2],"land":{"us":[1.5]}}'); put('first.bin', firstBin({ ground: { x0: -1 }, files: [['hs.bin', 9]] }, Buffer.alloc(9))); change(put)
+    return make({ parts: { flight, landing: null } })
+  }
+  const { out, site } = await go(), dir = path.join(out, path.dirname(site.parts.flight))
+  assert.match(site.parts.flight, /^parts\/flight-[0-9a-f]{10}\/flight\.js$/)
+  assert.deepEqual(all(dir).filter((f) => !f.endsWith('.gz')).map((f) => path.relative(dir, f)).sort(), ['first.bin', 'flight.js', 'ground.json', 'hh.bin', 'hosted-ok', 'ink0.bin', 'ink0_l.webp', 'ink0_m.bin', 'sat.webp'], 'and the typeface nobody asks for stays home')
+  for (const [n, b, why] of [
+    ['notes.txt', 'x', /The map has notes\.txt, and the site doesn't know it/], ['more/sat.webp', webp(), /more\/sat\.webp, and the site doesn't know it/], ['ground.json', '{"x0":-1,"who":"p2"}', /ground\.json\.who is a field/], ['ground.json', '{"x0":"Merrowton"}', /ground\.json\.x0 should be numbers/],
+    ['ground.json', '{"land":{"us":[1,"Merrowton"]}}', /land\.us should be numbers/], ['ground.json', '{', /ground\.json can't be read/], ['sat.webp', 'a note', /sat\.webp, and it isn't a WebP/], ['sat.webp', webp(20, [chunk('EXIF', 8)]), /sat\.webp, and it has "EXIF" in it/], ['sat.webp', Buffer.concat([webp(), Buffer.from('p2')]), /something comes after the picture/],
+    ['hh.bin', 'words', /isn't one of the map's packed files/], ['first.bin', firstBin({ ground: { x0: -1, who: 'p2' }, files: [] }, Buffer.alloc(0)), /its start\.ground\.who is a field/], ['first.bin', firstBin({ ground: {}, files: [] }, Buffer.from('p2')), /don't add up/], ['first.bin', 'x', /can't be read/],
+  ] as [string, string | Buffer, RegExp][]) await assert.rejects(go((put) => put(n, b)), (e: Error) => /nothing was replaced/.test(e.message) && why.test(e.message), `${n} ${why}`)
+})
+test('a view’s own folder goes in from a list too, and a picture only a held record asks for stays home', async () => {
+  const page = (src: string) => ({ width: 9, height: 9, sizes: [{ w: 9, src }], at: null, lines: [[0, 0, 1, 1]] })
+  const go = (o: any = {}, change: (put: (n: string, b: string | Buffer) => void) => void = () => {}) => {
+    const views = mkdtempSync(path.join(box, 'lists-')), put = (n: string, b: string | Buffer) => { mkdirSync(path.dirname(path.join(views, n)), { recursive: true }); writeFileSync(path.join(views, n), b) }
+    put('artifacts/index.json', JSON.stringify({ pages: { one: page('a-9.webp'), home: page('b-9.webp') }, places: { one: 'Merrowton' }, rows: { one: [0, 0, 1, 1, 0], home: null }, together: ['one', 'home'] })); put('artifacts/a-9.webp', webp()); put('artifacts/b-9.webp', webp(30)); put('artifacts/hosted-ok', '')
+    put('places/atlas.json', JSON.stringify({ areas: [{ id: 'crete', name: 'Crete', country: 'America', map: { km: 4 } }], parts: [], voyages: [{ id: 'v', ship: 'Merrow', year: 1868, label: 'Probably', from: { name: 'A', at: [1, 2] }, to: { name: 'B', at: [3, 4] }, landed: true, people: [] }], sea: { name: 'The sea' } })); put('places/hosted-ok', ''); change(put)
+    return make({ parts: { views }, finds: { items: [item('one', { where: 'hosted too' }), item('home', { where: 'this Mac only' })] }, ...o })
+  }
+  const there = (x: any) => readdirSync(path.join(x.out, x.site.views.artifacts)).filter((n) => !n.endsWith('.gz')).sort(), read = (x: any, id: string, n: string) => JSON.parse(readFileSync(path.join(x.out, x.site.views[id], n), 'utf8'))
+  const mac = await go(), up = await go({ hosted: true })
+  assert.deepEqual(there(mac), ['a-9.webp', 'b-9.webp', 'hosted-ok', 'index.json']); assert.deepEqual(there(up), ['a-9.webp', 'hosted-ok', 'index.json'], 'its page isn’t on the hosted copy')
+  assert.deepEqual(Object.keys(read(up, 'artifacts', 'index.json').pages), ['one']); assert.deepEqual(read(up, 'artifacts', 'index.json').together, ['one'])
+  const atlas = read(mac, 'places', 'atlas.json'); assert.deepEqual(Object.keys(atlas).sort(), ['areas', 'parts', 'voyages']); assert.ok(!('map' in atlas.areas[0]) && !('label' in atlas.voyages[0]), 'what the drawing tools and the research use stays home')
+  const index = (o: any) => (put: any) => put('artifacts/index.json', JSON.stringify(o))
+  for (const [change, why] of [
+    [(put) => put('artifacts/notes.txt', 'x'), /artifacts has notes\.txt, and nothing in artifacts asks for it/], [(put) => put('artifacts/c-9.webp', webp()), /c-9\.webp, and nothing in artifacts asks for it/], [(put) => put('artifacts/a-9.webp', webp(20, [chunk('XMP ', 4)])), /it has "XMP" in it/], [(put) => put('tree/lines.json', '[1]'), /folder of files for tree, and the site doesn't know what they are/],
+    [index({ pages: { one: { ...page('a-9.webp'), hunch: 'x' }, home: page('b-9.webp') } }), /pages\.one\.hunch is a field/], [index({ pages: { one: page('gone-9.webp') } }), /asks for gone-9\.webp, and it isn't there/], [index({ starts: { one: 'Merrowton' } }), /starts\.one should be numbers/], [index({ starts: { 'Walter Merrow': 1 } }), /"Walter Merrow", and that isn't an id/],
+    [(put) => put('places/words.json', JSON.stringify({ places: { crete: { text: 'x', chapter: { title: 'T', paragraphs: ['Plain.', { text: 'Other.', from: 'a book' }], pictures: [] } } }, moves: [] })), /paragraphs\[1\]\.from is a field/],
+  ] as [(put: any) => void, RegExp][]) await assert.rejects(go({}, change), (e: Error) => /nothing was replaced/.test(e.message) && why.test(e.message), String(why))
 })
 test('a view that’s switched on can’t go out without its files', async () => {
   const code = path.join(box, 'code'), view = (n: string, on: boolean, takes: string) => { mkdirSync(path.join(code, n), { recursive: true }); writeFileSync(path.join(code, n, 'ready.ts'), `/** True puts */\nexport default ${on}\n`); writeFileSync(path.join(code, n, 'index.tsx'), `export default function V({ f, ${takes} }: ViewProps) {}`) }
@@ -191,10 +233,10 @@ test('a view that’s switched on can’t go out without its files', async () =>
 })
 test('a view’s own files never name a record that stays on this Mac', async () => {
   const views = path.join(box, 'named'); mkdirSync(path.join(views, 'timeline'), { recursive: true }); writeFileSync(path.join(views, 'timeline/hosted-ok'), '')
-  writeFileSync(path.join(views, 'timeline/moments.json'), JSON.stringify({ moments: [{ id: 'a', text: 'Kept', picture: 'home' }, { id: 'b', picture: 'one' }, { id: 'home' }], looks: { home: 1, one: 2 }, list: ['home-p2', 'one'] }))
+  writeFileSync(path.join(views, 'timeline/moments.json'), JSON.stringify({ moments: [{ id: 'a', text: 'Kept', picture: 'home' }, { id: 'b', picture: 'one' }, { id: 'home' }, { id: 'c', people: ['home-p2', 'p2'] }] }))
   const items = [item('one', { where: 'hosted too' }), item('home', { where: 'this Mac only' })], read = (x: { out: string, site: any }) => JSON.parse(readFileSync(path.join(x.out, x.site.views.timeline, 'moments.json'), 'utf8'))
-  assert.deepEqual(read(await make({ parts: { views }, finds: { items }, hosted: true })), { moments: [{ id: 'a', text: 'Kept' }, { id: 'b', picture: 'one' }], looks: { one: 2 }, list: ['one'] })
-  assert.equal(read(await make({ parts: { views }, finds: { items } })).moments.length, 3, 'and this Mac has them all')
+  assert.deepEqual(read(await make({ parts: { views }, finds: { items }, hosted: true })), { moments: [{ id: 'a', text: 'Kept' }, { id: 'b', picture: 'one' }, { id: 'c', people: ['p2'] }] })
+  assert.equal(read(await make({ parts: { views }, finds: { items } })).moments.length, 4, 'and this Mac has them all')
 })
 // ---- the Summary's story, seventeen steps in the site and as few as a test needs here.
 const step = (o: any = {}) => ({ kind: 'names', big: ['Walter'], faces: [], bold: 'A plain line.', words: 'A plain sentence.', label: 'On record', source: 'A book', together: [['Walter'], ['Raymond']], people: ['p1', 'p409'], ...o })
@@ -478,8 +520,11 @@ test('an original that’s only shown covered stops any build it gets into', asy
   const go = (hosted: boolean, more = {}) => pack({ family, finds: { items: [item] }, title: 'T', dirs, dist, out, hosted, never: [from], ...more })
   for (const hosted of [true, false]) await assert.rejects(go(hosted), /never be shown/)
   // Nor inside one of the parts, where files are copied as they are.
-  const flight = path.join(box, 'a-part'); mkdirSync(flight); writeFileSync(path.join(flight, 'flight.js'), ''); writeFileSync(path.join(flight, 'hosted-ok'), ''); cpSync(from, path.join(flight, 'x.jpg'))
-  await assert.rejects(go(true, { finds: null, parts: { flight, landing: null } }), /never be shown.*x\.jpg/)
+  const flight = path.join(box, 'a-part'); mkdirSync(flight); writeFileSync(path.join(flight, 'flight.js'), ''); writeFileSync(path.join(flight, 'hosted-ok'), '')
+  const inside = path.join(flight, 'sat.webp'), into = (never = [from]) => go(true, { finds: null, parts: { flight, landing: null }, never })
+  cpSync(from, path.join(flight, 'x.jpg')); await assert.rejects(into(), /x\.jpg, and the site doesn't know it/); rmSync(path.join(flight, 'x.jpg'))
+  cpSync(from, inside); await assert.rejects(into(), /sat\.webp, and it isn't a WebP/)
+  const covered = path.join(box, 'covered.webp'); writeFileSync(covered, webp(40)); cpSync(covered, inside); await assert.rejects(into([covered]), /never be shown.*sat\.webp/)
   await go(true, { finds: null })
 })
 

@@ -18,11 +18,12 @@ import { behindDoor, listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
 import { packLanding } from './landing.mjs'
+import { packFlight, packView } from './folders.mjs'
 import { notesIn } from './shown.mjs'
 import { split } from './split.mjs'
 import { packFilm } from './film.mjs'
 import { packSteps } from './story.mjs'
-import { livingIn, note, unlabeled, unsureWrong } from './unsure.mjs'
+import { livingIn, note, unsureWrong } from './unsure.mjs'
 import { fingerprint, verify } from './verify.mjs'
 import { recordWeds } from '../../app/src/data/wed.ts'
 
@@ -329,28 +330,22 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
       if (!made.wrong.length) landings = Object.fromEntries(Object.entries(towns).map(([id, v]) => [id, { level: str(v.level) || 'place', place: str(v.place), pitch: pitches[v.place]?.pitch ?? 48, at: spotOf(str(v.place), id, everyone) }]))
       continue
     }
-    const folder = `${name}-${stamp(from)}`
-    cpSync(from, path.join(tmp, 'parts', folder), { recursive: true, filter: (f) => !path.basename(f).startsWith('.') })
-    has[name] = `parts/${folder}/${name}.js`
+    const made = packFlight({ from, out: tmp, stamp }); unsure.push(...made.wrong)
+    if (made.folder) has.flight = `${made.folder}/flight.js`
   }
 
   // Files made for one view alone: parts/views/<view> in the data folder. Its folder's name changes with what's in it, like the others.
-  // A view that isn't switched on keeps them home (`on`), and in a hosted build they never name a record that stays on this Mac.
+  // folders.mjs has the list of what each may hold. A view that isn't switched on keeps them home (`on`), and in a hosted build they never name a record that stays on this Mac.
   const views = {}, own = parts?.views
   const stays = hosted ? new Set([...(finds?.items ?? []).filter((x) => !goesUp(x)), ...heldBack, ...sections.flatMap((x) => scansOf(x).filter((y) => heldBack.includes(x) || !goes(y)))].map((x) => x.id)) : null
   for (const id of own && existsSync(own) ? readdirSync(own).filter((n) => /^[a-z]+$/.test(n)) : []) {
     const from = path.join(own, id)
     if (on && !on.includes(id)) { console.warn(`Left out the files for ${id}: it isn't switched on`); continue }
     if (hosted && !marked(from)) { console.warn(`Left out the files for ${id}: they aren't marked for hosting yet`); continue }
-    const put = path.join(tmp, 'parts', `view_${id}`)
-    cpSync(from, put, { recursive: true, filter: (f) => !path.basename(f).startsWith('.') })
-    for (const f of readdirSync(put, { recursive: true }).map((n) => path.join(put, n))) if (f.endsWith('.json')) {
-      const was = read(f), own = unlabeled(was)
-      unsure.push(...unsureWrong({ [path.basename(f, '.json')]: was }, living))
-      if (stays || own !== was) writeFileSync(f, JSON.stringify(stays ? withoutIds(own, stays) : own))
-    }
-    views[id] = `parts/view_${id}-${stamp(put)}/`
-    renameSync(put, path.join(tmp, views[id]))
+    if (id === 'summary' && (story || film)) continue // it's made fresh below, which says so when there's both
+    const made = packView({ id, from, out: tmp, stamp, keep: (x) => (stays ? withoutIds(x, stays) : x) })
+    unsure.push(...made.wrong); for (const [n, x] of Object.entries(made.was)) unsure.push(...unsureWrong({ [path.basename(n, '.json')]: x }, living))
+    if (made.folder) views[id] = `${made.folder}/`
   }
 
   if (unsure.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`Stopped, nothing was replaced:\n- ${unsure.join('\n- ')}`) }
