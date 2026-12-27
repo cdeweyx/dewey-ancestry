@@ -71,6 +71,32 @@ await Promise.all([[390, 664, true], [375, 553, true], [1280, 800]].map(async ([
   const p = await open(390, 664, true, true), H = await p.evaluate(() => document.querySelector('.v-summary').clientHeight), at = async (y) => { await p.evaluate((y) => { document.querySelector('.v-summary').scrollTop = y }, y); await p.waitForTimeout(350); return p.evaluate(() => [...document.querySelectorAll('.su-x-layer, .su-x-still')].filter((e) => +e.style.opacity > 0).map((e) => `${e.dataset.shot ?? e.dataset.still} ${e.style.transform} ${[...e.querySelectorAll('.su-x-sheet, .su-x-photo-in')].map((x) => x.style.transform)}`).join('|')) }
   const i = 11, a = await at((spots[i] + .3) * H), c = await at((spots[i] + .8) * H); ok(a && a === c, 'with less motion a line has one picture, and it stays put while the page is scrolled'); ok(is(await said(p), i), 'and its words are there'); await p.context().close()
 }
+// In a small window no words sit under a button, run off the top or lie on each other, on any line.
+const under = async () => {
+  const wait = (n) => new Promise((d) => setTimeout(d, n)), box = document.querySelector('.v-summary'), n = document.querySelectorAll('.su-x-line').length, bad = new Map(), say = (what, i) => bad.set(what, bad.get(what) ?? i + 1)
+  const words = (e) => { const out = [], t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (t.nextNode()) { const r = document.createRange(); r.selectNodeContents(t.currentNode); out.push(...r.getClientRects()) } return out }
+  const shows = (e) => { let o = 1; for (let x = e; x && x !== box; x = x.parentElement) o *= +getComputedStyle(x).opacity; return o > .3 && e.checkVisibility({ visibilityProperty: true }) }, meet = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2
+  for (let i = 0; i < n; i++) {
+    if (i) dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await wait(100)
+    const press = [...document.querySelectorAll('button, .dw-bar')].filter((e) => !e.closest('.su-x-line') && e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((e) => [e, e.getBoundingClientRect()])
+    for (const e of [...document.querySelectorAll('.su-x-last, .su-x-item, .su-x-note, .su-x-layer figcaption, .su-x-line[data-on], .su-x-side')].filter(shows)) for (const r of words(e)) {
+      const what = e.classList[0] ?? 'a caption'; if (r.top < 0 || r.bottom > innerHeight) say(`${what} off the screen`, i)
+      for (const [q, c] of press) if (meet(r, c)) say(`${what} under ${q.getAttribute('aria-label') || q.textContent.slice(0, 20)}`, i)
+    }
+    const names = [...document.querySelectorAll('.su-x-last')].filter(shows).map(words); names.forEach((a, k) => names.slice(k + 1).forEach((c) => { if (a.some((x) => c.some((y) => meet(x, y)))) say('two names on each other', i) }))
+  }
+  return [...bad].map(([what, i]) => `${what} on line ${i}`)
+}
+for (const some of [[[1280, 720], [1024, 600], [900, 500]], [[844, 390], [844, 390, true], [800, 560]]]) await Promise.all(some.map(async ([w, h, touch]) => { const p = await open(w, h, touch, true), r = await p.evaluate(under); ok(!r.length, `no words are under a button, ${w}x${h}${touch ? ' by touch' : ''}: ${few(r) || 'none'}`); await p.context().close() }))
+// Full Screen, for a TV: the same line, nothing else on the page, the keys and the bar move it, and leaving is on the line it got to.
+{
+  const p = await open(1920, 1080), n = 11, count = () => p.locator('.su-count').innerText(); await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[n] + .6); await p.waitForTimeout(900)
+  await p.locator('.su-present').click(); await p.waitForSelector('.su-keys'); await p.waitForTimeout(1200); ok(is(await said(p), n) && await count() === `${n + 1} of ${long.length}`, `Full Screen opens on the line it's pressed on (${await count()})`)
+  const left = await p.evaluate(() => [...document.querySelectorAll('nav.dw-bar, .find-open, .su-present, .su-next')].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((e) => e.className)); ok(!left.length, `nothing else is on the page there (${left})`)
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(2600); await p.locator('.su-keys [aria-label="Next"]').click(); await p.waitForTimeout(2600); ok(is(await said(p), n + 2), `the arrow key and Next each go on one line (${await count()})`)
+  const r = await p.evaluate(under); ok(!r.length, `no words are under its buttons: ${few(r) || 'none'}`); await p.keyboard.press('Home'); await p.waitForTimeout(900)
+  await p.locator('[aria-label="Leave Full Screen"]').click(); await p.waitForSelector('.su-keys', { state: 'detached' }); await p.waitForTimeout(1200); ok(is(await said(p), 0) && await p.locator('.su-present').isVisible(), 'and leaving is on the line it got to'); await p.context().close()
+}
 // Part way through, then away and back. It leaves the moment the address says the line, since one more small scroll after that used to hide a lost place.
 await Promise.all([[1280, 800], [390, 664, true]].map(async ([w, h, touch]) => {
   const p = await open(w, h, touch), at = `${w}x${h}`, i = 11, named = film.shots.flatMap((s) => s.says).findIndex((x, n) => n && /\]\(p/.test(x.t)), here = () => p.evaluate(() => location.hash), words = async (n = i) => is(await said(p), n)

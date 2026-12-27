@@ -14,7 +14,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   const { film, stops, still, small } = o, $ = <T extends HTMLElement>(q: string) => page.querySelector<T>(q)!, all = <T extends HTMLElement>(q: string) => [...page.querySelectorAll<T>(q)]
   const layers = all('[data-shot]'), words = all('[data-stop]'), side = $('.su-x-side'), said = $('.su-x-said'), dark = $('.su-x-veil.is-dark'), light = $('.su-x-veil.is-light'), lines = $<HTMLCanvasElement>('.su-x-lines'), dusk = $('.su-x-dusk'), stills = all<HTMLImageElement>('.su-x-still')
   const end = stops[stops.length - 1], total = end.from + end.long, starts = film.shots.map((_, k) => stops.find((s) => s.shot === k)!.from), red = getComputedStyle(lines).color, face = getComputedStyle(page).getPropertyValue('--dw-sans').trim() || 'sans-serif'
-  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false, readied = -1
+  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false, readied = -1, one = small
   const restOf = (i: number) => (i <= 0 ? 0 : i === stops.length - 1 ? total : stops[i].from + stops[i].long * REST)
   const indexAt = (v: number) => { let i = stops.length - 1; while (i && stops[i].from > v + 1e-6) i--; return i }
   const scenes = film.shots.map((s, k) => (s.kind === 'window' ? windowScene(layers[k].querySelector('canvas')!, layers[k].querySelector('img')!, s.says.map((x) => x.cue ?? 'day')) : s.kind === 'sea' ? seaScene(layers[k].querySelector('canvas')!, s.says.map((x) => x.cue ?? 'night')) : null))
@@ -27,17 +27,19 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
     page.style.setProperty('--su-w', `${W}px`); page.style.setProperty('--su-h', `${H}px`); page.style.setProperty('--su-all', `${(total + 1) * H}px`)
     tall = words.map((w) => w.offsetHeight); y = -1
     // A page as wide as the screen ends above its longest line, with the caption and the label between them
-    if (!small) film.shots.forEach((s, k) => s.wide && layers[k].style.setProperty('--words', `${Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) + 62}px`))
-    // On a phone the words come first: a picture gets what's left over its longest line, with the caption, the label and the way to the whole page counted in.
-    if (small) { const foot = parseFloat(getComputedStyle(said).bottom) || 94; rooms = film.shots.map((s, k) => Math.max(104, H - foot - Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) - 60 - 72 - (s.kind === 'paper' && s.pic && film.pics[s.pic].id ? 50 : 4))); layers.forEach((l, k) => l.style.setProperty('--room', `${rooms[k]}px`))
-      // The names stand as wide as the screen, and their lines come in to the photo, which is narrower
-      for (const p of all<HTMLElement>('.su-x-tree path') as unknown as SVGPathElement[]) { const l = p.closest<HTMLElement>('.su-x-layer')!, part = l.querySelector<HTMLElement>('.su-x-photo')!.offsetWidth / l.querySelector<HTMLElement>('.su-x-tree')!.offsetWidth, x = Number(p.dataset.x), to = 50 + (Number(p.dataset.to) - 50) * part; p.setAttribute('d', `M${x} 0 C${x} 62 ${to} 34 ${to} 100`) } }
+    one = small || getComputedStyle(page).getPropertyValue('--one').trim() === '1'
+    if (!one) film.shots.forEach((s, k) => s.wide && layers[k].style.setProperty('--words', `${Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) + 62}px`))
+    // On a phone, and in a window as narrow as one, the words come first: a picture gets what's left over its longest line, with the caption, the label and the way to the whole page counted in.
+    if (one) { const foot = parseFloat(getComputedStyle(said).bottom) || 94; rooms = film.shots.map((s, k) => Math.max(104, H - foot - Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) - 60 - 72 - (s.kind === 'paper' && s.pic && film.pics[s.pic].id ? 50 : 4))); layers.forEach((l, k) => l.style.setProperty('--room', `${rooms[k]}px`)) }
+    // Where the names stand wider than the photo, their lines come in to the photo
+    for (const p of all<HTMLElement>('.su-x-tree path') as unknown as SVGPathElement[]) { const l = p.closest<HTMLElement>('.su-x-layer')!, part = l.querySelector<HTMLElement>('.su-x-photo')!.offsetWidth / l.querySelector<HTMLElement>('.su-x-tree')!.offsetWidth, x = Number(p.dataset.x), to = 50 + (Number(p.dataset.to) - 50) * part; p.setAttribute('d', `M${x} 0 C${x} 62 ${to} 34 ${to} 100`) }
   }
 
   function paper(layer: HTMLElement, i: number, f: number) {
-    const s = film.shots[stops[i].shot], n = stops[i].say, pic = film.pics[s.pic!], frame = layer.querySelector<HTMLElement>('.su-x-print')!, img = layer.querySelector<HTMLElement>('.su-x-sheet')!, w = frame.clientWidth, room = layer.querySelector<HTMLElement>('.su-x-frame')!.clientHeight - 34
+    const s = film.shots[stops[i].shot], n = stops[i].say, pic = film.pics[s.pic!], frame = layer.querySelector<HTMLElement>('.su-x-print')!, img = layer.querySelector<HTMLElement>('.su-x-sheet')!, w = frame.clientWidth, cap = layer.querySelector<HTMLElement>('figcaption'), under = Math.max(34, 2 * Math.ceil(((cap?.offsetHeight ?? 0) + 12) / 2)), room = layer.querySelector<HTMLElement>('.su-x-frame')!.clientHeight - under
+    if (layer.style.getPropertyValue('--cap') !== `${under}px`) layer.style.setProperty('--cap', `${under}px`)
     const boxAt = (k: number) => { for (; k >= 0; k--) if (s.says[k].look) return (small && s.says[k].near) || s.says[k].look!; return [0, 0, 1, 1] }, a = boxAt(n - 1 < 0 ? n : n - 1), b = boxAt(n), t = ease(f, 0, .55)
-    const [bx, by, bw, bh] = a.map((v, k) => mix(v, b[k], t)), k = Math.min(w / (bw * pic.w), room / (bh * pic.h)) * (1 + .02 * f), iw = pic.w * k, ih = pic.h * k, h = Math.min(room, ih, s.wide ? bh * ih * 1.08 : room), cap = layer.querySelector<HTMLElement>('figcaption')
+    const [bx, by, bw, bh] = a.map((v, k) => mix(v, b[k], t)), k = Math.min(w / (bw * pic.w), room / (bh * pic.h)) * (1 + .02 * f), iw = pic.w * k, ih = pic.h * k, h = Math.min(room, ih, s.wide ? bh * ih * 1.08 : room)
     if (cap) cap.style.transform = `translateY(${-Math.max(0, (room - h) / 2)}px)`
     const place = (c: number, img: number, room: number) => (img <= room ? (room - img) / 2 : clamp(room / 2 - c * img, room - img, 0))
     // The light falls on the line being read, which at the foot of a page isn't the middle of what's shown
@@ -135,7 +137,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
       }), red, face)
       lines.style.opacity = String(film.shots[k].kind === 'map' ? 1 : seen[holds] ? (k < holds ? ahead : 1 - into) : 0)
     } else dusk.style.opacity = '0'
-    if (small) page.style.setProperty('--room', `${rooms[k]}px`)
+    if (one) page.style.setProperty('--room', `${rooms[k]}px`)
     if (i !== at) { at = i; o.onStop(i) }
   }
 
