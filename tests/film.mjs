@@ -61,5 +61,29 @@ await Promise.all([[390, 664, true], [375, 553, true], [1280, 800]].map(async ([
   const p = await open(390, 664, true, true), H = await p.evaluate(() => document.querySelector('.v-summary').clientHeight), at = async (y) => { await p.evaluate((y) => { document.querySelector('.v-summary').scrollTop = y }, y); await p.waitForTimeout(350); return p.evaluate(() => [...document.querySelectorAll('.su-x-layer, .su-x-still')].filter((e) => +e.style.opacity > 0).map((e) => `${e.dataset.shot ?? e.dataset.still} ${e.style.transform} ${[...e.querySelectorAll('.su-x-sheet, .su-x-photo-in')].map((x) => x.style.transform)}`).join('|')) }
   const i = 11, a = await at((spots[i] + .3) * H), c = await at((spots[i] + .8) * H); ok(a && a === c, 'with less motion a line has one picture, and it stays put while the page is scrolled'); ok(is(await said(p), i), 'and its words are there'); await p.context().close()
 }
+// Part way through, then away and back. It leaves the moment the address says the line, since one more small scroll after that used to hide a lost place.
+await Promise.all([[1280, 800], [390, 664, true]].map(async ([w, h, touch]) => {
+  const p = await open(w, h, touch), at = `${w}x${h}`, i = 11, named = film.shots.flatMap((s) => s.says).findIndex((x, n) => n && /\]\(p/.test(x.t)), here = () => p.evaluate(() => location.hash), words = async (n = i) => is(await said(p), n)
+  const leave = (to, n = i) => p.evaluate(async ({ y, to }) => {
+    const box = document.querySelector('.v-summary'), was = location.hash, a = box.scrollTop, b = y * box.clientHeight, next = () => new Promise((d) => requestAnimationFrame(d))
+    for (let n = 1; n <= 20; n++) { box.scrollTop = a + (b - a) * n / 20; await next() }
+    for (const t = performance.now(); location.hash === was && performance.now() - t < 5000;) await new Promise((d) => setTimeout(d, 4))
+    const line = location.hash; if (to) [...document.querySelectorAll('nav.dw-bar button, nav.dw-bar a')].find((e) => to.includes(e.textContent.trim()) && e.offsetWidth).click(); return line
+  }, { y: spots[n] + .6, to })
+  const anew = async () => { await p.goto('about:blank'); await p.goto(`${url}?views#/summary`); await p.waitForSelector('.su-x-film'); await p.waitForTimeout(1200) }
+  const press = (to) => p.locator('nav.dw-bar button, nav.dw-bar a').filter({ hasText: to }).filter({ visible: true }).first().click()
+  for (const [away, to] of [['the map', ['Overview', 'Map']], ['the Tree', ['Tree']]]) for (const back of ['Back', 'Story']) {
+    await anew(); const line = await leave(to); await p.waitForFunction(() => !document.querySelector('.su-x-film')); await p.waitForTimeout(500)
+    if (back === 'Back') await p.goBack(); else await press('Story'); await p.waitForSelector('.su-x-film'); await p.waitForTimeout(1200)
+    ok(line !== '#/summary' && await here() === line && await words(), `away to ${away} and back by ${back === 'Back' ? 'Back' : 'pressing Story'} is on the same line, ${at}`)
+  }
+  await anew(); await leave(null, i); await p.waitForTimeout(400); await leave(null, i + 4); await p.waitForTimeout(400); await leave(['Overview', 'Map']); await p.waitForTimeout(500); await press('Story'); await p.waitForTimeout(1500); ok(await words(), `forward a few lines and back again, then away: it's the line it was left at, ${at}`)
+  await anew(); await p.evaluate(async (y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight; await new Promise((d) => setTimeout(d, 60)); [...document.querySelectorAll('nav.dw-bar button, nav.dw-bar a')].find((e) => ['Overview', 'Map'].includes(e.textContent.trim()) && e.offsetWidth).click() }, spots[i] + .6); await p.waitForTimeout(500); await press('Story'); await p.waitForTimeout(1500); ok(await words(), `left while it's still scrolling, it's where it was left, ${at}`)
+  await anew(); const line = await leave(); await p.reload(); await p.waitForSelector('.su-x-film'); await p.waitForTimeout(1200); ok(await here() === line && await words(), `loaded again, it's on the same line, ${at}`)
+  await anew(); const at2 = await leave(null, named); await p.waitForTimeout(900); await p.locator('.su-x-line[data-on] a').first().click(); await p.waitForTimeout(900); ok(/person=/.test(await here()), `a name opens its page, ${at}`)
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900); ok(await here() === at2 && await words(named), `and closing it is on the same line, ${at}`)
+  await p.evaluate(() => { location.hash = '#/summary' }); await p.waitForTimeout(900); ok(is(await said(p), 0), `the Story's own address is the first line, ${at}`)
+  await p.context().close()
+}))
 await b.close(); await server?.close?.()
 console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)

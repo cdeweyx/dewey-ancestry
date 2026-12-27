@@ -59,6 +59,8 @@ export function Frame({ f, route, last, start, small, still, inert, room, lit, m
   }, [id, tryNo])
 
   // Coming back to a view, by Back or by the switcher, finds it scrolled to where it was. A press inside it leaves the scrolling to the view.
+  // Not handled here: a view whose page is still empty at this moment can't be scrolled yet, so it stays at the top. That's Artifacts and its Records, and Places on a phone. They'd have to be
+  // scrolled once they've filled. The Story had another fault, being sent to 0 after it had placed itself, and it takes care of that in summary/film.tsx.
   const at = useRef({ id: '' as string, here: '' })
   useLayoutEffect(() => {
     if (!view) return

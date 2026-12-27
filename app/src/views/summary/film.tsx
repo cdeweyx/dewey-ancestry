@@ -15,6 +15,9 @@ const setOf = (p: Pic) => ({ src: p.sizes[Math.min(1, p.sizes.length - 1)].src, 
 /** Words with the names in them as links to those people. */
 const Words = ({ t, onPerson }: { t: string; onPerson: ((id: string) => void) | null }) => <>{piecesOf(tidy(t)).map((x) => (typeof x === 'string' ? x : onPerson ? <a href={`#/summary?person=${x.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; e.preventDefault(); onPerson(x.id) }}>{x.name}</a> : x.name))}</>
 
+/** Where the Story was left: its address then, and how many screens down it was. For this visit only. */
+let left: { at: string; y: number } | null = null
+
 /** Four families, told once from start to end: one line at a time, with a picture that moves as far as the page has been scrolled. */
 export function Film(props: ViewProps & { film: FilmStory }) {
   const { f, film, heading, path, setPath, openPerson, openPicture, small, still, person, inset, start, map } = props
@@ -33,6 +36,13 @@ export function Film(props: ViewProps & { film: FilmStory }) {
   // A link to a line opens there, and the lit word goes back to the first.
   const seen = useRef({ start })
   useLayoutEffect(() => { if (asked === own.current && seen.current.start === start) return; seen.current = { start }; own.current = asked; queueMicrotask(() => run.current?.go(asked, true)) }, [asked, start])
+  // Opened again, it's drawn at once, and then the frame puts it at the top, since it keeps no place for an address that changed without another scroll. So right after the frame it goes to
+  // where it was left. An address it wasn't left at goes to its own line.
+  useLayoutEffect(() => {
+    const b = box(), now = () => live.current.path.join('/'), was = left, keep = () => { left = { at: now(), y: b.scrollTop / b.clientHeight } }
+    queueMicrotask(() => { if (was?.at === now()) b.scrollTop = was.y * b.clientHeight; else run.current?.go(own.current, true) })
+    b.addEventListener('scroll', keep, { passive: true }); return () => { b.removeEventListener('scroll', keep); if (left) left.at = now() }
+  }, [])
   useLayoutEffect(() => { if (heading && typeof heading === 'object') heading.current = title.current }, [])
   useLayoutEffect(() => { const b = box(); b.style.setProperty('--su-aside', `${small ? 0 : inset.right}px`); return () => { b.style.removeProperty('--su-aside') } }, [inset.right, small])
 
