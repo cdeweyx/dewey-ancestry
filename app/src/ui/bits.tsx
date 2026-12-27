@@ -1,14 +1,13 @@
 import { picturesOf } from '../data/chapters.ts'
 import type { Family } from '../data/family.ts'
+import { tidy } from '../data/marks.ts'
 import type { Person, Picture as Pic } from '../data/types.ts'
 import { underName } from '../data/words.ts'
 import { type ComponentChildren, Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Part } from './fit.ts'
 
-/** Real quotation marks and apostrophes. A mark opens at the start of a word and closes everywhere else. A month keeps its day on its line. */
-export const tidy = (s: string) => s.replace(/(^|[\s([{“‘\u2013/])"(?=\S)/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{“])'(?=\p{L})(?!(?:tis|twas|em|til|round)\b)/giu, '$1‘').replace(/'/g, '’')
-  .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December) (?=\d{1,2}(?!\d))/g, '$1\u00a0')
+export { tidy }
 
 /** Safari starts fetching the moment it's given an address, in the order these are written, so `loading` and `sizes` come before `srcset` and `src`. */
 export function Picture({ pic, width, alt, class: cls, part }: { pic: Pic; width: string; alt: string; class?: string; /** It's only this part of the whole picture, so nothing takes it for the whole */ part?: Part }) {
