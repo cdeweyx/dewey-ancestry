@@ -92,7 +92,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
     const size = more || !known ? look.relation + 2 : near && !(tight && row > 0) ? sizeOf(row) : Math.min(sizeOf(row), look.tight)
     const whole = !known || bottom || (home ? near && row <= 2 && !tight : t.single && face), name = more ? '' : kin.name(p!)
     const lines = more ? more.lines : whole ? [name] : twoLines(name), font = known ? 'name' : 'plain'
-    const relation = p && p !== kin.you.person && known ? kin.word(p) : undefined, born = p?.born ? cap(yearOf(p.born)) : undefined
+    const relation = p && p !== kin.you.person && known ? kin.word(p) : undefined, born = p?.born ? cap(yearOf(p.born)) : p?.died ? `Died ${yearOf(p.died)}` : undefined
     const beside = bottom && !chain.length && !kinRow(row, slot)
     const sub = home ? (whole && near && t.said && row <= 2 ? relation : undefined) : bottom ? (beside ? undefined : relation) : born, then = beside ? relation : undefined
     const w = Math.max(...lines.map((l) => wide(l, size, font)), sub ? wide(sub, look.relation, 'plain') : 0), h = lines.length * size * look.lead + (sub ? look.relationLead : 0)
