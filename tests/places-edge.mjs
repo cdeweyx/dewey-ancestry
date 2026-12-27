@@ -4,10 +4,12 @@ import { pathToFileURL } from 'node:url'
 import { lendLand } from './lend.mjs'
 
 const FAR = [['Fresno, California', 36.75, -119.77], ['Yakima, Washington', 46.6, -120.51], ['Tucson, Arizona', 32.22, -110.97]]
-/** One of the made-up family gets three more homes, all past the window's edge. */
+/** Places with one person in each, so they wait for their century. The last two are close together. */
+const FEW = [['Nashville, Tennessee', 36.16, -86.78], ['Trenton, New Jersey', 40.22, -74.77], ['Dover, Delaware', 39.16, -75.52]]
+/** One of the made-up family gets three more homes past the window's edge, and three small ones inside it. */
 const lendFar = (p) => p.route(/\/data\/(site|first-)[^/]*\.json/, async (r) => {
   const res = await r.fetch(), j = await res.json(), who = j.people.find((x) => x.id === 'p2')
-  who.places.push(...FAR.map(([name, lat, lon], i) => ({ kind: 'home', year: 1940 + i, until: null, about: false, name, lat, lon, close: 'town' })))
+  who.places.push(...[...FAR, ...FEW].map(([name, lat, lon], i) => ({ kind: 'home', year: 1940 + i, until: null, about: false, name, lat, lon, close: 'town' })))
   await r.fulfill({ response: res, json: j })
 })
 /** The map draws no land as far south as Greece, so the made-up family's homes there are lent spots by the North Sea. */
@@ -36,6 +38,15 @@ export async function check(b, url, { ok, lent, shot = async () => {}, sizes = [
     ok(r.all > 3 && !r.out.length && (!lent || height === 950 || r.edge.length === 3), `${width} by ${height}: all ${r.all} places are in the window or named at its edge (${r.edge.join(', ')})${r.out.length ? `: ${r.out.join(' | ')}` : ''}`)
     if (!lent) ok(!r.hidden.length, `${width} by ${height}: every round picture has its name ${r.hidden}`)
     await p.evaluate(() => document.activeElement.blur()); await shot(p, `edge-${width}-${height}`)
+    // One that waits for its century still shows under a mouse, wherever it is, and it's the one a press opens. Away from it, it's gone again.
+    const waits = await p.evaluate(() => [...document.querySelectorAll('.pl-marks:not(.is-leaving) .pl-mark[data-side="under"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.mark, r.x + r.width / 2, r.y + r.height / 2] })), lost = []
+    for (const [id, x, y] of waits) {
+      await p.mouse.move(x, y); await p.waitForTimeout(40)
+      const [there, shows, fits] = await p.evaluate(([id, x, y]) => { const m = document.querySelector(`.pl-marks:not(.is-leaving) .pl-mark[data-mark="${CSS.escape(id)}"]`), n = m.querySelector('.pl-name'), r = n.getBoundingClientRect(); return [m.contains(document.elementFromPoint(x, y)), [n, m.querySelector('i')].every((e) => getComputedStyle(e).opacity === '1'), r.left >= 0 && r.right <= innerWidth] }, [id, x, y])
+      if (!there || !shows || !fits) lost.push(`${id}${there ? '' : ' can’t be pressed'}${shows ? '' : ' doesn’t show'}${fits ? '' : ' runs off'}`)
+    }
+    await p.mouse.move(3, height / 2); await p.waitForTimeout(40); const left = await p.locator('.pl-mark.is-found').count()
+    ok(waits.length >= (lent ? FEW.length : 1) && !lost.length && !left, `${width} by ${height}: a mouse finds each of the ${waits.length} places that wait${lost.length ? `: ${lost.join(', ')}` : ''}${left ? ', and one stays' : ''}`)
   }
   const far = await p.$('.pl-mark.is-far'); if (far) { await far.click(); await p.waitForFunction(() => document.querySelector('.pl-sheet, .sheet'), null, { timeout: 5000 }).then(() => ok(true, 'pressing one opens its page'), () => ok(false, 'pressing one opens its page')) }
   await c.close()

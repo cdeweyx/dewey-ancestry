@@ -9,7 +9,7 @@ import { Circle } from './shown.tsx'
 import { cantPlace, dims, lookOf, type Look, markSay, people } from './say.ts'
 
 /** Everything about sizes and how the map moves, in one place. */
-const LOOK = { dot: 4.4, least: 26, grow: 6.1, most: 78, few: 5, nearer: 2.4, move: 620, fade: 180 }
+const LOOK = { /** How near a mouse comes to a place that waits before it shows, and how near when something else is under the mouse */ found: 22, over: 9, dot: 4.4, least: 26, grow: 6.1, most: 78, few: 5, nearer: 2.4, move: 620, fade: 180 }
 const AGE = 100
 /** Beside a page, a name that leads starts at least this far from the window's edge. */
 const EDGE = 16
@@ -203,8 +203,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
           <img ref={map} class={shown && nearNow && ready === shown.id ? 'is-behind' : ''} alt="" sizes={`${Math.round(lands.map.w * homeK)}px`} srcset={srcs(lands.map)} src={lands.map.sizes[0].src} onError={onGone} fetchpriority="high" decoding="async" draggable={false} style={{ width: `${lands.map.w}px`, height: `${lands.map.h}px`, transform: put(lands.map, 1, cam) }} />
           {shown && <img key={shown.id} ref={pic} class={`pl-near${ready === shown.id ? ' is-ready' : ''}`} alt="" sizes={`${Math.round(shown.l.w * shown.k)}px`} srcset={srcs(shown.l)} decoding="async" draggable={false} onLoad={(e) => { const done = () => setReady(shown.id); e.currentTarget.decode().then(done, done) /* unpacked before it shows, so the move never waits for it */ }} style={{ '--soft': `${SOFT * 100}%`, width: `${shown.l.w * shown.k}px`, height: `${shown.l.h * shown.k}px`, transform: put(shown.l, shown.k, cam) } as CSSProperties} />}
         </div>
-        <Marks key={scene.key} s={scene} chosen={part && `${open}/${part}`} onPlace={onPlace} look={look} still={still} />
-        {gone && gone.key !== scene.key && <Marks key={`${gone.key}-gone`} s={gone} chosen={null} onPlace={onPlace} look={look} still leaving />}
+        <Marks key={scene.key} s={scene} chosen={part && `${open}/${part}`} onPlace={onPlace} look={look} still={still} end={W - Math.max(right, looking, scene.id === 'all' ? YEARS : side)} />
+        {gone && gone.key !== scene.key && <Marks key={`${gone.key}-gone`} s={gone} chosen={null} onPlace={onPlace} look={look} still end={W} leaving />}
       </>}
       {!open && ages.length > 1 && <fieldset class="pl-ages dw-years dw-glass"><legend>Years</legend>
         {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All Years' : `${y} to ${y + AGE - 1}`} /><span class="dw-years-one">{y ?? 'All'}</span></label>)}
@@ -215,21 +215,30 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   )
 }
 
-function Marks({ s, chosen, onPlace, look, still, leaving }: { s: Scene; chosen: string | null; still: boolean; leaving?: boolean; onPlace(p: string[]): void; look(m: Mark): void }) {
+function Marks({ s, chosen, onPlace, look, still, end, leaving }: { s: Scene; /** where the map's own room stops at the right */ end: number; chosen: string | null; still: boolean; leaving?: boolean; onPlace(p: string[]): void; look(m: Mark): void }) {
   // When the years change, each circle grows or shrinks to its new size from the one it had.
   const box = useRef<HTMLDivElement>(null), sizes = useRef(new Map<string, number>())
   useLayoutEffect(() => {
     const was = sizes.current; sizes.current = new Map(s.marks.map((m) => [m.id, m.d])); if (still || leaving || !was.size) return
     for (const m of s.marks) { if (m.kind !== 'lead') continue; const d = was.get(m.id), el = box.current?.querySelector<HTMLElement>(`[data-mark="${CSS.escape(m.id)}"] > .pl-round`); if (el && d !== m.d) el.animate(d ? { scale: [`${d / m.d}`, '1'] } : { scale: ['.6', '1'], opacity: [0, 1] }, { duration: 320, easing: 'cubic-bezier(.22, 1, .36, 1)' }) }
   })
+  // A place that waits shows while a mouse is right by it. The nearest one wins, so two close together can both be found, and a dot that's already there keeps its own middle.
+  const [found, setFound] = useState<string | null>(null)
+  const point = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    const r = box.current!.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, far = (m: Mark) => Math.hypot(m.x - x, m.y - y), on = (e.target as Element).closest<HTMLElement>('button')
+    const near = s.marks.filter((m) => m.kind !== 'lead' && m.kind !== 'far').sort((a, b) => far(a) - far(b))[0]
+    setFound(near?.side === 'under' && far(near) <= (on && on.dataset.mark !== near.id ? LOOK.over : LOOK.found) ? near.id : null)
+  }
+  const sideOf = (m: Mark): Side => (m.id !== found ? m.side : m.x + m.d / 2 + GAP + m.w > end - 8 ? 'l' : 'r')
   return (
-    <div class={`pl-marks${leaving ? ' is-leaving' : ''}`} ref={box} inert={leaving || undefined}>
+    <div class={`pl-marks${leaving ? ' is-leaving' : ''}`} ref={box} inert={leaving || undefined} onPointerMove={point} onPointerLeave={() => setFound(null)}>
       {s.ships.length > 0 && <svg class="pl-ways" aria-hidden="true">{s.ships.map((r) => <g key={r.id} mask={r.fade ? `url(#pl-fade-${r.id})` : undefined} class={r.dim ? 'is-dim' : undefined}>
         {r.fade && <defs><linearGradient id={`pl-way-${r.id}`} gradientUnits="userSpaceOnUse" x1={r.fade[0][0]} y1={r.fade[0][1]} x2={r.fade[1][0]} y2={r.fade[1][1]}><stop offset="0" stop-color="white" /><stop offset="1" stop-color="white" stop-opacity="0" /></linearGradient><mask id={`pl-fade-${r.id}`} maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="9000" height="9000"><rect x="-4000" y="-4000" width="9000" height="9000" fill={`url(#pl-way-${r.id})`} /></mask></defs>}
         <path class="pl-way-edge" d={r.d} /><path d={r.d} />{r.landed && <circle cx={r.to[0]} cy={r.to[1]} r="4.8" />}
       </g>)}</svg>}
       {s.marks.map((m) => (
-        <button key={m.id} class={`pl-mark is-${m.kind}${m.dim ? ' is-dim' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side={m.side} aria-label={m.say} aria-current={chosen === m.id || undefined} style={{ transform: `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px)`, '--r': `${(m.d / 2).toFixed(1)}px`, '--gap': `${GAP}px`, '--lean': `${m.lean ?? 0}px`, '--px': `${m.px}px` } as CSSProperties}
+        <button key={m.id} class={`pl-mark is-${m.kind}${m.dim ? ' is-dim' : ''}${m.id === found ? ' is-found' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side={sideOf(m)} aria-label={m.say} aria-current={chosen === m.id || undefined} style={{ transform: `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px)`, '--r': `${(m.d / 2).toFixed(1)}px`, '--gap': `${GAP}px`, '--lean': `${m.lean ?? 0}px`, '--px': `${m.px}px` } as CSSProperties}
           onPointerEnter={() => look(m)} onFocus={() => look(m)} onClick={() => onPlace(m.path)}>
           {m.look ? <Circle look={m.look} round={m.round} d={m.d} /> : <i />}
           <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
