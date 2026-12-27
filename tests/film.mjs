@@ -98,11 +98,12 @@ const opened = (k) => {
 await Promise.all([[1280, 800], [390, 664, true]].map(async ([w, h, touch]) => {
   const p = await open(w, h, touch), at = `${w}x${h}`, to = async (i, f) => { await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * f); await p.waitForTimeout(700); return p.evaluate(opened, opener) }
   const same = (a, c) => Math.abs(a.w - c.w) < 2 && Math.abs(a.h - c.h) < 2 && Math.abs(a.names - c.names) < .02, all = (x) => x.names < .01 && Math.abs(x.w / x.h - x.shape) < .01 && x.inside, cut = (x) => x.names > .99 && x.w / x.h > x.shape * 1.2 && x.off < 2
-  const before = await to(endOf - 1, .62), shut = await to(endOf, .2), half = await to(endOf, .38), end = await to(endOf, 1)
-  ok(cut(before) && cut(shut) && same(before, shut), `the last names stand over part of the photo, in every line before they go, ${at}`)
+  // The photo may have lines before the one it opens in, or none: the closing photo of a film can say one thing
+  const shut = await to(endOf, .2), before = endOf > first(opener) ? await to(endOf - 1, .62) : shut, half = await to(endOf, .38), end = await to(endOf, 1)
+  ok(cut(before) && cut(shut) && same(before, shut), `the last names stand over part of the photo until they go, ${at}`)
   ok(half.names < .1 && half.h < shut.h + (end.h - shut.h) * .35, `they've gone before it opens far, ${at}: ${half.names.toFixed(2)} of them left`)
   ok(all(end) && end.h > shut.h * 1.05, `then it opens to the whole picture, ${at}: ${shut.w}x${shut.h} to ${end.w}x${end.h}`)
-  const back = await to(endOf - 1, .62), again = await to(endOf, 1); ok(same(back, before) && cut(back) && same(again, end), `a line back and forward again, it shuts and opens the same, ${at}`)
+  await to(endOf - 1, .62); const back = await to(endOf, .2), again = await to(endOf, 1); ok(same(back, shut) && cut(back) && same(again, end), `a line back and forward again, it shuts and opens the same, ${at}`)
   // The window changes size while it's open
   await p.setViewportSize({ width: w - 12, height: h - 60 }); await p.waitForTimeout(500); const less = await to(endOf, 1); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500); const shut2 = await to(endOf, .2)
   ok(all(less) && same(shut2, shut) && cut(shut2), `a window that changes size while it's open leaves the names over the right heads, ${at}: off by ${shut2.off.toFixed(1)}px`)
@@ -112,10 +113,10 @@ await Promise.all([[1280, 800], [390, 664, true]].map(async ([w, h, touch]) => {
   const q = await open(w, h, touch, true, `#/summary/${film.shots[opener].at}/${film.shots[opener].says.length}`), at1 = await q.evaluate(opened, opener); ok(all(at1) && same(at1, end), `with less motion the whole picture is there at once, ${at}`); await q.context().close()
 }))
 {
-  // The dots and names on the map's lines, as they're drawn: a line that's begun has a dot, and a place has its name once the line is there.
-  const k = shotOf((s) => s.says.some((x) => film.lines.filter((l) => l.over && x.draw?.includes(l.id)).length > 1)), i = first(k), legs = film.shots[k].says[0].draw.map((id) => film.lines.find((l) => l.id === id)), p = await open(390, 664, true)
+  // The dots and names on the map's lines, as they're drawn: a line that's begun has a dot, and a place has its name once the line is there. Lines from earlier that are lit again don't count.
+  const k = shotOf((s) => s.says.some((x) => film.lines.filter((l) => l.over && x.draw?.includes(l.id)).length > 1)), i = first(k), legs = film.shots[k].says[0].draw.map((id) => film.lines.find((l) => l.id === id)), lit = (film.shots[k].says[0].bright ?? []).filter((id) => !legs.some((l) => l.id === id)).length, p = await open(390, 664, true)
   await p.evaluate(() => { const c = CanvasRenderingContext2D.prototype, clear = c.clearRect, write = c.fillText, arc = c.arc; window.__names = []; window.__dots = 0; c.clearRect = function (...a) { if (this.canvas.matches('.su-x-lines')) { window.__names = []; window.__dots = 0 } return clear.apply(this, a) }; c.fillText = function (...a) { if (this.canvas.matches('.su-x-lines') && this.globalAlpha > .9) window.__names.push(a[0]); return write.apply(this, a) }; c.arc = function (...a) { if (this.canvas.matches('.su-x-lines') && this.globalAlpha > .5) window.__dots++; return arc.apply(this, a) } })
-  const see = async (f) => { await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * f); await p.waitForTimeout(700); return p.evaluate(() => ({ names: window.__names, begun: window.__dots / 4 })) }
+  const see = async (f) => { await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * f); await p.waitForTimeout(700); return p.evaluate((lit) => ({ names: window.__names, begun: window.__dots / 4 - lit }), lit) }
   const [a, c] = legs.map((l) => l.ends[1]), [one, two] = legs.map((l) => l.over), has = (x, ...y) => [a, c].every((n) => x.names.includes(n) === y.includes(n))
   const going = await see((one[0] + one[1]) / 2), rest = [await see(one[1] + .01), await see(two[0] - .01)], on = await see((two[0] + two[1]) / 2), end = await see(.62)
   ok(going.begun === 1 && has(going), 'a road starts with its first leg'); ok(rest.every((x) => x.begun === 1 && has(x, a)), 'it rests at the first place, with only that name there'); ok(on.begun === 2 && has(on, a), 'then the next leg sets out from there'); ok(end.begun === 2 && has(end, a, c), 'and by the end of the line it has come to both')
