@@ -1,3 +1,4 @@
+import { type ComponentChildren, toChildArray } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { type Family, type Kin, type Near, around, toConor, unsureStep } from '../data/family.ts'
 import { fewDates, lifeInOrder, type Moment, opening, shortLife } from '../data/life.ts'
@@ -56,10 +57,10 @@ export function Told({ text, source, unsure, pics = [], onPicture = () => {}, cl
 const Sources = ({ of, pics, onPicture }: { of: Pick<Moment, 'when' | 'text' | 'source'>[]; pics: Pic[]; onPicture: Props['onPicture'] }) => {
   const groups = new Map<string, typeof of>()
   for (const m of of) if (m.source) groups.set(m.source, [...(groups.get(m.source) ?? []), m])
-  return <ul>{[...groups].map(([source, ms]) => { const what = ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => x && a.indexOf(x) === i).join(', '); return <li key={source}>{what && <b>{cap(what)}</b>}<span><Source text={source} pics={pics} onPicture={onPicture} /></span></li> })}</ul>
+  return <>{[...groups].map(([source, ms]) => { const what = ms.map((m) => m.when || tidy(m.text).replace(/\.$/, '')).filter((x, i, a) => x && a.indexOf(x) === i).join(', '); return <li key={source}>{what && <b>{cap(what)}</b>}<span><Source text={source} pics={pics} onPicture={onPicture} /></span></li> })}</>
 }
-/** How we know, for a page with no list of dates to say it under. */
-export const Known = ({ of, pics = [], onPicture = () => {} }: { of: Pick<Moment, 'when' | 'text' | 'source'>[]; pics?: Pic[]; onPicture?: Props['onPicture'] }) => { const { on, press } = useHow(of.some((m) => m.source)); return press && <div class="told">{press}{on && <div class="how-says dw-small"><Sources of={of} pics={pics} onPicture={onPicture} /></div>}</div> }
+/** How we know what a few words say. */
+export const Known = ({ of, pics = [], onPicture = () => {} }: { of: Pick<Moment, 'when' | 'text' | 'source'>[]; pics?: Pic[]; onPicture?: Props['onPicture'] }) => { const { on, press } = useHow(of.some((m) => m.source)); return press && <div class="told">{press}{on && <div class="how-says dw-small"><ul><Sources of={of} pics={pics} onPicture={onPicture} /></ul></div>}</div> }
 
 /** Somebody's own line on a page, where a photo would be: their ink, as wide as the panel. */
 function Ink({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props['onPicture'] }) {
@@ -116,27 +117,27 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   const life = lifeInOrder(p), short = shortLife(p), pics = picturesOf(p), landing = f.site.landings[p.id], some = life.dated.length + life.undated.length + (p.sections?.length ?? 0) > 0
   // The red line stands right under the family unless a story, pictures or years come between them.
   const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
-  // Where the opening comes from is said with the dates, or by itself when there are none.
-  const told = p.story ? [{ when: '', text: '', source: p.story.source ?? '' }] : []
   // With no story the dates are the story, so they come before the family.
-  const dates = !short && some && <Dates f={f} p={p} called={nameFor(f, p)} told={told} onPicture={onPicture} />
+  const [open, setOpen] = useState(false), few = fewDates(life.dated), all = open || !!p.sections?.length || !life.dated.length
+  const dates = !short && some && <Dates p={p} called={nameFor(f, p)} few={few} open={open} all={all} onOpen={() => setOpen(true)} onPicture={onPicture} />
+  // What's on the page and where it was read. A year that's only at the top is there too.
+  const of = [...(p.story ? [{ when: '', text: '', source: p.story.source ?? '' }] : []), ...(short ?? (all ? [...life.dated, ...life.undated] : few)), ...life.quiet]
   return (
     <>
       <Ink f={f} p={p} onPicture={onPicture} />
       {p.story && <Told text={p.story.text} source={p.story.source} unsure={p.story.unsure} pics={pics} onPicture={onPicture} />}
       {short && <div class="tolds">{short.map((m, i) => <Told key={i} text={m.text} source={m.source} unsure={m.unsure} pics={pics} onPicture={onPicture} />)}</div>}
-      {!dates && <Known of={[...told, ...(short ?? []), ...life.quiet]} pics={pics} onPicture={onPicture} />}
       {onChapter && <ChapterLinks f={f} p={p} onChapter={onChapter} />}
       {!p.story && dates}
       <FamilyOf f={f} p={p} onOpen={onOpen} line={next} />
-      {next && <Line f={f} p={p} onOpen={onOpen} onPicture={onPicture} />}
+      {next && <Line f={f} p={p} onOpen={onOpen} />}
       <Pictures f={f} p={p} onPicture={onPicture} />
       {p.story && dates}
-      {!next && <Line f={f} p={p} onOpen={onOpen} onPicture={onPicture} />}
-      {(onLand && landing || onSee) && <div class="acts-of">
+      {!next && <Line f={f} p={p} onOpen={onOpen} />}
+      <AllKnown f={f} p={p} of={of} onPicture={onPicture}>
         {onLand && landing && <button class="act dw-fact" onClick={onLand}><span class="dw-link">Go Down to {landing.place}</span></button>}
         {onSee && <button class="act dw-fact" onClick={onSee}><span class="dw-link">See on the Map</span></button>}
-      </div>}
+      </AllKnown>
     </>
   )
 }
@@ -168,12 +169,11 @@ function Step({ link, child, parent, onPicture }: { link: Person['parents'][numb
 /** Close family is close enough to need no line. */
 const lineShows = (f: Family, p: Person) => toConor(f, p).length > 3
 /** The red line, from their child down to Conor, or from the relative who joins them to it. A long one folds in the middle. It's never broken: a step we aren't sure of has the "?" beside it. Close family is already in the rows above. */
-function Line({ f, p, onOpen, onPicture }: { f: Family; p: Person; onOpen(id: string): void; onPicture: Props['onPicture'] }) {
+function Line({ f, p, onOpen }: { f: Family; p: Person; onOpen(id: string): void }) {
   const steps = toConor(f, p), down = steps.slice(0, -1).reverse().map((s) => s.person), [all, setAll] = useState(false)
   if (!lineShows(f, p)) return null
   const fold = !all && down.length > 7, at = down.map((_, i) => i), show = fold ? [...at.slice(0, 3), null, ...at.slice(-3)] : at
   const first = around(f, p).flat().flatMap((r) => ('more' in r ? r.rows : [r])).find((r) => r.person === down[0])
-  const whys = [...steps].reverse().flatMap((s, i, up) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link && (link.why || link.record || link.says) ? [{ child, parent: s.person, link }] : [] })
   return (
     <section class="line-of">
       <h3 class="dw-fact">{fromTo(f, p)}</h3>
@@ -181,22 +181,27 @@ function Line({ f, p, onOpen, onPicture }: { f: Family; p: Person; onOpen(id: st
         if (n === null) return <li key="more" class="is-more"><button class="act dw-fact" onClick={() => setAll(true)}><span class="dw-link">{down.length - 6} More</span></button></li>
         const x = down[n], role = (n ? apart(f, x) : first?.role) || ''
         return <li key={x.id}>{x.id === 'you' ? <span class="row-of"><span class="dw-name">{middleName(f)}</span><Round p={x} /></span> : <Row person={x} name={nameFor(f, x)} role={role} onOpen={onOpen} />}</li> })}</ol>
-      <LineKnown whys={whys} f={f} onPicture={onPicture} />
     </section>
   )
 }
-function LineKnown({ whys, f, onPicture }: { whys: { child: Person; parent: Person; link: Person['parents'][number] }[]; f: Family; onPicture: Props['onPicture'] }) {
-  const { on, press } = useHow(whys.length > 0)
-  return press && <div class="told">{press}{on && <div class="how-says dw-small"><ul>{whys.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><Step link={link} child={child} parent={parent} onPicture={onPicture} />{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}</ul></div>}</div>
+/** The end of somebody's page: what there is to press, with every source on the page under one of them. First what the page says about them, then each part of their life with a title of its own, then each step of the red line. */
+function AllKnown({ f, p, of, onPicture, children }: { f: Family; p: Person; /** Where else to go from here */ children: ComponentChildren; of: Pick<Moment, 'when' | 'text' | 'source'>[]; onPicture: Props['onPicture'] }) {
+  const parts = (p.sections ?? []).map((s) => ({ s, whys: [s.why, s.census?.why].filter(Boolean) as string[] })).filter((x) => x.whys.length), up = lineShows(f, p) ? [...toConor(f, p)].reverse() : []
+  const steps = up.flatMap((s, i) => { const child = up[i + 1]?.person, link = child?.parents.find((q) => q.id === s.person.id); return child && link && (link.why || link.record || link.says) ? [{ child, parent: s.person, link }] : [] })
+  const { on, press } = useHow(of.some((m) => m.source) || parts.length + steps.length > 0)
+  return press || toChildArray(children).length ? <div class="told is-known"><div class="acts-of">{press}{children}</div>{on && <div class="how-says dw-small"><ul>
+    <Sources of={of} pics={picturesOf(p)} onPicture={onPicture} />
+    {parts.map(({ s, whys }) => <li key={s.id}><b>{tidy(s.title)}</b>{whys.map((w) => <span key={w}>{tidy(w)}</span>)}</li>)}
+    {steps.map(({ child, parent, link }) => <li key={child.id + parent.id}><b>{nameFor(f, parent)}, {own(child.id === 'you' ? middleName(f) : firstName(child) || nameFor(f, child))} {link.role}</b><Step link={link} child={child} parent={parent} onPicture={onPicture} />{link.says && <span>{link.says.split(' / ').map(tidy).join(' ')}</span>}</li>)}
+  </ul></div>}</div> : null
 }
 
 /** A few dates, then the whole life. */
-function Dates({ p, called, told, onPicture }: { f: Family; p: Person; /** The name at the top of the page */ called: string; /** The opening, when there is one */ told: Pick<Moment, 'when' | 'text' | 'source'>[]; onPicture: Props['onPicture'] }) {
-  const { dated, undated, quiet } = lifeInOrder(p), few = fewDates(dated), parts = p.sections ?? []
-  const [open, setAll] = useState(false), all = open || parts.length > 0 || !dated.length, left = dated.length - few.length + undated.length
+function Dates({ p, called, few, open, all, onOpen, onPicture }: { p: Person; /** The name at the top of the page */ called: string; few: Moment[]; /** The whole life was asked for */ open: boolean; /** All of it shows, asked for or not */ all: boolean; onOpen(): void; onPicture: Props['onPicture'] }) {
+  const { dated, undated } = lifeInOrder(p), parts = p.sections ?? [], left = dated.length - few.length + undated.length
   // The rest goes in among the lines above the button, which may be off the screen by then. So the first new line comes to where the button was.
   const list = useRef<HTMLOListElement>(null), from = useRef(0)
-  const wholeLife = (e: MouseEvent) => { from.current = (e.currentTarget as HTMLElement).getBoundingClientRect().top; setAll(true) }
+  const wholeLife = (e: MouseEvent) => { from.current = (e.currentTarget as HTMLElement).getBoundingClientRect().top; onOpen() }
   useLayoutEffect(() => {
     if (!open || !list.current) return
     const rows = [...list.current.children] as HTMLElement[], n = dated.findIndex((m) => !few.includes(m)), first = rows[n < 0 ? dated.length : n], page = first?.closest<HTMLElement>('.sheet-scroll')
@@ -214,8 +219,6 @@ function Dates({ p, called, told, onPicture }: { f: Family; p: Person; /** The n
   // A section goes in the order of the life, after everything from its year or earlier.
   const show: (Moment | { year: number; section: Section })[] = all ? [...dated] : [...few]
   for (const section of parts) { const i = show.findIndex((m) => m.year! > section.year); show.splice(i < 0 ? show.length : i, 0, { year: section.year, section }) }
-  // A year that's only at the top of the page still says how we know it.
-  const rows = [...told, ...show.filter((m): m is Moment => !('section' in m)), ...(all ? undated : []), ...quiet], { on, press } = useHow(rows.some((m) => m.source))
   const row = (m: Moment, k: string) => <li key={k}><span class="dw-fact when">{cap(m.when)}</span><p class="dw-caption"><Words text={tidy(m.text)} unsure={m.unsure} /></p></li>
   return (
     <section class="life"><h3 class="sr">Life</h3>
@@ -223,16 +226,12 @@ function Dates({ p, called, told, onPicture }: { f: Family; p: Person; /** The n
         {show.map((m, i) => 'section' in m ? <li key={m.section.id} class="is-part"><Named s={m.section} onPicture={onPicture} /></li> : row(m, `${i} ${m.text}`))}
         {all && undated.map((m, i) => row(m, `no ${i}`))}
       </ol>
-      <div class="told">
-        <div class="acts-of">{press}{!all && left > 0 && <button class="act dw-fact" onClick={wholeLife}><span class="dw-link">The Whole Life</span></button>}</div>
-        {on && <div class="how-says dw-small"><Sources of={rows} pics={picturesOf(p)} onPicture={onPicture} /></div>}
-      </div>
+      {!all && left > 0 && <div class="acts-of"><button class="act dw-fact" onClick={wholeLife}><span class="dw-link">The Whole Life</span></button></div>}
       {p.name.known && p.id !== 'you' && p.name.full !== called && <p class="dw-fact full-name">Full name: {tidy(p.name.full)}</p>}
     </section>
   )
 }
 
-const Why = ({ why }: { why: string }) => { const { on, press } = useHow(!!why); return press && <div class="told">{press}{on && <div class="how-says dw-small"><p>{tidy(why)}</p></div>}</div> }
 const Page = ({ say, onPress }: { say: string; onPress(): void }) => <button class="act dw-fact" onClick={onPress}><span class="dw-link">{say}</span></button>
 /** People named in one person's records: several names, one name, or only the number a census gave. Their names are the headings, and it's plain on purpose. */
 function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): void }) {
@@ -242,11 +241,9 @@ function Named({ s, onPicture }: { s: Section; onPicture(l: Pic[], i: number): v
       <h4 class="dw-part">{tidy(s.title)}</h4>
       {s.text && <p class="dw-caption"><Words text={tidy(s.text)} unsure={s.unsure} /></p>}
       {s.named.length > 0 && <ul>{s.named.map((n) => <li key={n.name + n.year}>{n.scan ? <button class="dw-story dw-link" onClick={() => onPicture([n.scan!], 0)} aria-label={`${n.name}. Record`}>{n.name}</button> : <b class="dw-story">{n.name}</b>}<span class="dw-fact">{[n.year, tidy(n.age)].filter(Boolean).join('. ')}</span>{n.text && <p class="dw-caption">{tidy(n.text)}</p>}</li>)}</ul>}
-      <Why why={s.why} />
       {c && <div class="named-count">
         {c.text && <p class="dw-caption"><Words text={tidy(c.text)} unsure={c.unsure} /></p>}
         {c.pages.length > 0 && <div class="acts-of">{pagesSaid(c).map((say, i) => <Page key={c.pages[i].id} say={say} onPress={() => onPicture(c.pages, i)} />)}</div>}
-        <Why why={c.why} />
       </div>}
     </section>
   )
