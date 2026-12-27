@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { filmApart } from './check-film.mjs'
+import { filmApart, lineFor, notCleared } from './check-film.mjs'
 const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
@@ -73,13 +73,15 @@ for (const [f, t] of told2) {
   note.push(`The new Summary: ${t.steps.length} steps, ${texts} pieces of text compared with ours, ${shown.size} pictures checked for their own yes`)
 }
 // Or it's a film, from its own folder. A copy has one Story, and when our folder has a film it's that one.
-const films = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map(read).filter((t) => Array.isArray(t.shots)), own = path.join(base, 'film/film.json'), ruled = path.join(DATA, 'site-content/picture-rules.json')
+const films = files.filter((f) => /view_summary-[^/]*\/story\.json$/.test(f)).map(read).filter((t) => Array.isArray(t.shots)), own = path.join(base, 'film/film.json'), ruled = path.join(DATA, 'site-content/picture-rules.json'), sayso = path.join(DATA, 'site-content/film-pictures.json')
 if (folders.filter((n) => /^view_summary-/.test(n)).length > 1) wrong.push('The copy has more than one Story')
 if (!films.length && told2.length && existsSync(own)) wrong.push('Our Story is a film now, and the copy still has the steps')
 for (const t of films) {
   const list = existsSync(ruled) ? read(ruled).rules : null, rules = new Set(Array.isArray(list) ? list.map((x) => x.id) : [])
   if (!rules.size) wrong.push("Can't read which pictures may only be shown whole (site-content/picture-rules.json), so nobody can say the film keeps to them")
-  wrong.push(...filmApart(t, existsSync(own) ? read(own) : null, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)) }))
+  const ours = existsSync(own) ? read(own) : null, may = existsSync(sayso) ? read(sayso) : null, F = read(path.join(DATA, 'family/family.json')), at = (k) => path.join(path.dirname(own), ours.pics[k].file)
+  const person = (id) => { const x = [...F.people, ...(F.relatives ?? [])].find((p) => p.id === id)?.photo; return x?.where === 'hosted too' && !('hosting' in x) }
+  wrong.push(...filmApart(t, ours, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)), cleared: (k) => notCleared(lineFor(may, k), { sum: existsSync(at(k)) ? sum(at(k)) : null, goes: (id) => mark.get(id), person }) }))
   note.push(`The Story is a film: ${t.shots.length} shots with ${t.shots.flatMap((x) => x.says ?? []).length} lines compared with ours, ${Object.keys(t.pics).length} pictures checked for their own yes`)
 }
 if (!told2.length && !films.length && folders.some((n) => /^view_summary-/.test(n))) {

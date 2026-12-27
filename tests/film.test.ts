@@ -3,7 +3,7 @@ import test from 'node:test'
 // @ts-expect-error plain scripts
 import { filmWrong } from '../tools/site/film.mjs'
 // @ts-expect-error plain scripts
-import { filmApart } from '../host/check-film.mjs'
+import { filmApart, lineFor, notCleared } from '../host/check-film.mjs'
 // @ts-expect-error plain scripts
 import sample from '../samples/film.mjs'
 import family from '../samples/family.json' with { type: 'json' }
@@ -32,7 +32,7 @@ test('a mark or a look stays inside its page', () => { assert.match(wrong((f) =>
 test('the map has a picture of it for a phone, and lines it knows', () => { assert.match(wrong((f) => { delete f.pics['near-small'] }), /near-small/); assert.match(wrong((f) => { line(f, 'crossing').draw = ['nowhere'] }), /isn't on the map/) })
 test('the film in a copy that goes up says what ours says, and every picture has its own yes', () => {
   const made = () => ({ format: 3, title: sample.title, lines: structuredClone(sample.lines ?? []), shots: structuredClone(sample.shots), pics: Object.fromEntries(Object.entries(sample.pics as Record<string, any>).map(([k, p]) => [k, { alt: (p.alt ?? '').trim(), w: 9, h: 9, sizes: [{ src: `img/${k}.webp`, w: 9 }], ...(p.find && p.opens ? { id: p.find } : {}), ...(p.ways ? { ways: p.ways } : {}), ...(p.eyes ? { eyes: p.eyes } : {}) }])) }) as any
-  const yes = { goes: () => true, whole: () => false, has: () => true }, found = Object.entries(sample.pics as Record<string, any>).find(([, p]) => p.find)![1].find
+  const yes = { goes: () => true, whole: () => false, has: () => true, cleared: () => null }, found = Object.entries(sample.pics as Record<string, any>).find(([, p]) => p.find)![1].find
   const apart = (change: (f: any, ours: any) => void, o = {}) => { const f = made(), ours = structuredClone(sample); change(f, ours); return filmApart(f, ours, { ...yes, ...o }).join('\n') }
   assert.equal(apart(() => {}), '')
   assert.match(apart((f) => { f.shots[1].says[0].t += ' And more.' }), /Shot 2 of the film isn't the same/); assert.match(apart((f) => { f.shots.pop() }), /shots and ours has/); assert.match(apart((f) => { f.notes = 'x' }), /"notes"/)
@@ -40,4 +40,19 @@ test('the film in a copy that goes up says what ours says, and every picture has
   assert.match(apart(() => {}, { goes: (id: string) => id !== found }), /isn't marked to go up/); assert.match(apart((_, ours) => { delete ours.pics.hills.online }), /why it may go up/); assert.match(apart(() => {}, { has: (src: string) => src !== 'img/june.webp' }), /isn't in the copy/)
   assert.match(apart((_, ours) => { ours.pics.june.crop = [0, 0, .5, .5] }, { whole: () => true }), /only be shown whole/)
   assert.match(filmApart(made(), null, yes).join(), /none in stories/)
+})
+test('the film can’t give its own pictures permission', () => {
+  const o = { sum: 'abc', goes: (id: string) => id === 'yes', person: (id: string) => id === 'p1' }, no = (said: any, more = {}) => notCleared(said, { ...o, ...more })
+  for (const said of [{ find: 'yes' }, { people: ['p1'] }, { rights: 'The family’s', where: 'hosted too' }]) { assert.equal(no({ sha256: 'abc', ...said }), null); assert.match(no({ sha256: 'old', ...said }), /isn't the file/); assert.match(no({ sha256: 'abc', ...said }, { sum: null }), /isn't the file/) }
+  assert.match(no(undefined), /nothing outside the film/); assert.match(no({ sha256: 'abc' }), /one reason/); assert.match(no({ sha256: 'abc', find: 'no', rights: 'x', where: 'hosted too' }), /one reason/)
+  for (const said of [{ find: 'no' }, { people: [] }, { people: ['p1', 'p2'] }, { rights: '', where: 'hosted too' }, { rights: 'x', where: 'this Mac only' }, { rights: 'x' }, { rights: 'x', where: 'hosted too', hosting: 'held' }]) assert.ok(no({ sha256: 'abc', ...said }), JSON.stringify(said))
+  // One line for everything we made, and still one exact file at a time.
+  const list = { pictures: { yard: { sha256: 'abc', find: 'yes' } }, made: { rights: 'We drew it', where: 'hosted too', files: { map: 'abc', old: 'before' } } }, line = (k: string, l: any = list) => no(lineFor(l, k))
+  assert.equal(line('yard'), null); assert.equal(line('map'), null); assert.match(line('old'), /isn't the file/)
+  for (const k of ['other', 'toString']) assert.match(line(k), /nothing outside the film/); for (const l of [null, {}, { made: { rights: 'x', where: 'hosted too' } }]) assert.match(line('map', l), /nothing outside the film/)
+  assert.ok(line('map', { made: { ...list.made, where: 'this Mac only' } })); assert.ok(line('map', { made: { ...list.made, hosting: 'held' } }))
+  // Its own word isn't enough for any picture, whatever it says.
+  const ours: any = { title: 'T', lines: [], pics: { yard: { file: 'yard.jpg', alt: 'A yard', online: 'The family’s own photo' }, map: { file: 'map.jpg', alt: 'A map', online: 'Our own map' } }, shots: [{ at: 'a', kind: 'photo', pic: 'yard' }, { at: 'b', kind: 'paper', pic: 'map' }] }
+  const film = { format: 3, title: 'T', lines: [], shots: ours.shots, pics: Object.fromEntries(Object.entries(ours.pics).map(([k, p]: any) => [k, { alt: p.alt, w: 1, h: 1, sizes: [{ src: k }] }])) }, look = (cleared: (k: string) => string | null) => filmApart(film, ours, { goes: () => true, whole: () => false, has: () => true, cleared })
+  assert.deepEqual(look(() => null), []); assert.deepEqual(look(() => notCleared(undefined, o)), ['yard', 'map'].map((k) => `The film's picture ${k} can't go up: nothing outside the film says it may go up`))
 })
