@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 // @ts-ignore: a plain script
-import { KINDS } from '../tools/still/kinds.mjs'
+import { KINDS, without } from '../tools/still/kinds.mjs'
 
 const code = readFileSync(new URL('../app/public/first.js', import.meta.url), 'utf8')
 /** A camera over flat ground, like the map's: where it puts a spot, in px, and how deep it is. */
@@ -52,7 +52,7 @@ test('a phone’s still goes on below the window, lying where the map has that g
   }
   const p = open([made()]); assert.equal(p.img.style.height, '844px'); assert.equal(p.box.style.backgroundSize, '100% 844px')
 })
-test('only an upright phone’s stills have ground below the window', () => { assert.deepEqual(KINDS.filter((x: any) => x.below).map((x: any) => x.name), ['phone', 'phone-bars']) })
+test('only an upright phone’s stills have ground below the window', () => { assert.deepEqual(KINDS.filter((x: any) => x.below).map((x: any) => x.name), ['phone', 'phone-bars', 'phone-low']) })
 test('at a size in between it’s a few pixels off, and it’s exact before the map takes over', async () => {
   const W = 393, H = 852, eye = { x: -9.52, z: 6.48, d: 24.9 }, was = camera(390, 844, HOME), now = camera(W, H, eye)
   for (const calm of [true, false]) {
@@ -91,5 +91,13 @@ test('with no still, or a map that can’t say where it is, the handover is over
 test('every screen has one still, and only one', () => {
   const fits = (media: string, W: number, H: number) => [...media.matchAll(/\((min|max)-(width|height|aspect-ratio): ([\d/]+)(?:px)?\)/g)].every(([, end, of, v]) => { const [a, b = 1] = v.split('/').map(Number), at = of === 'width' ? W : of === 'height' ? H : W / H; return end === 'min' ? at >= a / b : at <= a / b })
   for (const k of KINDS) for (const [W, H] of k.sizes) assert.deepEqual(KINDS.filter((x: any) => fits(x.media, W, H)).map((x: any) => x.name), [k.name], `${W}x${H}`)
+  // Either side of where one kind of phone ends and the next one starts
+  for (const [W, H, name] of [[520, 1000, 'phone'], [521, 1000, 'phone-bars'], [393, 660, 'phone-bars'], [629, 1000, 'phone-bars'], [377, 599, 'phone-bars'], [630, 1000, 'phone-low'], [378, 600, 'phone-low'], [375, 553, 'phone-low'], [599, 750, 'phone-low'], [600, 750, 'low']] as const) assert.deepEqual(KINDS.filter((x: any) => fits(x.media, W, H)).map((x: any) => x.name), [name], `${W}x${H}`)
+  for (let W = 300; W <= 760; W++) for (let H = 480; H < 1000; H++) assert.equal(KINDS.filter((x: any) => fits(x.media, W, H)).length, 1, `${W}x${H}`)
   for (let W = 300; W < 2600; W += 37) for (let H = 280; H < 1500; H += 31) assert.equal(KINDS.filter((x: any) => fits(x.media, W, H)).length, 1, `${W}x${H}`)
+})
+test('a set of stills has to have one for every kind of screen, taken at the sizes we ask for now', () => {
+  const all = () => KINDS.map((k: any) => ({ media: k.media, at: k.sizes.map(([w, h]: number[]) => [w, h, 1, 0, 0, 0, 1, 0, 0, 0, 1]) })), low = KINDS.findIndex((k: any) => k.name === 'phone-low')
+  assert.deepEqual(without(all()), []); assert.deepEqual(without(all().toSpliced(low, 1)), ['phone-low'])
+  const old = all(); old[low - 1].at.pop(); assert.deepEqual(without(old), ['phone-bars'], 'one size wasn’t measured'); old[low].media = '(max-width: 1px)'; assert.deepEqual(without(old), ['phone-bars', 'phone-low'])
 })
