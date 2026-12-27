@@ -31,6 +31,8 @@ export async function take(url, out, only = [], launch = () => chromium.launch({
   try {
     for (const k of KINDS.filter((x) => !only.length || only.includes(x.name))) {
       const c = await b.newContext({ viewport: { width: k.sizes[0][0], height: k.sizes[0][1] }, deviceScaleFactor: k.dpr, hasTouch: k.who !== 'computer' || k.name === 'tablet' }), p = await c.newPage()
+      // The map sways slowly once it has landed, and a still taken while it does has faces a pixel or two from where the map puts them later. This holds it, and the map reads it as it starts.
+      await p.addInitScript(() => { globalThis.__calm = 1 })
       if (k.below) await p.addInitScript((css) => { const s = new CSSStyleSheet(); s.replaceSync(css); document.adoptedStyleSheets = [s] }, longer(k.below))
       await p.goto(url); await p.waitForSelector('.sky.drawn[data-state=ok]', { state: 'attached', timeout: 60000 })
       // Motion stays on, and the picture is of the first landing itself: the map fits the names a little differently with motion off, or
