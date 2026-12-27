@@ -1,3 +1,4 @@
+import { curly } from './marks.ts'
 import type { Person, Site, Spot } from './types.ts'
 import { apart, callThem, cap, kin, lower, nameFor, own } from './words.ts'
 import { callsThemWed, recordWeds, saysTheyWed } from './wed.ts'
@@ -31,6 +32,9 @@ export interface Family {
 
 export function buildFamily(site: Site): Family {
   const all = [...site.people, ...(site.relatives ?? [])]
+  // Names, relations and the map's records get their curly marks here, once, so no screen, no label and nothing read aloud can miss them.
+  for (const p of all) { p.relation = curly(p.relation); for (const k of ['full', 'short', 'first', 'last'] as const) if (p.name[k]) p.name[k] = curly(p.name[k]) }
+  for (const r of Object.values(site.records ?? {})) r.title = curly(r.title)
   const byId = new Map(all.map((p) => [p.id, p]))
   const kids = new Map<string, Person[]>()
   for (const p of all) for (const c of p.children) { const k = byId.get(c); if (k) kids.set(p.id, [...(kids.get(p.id) ?? []), k]) }

@@ -493,3 +493,13 @@ test('a heading knows how wide its longest word is, so no word has to break', ()
   assert.equal(longest('Celia Merrow'), longest('Merrow')); assert.ok(longest('Celia Merrowsdatter') > longest('Celia Merrow'))
   assert.equal(longest(''), 1); assert.equal(longest('Merrow-Celia'), longest('Merrow')); assert.ok(longest('Wm') > longest('Il'))
 })
+
+test('names, relations and the map’s records all have curly marks, however the family file typed them', () => {
+  const dad = made('d', 'Silas', 'Quill'), amos = made('a', 'Amos', 'Quill', { parents: [{ role: 'father', id: 'd' }] }), nat = made('n', 'Nathaniel "Nat"', "O'Quill", { relation: "Great-uncle, Amos's brother", parents: [{ role: 'father', id: 'd' }] })
+  const g = buildFamily({ ...site, relatives: [...site.relatives, dad, amos, nat], records: { a: { src: 'a.jpg', w: 9, h: 9, title: "Amos's \"last\" letter", year: 1900 } } }), n = g.get('n')!
+  assert.equal(nameFor(g, n), 'Nathaniel “Nat” O’Quill'); assert.deepEqual([n.name.full, n.name.first, n.name.last], ['Nathaniel “Nat” O’Quill', 'Nathaniel “Nat”', 'O’Quill'])
+  for (const says of [kinLine(g, n), kinInside(g, n), kinWord(g, n)]) { assert.match(says, /Amos’s brother$/); assert.doesNotMatch(says, /['"]/) }
+  assert.equal(g.site.records!.a.title, 'Amos’s “last” letter')
+  // The relation still finds who it names, and a search finds them however it's typed.
+  assert.equal(namedIn(g, n)?.id, 'a'); const index = buildIndex(g); for (const q of ["O'Quill", 'O’Quill', 'oquill', 'nat o’quill', '"Nat"']) assert.ok(search(index, q, Infinity).some((h) => h.person.id === 'n'), q)
+})
