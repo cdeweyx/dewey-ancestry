@@ -9,7 +9,7 @@ import { hasLand, sizeNow, still } from './still.ts'
 import { loadLanding } from './landing.ts'
 import { came, closeTo, go, href, parse, pushOver, putOver, useRoute, type Route } from './route.ts'
 import { useSettings, useSmall, useTall } from './settings.ts'
-import { faceOf, lastPressed } from './ui/bits.tsx'
+import { faceOf, lastPressed, tidy } from './ui/bits.tsx'
 import { closestSay, kinInside, kinLine, kinWord, madeUpSay } from './data/words.ts'
 import { Credits } from './ui/credits.tsx'
 import { Everyone } from './ui/everyone.tsx'
@@ -186,7 +186,7 @@ export function App({ f: family }: { f: Family }) {
           return pic.max && x.w < 300 ? { src, max: Math.round(x.w / 4.6) } : src // a small print stays small enough to be sharp
         },
         record: (id) => { const r = f.site.records?.[id]; return r ? { ...r, label: '', src: new URL(r.src, document.baseURI).href } : null },
-        words: (id) => { const p = f.get(id); return p ? { name: nameFor(f, p), kin: kinWord(f, p), line: kinLine(f, p) } : null },
+        words: (id) => { const p = f.get(id); return p ? { name: tidy(nameFor(f, p)), kin: tidy(kinWord(f, p)), line: tidy(kinLine(f, p)) } : null },
         quality: small ? 'light' : 'full', reduced: s.still || still.has(), onProgress: setPart, // the still is the way in, so the land doesn't need its own fade
       })
       if (gone) return fl.destroy()
