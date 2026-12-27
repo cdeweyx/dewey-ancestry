@@ -7,7 +7,7 @@ import { fanLayout } from './fan.ts'
 import { buildKin } from './kin.ts'
 import { pressBox } from './box.ts'
 import { placeFor, treeLayout, type Room } from './layout.ts'
-import { cutRows, phoneLayout, type PhoneScene } from './phone.ts'
+import { bringTo, cutRows, phoneLayout, type PhoneScene } from './phone.ts'
 import { look } from './look.ts'
 import type { Node, Scene } from './scene.ts'
 import { Stage, type Hooks } from './stage.ts'
@@ -60,7 +60,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     wait = window.setTimeout(one, 900); return () => clearTimeout(wait)
   }, [draw, scene])
 
-  // ---- somebody's page opens: go to them, unless they're already here. It closes: back to where it was
+  // ---- somebody's page opens: go to them, unless they're already here. It closes: a computer goes back to where it was. A phone keeps their line, and stays with them
   const was = useRef<{ person: string | null; at: string } | null>(null), now = useRef(scene), sent = useRef<string | null>(null)
   if (draw && (!was.current || was.current.person !== person || was.current.at !== at)) {
     const moved = !was.current || was.current.at !== at; was.current = { person, at }
@@ -155,6 +155,20 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     if (settled.current) glide(to); else b.scrollTop = to
     settled.current = true
   }, [scene, person, free])
+  // Upright, the page lies over the tree. When it closes, whoever it was about is in sight. If they aren't, the tree goes to them as soon as the page covers it, so nobody sees it move.
+  // A page that's too short to cover it, or closed before it does, is gone first, and then the tree glides there.
+  const bring = (id: string) => { const b = box(); return b && phone && size ? bringTo(phone, id, { top: b.scrollTop, floor: floor(b), high: b.clientHeight, head: head.current!.offsetHeight, row: size.row, rest: sideways ? look.covers.restSideways : look.covers.rest + size.clock }) : null }
+  useEffect(() => {
+    if (!person || !phone || free) return
+    let t = 0, tries = 15; const covered = () => { const page = host.current!.closest('.view')?.querySelector(':scope > .sheet:not(.leaving)'); return !!page && page.getBoundingClientRect().top <= head.current!.offsetHeight + 8 }
+    const go = () => { if (!covered()) { if (tries--) t = window.setTimeout(go, 100); return } const to = bring(person); if (to !== null) { cancelAnimationFrame(gliding.current); box()!.scrollTop = to } }
+    t = window.setTimeout(go, 100); return () => clearTimeout(t)
+  }, [person, phone, !!free])
+  const open = useRef({ person, at })
+  useLayoutEffect(() => {
+    const o = open.current; open.current = { person, at }; if (!o.person || person || o.at !== at) return
+    const to = bring(o.person); if (to !== null) glide(to)
+  }, [person, at])
   useEffect(() => { const b = box(); if (start && ready && b) requestAnimationFrame(() => glide(floor(b))) }, [start])
 
   const conor = kin.you.person, face = faceOf(conor), cardFace = card && faceOf(card)

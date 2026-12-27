@@ -5,6 +5,7 @@ import type { Person } from '../../data/types.ts'
 import { lifespan } from '../../data/family.ts'
 import { countUp, deep, ups } from './forest.ts'
 import type { Kin, Slot } from './kin.ts'
+import { pressBox, type Box } from './box.ts'
 import { faceSize } from './layout.ts'
 import { look, twoHalves, twoLines, wide } from './look.ts'
 import type { Label, Link, Node, Over, Scene } from './scene.ts'
@@ -78,4 +79,17 @@ export function cutRows(s: PhoneScene, top: number): Set<string> {
   const row = (n: Node) => Math.round(n.y), named = s.nodes.filter((n) => n.label), cut = new Set(named.filter((n) => n.y - n.r < top).map(row)); cut.delete(Math.round(s.you))
   const out = new Set(named.filter((n) => cut.has(row(n))).map((n) => n.key)); for (const l of s.links) if (l.is === 'twig' && out.has(l.root)) out.add(l.parent)
   return out
+}
+
+/** How a phone's page stands: how far down it is and can go, how high the screen is, what the name and the row of views take of it, and how far under the top a row rests. */
+export interface Standing { top: number; floor: number; high: number; head: number; row: number; rest: number }
+/** How far down the page goes so somebody can be seen, clear of everything at the top and the bottom. Null when they're in sight already, or aren't drawn. It's a place where the page comes to rest, when one of those shows them, so it doesn't move again by itself. */
+export function bringTo(s: PhoneScene, id: string, { top, floor, high, head, row, rest }: Standing): number | null {
+  const c = look.covers, away = (t: number) => s.you - t > high - 40 // the way back is up, with the wall behind it
+  const cut = cutRows(s, floor + head + look.waits.clear) // at the foot, a row under the fade is still waiting to come in
+  const boxes = s.nodes.filter((n) => n.id === id && n.label).map((n) => ({ ...pressBox(n, 0), waits: cut.has(n.key) })); if (!boxes.length) return null
+  const seen = (b: Box & { waits: boolean }, t: number, more: number, wall: number) => !(b.waits && floor - t < look.waits.over) && b.y0 - t >= head + more && b.y1 - t <= high - row - (away(t) ? wall : 0)
+  if (boxes.some((b) => seen(b, top, 0, c.wall))) return null
+  const b = boxes[0], mid = Math.min(floor, Math.max(0, (b.y0 + b.y1 - (head + c.head) - (high - row - c.foot)) / 2)), near = (a: number, z: number) => Math.abs(a - mid) - Math.abs(z - mid)
+  return [...s.rests.map((y) => Math.round(Math.min(floor, Math.max(0, y - rest)))), floor].filter((t) => seen(b, t, c.head, c.foot)).sort(near)[0] ?? Math.round(mid)
 }
