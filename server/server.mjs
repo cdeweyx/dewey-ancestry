@@ -43,6 +43,7 @@ export function startServer({ root, port = 4317, grace = 45_000, stay = false, o
     const gate = createGate({ hash: hashPassword(password) })
     const server = http.createServer(async (req, res) => {
       if (req.headers.host !== `${address}:${server.address().port}`) return send(res, 421, 'Not here')
+      if (!URL.canParse(req.url, 'http://x')) return send(res, 400, 'Bad address')
       if (!(await gate(req, res))) return
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Not allowed')
       serveFile(root, req, res)
@@ -55,6 +56,7 @@ export function startServer({ root, port = 4317, grace = 45_000, stay = false, o
   const main = http.createServer(async (req, res) => {
     // Only pages opened as localhost count. This stops another website from reading the family through this port.
     if (!/^(localhost|127\.0\.0\.1):\d+$/.test(req.headers.host ?? '')) return send(res, 421, 'Not here')
+    if (!URL.canParse(req.url, 'http://x')) return send(res, 400, 'Bad address') // "//" isn't one, and trying to read it stopped the whole server
     const { pathname } = new URL(req.url, 'http://x')
     const json = (v, status = 200) => send(res, status, JSON.stringify(v), { 'Content-Type': 'application/json' })
     if (pathname === '/hello') return json({ site: 'dewey-ancestry', root: rootMark(root) })
