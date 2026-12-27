@@ -46,8 +46,6 @@ export interface Kin {
   name(p: Person): string
   /** who they are to Conor, by the word alone, since Conor is standing right there: "Grandmother", "16th great-grandfather" */
   word(p: Person): string
-  /** the oldest year up somebody's line that has a source behind every step, or null */
-  backTo(s: Slot): number | null
   /** everybody once, close family first, then back a generation at a time */
   reading: ReadingGroup[]
 }
@@ -133,12 +131,6 @@ export function buildKin(f: Family): Kin {
     return way.slice(1).map((to, i) => ({ from: way[i], to, via: via(way[i], to) }))
   }
 
-  const backTo = (s: Slot): number | null => {
-    const p = s.person; if (s.back > 0 && !p.living && p.proof?.level !== 'solid') return null
-    const years = [p.born?.year, s.left && backTo(s.left), s.right && backTo(s.right)].filter((y): y is number => typeof y === 'number')
-    return years.length ? Math.min(...years) : null
-  }
-
   // ---- the order to read them in: you, your brothers and sisters, your parents, theirs, and so on back
   const read = new Set<Person>(), reading: ReadingGroup[] = []
   const say = (title: string, list: (Person | null | undefined)[]) => { const people = [...new Set(list)].filter((p): p is Person => !!p && !read.has(p)); for (const p of people) read.add(p); if (people.length) reading.push({ title, people }) }
@@ -154,5 +146,5 @@ export function buildKin(f: Family): Kin {
   say('Also in the Family', all)
 
   const byKey = new Map(slots.map((s) => [s.key, s]))
-  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : kinWord(f, p)), backTo, reading }
+  return { family: f, you, slots, at: (key) => (key ? byKey.get(key) : undefined), slot: (id) => (id ? seen.get(id) : undefined), parents, siblings, partners, unions, path, hangs, name: (p) => (p === root ? middleName(f) || nameFor(f, p) : nameFor(f, p)), word: (p) => (p === root ? '' : kinWord(f, p)), reading }
 }

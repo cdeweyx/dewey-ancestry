@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { runInNewContext } from 'node:vm'
+import { onlyKnown } from './known.mjs'
 
 const SURE = "For the research. The site says how sure we are only with `unsure`"
 const said = { text: true, source: true, unsure: true, label: SURE }
@@ -18,23 +19,10 @@ export const ENTRY = {
   words: { land: said, landOlder: said, card: said, maps: { tick: true, text: true }, credit: true, ink: { title: true, note: true }, buttons: { page: true, ink: true } },
   page: { what: true, scan: { src: true, px: true, name: true, edge: true, spot: { right: true, soft: true, y0: true, y1: true, fade: true } } },
 }
-const flat = (v) => v === null || ['string', 'number', 'boolean'].includes(typeof v) || (Array.isArray(v) && v.every(flat))
-
 /** The same towns with only what `ENTRY` lets through, and what was wrong with them. */
 export function cleanLandings(list) {
   const wrong = []
-  const clean = (x, known, at) => {
-    if (Array.isArray(x)) return x.map((v, i) => clean(v, known, `${at}[${i}]`))
-    if (!x || typeof x !== 'object') { wrong.push(`${at} should have parts, and it's a plain value`); return null }
-    const out = {}
-    for (const [k, v] of Object.entries(x)) {
-      if (!Object.hasOwn(known, k)) wrong.push(`${at}.${k} is a field the site doesn't know. List it in tools/site/landing.mjs, or say there why it stays home`)
-      else if (known[k] === true) { if (flat(v)) out[k] = v; else wrong.push(`${at}.${k} has parts the site doesn't know`) }
-      else if (typeof known[k] === 'object') out[k] = clean(v, known[k], `${at}.${k}`)
-    }
-    return out
-  }
-  const towns = Object.fromEntries(Object.entries(list).map(([id, x]) => [id, clean(x, ENTRY, `The town for ${id}`)]))
+  const towns = Object.fromEntries(Object.entries(list).map(([id, x]) => [id, onlyKnown(x, ENTRY, `The town for ${id}`, wrong, 'tools/site/landing.mjs')]))
   for (const [id, x] of Object.entries(towns)) if (!/^places\/[a-z0-9-]+\/?$/.test(x?.dir ?? '')) wrong.push(`The town for ${id} doesn't say which folder it's in`)
   return { towns, wrong }
 }
