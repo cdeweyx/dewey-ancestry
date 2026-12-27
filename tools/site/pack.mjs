@@ -17,6 +17,7 @@ import { readCredits } from './credits.mjs'
 import { behindDoor, listFirst, nameFirst, tooHeavy } from './first-visit.mjs'
 import { repeats } from './same.mjs'
 import { changed, stampNow, STILLS } from '../still/stamp.mjs'
+import { without } from '../still/kinds.mjs'
 import { packLanding } from './landing.mjs'
 import { notItself, packFlight, packView } from './folders.mjs'
 import { notesIn } from './shown.mjs'
@@ -409,6 +410,7 @@ export async function pack({ mapOnly = false, family, finds = null, title, dirs,
   for (const id of lostMark(site, finds)) wrong.push(`A picture that's kept off Artifacts lost its mark: ${id}`)
   if (whole && family.madeUp) wrong.push('This is the made-up family, and a real build never says so or shows it')
   if (whole && !stills.length) wrong.push(`The stills of the Overview are missing, or aren't marked for hosting: npm run stills takes them`)
+  if (whole && stills.length && without(stills).length) wrong.push(`The stills of the Overview have none for ${without(stills).join(', ')}, or an old one: take them again with npm run stills`)
   if (since.length) wrong.push(`The stills of the Overview are from before a change in ${since.join(' and ')}: take them again with npm run stills`)
   if (stale.size) wrong.push(`The stills of the Overview show an older picture or name of ${[...stale].join(', ')}: take them again with npm run stills`)
   for (const id of needs) if (!views[id]) wrong.push(`${id} is switched on and its files are missing${own && existsSync(path.join(own, id)) ? ": they aren't marked for hosting" : ''}`)

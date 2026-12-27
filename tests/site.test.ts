@@ -153,6 +153,7 @@ test('the stills of the Overview go up only when their folder is marked, and onl
   say(); await assert.rejects(make({ whole: true, family: { ...sample(), madeUp: true } }), /made-up family, and a real build never/); await assert.rejects(make({ parts: { still }, hosted: true, whole: true }), /stills of the Overview are missing, or aren't marked/)
   assert.deepEqual((await make({ parts: { still }, hosted: true })).site.stills, [], 'nothing goes up without the mark')
   writeFileSync(path.join(still, 'hosted-ok'), '')
+  await assert.rejects(make({ parts: { still }, hosted: true, whole: true }), /stills of the Overview have none for phone, .*phone-low, .*high-wide, or an old one/, 'one still isn’t enough for every screen')
   const { site, out } = await make({ parts: { still }, hosted: true }), html = readFileSync(path.join(out, 'index.html'), 'utf8'), [src] = site.stills, said = JSON.parse(/<script type="application\/json" data-stills>(.+?)<\/script>/.exec(html)![1])
   assert.ok(existsSync(path.join(out, src)) && html.includes(`href="${src}" as="image" media="(max-width: 760px)"`) && html.indexOf('data-stills') < html.indexOf('<script type="module"'), 'it’s asked for at the top of the page')
   assert.deepEqual(Object.keys(said[0]).sort(), ['at', 'ground', 'media', 'people', 'src']); assert.ok(weigh(out, 'phone').files.some((f: any) => f[0] === src) && !weigh(out, 'computer').files.some((f: any) => f[0] === src))
