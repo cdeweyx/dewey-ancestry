@@ -1,11 +1,12 @@
 // The views' own files: maps must be our own drawn ones, byte for byte, and the Summary must hold nothing from a private screen.
-//   node check-views.mjs <built site> <data folder>
+//   node check-views.mjs <built site> <data folder> [a folder with sharp installed]
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { runInNewContext } from 'node:vm'
 import { filmApart, lineFor, notCleared } from './check-film.mjs'
+import { strangers } from './check-look.mjs'
+import { labelled, townsIn } from './check-towns.mjs'
 const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
@@ -20,8 +21,6 @@ const familyYes = new Set(); { const F = read(path.join(DATA, 'family/family.jso
 const KNOWN = { flight: ['parts/flight', 'flight/next'], landing: ['parts/landing'], records: ['parts/records'], view_artifacts: ['parts/views/artifacts'], view_places: ['parts/views/places'], view_timeline: ['parts/views/timeline'], view_tree: ['parts/views/tree'], view_summary: [] }
 const says = (x, out = new Set()) => { if (typeof x === 'string') out.add(x); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (!Array.isArray(x)) out.add(k); says(v, out) } return out }
 // Strips cut out of scans while the site is packed: a cuts folder beside the view's lists, which say what each is from. check-strips.py looks at the pictures themselves.
-// The landing's list of towns is a script, so it's run on its own to read it. The builder writes it again without the research's labels.
-const townsIn = (f) => { let list = null; const box = { LANDINGS: (v) => { list = v } }; box.window = box; runInNewContext(readFileSync(f, 'utf8'), box, { timeout: 1000 }); return JSON.parse(JSON.stringify(list)) }
 const asks = (x, all = []) => { if (x && typeof x === 'object') { if (typeof x.picture === 'string' && x.cuts) all.push(x); Object.values(x).forEach((y) => asks(y, all)) } return all }, plain = (x) => (Array.isArray(x) ? x.map(plain) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'cuts').map(([k, y]) => [k, plain(y)])) : x)
 const count = {}; let strips = 0
 for (const n of folders) {
@@ -33,14 +32,17 @@ for (const n of folders) {
     if (base === 'hosted-ok') continue
     if (kind === 'view_summary') { if (base !== 'story.json') wrong.push(`${rel(f)} isn't the Summary's story, and nothing else belongs there`); continue }
     if (/^view_/.test(kind) && path.basename(path.dirname(f)) === 'cuts') { strips++; if (!/^[0-9a-f]{16}-\d+\.webp$/.test(base)) wrong.push(`${rel(f)} isn't named like a strip`); continue }
+    // Before anything else, since our own list has the labels: one nobody made again is the same as ours, and that's the one to stop.
+    const list = kind === 'landing' && rel(f) === `parts/${n}/index.js`
+    if (list) { const no = labelled(townsIn(readFileSync(f, 'utf8'))); if (no) wrong.push(`${rel(f)} ${no}`) }
     if (sums.has(sum(f))) continue
     // The builder takes held ids out of a view's list, so a list may say less than ours, and never more.
     const mine = base.endsWith('.json') && ours.filter((x) => path.basename(x) === base)
     if (mine?.length) { const all = new Set(mine.flatMap((x) => [...says(read(x))])), extra = [...says(plain(read(f)))].filter((s) => !all.has(s)); if (extra.length) wrong.push(`${rel(f)} says ${extra.length} things our own copy doesn't`); continue }
-    if (kind === 'landing' && rel(f) === `parts/${n}/index.js`) {
-      const own = townsIn(path.join(DATA, 'parts/landing/index.js')), here = townsIn(f)
+    if (list) {
+      const own = townsIn(readFileSync(path.join(DATA, 'parts/landing/index.js'), 'utf8')), here = townsIn(readFileSync(f, 'utf8'))
       if (readFileSync(f, 'utf8') !== `LANDINGS(${JSON.stringify(here)})\n`) wrong.push(`${rel(f)} has more in it than its list of towns`)
-      for (const [id, x] of Object.entries(here ?? {})) { const all = says(own?.[id]), extra = [...says(x)].filter((s) => !all.has(s)); if (extra.length) wrong.push(`${rel(f)} says ${extra.length} things about one town our own list doesn't`); for (const [k, v] of Object.entries(x?.words ?? {})) if ([v].flat().some((y) => y && typeof y === 'object' && 'label' in y)) wrong.push(`${rel(f)} still has the research's labels, in ${k}`) }
+      for (const [id, x] of Object.entries(here ?? {})) { const all = says(own?.[id]), extra = [...says(x)].filter((s) => !all.has(s)); if (extra.length) wrong.push(`${rel(f)} says ${extra.length} things about one town our own list doesn't`) }
       continue
     }
     wrong.push(`${rel(f)} isn't the same as any file in ${from.join(' or ')}. Either it's from somewhere else, or ours changed after the build`)
@@ -50,6 +52,7 @@ for (const n of folders) {
   for (const f of walk(path.join(here, 'cuts'))) if (!listed.has(f)) wrong.push(`${rel(f)} is a strip nothing asks for`)
   if (!existsSync(path.join(parts, n, 'hosted-ok'))) wrong.push(`parts/${n} isn't marked for hosting`)
 }
+const lists = folders.filter((n) => /^landing-/.test(n) && existsSync(path.join(parts, n, 'index.js'))).length; if (lists !== 1) wrong.push(`The copy has ${lists} lists of towns, and it should have one`)
 
 // 2. The Summary. Where a screen has a public version, nothing of the private one may be anywhere in the copy: not its picture, its id or its words.
 const tidy = (t) => String(t ?? '').replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\["n/]/g, ' ').replace(/[‘’]/g, "'").replace(/<[^>]*>/g, ' ').replace(/[^\p{L}\p{N}']+/gu, ' ').toLowerCase().trim()
@@ -79,9 +82,11 @@ if (!films.length && told2.length && existsSync(own)) wrong.push('Our Story is a
 for (const t of films) {
   const list = existsSync(ruled) ? read(ruled).rules : null, rules = new Set(Array.isArray(list) ? list.map((x) => x.id) : [])
   if (!rules.size) wrong.push("Can't read which pictures may only be shown whole (site-content/picture-rules.json), so nobody can say the film keeps to them")
-  const ours = existsSync(own) ? read(own) : null, may = existsSync(sayso) ? read(sayso) : null, F = read(path.join(DATA, 'family/family.json')), at = (k) => path.join(path.dirname(own), ours.pics[k].file)
+  const ours = existsSync(own) ? read(own) : null, may = existsSync(sayso) ? read(sayso) : null, F = read(path.join(DATA, 'family/family.json')), mine = (k) => path.join(path.dirname(own), ours.pics[k].file)
   const person = (id) => { const x = [...F.people, ...(F.relatives ?? [])].find((p) => p.id === id)?.photo; return x?.where === 'hosted too' && !('hosting' in x) }
-  wrong.push(...filmApart(t, ours, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)), cleared: (k) => notCleared(lineFor(may, k), { sum: existsSync(at(k)) ? sum(at(k)) : null, goes: (id) => mark.get(id), person }) }))
+  wrong.push(...filmApart(t, ours, { goes: (id) => mark.get(id), whole: (id) => rules.has(id), has: (src) => existsSync(path.join(SITE, src)), cleared: (k) => notCleared(lineFor(may, k), { sum: existsSync(mine(k)) ? sum(mine(k)) : null, goes: (id) => mark.get(id), person }) }))
+  const { wrong: odd, seen } = await strangers(t, ours ?? {}, { site: SITE, from: (o) => (o.find ? at.get(o.find)?.file && path.join(DATA, 'finds', at.get(o.find).file) : path.join(path.dirname(own), o.file)) }); wrong.push(...odd)
+  note.push(`The film's pictures: ${seen.looks} files look like ours, ${seen.far} apart at most, and ${seen.maps} pictures of the map compared byte for byte`)
   note.push(`The Story is a film: ${t.shots.length} shots with ${t.shots.flatMap((x) => x.says ?? []).length} lines compared with ours, ${Object.keys(t.pics).length} pictures checked for their own yes`)
 }
 if (!told2.length && !films.length && folders.some((n) => /^view_summary-/.test(n))) {

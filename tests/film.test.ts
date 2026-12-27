@@ -38,7 +38,10 @@ test('the film in a copy that goes up says what ours says, and every picture has
   assert.match(apart((f) => { f.shots[1].says[0].t += ' And more.' }), /Shot 2 of the film isn't the same/); assert.match(apart((f) => { f.shots.pop() }), /shots and ours has/); assert.match(apart((f) => { f.notes = 'x' }), /"notes"/)
   assert.match(apart((f) => { f.pics.june.online = 'x' }), /"online", which stays home/); assert.match(apart((f) => { f.pics.june.alt = 'Somebody' }), /says something ours doesn't/); assert.match(apart((f) => { f.pics.extra = f.pics.june }), /extra isn't in ours/); assert.match(apart((f) => { delete f.pics.june }), /june is missing/)
   assert.match(apart(() => {}, { goes: (id: string) => id !== found }), /isn't marked to go up/); assert.match(apart((_, ours) => { delete ours.pics.hills.online }), /why it may go up/); assert.match(apart(() => {}, { has: (src: string) => src !== 'img/june.webp' }), /isn't in the copy/)
-  assert.match(apart((_, ours) => { ours.pics.june.crop = [0, 0, .5, .5] }, { whole: () => true }), /only be shown whole/)
+  // A picture with a rule is shown whole: not cut, trimmed, moved in on or marked, whichever of those the film asks for.
+  const june = sample.pics.june.find, ruled = (change: (ours: any, shot: any) => void) => apart((f, ours) => { change(ours, ours.shots.find((s: any) => s.pic === 'june')); f.shots = structuredClone(ours.shots) }, { whole: (id: string) => id === june })
+  assert.equal(ruled(() => {}), '')
+  for (const [change, says] of [[(o: any) => { o.pics.june.crop = [0, 0, .5, .5] }, /is cut/], [(o: any) => { o.pics.june.trim = true }, /is trimmed/], [(_: any, s: any) => { delete s.whole }, /isn't shown whole/], [(_: any, s: any) => { s.says[0].look = [0, 0, .5, .5] }, /moved in on/], [(_: any, s: any) => { s.says[0].near = [0, 0, .5, .5] }, /for a phone/], [(_: any, s: any) => { s.says[0].mark = [[0, 0, .1, .1]] }, /is marked/]] as const) { const said = ruled(change); assert.match(said, says); assert.match(said, /may only be shown whole/) }
   assert.match(filmApart(made(), null, yes).join(), /none in stories/)
 })
 test('the film can’t give its own pictures permission', () => {
