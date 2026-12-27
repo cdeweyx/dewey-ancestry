@@ -14,7 +14,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   const { film, stops, still, small } = o, $ = <T extends HTMLElement>(q: string) => page.querySelector<T>(q)!, all = <T extends HTMLElement>(q: string) => [...page.querySelectorAll<T>(q)]
   const layers = all('[data-shot]'), words = all('[data-stop]'), side = $('.su-x-side'), said = $('.su-x-said'), dark = $('.su-x-veil.is-dark'), light = $('.su-x-veil.is-light'), lines = $<HTMLCanvasElement>('.su-x-lines'), dusk = $('.su-x-dusk'), stills = all<HTMLImageElement>('.su-x-still')
   const end = stops[stops.length - 1], total = end.from + end.long, starts = film.shots.map((_, k) => stops.find((s) => s.shot === k)!.from), red = getComputedStyle(lines).color, face = getComputedStyle(page).getPropertyValue('--dw-sans').trim() || 'sans-serif'
-  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false, readied = -1, one = small
+  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], opening: ({ shut: [number, number]; open: [number, number] } | null)[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false, readied = -1, one = small
   const restOf = (i: number) => (i <= 0 ? 0 : i === stops.length - 1 ? total : stops[i].from + stops[i].long * REST)
   const indexAt = (v: number) => { let i = stops.length - 1; while (i && stops[i].from > v + 1e-6) i--; return i }
   const scenes = film.shots.map((s, k) => (s.kind === 'window' ? windowScene(layers[k].querySelector('canvas')!, layers[k].querySelector('img')!, s.says.map((x) => x.cue ?? 'day')) : s.kind === 'sea' ? seaScene(layers[k].querySelector('canvas')!, s.says.map((x) => x.cue ?? 'night')) : null))
@@ -31,6 +31,12 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
     if (!one) film.shots.forEach((s, k) => s.wide && layers[k].style.setProperty('--words', `${Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) + 62}px`))
     // On a phone, and in a window as narrow as one, the words come first: a picture gets what's left over its longest line, with the caption, the label and the way to the whole page counted in.
     if (one) { const foot = parseFloat(getComputedStyle(said).bottom) || 94; rooms = film.shots.map((s, k) => Math.max(104, H - foot - Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) - 60 - 72 - (s.kind === 'paper' && s.pic && film.pics[s.pic].id ? 50 : 4))); layers.forEach((l, k) => l.style.setProperty('--room', `${rooms[k]}px`)) }
+    // A photo that opens is measured shut, how far open it was, so its names lead to the right place and it knows how far it has to go
+    opening = film.shots.map((s, k) => {
+      if (!s.opens) return null
+      const p = layers[k].querySelector<HTMLElement>('.su-x-photo')!, frame = layers[k].querySelector<HTMLElement>('.su-x-frame')!, pic = film.pics[s.pic!], w = Math.min(frame.clientWidth, frame.clientHeight * pic.w / pic.h)
+      p.style.width = p.style.height = ''; return { shut: [p.offsetWidth, p.offsetHeight], open: [w, w * pic.h / pic.w] }
+    })
     // Where the names stand wider than the photo, their lines come in to the photo
     for (const p of all<HTMLElement>('.su-x-tree path') as unknown as SVGPathElement[]) { const l = p.closest<HTMLElement>('.su-x-layer')!, part = l.querySelector<HTMLElement>('.su-x-photo')!.offsetWidth / l.querySelector<HTMLElement>('.su-x-tree')!.offsetWidth, x = Number(p.dataset.x), to = 50 + (Number(p.dataset.to) - 50) * part; p.setAttribute('d', `M${x} 0 C${x} 62 ${to} 34 ${to} 100`) }
   }
@@ -57,6 +63,13 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   function photo(layer: HTMLElement, i: number, f: number, whole: number) {
     const s = film.shots[stops[i].shot], n = stops[i].say, img = layer.querySelector<HTMLElement>('.su-x-photo-in')!; img.style.transform = `scale(${s.tree || s.cap ? 1 + .03 * whole : 1.14 - .1 * ease(whole)})`
     if (!s.tree) return
+    const wide = opening[stops[i].shot]
+    if (wide) {
+      // In its last line the names go first. Then the photo opens from the part of it they stood over to all of it.
+      const p = layer.querySelector<HTMLElement>('.su-x-photo')!, now = n === s.says.length - 1 ? f : 0, t = ease(now, .3, .6), [w, h] = wide.shut.map((v, k) => mix(v, wide.open[k], t))
+      p.style.width = `${w}px`; p.style.height = `${h}px`; layer.style.setProperty('--opened', String(t))
+      for (const e of layer.querySelectorAll<HTMLElement>('.su-x-tree, .su-x-drop')) e.style.opacity = String(1 - ease(now, .22, .4))
+    }
     // Without a line that brings the names in, they're there from the start. A line can hold some of them back.
     const from = s.says.findIndex((x) => x.cue === 'tree'), a = s.says[n - 1]?.lit, b = s.says[n].lit, turn = ease(f, .12, .5), dim = (names: string) => mix(on(a, names), on(b, names), turn), on = (l: string[] | undefined, names: string) => { const all = names.split(' '); return !l || all.some((x) => l.includes(x)) ? 1 : all.some((x) => s.homes?.[x]) ? .6 : .2 }
     layer.querySelectorAll<HTMLElement>('[data-names]').forEach((p) => { p.style.setProperty('--on', String(dim(p.dataset.names!))) })
@@ -131,7 +144,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
       const holds = film.shots[k].kind === 'map' ? k : film.shots[k + 1]?.kind === 'map' ? k + 1 : k - 1, on1 = holds === k ? i : holds > k ? i + 1 : i - 1, views = fly ? [] : viewsAt(on1, holds === k ? f : holds > k ? 0 : 1)
       for (const e of stills) { const v = views.find((x) => x.e === e); e.style.opacity = v ? String(v.on) : '0'; if (v) { e.style.transformOrigin = `${v.x}px ${v.y}px`; e.style.transform = `translate(${v.dx}px,${v.dy}px) scale(${v.by})` } }
       drawLines(lines, W, H, small, film.lines.map((l, n) => {
-        const d = drawnAt[n], s = d < 0 ? null : stops[d], far = !s || i < d ? 0 : i > d ? 1 : ease(f, .06, .6), lit = (j: number) => { const x = stops[j] && film.shots[stops[j].shot].kind === 'map' ? film.shots[stops[j].shot].says[stops[j].say] : null; return x && (x.draw?.includes(l.id) || x.bright?.includes(l.id)) ? 1 : .12 }
+        const d = drawnAt[n], s = d < 0 ? null : stops[d], far = !s || i < d ? 0 : i > d ? 1 : ease(f, ...(l.over ?? [.06, .6])), lit = (j: number) => { const x = stops[j] && film.shots[stops[j].shot].kind === 'map' ? film.shots[stops[j].shot].says[stops[j].say] : null; return x && (x.draw?.includes(l.id) || x.bright?.includes(l.id)) ? 1 : .12 }
         const points = !far ? [] : fly ? wayOf(l).map(([x, z]) => { const p = fly.proj(x, .05, z); return p && p[2] > 0 ? [p[0], p[1]] as [number, number] : null }) : inViews(views, l.id)
         return { points, far: points.length ? far : 0, bright: mix(i === d ? 1 : lit(i - 1), lit(i), ease(f, 0, .35)), ends: l.ends, off: l.off }
       }), red, face)

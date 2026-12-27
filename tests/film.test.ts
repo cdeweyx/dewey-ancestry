@@ -30,6 +30,18 @@ test('a picture says what it shows, and why it may go online when the finds list
 test('a picture that may only be shown whole is never cut', () => assert.match(wrong((f) => { f.pics.june.crop = [0, 0, .5, .5] }, { find: () => ({ whole: true }) }), /only be shown whole/))
 test('a mark or a look stays inside its page', () => { assert.match(wrong((f) => { line(f, 'the-list').mark = [[.9, .5, .3, .1]] }), /outside its picture/); assert.match(wrong((f) => { line(f, 'the-list').look = [0, .9, 1, .2] }), /outside its picture/) })
 test('the map has a picture of it for a phone, and lines it knows', () => { assert.match(wrong((f) => { delete f.pics['near-small'] }), /near-small/); assert.match(wrong((f) => { line(f, 'crossing').draw = ['nowhere'] }), /isn't on the map/) })
+test('a photo opens out only from under last names, and never one that may not be cut', () => {
+  const last = (change: (s: any) => void) => wrong((f) => change(f.shots.at(-1)))
+  for (const x of [0, 1, 1.2, '.5', null]) assert.match(last((s) => { s.opens = x }), /can't open out/, String(x))
+  assert.match(last((s) => { delete s.tree }), /can't open out/); assert.match(last((s) => { s.tree = [] }), /can't open out/); assert.match(last((s) => { s.whole = true }), /can't open out/)
+  assert.match(wrong((f) => { f.shots.find((s: any) => s.kind === 'paper').opens = .5 }), /can't open out/)
+})
+test('a road is drawn by where the keys stop', () => { for (const over of [[.3, .3], [.5, .2], [-.1, .4], [.2, .7], [.2], [], .4, ['a', 'b']]) assert.match(wrong((f) => { f.lines.find((l: any) => l.over).over = over }), /drawn by where the keys stop/, JSON.stringify(over)) })
+test('a button of its own is for a page that opens, in a few words', () => {
+  const page = (change: (s: any, f: any) => void) => wrong((f) => change(f.shots.find((s: any) => s.press), f))
+  for (const x of ['', ' ', 'See everything there is on this page', 4]) assert.match(page((s) => { s.press = x }), /its own button/, String(x))
+  assert.match(page((s, f) => { delete f.pics[s.pic].opens }), /its own button/); assert.match(wrong((f) => { f.shots.at(-1).press = 'See It' }), /its own button/); assert.match(page((s) => { s.press = 'See \u2014 It' }), /dash/)
+})
 test('the film in a copy that goes up says what ours says, and every picture has its own yes', () => {
   const made = () => ({ format: 3, title: sample.title, lines: structuredClone(sample.lines ?? []), shots: structuredClone(sample.shots), pics: Object.fromEntries(Object.entries(sample.pics as Record<string, any>).map(([k, p]) => [k, { alt: (p.alt ?? '').trim(), w: 9, h: 9, sizes: [{ src: `img/${k}.webp`, w: 9 }], ...(p.find && p.opens ? { id: p.find } : {}), ...(p.ways ? { ways: p.ways } : {}), ...(p.eyes ? { eyes: p.eyes } : {}) }])) }) as any
   const yes = { goes: () => true, whole: () => false, has: () => true, cleared: () => null }, found = Object.entries(sample.pics as Record<string, any>).find(([, p]) => p.find)![1].find

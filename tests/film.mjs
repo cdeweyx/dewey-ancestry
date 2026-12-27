@@ -88,6 +88,57 @@ const under = async () => {
   return [...bad].map(([what, i]) => `${what} on line ${i}`)
 }
 for (const some of [[[1280, 720], [1024, 600], [900, 500]], [[844, 390], [844, 390, true], [800, 560]]]) await Promise.all(some.map(async ([w, h, touch]) => { const p = await open(w, h, touch, true), r = await p.evaluate(under); ok(!r.length, `no words are under a button, ${w}x${h}${touch ? ' by touch' : ''}: ${few(r) || 'none'}`); await p.context().close() }))
+// What a shot asks for: a photo that opens to all of it once its names have gone, a road drawn a leg at a time, and a button that says what it opens.
+const first = (k) => film.shots.slice(0, k).reduce((n, s) => n + s.says.length, 0), shotOf = (yes) => film.shots.findIndex(yes), opener = shotOf((s) => s.opens), endOf = first(opener) + film.shots[opener].says.length - 1
+const opened = (k) => {
+  const l = document.querySelector(`[data-shot='${k}']`), q = (c) => l.querySelector(c), p = q('.su-x-photo'), r = p.getBoundingClientRect(), up = l.closest('.su-x-stage').getBoundingClientRect(), img = q('.su-x-photo-in'), mid = (e, end) => { const m = e.getScreenCTM(), at = e.getPointAtLength(end ? e.getTotalLength() : 0); return at.x * m.a + m.e }
+  const drops = [...l.querySelectorAll('.su-x-drop path')].map((e) => mid(e, false)), off = Math.max(...[...l.querySelectorAll('.su-x-tree path')].map((e) => Math.min(...drops.map((x) => Math.abs(x - mid(e, true))))))
+  return { w: p.offsetWidth, h: p.offsetHeight, names: +q('.su-x-tree').style.opacity, shape: img.naturalWidth / img.naturalHeight, off, inside: r.left >= up.left - 1 && r.right <= up.right + 1 && r.top >= up.top - 1 && r.bottom <= up.bottom + 1 }
+}
+await Promise.all([[1280, 800], [390, 664, true]].map(async ([w, h, touch]) => {
+  const p = await open(w, h, touch), at = `${w}x${h}`, to = async (i, f) => { await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * f); await p.waitForTimeout(700); return p.evaluate(opened, opener) }
+  const same = (a, c) => Math.abs(a.w - c.w) < 2 && Math.abs(a.h - c.h) < 2 && Math.abs(a.names - c.names) < .02, all = (x) => x.names < .01 && Math.abs(x.w / x.h - x.shape) < .01 && x.inside, cut = (x) => x.names > .99 && x.w / x.h > x.shape * 1.2 && x.off < 2
+  const before = await to(endOf - 1, .62), shut = await to(endOf, .2), half = await to(endOf, .38), end = await to(endOf, 1)
+  ok(cut(before) && cut(shut) && same(before, shut), `the last names stand over part of the photo, in every line before they go, ${at}`)
+  ok(half.names < .1 && half.h < shut.h + (end.h - shut.h) * .35, `they've gone before it opens far, ${at}: ${half.names.toFixed(2)} of them left`)
+  ok(all(end) && end.h > shut.h * 1.05, `then it opens to the whole picture, ${at}: ${shut.w}x${shut.h} to ${end.w}x${end.h}`)
+  const back = await to(endOf - 1, .62), again = await to(endOf, 1); ok(same(back, before) && cut(back) && same(again, end), `a line back and forward again, it shuts and opens the same, ${at}`)
+  // The window changes size while it's open
+  await p.setViewportSize({ width: w - 12, height: h - 60 }); await p.waitForTimeout(500); const less = await to(endOf, 1); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500); const shut2 = await to(endOf, .2)
+  ok(all(less) && same(shut2, shut) && cut(shut2), `a window that changes size while it's open leaves the names over the right heads, ${at}: off by ${shut2.off.toFixed(1)}px`)
+  // Away part way through, and back
+  await to(endOf, .45); const part = await p.evaluate(opened, opener); await p.locator('nav.dw-bar button, nav.dw-bar a').filter({ hasText: /^(Overview|Map)$/ }).filter({ visible: true }).first().click(); await p.waitForFunction(() => !document.querySelector('.su-x-film')); await p.waitForTimeout(400); await p.goBack(); await p.waitForSelector('.su-x-film'); await p.waitForTimeout(1500)
+  const there = await p.evaluate(opened, opener), done = await to(endOf, 1); ok(is(await said(p), endOf) && same(part, there) && part.h > shut.h && part.h < end.h && same(done, end), `left part way and come back to, it's as far open as it was, and opens the rest of the way, ${at}`); await p.context().close()
+  const q = await open(w, h, touch, true, `#/summary/${film.shots[opener].at}/${film.shots[opener].says.length}`), at1 = await q.evaluate(opened, opener); ok(all(at1) && same(at1, end), `with less motion the whole picture is there at once, ${at}`); await q.context().close()
+}))
+{
+  // The dots and names on the map's lines, as they're drawn: a line that's begun has a dot, and a place has its name once the line is there.
+  const k = shotOf((s) => s.says.some((x) => film.lines.filter((l) => l.over && x.draw?.includes(l.id)).length > 1)), i = first(k), legs = film.shots[k].says[0].draw.map((id) => film.lines.find((l) => l.id === id)), p = await open(390, 664, true)
+  await p.evaluate(() => { const c = CanvasRenderingContext2D.prototype, clear = c.clearRect, write = c.fillText, arc = c.arc; window.__names = []; window.__dots = 0; c.clearRect = function (...a) { if (this.canvas.matches('.su-x-lines')) { window.__names = []; window.__dots = 0 } return clear.apply(this, a) }; c.fillText = function (...a) { if (this.canvas.matches('.su-x-lines') && this.globalAlpha > .9) window.__names.push(a[0]); return write.apply(this, a) }; c.arc = function (...a) { if (this.canvas.matches('.su-x-lines') && this.globalAlpha > .5) window.__dots++; return arc.apply(this, a) } })
+  const see = async (f) => { await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * f); await p.waitForTimeout(700); return p.evaluate(() => ({ names: window.__names, begun: window.__dots / 4 })) }
+  const [a, c] = legs.map((l) => l.ends[1]), [one, two] = legs.map((l) => l.over), has = (x, ...y) => [a, c].every((n) => x.names.includes(n) === y.includes(n))
+  const going = await see((one[0] + one[1]) / 2), rest = [await see(one[1] + .01), await see(two[0] - .01)], on = await see((two[0] + two[1]) / 2), end = await see(.62)
+  ok(going.begun === 1 && has(going), 'a road starts with its first leg'); ok(rest.every((x) => x.begun === 1 && has(x, a)), 'it rests at the first place, with only that name there'); ok(on.begun === 2 && has(on, a), 'then the next leg sets out from there'); ok(end.begun === 2 && has(end, a, c), 'and by the end of the line it has come to both')
+  const buttons = film.shots.filter((s) => s.kind === 'paper' && film.pics[s.pic].id), says = []; for (const s of buttons) { await p.goto(`${url}?views#/summary/${s.at}`); await p.waitForTimeout(1300); says.push(await p.locator('.su-x-whole').innerText()) }
+  ok(buttons.some((s) => s.press) && buttons.some((s) => !s.press) && buttons.every((s, n) => says[n] === (s.press ?? 'See the Whole Page')), `the button under a page says what the film tells it to: ${says.join(', ')}`); await p.context().close()
+}
+// A family photo stands clear of the bar in any window, cut or open.
+{
+  const at = film.shots.flatMap((s, k) => (s.tree ? s.says.map((_, n) => [k, first(k) + n]) : [])), SIZES = [[1280, 720], [1366, 650], [1024, 600], [844, 390, true], [844, 390], [900, 500], [667, 375, true], [1280, 480], [1100, 540], [800, 560], [390, 844, true], [375, 553, true], [844, 331, true]], under = [], over = [], small = film.shots.flatMap((s, k) => (s.cap && s.caption ? [[k, first(k)]] : []))
+  const one = async ([w, h, touch]) => {
+    const p = await open(w, h, touch, true); for (const [k, i] of at) {
+      await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * .62); await p.waitForTimeout(250)
+      const by = await p.evaluate((k) => { const l = document.querySelector(`[data-shot='${k}']`), r = l.querySelector('.su-x-photo').getBoundingClientRect(), bar = [...document.querySelectorAll('nav.dw-bar')].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((e) => e.getBoundingClientRect()); return !bar.length || +l.style.opacity < .9 || r.height < 60 ? 'not there' : Math.round(Math.max(...bar.map((c) => (Math.min(r.right, c.right) > Math.max(r.left, c.left) ? Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top) : 0)))) }, k)
+      if (by === 'not there' || by > 0) under.push(`${w}x${h} line ${i + 1}: ${by}`)
+    }
+    for (const [k, i] of small) {
+      await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[i] + long[i] * .62); await p.waitForTimeout(250)
+      const by = await p.evaluate((k) => { const l = document.querySelector(`[data-shot='${k}']`); return +l.style.opacity < .9 ? 999 : Math.round(l.querySelector('.su-x-photo').getBoundingClientRect().bottom - l.querySelector('figcaption').getBoundingClientRect().top) }, k); if (by > 0) over.push(`${w}x${h} line ${i + 1}: ${by}`)
+    } await p.context().close()
+  }
+  for (let n = 0; n < SIZES.length; n += 3) await Promise.all(SIZES.slice(n, n + 3).map(one))
+  ok(at.length > 3 && !under.length, `a family photo is never under the bar, at ${SIZES.length} sizes: ${few(under) || 'never'}`); ok(small.length > 1 && !over.length, `a small photo's caption is under it, never over a face: ${few(over) || 'never'}`)
+}
 // Full Screen, for a TV: the same line, nothing else on the page, the keys and the bar move it, and leaving is on the line it got to.
 {
   const p = await open(1920, 1080), n = 11, count = () => p.locator('.su-count').innerText(); await p.evaluate((y) => { const v = document.querySelector('.v-summary'); v.scrollTop = y * v.clientHeight }, spots[n] + .6); await p.waitForTimeout(900)
@@ -97,6 +148,15 @@ for (const some of [[[1280, 720], [1024, 600], [900, 500]], [[844, 390], [844, 3
   const r = await p.evaluate(under); ok(!r.length, `no words are under its buttons: ${few(r) || 'none'}`); await p.keyboard.press('Home'); await p.waitForTimeout(900)
   await p.locator('[aria-label="Leave Full Screen"]').click(); await p.waitForSelector('.su-keys', { state: 'detached' }); await p.waitForTimeout(1200); ok(is(await said(p), 0) && await p.locator('.su-present').isVisible(), 'and leaving is on the line it got to'); await p.context().close()
 }
+// Pressed while the page is still settling from a scroll, Full Screen is on the line that's there, and so is leaving it, by its button or by the browser's own way out.
+await Promise.all([0, 120, 500, 900].map(async (ms) => {
+  const p = await open(1280, 800), n = 11, m = 14, to = (i, q, ms) => p.evaluate(async ({ y, q, ms }) => {
+    const v = document.querySelector('.v-summary'), a = v.scrollTop, b = y * v.clientHeight; for (let k = 1; k <= 12; k++) { v.scrollTop = a + (b - a) * k / 12; await new Promise((d) => requestAnimationFrame(d)) }
+    if (ms) await new Promise((d) => setTimeout(d, ms)); if (q) document.querySelector(q).click(); else if (document.fullscreenElement) await document.exitFullscreen(); else document.querySelector('[aria-label="Leave Full Screen"]').click()
+  }, { y: spots[i] + .6, q, ms })
+  await to(n, '.su-present', ms); await p.waitForSelector('.su-keys'); await p.waitForTimeout(1200); const on = await p.locator('.su-count').innerText(); ok(is(await said(p), n) && on === `${n + 1} of ${long.length}`, `Full Screen pressed ${ms} ms after a scroll opens on the line that's there (${on})`)
+  await to(m, ms === 120 ? null : '[aria-label="Leave Full Screen"]', ms); await p.waitForSelector('.su-keys', { state: 'detached' }); await p.waitForTimeout(1200); ok(is(await said(p), m), `and left ${ms} ms after a scroll, it's still on its line`); await p.context().close()
+}))
 // Part way through, then away and back. It leaves the moment the address says the line, since one more small scroll after that used to hide a lost place.
 await Promise.all([[1280, 800], [390, 664, true]].map(async ([w, h, touch]) => {
   const p = await open(w, h, touch), at = `${w}x${h}`, i = 11, named = film.shots.flatMap((s) => s.says).findIndex((x, n) => n && /\]\(p/.test(x.t)), here = () => p.evaluate(() => location.hash), words = async (n = i) => is(await said(p), n)

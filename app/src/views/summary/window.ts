@@ -7,7 +7,7 @@ const AT: Record<string, Now> = {
   day: { open: 1, night: 0, near: 0, gun: 0, aim: 0, glow: 0 }, dusk: { open: 1, night: .86, near: .5, gun: 0, aim: 0, glow: 0 },
   inside: { open: 0, night: 1, near: 0, gun: 0, aim: 0, glow: .9 }, pass: { open: 0, night: 1, near: 0, gun: 0, aim: 0, glow: 1 },
   gleam: { open: 0, night: 1, near: .12, gun: 1, aim: 0, glow: .8 }, order: { open: 0, night: 1, near: .2, gun: .8, aim: 0, glow: .7 },
-  nobody: { open: 0, night: 1, near: .26, gun: .42, aim: 0, glow: .34 }, ram: { open: 0, night: 1, near: .3, gun: 1, aim: 0, glow: .85 },
+  nobody: { open: 0, night: 1, near: .26, gun: .42, aim: 0, glow: .5 }, ram: { open: 0, night: 1, near: .3, gun: 1, aim: 0, glow: .85 },
   push: { open: 0, night: 1, near: .42, gun: 1, aim: 1, glow: 1 }, run: { open: 1, night: .16, near: .5, gun: 0, aim: 1, glow: .4 },
   morning: { open: 1, night: 0, near: .7, gun: 0, aim: 1, glow: 0 },
 }
@@ -63,7 +63,7 @@ export function windowScene(canvas: HTMLCanvasElement, img: HTMLImageElement, cu
     g.restore()
     if (inn > .001) {
       // The dark
-      g.beginPath(); g.rect(0, 0, W, H); g.rect(x, y, ww, hh); g.fillStyle = '#06080d'; g.fill('evenodd')
+      g.beginPath(); g.rect(0, 0, W, H); g.rect(x, y, ww, hh); g.fillStyle = '#0f1520'; g.fill('evenodd')
       const light = v('glow') * (1 - .72 * gone) * inn
       // The thickness of the wall, lit from outside
       const e = w0 * .085 * inn, o = 1.35, side = (p: number[][], c: string) => { g.beginPath(); p.forEach(([a, b], n) => (n ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fillStyle = c; g.fill() }
@@ -71,8 +71,8 @@ export function windowScene(canvas: HTMLCanvasElement, img: HTMLImageElement, cu
       side([[x, Y], [X, Y], [X + e, Y + e * o], [x - e, Y + e * o]], blue(.62)); side([[x, y], [x, Y], [x - e, Y + e * o], [x - e, y - e]], blue(.3)); side([[X, y], [X, Y], [X + e, Y + e * o], [X + e, y - e]], blue(.38)); side([[x, y], [X, y], [X + e, y - e], [x - e, y - e]], blue(.1))
       // What the light finds of the wall around it: logs, and only where it reaches
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(x - e, y - e, ww + e * 2, hh + e * (1 + o)); g.clip('evenodd')
-      const R = w0 * 2.1, spill = g.createRadialGradient(cx, cy + h0 * .2, w0 * .3, cx, cy + h0 * .2, R); spill.addColorStop(0, `rgb(104 134 178 / ${.17 * light})`); spill.addColorStop(.45, `rgb(80 106 150 / ${.06 * light})`); spill.addColorStop(1, 'rgb(60 80 120 / 0)'); g.fillStyle = spill; g.fillRect(0, 0, W, H)
-      const row = h0 * .3; for (let n = -6; n < 9; n++) { const ry = cy + n * row + Math.sin(n * 7.3) * row * .06, q = g.createLinearGradient(0, ry, 0, ry + row); q.addColorStop(0, 'rgb(4 6 10 / .85)'); q.addColorStop(.14, 'rgb(4 6 10 / 0)'); q.addColorStop(.7, 'rgb(4 6 10 / .1)'); q.addColorStop(1, 'rgb(4 6 10 / .7)'); g.fillStyle = q; g.fillRect(cx - R, ry, R * 2, row) }
+      const R = w0 * 3, spill = g.createRadialGradient(cx, cy + h0 * .2, w0 * .3, cx, cy + h0 * .2, R); spill.addColorStop(0, `rgb(104 134 178 / ${.4 * light})`); spill.addColorStop(.45, `rgb(80 106 150 / ${.2 * light})`); spill.addColorStop(1, 'rgb(60 80 120 / 0)'); g.fillStyle = spill; g.fillRect(0, 0, W, H)
+      const row = h0 * .3; for (let n = -6; n < 9; n++) { const ry = cy + n * row + Math.sin(n * 7.3) * row * .06, q = g.createLinearGradient(0, ry, 0, ry + row); q.addColorStop(0, 'rgb(4 6 10 / .85)'); q.addColorStop(.14, 'rgb(4 6 10 / 0)'); q.addColorStop(.7, 'rgb(4 6 10 / .1)'); q.addColorStop(1, 'rgb(4 6 10 / .7)'); g.fillStyle = q; g.fillRect(0, ry, W, row) }
       g.restore()
       const gun = v('gun'); if (gun > .01) bar(gun, aim, light)
     } else if (a.gun && t < 1) bar((1 - t) * .9, 1, 1)

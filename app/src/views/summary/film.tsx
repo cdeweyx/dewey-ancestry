@@ -31,7 +31,8 @@ export function Film(props: ViewProps & { film: FilmStory }) {
   useLayoutEffect(() => {
     const p = play(page.current!, box(), { film, stops, first: own.current, still, small, map: still || small ? null : { hold: (x) => lent.current?.hold(x), now: () => lent.current?.now() ?? null }, onStop: setAt,
       onRest(i) { own.current = i; if (stopAt(live.current.path, film, stops) !== i) live.current.setPath(pathTo(film, stops, i), 'replace') } })
-    run.current = p; return () => { p.stop(); run.current = null }
+    // Started again for Full Screen, it goes on from the line that's there, even while the page is still settling from a scroll
+    run.current = p; return () => { own.current = p.at(); p.stop(); run.current = null }
   }, [film, still, small, full])
   // A link to a line opens there, and the lit word goes back to the first.
   const seen = useRef({ start })
@@ -88,7 +89,7 @@ export function Film(props: ViewProps & { film: FilmStory }) {
           </section>))}</div>
         {!full && <button class="su-next dw-glass" aria-label={`Next, ${at + 1} of ${n}`} hidden={at === n - 1} style={{ '--part': (at + 1) / n }} onClick={() => run.current?.by(1)}><svg class="su-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.4" /><circle cx="24" cy="24" r="22.4" pathLength="1" /></svg><Icon name="down" /></button>}
         {!full && !small && <button class="su-present is-top dw-glass" hidden={inset.right > 0} aria-label="Full Screen" onClick={enter}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg><span>Full Screen</span></button>}
-        {!full && opens && shot.kind === 'paper' && <button class="su-x-whole dw-glass" onClick={() => openPicture([opens], 0)}>See the Whole Page</button>}
+        {!full && opens && shot.kind === 'paper' && <button class="su-x-whole dw-glass" onClick={() => openPicture([opens], 0)}>{shot.press ?? 'See the Whole Page'}</button>}
         {full && <div class="su-keys dw-glass" role="group" aria-label={tidy(film.title)} tabIndex={-1}>
           <button class="dw-tap" onClick={() => run.current?.by(-1)} aria-disabled={at === 0} aria-label="Back"><Icon name="back" /></button>
           <span class="su-count" role="status">{`${at + 1} of ${n}`}</span>
@@ -115,8 +116,8 @@ function Layer({ s, k, film, near, small }: { s: Shot; k: number; film: FilmStor
   // Each pair of last names stands over the one they lead to, and a line comes down from both. Across is in parts of the photo, and the names stand wider than it.
   const tree = s.tree ?? [], order = [...tree].sort((a, b) => a.to[0] - b.to[0]), spots = tree.flatMap((t) => t.names.map((name, j) => ({ name, to: t.to, x: (small ? 13 : 11) + (order.indexOf(t) * 2 + j) * ((small ? 74 : 78) / (tree.length * 2 - 1)) })))
   return (
-    <div class={`su-x-layer is-photo is-${s.tone}${tree.length ? ' has-tree' : ''}${s.homes ? ' has-homes' : ''}${s.cap ? ' is-small' : ''}${s.whole ? ' is-across' : ''}`} data-shot={k}><figure class="su-x-frame" style={{ '--ratio': p.w / p.h, '--most': `${s.cap ?? Math.round(p.w * 1.9)}px` }}>
-      <div class="su-x-photo"><img class="su-x-photo-in" {...img} sizes={small ? '80vw' : '50vw'} alt={p.alt} />{tree.length > 0 && <svg class="su-x-drop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{tree.map((t, i) => <path key={i} data-names={t.names.join(' ')} d={`M${t.to[0] * 100} 0 V${t.to[1] * 100}`} />)}</svg>}</div>
+    <div class={`su-x-layer is-photo is-${s.tone}${tree.length ? ' has-tree' : ''}${s.homes ? ' has-homes' : ''}${s.cap ? ' is-small' : ''}${s.whole ? ' is-across' : ''}${s.opens ? ' is-opening' : ''}`} data-shot={k}><figure class="su-x-frame" style={{ '--ratio': p.w / (p.h * (s.opens ?? 1)), '--most': `${s.cap ?? Math.round(p.w * 1.9)}px` }}>
+      <div class="su-x-photo"><img class="su-x-photo-in" {...img} sizes={small ? (s.opens ? '100vw' : '80vw') : '50vw'} alt={p.alt} />{tree.length > 0 && <svg class="su-x-drop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{tree.map((t, i) => <path key={i} data-names={t.names.join(' ')} d={`M${t.to[0] * 100} 0 V${t.to[1] * 100}`} />)}</svg>}</div>
       {tree.length > 0 && <div class="su-x-tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{spots.map(({ x, to, name }, i) => <path key={i} data-names={name} data-x={x} data-to={to[0] * 100} d={`M${x} 0 C${x} 62 ${to[0] * 100} 34 ${to[0] * 100} 100`} />)}</svg>{spots.map(({ name, x }) => <b key={name} class="su-x-last" data-names={name} style={{ left: `${x}%` }}>{name}{s.homes && <small>{(s.homes[name] ?? []).map((h) => <span key={h}>{h}</span>)}</small>}</b>)}</div>}
       {s.caption && <figcaption>{s.caption}</figcaption>}</figure></div>)
 }
