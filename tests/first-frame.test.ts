@@ -2,10 +2,14 @@
 // will have the same ground, a press on somebody in it has to find them, and an address with no map shows none.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import vm from 'node:vm'
 // @ts-ignore: a plain script
 import { KINDS, without } from '../tools/still/kinds.mjs'
+// @ts-ignore: a plain script
+import { take } from '../tools/still/take.mjs'
 
 const code = readFileSync(new URL('../app/public/first.js', import.meta.url), 'utf8')
 /** A camera over flat ground, like the map's: where it puts a spot, in px, and how deep it is. */
@@ -100,4 +104,10 @@ test('a set of stills has to have one for every kind of screen, taken at the siz
   const all = () => KINDS.map((k: any) => ({ media: k.media, at: k.sizes.map(([w, h]: number[]) => [w, h, 1, 0, 0, 0, 1, 0, 0, 0, 1]) })), low = KINDS.findIndex((k: any) => k.name === 'phone-low')
   assert.deepEqual(without(all()), []); assert.deepEqual(without(all().toSpliced(low, 1)), ['phone-low'])
   const old = all(); old[low - 1].at.pop(); assert.deepEqual(without(old), ['phone-bars'], 'one size wasn’t measured'); old[low].media = '(max-width: 1px)'; assert.deepEqual(without(old), ['phone-bars', 'phone-low'])
+})
+test('the map is told to hold its sway before any still is taken', async () => {
+  const did: string[] = [], real = globalThis.fetch, out = mkdtempSync(path.join(tmpdir(), 'stills-')); globalThis.fetch = (async () => Response.json({ people: [], relatives: [] })) as any
+  const page = { addInitScript: async (f: any) => { did.push(String(f)) }, goto: async () => { did.push('goto'); throw new Error('far enough') } }
+  try { await assert.rejects(take('http://localhost/', out, ['phone-low'], (async () => ({ newContext: async () => ({ newPage: async () => page }), close: async () => {} })) as any), /far enough/) } finally { globalThis.fetch = real; rmSync(out, { recursive: true }) }
+  const at = did.findIndex((x) => x.includes('__calm = 1')); assert.ok(at >= 0 && at < did.indexOf('goto'), did.join(' then '))
 })
