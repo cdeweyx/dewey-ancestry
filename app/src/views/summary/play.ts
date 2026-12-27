@@ -14,7 +14,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   const { film, stops, still, small } = o, $ = <T extends HTMLElement>(q: string) => page.querySelector<T>(q)!, all = <T extends HTMLElement>(q: string) => [...page.querySelectorAll<T>(q)]
   const layers = all('[data-shot]'), words = all('[data-stop]'), side = $('.su-x-side'), said = $('.su-x-said'), dark = $('.su-x-veil.is-dark'), light = $('.su-x-veil.is-light'), lines = $<HTMLCanvasElement>('.su-x-lines'), dusk = $('.su-x-dusk'), stills = all<HTMLImageElement>('.su-x-still')
   const end = stops[stops.length - 1], total = end.from + end.long, starts = film.shots.map((_, k) => stops.find((s) => s.shot === k)!.from), red = getComputedStyle(lines).color, face = getComputedStyle(page).getPropertyValue('--dw-sans').trim() || 'sans-serif'
-  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false
+  let W = 0, H = 0, tall: number[] = [], rooms: number[] = [], y = -1, raf = 0, at = -1, asked: number | null = null, rested = 0, gone = false, ghosted = -1, called = false, readied = -1
   const restOf = (i: number) => (i <= 0 ? 0 : i === stops.length - 1 ? total : stops[i].from + stops[i].long * REST)
   const indexAt = (v: number) => { let i = stops.length - 1; while (i && stops[i].from > v + 1e-6) i--; return i }
   const scenes = film.shots.map((s, k) => (s.kind === 'window' ? windowScene(layers[k].querySelector('canvas')!, layers[k].querySelector('img')!, s.says.map((x) => x.cue ?? 'day')) : s.kind === 'sea' ? seaScene(layers[k].querySelector('canvas')!, s.says.map((x) => x.cue ?? 'night')) : null))
@@ -85,8 +85,12 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
     return !a ? [] : a.map((q, k): [number, number] => [mix(q[0], b[k][0], on), mix(q[1], b[k][1], on)])
   }
 
+  /** Has a shot's pictures unpacked before it comes in. Otherwise a phone does that in the very frame they're first drawn, and the film stops for it. */
+  const ready = (n: number) => { const s = film.shots[n]; if (s) for (const e of s.kind === 'map' ? stills.filter((x) => s.stills?.includes(x.dataset.still!.replace(/-small$/, ''))) : layers[n].querySelectorAll('img')) if (e.src) e.decode().catch(() => {}) }
+
   function draw(v: number) {
     const i = indexAt(v), stop = stops[i], f = clamp((v - stop.from) / stop.long), k = stop.shot, shot = film.shots[k], last = i === stops.length - 1
+    if (k !== readied) { for (const n of [k + 1, k + 2, k - 1]) ready(n); readied = k }
     // The words: one line at a time, and each fades where it stands. Nothing here moves against the scroll: a phone tells the page a frame late, so it would shake.
     words.forEach((w, n) => {
       const on = n === i ? (i ? ease(f, .1, .26) : 1) * (last ? 1 : 1 - ease(f, .9, .985)) : 0
@@ -164,7 +168,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   size(); box.scrollTop = restOf(o.first) * H; wake()
   const watch = new ResizeObserver(() => { const i = now(), had = H, part = goal(); size(); if (had && had !== H) box.scrollTop = (asked === null ? part : restOf(i)) * H; wake() }); watch.observe(box)
   box.addEventListener('scroll', scrolled, { passive: true }); for (const e of ['wheel', 'touchstart', 'pointerdown'] as const) box.addEventListener(e, halt, { passive: true })
-  for (const img of all<HTMLImageElement>('img')) if (!img.complete) img.addEventListener('load', () => { y = -1; wake() }, { once: true })
+  for (const img of all<HTMLImageElement>('img')) if (!img.complete) img.addEventListener('load', () => { y = readied = -1; wake() }, { once: true })
   document.fonts?.ready.then(() => { if (!gone) { size(); wake() } })
   return { by: (n) => go(now() + n), go, at: now, stop() { gone = true; halt(); cancelAnimationFrame(raf); clearTimeout(rested); watch.disconnect(); box.removeEventListener('scroll', scrolled); for (const e of ['wheel', 'touchstart', 'pointerdown'] as const) box.removeEventListener(e, halt) } }
 }
