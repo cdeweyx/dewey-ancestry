@@ -221,8 +221,8 @@ try {
   // The small name at the top of a phone's page keeps 12px from the ×, however long it is, and every link to the sources says the same words.
   if (small && height > width) {
     const long = [...site.people].filter((x) => x.name.known && x.lines.length > 2).sort((x, y) => y.name.short.length - x.name.short.length)[0]; await go(g, `#/everyone/${long.id}`, 1200)
-    const got = await g.evaluate(async () => { const s = document.querySelector('.every .sheet-scroll'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 400)); const n = document.querySelector('.every .sheet-name'), t = document.createRange(); t.selectNodeContents(n); return [Math.round(document.querySelector('.every .sheet-x').getBoundingClientRect().left - t.getBoundingClientRect().right), [...document.querySelectorAll('.life > .told .how-is, .line-of .how-is')].map((x) => x.innerText).join()] })
-    ok(got[0] >= 12 && /^(How We Know,?)+$/.test(got[1]), `the small name keeps clear of the ×, and the links say How We Know (${got})`)
+    const got = await g.evaluate(async () => { const s = document.querySelector('.every .sheet-scroll'); s.scrollTop = 1e5; await new Promise((r) => setTimeout(r, 400)); const n = document.querySelector('.every .sheet-name'), t = document.createRange(); t.selectNodeContents(n); return [Math.round(document.querySelector('.every .sheet-x').getBoundingClientRect().left - t.getBoundingClientRect().right), [...document.querySelectorAll('.sheet .how-is')].filter((x) => !x.dataset.pic).map((x) => x.innerText).join()] })
+    ok(got[0] >= 12 && got[1] === 'How We Know', `the small name keeps clear of the ×, and the page says How We Know once (${got})`)
   }
   // A page that would stop just short of the line it can reach goes all the way, so no sliver of what's under it shows.
   if (small && height > width) {
