@@ -19,6 +19,16 @@ type At = Extract<Route, { at: 'view' }>
 const depths = new Map<string, number>()
 const bare = (r: At): At => ({ ...r, person: null, chapter: undefined })
 
+const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+/** Scrolls a page to where it was, and the rest of the way as it fills. `coming` is true until it's there, so a stop on the way isn't taken for the place it was left at. */
+function backTo(box: HTMLElement, y: number, coming: { current: boolean }) {
+  let put = 0; const done = () => { coming.current = false; o.disconnect(); for (const k of HANDS) removeEventListener(k, done, true) }
+  const on = () => { if (box.scrollTop > put + 2) return done(); box.scrollTop = y; put = box.scrollTop; if (put > y - 2) done() }
+  const o = new ResizeObserver(on); coming.current = true; put = box.scrollTop; for (const k of HANDS) addEventListener(k, done, { capture: true, passive: true })
+  on(); if (coming.current) for (const x of box.children) o.observe(x)
+  return done
+}
+
 /** One view's mistake stays in that view. Everything else goes on working. */
 class Guard extends Component<{ children: ComponentChildren; onBad(): void }, { bad: boolean }> {
   state = { bad: false }
@@ -59,14 +69,14 @@ export function Frame({ f, route, last, start, small, still, inert, room, lit, m
   }, [id, tryNo])
 
   // Coming back to a view, by Back or by the switcher, finds it scrolled to where it was. A press inside it leaves the scrolling to the view.
-  // Not handled here: a view whose page is still empty at this moment can't be scrolled yet, so it stays at the top. That's Artifacts and its Records, and Places on a phone. They'd have to be
-  // scrolled once they've filled. The Story had another fault, being sent to 0 after it had placed itself, and it takes care of that in summary/film.tsx.
-  const at = useRef({ id: '' as string, here: '' })
+  // Some pages are still empty at this moment, or shorter than they'll be: Artifacts is measured first, and Places waits for its files. So it goes as far down as there's page, and the rest of the
+  // way as the page fills, until it's there. Anybody who touches, turns the wheel or presses a key meanwhile is left alone, and so is a view that puts itself somewhere, like the Story (summary/film.tsx).
+  const at = useRef({ id: '' as string, here: '' }), coming = useRef(false)
   useLayoutEffect(() => {
     if (!view) return
     const fresh = at.current.id !== id, moved = at.current.here !== here
     at.current = { id, here }
-    if (fresh || (moved && !came.byPress)) box.current!.scrollTop = depths.get(here) ?? 0
+    if (fresh || (moved && !came.byPress)) return backTo(box.current!, depths.get(here) ?? 0, coming)
   }, [view, here])
 
   // The lit word was pressed: back to the top. The view does the rest of its going back itself.
@@ -97,7 +107,7 @@ export function Frame({ f, route, last, start, small, still, inert, room, lit, m
   const base = f.site.views?.[id], Now = view
   return (
     <main class="view dw dw-wall" id="main" data-view={id} inert={inert || undefined}>
-      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} inert={(small && !!route.person && !!f.get(route.person)) || undefined} onScroll={(e) => { ending(); if (at.current.here === here) depths.set(here, e.currentTarget.scrollTop) }}>
+      <div class={`view-in v-${id}`} data-inset={`${inset.right} ${inset.bottom}`} ref={box} inert={(small && !!route.person && !!f.get(route.person)) || undefined} onScroll={(e) => { ending(); if (at.current.here === here && !coming.current) depths.set(here, e.currentTarget.scrollTop) }}>
         {Now && !bad && <Guard key={id} onBad={() => setBad(true)}>
           <Now f={f} path={route.path} setPath={(path, how = 'step', who) => (how === 'close' ? closeTo({ ...route, path, chapter: undefined }) : who === null ? leave(path, how === 'replace') : go({ ...route, path }, how === 'replace'))} person={route.person} last={last}
             openPerson={(p) => go({ ...route, person: p, chapter: undefined })} openPicture={onPicture} showOnMap={(p) => go({ at: 'person', id: p, ...(small ? { map: true as const } : {}) })} start={start} small={small} still={still} inset={inset} lit={lit} map={map} setSheet={onSheet} offer={onOffer}
