@@ -11,6 +11,9 @@ const [, , SITE, DATA] = process.argv, wrong = [], note = [], read = (f) => JSON
 const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const f = path.join(d, n); return n.startsWith('.') ? [] : statSync(f).isDirectory() ? walk(f) : [f] }) : []), sum = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'), rel = (f) => path.relative(SITE, f)
 const files = walk(SITE), parts = path.join(SITE, 'parts'), folders = existsSync(parts) ? readdirSync(parts).filter((n) => !n.startsWith('.')) : []
 
+// The mark for hosting is an empty file. One with something in it would go up, and anybody signed in could read it.
+for (const f of files) if (path.basename(f) === 'hosted-ok' && statSync(f).size) wrong.push(`${rel(f)} has something in it. The mark for hosting is an empty file`)
+
 const story = path.join(DATA, 'stories/finished/summary.json'), finds = read(path.join(DATA, 'finds/finds.json')), at = new Map(finds.items.map((x) => [x.id, x]))
 const mark = new Map([...finds.items.map((x) => [x.id, x.where === 'hosted too' && !('hosting' in x)]), ...(finds.sections ?? []).flatMap((s) => [...(s.named ?? []), ...(s.census?.pages ?? [])].map((y) => [y.id, s.where === 'hosted too' && y.where === 'hosted too' && !s.hosting]))])
 
