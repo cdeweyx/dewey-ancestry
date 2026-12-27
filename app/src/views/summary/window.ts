@@ -14,25 +14,33 @@ const AT: Record<string, Now> = {
 export const CUES = Object.keys(AT)
 type V3 = [number, number, number]
 const lerp = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
-/** The same hills with the sun gone: gray first, then blue, and darker the nearer they are. */
-function nightOf(img: HTMLImageElement) {
+/** The same hills with the sun gone: gray first, then blue, and darker the nearer they are. It's made a few rows at a time, since all of it at once would hold a phone up. */
+function* nightOf(img: HTMLImageElement): Generator<void, HTMLCanvasElement> {
   const c = document.createElement('canvas'); c.width = Math.min(innerWidth < 600 ? 900 : 1400, img.naturalWidth); c.height = Math.round(c.width * img.naturalHeight / img.naturalWidth)
-  const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0, c.width, c.height)
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0, c.width, c.height); yield
   const all = g.getImageData(0, 0, c.width, c.height), d = all.data, sky = .66 * 255, land = .56 * 255, row = c.width * 4
   // Whatever is as bright as the evening sky is sky, and it's lightest low down. The rest is land, and only its shape is left.
   for (let i = 0; i < d.length; i += 4) {
+    if (i % (row * 16) === 0) yield
     const l = d[i] * .34 + d[i + 1] * .5 + d[i + 2] * .16, v = l / 255, s = clamp((l - land) / (sky - land)), y = clamp(Math.floor(i / row) / (c.height * .44))
     const k = mix(.04 + .5 * v * v, .14 + .66 * y * y, s); d[i] = 9 + 96 * k; d[i + 1] = 15 + 134 * k; d[i + 2] = 32 + 168 * k
   }
-  g.putImageData(all, 0, 0); return c
+  yield; g.putImageData(all, 0, 0); return c
+}
+/** Makes it in turns too short to miss a frame. `now` makes what's left of it at once. */
+function nightly(img: HTMLImageElement) {
+  const steps = nightOf(img); let made: HTMLCanvasElement | null = null
+  const on = (until: number) => { while (!made && performance.now() < until) { const x = steps.next(); if (x.done) made = x.value } }
+  const turn = () => { on(performance.now() + 4); if (!made) setTimeout(turn, 12) }
+  return { turn, now: () => { on(Infinity); return made! } }
 }
 
 export function windowScene(canvas: HTMLCanvasElement, img: HTMLImageElement, cues: string[]) {
-  const g = canvas.getContext('2d')!; let night: HTMLCanvasElement | null = null, soon = 0
+  const g = canvas.getContext('2d')!; let night: ReturnType<typeof nightly> | null = null
   /** `s` counts lines: 3.5 is halfway through the fourth. */
   return function draw(s: number, W: number, H: number, small: boolean) {
     if (!img.naturalWidth) return false
-    soon ||= window.setTimeout(() => { night ??= nightOf(img) }, 80) // ready before the sun goes
+    if (!night) { night = nightly(img); setTimeout(night.turn, 80) } // ready before the sun goes
     const k = Math.min(2, devicePixelRatio || 1) * (small ? .8 : 1), w = Math.round(W * k), h = Math.round(H * k)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     g.setTransform(k, 0, 0, k, 0, 0)
@@ -50,7 +58,7 @@ export function windowScene(canvas: HTMLCanvasElement, img: HTMLImageElement, cu
     g.save(); g.beginPath(); g.rect(Math.max(0, x), Math.max(0, y), Math.min(W, ww), Math.min(H, hh)); g.clip()
     const iw = img.naturalWidth, ih = img.naturalHeight, full = Math.max(W / iw, H / ih) * (1.02 + .16 * near), scale = mix(Math.max(full * .56, hh / ih * 1.5, ww / iw * 1.25), full, grow), dw = iw * scale, dh = ih * scale, dx = cx - dw * .5, dy = mix(cy - dh * .47, clamp(H * .46 - dh * .43, H - dh, 0), grow)
     if (dark < 1) g.drawImage(img, dx, dy, dw, dh)
-    if (dark > 0) { night ??= nightOf(img); g.globalAlpha = dark; g.drawImage(night, dx, dy, dw, dh); g.globalAlpha = 1 }
+    if (dark > 0) { g.globalAlpha = dark; g.drawImage(night.now(), dx, dy, dw, dh); g.globalAlpha = 1 }
     for (const p of by) { const px = x + ww * p, r = Math.max(w0 * .34, ww * (open > .2 ? .1 : .34)), q = g.createLinearGradient(px - r, 0, px + r, 0); q.addColorStop(0, 'rgb(3 5 10 / 0)'); q.addColorStop(.36, `rgb(3 5 10 / ${.9 * (1 - open)})`); q.addColorStop(.64, `rgb(3 5 10 / ${.9 * (1 - open)})`); q.addColorStop(1, 'rgb(3 5 10 / 0)'); g.fillStyle = q; g.fillRect(px - r, y, r * 2, hh) }
     g.restore()
     if (inn > .001) {

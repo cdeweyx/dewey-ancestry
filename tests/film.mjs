@@ -50,6 +50,16 @@ await Promise.all([[390, 664, true], [375, 553, true], [1280, 800]].map(async ([
   await p.context().close()
 }))
 {
+  // A scene's pictures are unpacked before it comes in. Unpacked in the frame they're first drawn, they hold a phone up.
+  const p = await open(390, 664, true), r = await p.evaluate(async ({ all }) => {
+    const box = document.querySelector('.v-summary'), asked = new Set(), own = HTMLImageElement.prototype.decode, layers = [...document.querySelectorAll('.su-x-layer')], late = new Set(); let seen = 0
+    HTMLImageElement.prototype.decode = function () { asked.add(this); return own.call(this) }
+    for (let y = 0; y <= all; y += .12) { box.scrollTop = y * box.clientHeight; await new Promise((d) => requestAnimationFrame(d)); layers.forEach((l, k) => { if (k > 2 && +l.style.opacity > 0) for (const i of l.querySelectorAll('img')) { seen++; if (!asked.has(i)) late.add(k + 1) } }) }
+    return { late: [...late], seen }
+  }, { all: spots.at(-1) })
+  ok(r.seen && !r.late.length, `every scene's pictures are ready before it comes in: ${r.late.length ? `not ${few(r.late)}` : 'all of them'}`); await p.context().close()
+}
+{
   const p = await open(1280, 800); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(2600); ok(is(await said(p), 1), 'the down key plays to the next line'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(2600); ok(is(await said(p), 0), 'and the up key goes back')
   await p.keyboard.press('End'); await p.waitForTimeout(900); ok(is(await said(p), long.length - 1), 'End goes to the last line')
   const whole = film.shots.find((s) => s.pic && film.pics[s.pic].id)?.at; await p.goto(`${url}?views#/summary/${whole}`); await p.waitForTimeout(1500); ok(is(await said(p), film.shots.slice(0, film.shots.findIndex((s) => s.at === whole)).reduce((n, s) => n + s.says.length, 0)), `a link to ${whole} opens there`)
