@@ -14,11 +14,13 @@ export interface Say {
 }
 /** Where the map is looked at from: west to east, today to long ago, and how far away */
 export interface Cam { x: number; z: number; d: number; /** the same for a phone */ small?: Omit<Cam, 'small'> }
-export interface Line { id: string; /** points on the map, from where to where */ way: [number, number][]; /** what the map says at either end of it */ ends?: [string, string]; /** Where it comes from, when that's beyond the edge of the map: said where the line comes in */ off?: string }
+export interface Line { id: string; /** points on the map, from where to where */ way: [number, number][]; /** what the map says at either end of it */ ends?: [string, string]; /** Where it comes from, when that's beyond the edge of the map: said where the line comes in */ off?: string; /** When in its line of the story it's drawn, from and to, 0 to 1. So a road can be drawn a leg at a time, and rest at each place. */ over?: [number, number] }
 export interface Shot { at: string; tone: 'dark' | 'light'; kind: 'window' | 'map' | 'photo' | 'paper' | 'type' | 'sea'; says: Say[]; pic?: string; caption?: string
   /** The last names over a photo, and who in it they lead to: a point in the photo, 0 to 1 */ tree?: { to: [number, number]; names: string[] }[]
   /** Under each last name, the places it came from, as far as the story has told them */ homes?: Record<string, string[]>
+  /** How much of a photo's height is there at first, under its last names. In the shot's last line they go, and it opens to all of it. */ opens?: number
   /** Names or numbers set large, one under another */ items?: string[]
+  /** What the button under a page says, when what it opens isn't a whole page */ press?: string
   /** A page that runs the width of the screen, over the words */ wide?: true
   /** The widest a small or borrowed picture may be shown */ cap?: number
   /** A photo nothing may be cut from, with its caption right under it */ whole?: true

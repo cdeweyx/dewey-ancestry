@@ -28,15 +28,18 @@ export function filmWrong(film, { find, people, hosted = false }) {
     if (p.find) { const x = find(p.find); if (!x) bad.push(hosted ? `The picture ${k} isn't going online (${p.find} isn't in this copy)` : `The picture ${k} isn't in the finds list (${p.find})`); else if (x.whole && p.crop) bad.push(`${p.find} may only be shown whole`) } else if (!str(p.file)) bad.push(`The picture ${k} has no file`); else if (hosted && !str(p.online)) bad.push(`The picture ${k} isn't in the finds list, and nothing says it may go online`)
     if (p.crop && !inside(p.crop)) bad.push(`The cut of ${k} isn't inside the picture`)
   }
+  for (const l of list(film.lines)) if (l.over !== undefined && !(list(l.over).length === 2 && l.over.every(Number.isFinite) && l.over[0] >= 0 && l.over[0] < l.over[1] && l.over[1] <= .62)) bad.push(`The line ${l.id} has to be drawn by where the keys stop, so from and to are between 0 and .62`)
   for (const s of list(film.shots)) {
     const at = `“${s.at}”`
     if (!/^[a-z][a-z\d-]*$/.test(s.at ?? '')) bad.push(`${at} can't be an address`); if (had.has(s.at)) bad.push(`Two shots are called ${at}`); had.add(s.at)
     if (!KINDS.includes(s.kind)) { bad.push(`${at} is a kind of shot we don't have (${s.kind})`); continue }
     if (['window', 'photo', 'paper'].includes(s.kind) && !pics[s.pic]) bad.push(`${at} has no picture (${s.pic})`)
+    if (s.opens !== undefined && !(s.kind === 'photo' && list(s.tree).length && !s.whole && Number.isFinite(s.opens) && s.opens > 0 && s.opens < 1)) bad.push(`${at} can't open out: it needs last names over a photo that may be cut, and a part of its height between 0 and 1`)
+    if (s.press !== undefined && !(s.kind === 'paper' && pics[s.pic]?.opens && str(s.press) && s.press.length <= 18)) bad.push(`${at} can't have its own button: that needs a page that opens, and 1 to 18 letters`)
     if (s.kind === 'map') for (const x of list(s.stills)) for (const n of [x, `${x}-small`]) if (!pics[n]) bad.push(`${at} has no picture of the map called ${n}`)
     if (s.kind === 'map' && (!list(s.stills).length || !s.says?.[0]?.cam)) bad.push(`${at} doesn't say where the map is looked at from, or has no picture of it`)
     if (s.kind === 'type' && list(s.says).some((x) => (x.show ?? 0) > list(s.items).length)) bad.push(`${at} shows more names than it has`)
-    words(str(s.caption), `The caption of ${at}`); for (const x of list(s.items)) words(x, at)
+    words(str(s.caption), `The caption of ${at}`); words(str(s.press), `The button of ${at}`); for (const x of list(s.items)) words(x, at)
     if (!list(s.says).length) bad.push(`${at} says nothing`)
     for (const [n, x] of list(s.says).entries()) {
       const where = `${at}, line ${n + 1},`, t = plain(x.t), many = t.split(/\s+/).filter(Boolean).length
