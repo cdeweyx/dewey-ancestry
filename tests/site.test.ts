@@ -6,6 +6,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test, { after } from 'node:test'
+import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 // @ts-expect-error plain scripts
 import { checkFiles, realNames } from '../tools/site/check-private.mjs'
@@ -173,6 +174,7 @@ test('a small print cut from a held-back picture stays home with it', async () =
   const { out, site } = await make({ parts: { records }, hosted: true, finds: { items } })
   assert.deepEqual(Object.keys(site.records), ['p2'])
   assert.ok(!all(out).some((f) => path.basename(f) === '2.jpg'))
+  writeFileSync(path.join(records, 'hosted-ok'), 'p2'); await assert.rejects(make({ parts: { records }, hosted: true, finds: { items } }), /The records have hosted-ok, and it has something in it/)
 })
 test('a view’s own files come along, and go up only with their mark', async () => {
   const views = path.join(box, 'views'); mkdirSync(path.join(views, 'timeline'), { recursive: true }); writeFileSync(path.join(views, 'timeline/moments.json'), '{"moments":[]}')
@@ -185,23 +187,30 @@ test('a view’s own files come along, and go up only with their mark', async ()
 /** One of the map's files, or a picture, of about this size, with nothing in it. */
 const chunk = (kind: string, size: number) => { const b = Buffer.alloc(8 + size + (size & 1)); b.write(kind, 0, 'latin1'); b.writeUInt32LE(size, 4); return b }
 const webp = (size = 20, more: Buffer[] = []) => { const all = [chunk('VP8 ', size), ...more], b = Buffer.alloc(12); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(4 + all.reduce((n, x) => n + x.length, 0), 4); b.write('WEBP', 8, 'latin1'); return Buffer.concat([b, ...all]) }
-const mapFile = (n: string, size = 20) => (n.endsWith('.webp') ? webp(size) : n.endsWith('.bin') ? Buffer.concat([Buffer.from([0x1f, 0x8b]), Buffer.alloc(size)]) : Buffer.from(' '.repeat(size)))
+/** A typeface says at its start how long it is. */
+const typeface = (size = 60) => { const b = Buffer.alloc(size); b.write('wOF2', 0, 'latin1'); b.writeUInt32BE(size, 8); return b }
+const mapFile = (n: string, size = 20) => (n.endsWith('.webp') ? webp(size) : n.endsWith('.bin') ? gzipSync(Buffer.alloc(size)) : n.endsWith('.woff2') ? typeface() : Buffer.from(' '.repeat(size)))
 /** The start of the one small file a phone's map begins with, and what's packed after it. */
 const firstBin = (head: any, rest: Buffer) => { const j = Buffer.from(JSON.stringify(head)), n = Buffer.alloc(4); n.writeUInt32LE(j.length); return Buffer.concat([n, j, rest]) }
 test('the map’s own folder goes in from a list: a file, a field or a word nobody has looked at stops the build', async () => {
   const go = async (change: (put: (n: string, b: string | Buffer) => void) => void = () => {}) => {
     const flight = mkdtempSync(path.join(box, 'flight-')), put = (n: string, b: string | Buffer) => { mkdirSync(path.dirname(path.join(flight, n)), { recursive: true }); writeFileSync(path.join(flight, n), b) }
-    for (const n of ['flight.js', 'hh.bin', 'ink0.bin', 'ink0_m.bin', 'ink0_l.webp', 'sat.webp']) put(n, mapFile(n))
-    put('hosted-ok', ''); put('d.woff2', 'old'); put('ground.json', '{"x0":-1,"idx":[1,2],"land":{"us":[1.5]}}'); put('first.bin', firstBin({ ground: { x0: -1 }, files: [['hs.bin', 9]] }, Buffer.alloc(9))); change(put)
+    for (const n of ['flight.js', 'hh.bin', 'ink0.bin', 'ink0_m.bin', 'ink0_l.webp', 'sat.webp', 's.woff2']) put(n, mapFile(n))
+    put('hosted-ok', ''); put('d.woff2', 'old'); put('ground.json', '{"x0":-1,"idx":[1,2],"land":{"us":[1.5]}}'); put('first.bin', firstBin({ ground: { x0: -1 }, files: [['hs.bin', mapFile('hs.bin').length], ['sat.webp', webp().length]] }, Buffer.concat([mapFile('hs.bin'), webp()]))); change(put)
     return make({ parts: { flight, landing: null } })
   }
   const { out, site } = await go(), dir = path.join(out, path.dirname(site.parts.flight))
   assert.match(site.parts.flight, /^parts\/flight-[0-9a-f]{10}\/flight\.js$/)
-  assert.deepEqual(all(dir).filter((f) => !f.endsWith('.gz')).map((f) => path.relative(dir, f)).sort(), ['first.bin', 'flight.js', 'ground.json', 'hh.bin', 'hosted-ok', 'ink0.bin', 'ink0_l.webp', 'ink0_m.bin', 'sat.webp'], 'and the typeface nobody asks for stays home')
+  assert.deepEqual(all(dir).filter((f) => !f.endsWith('.gz')).map((f) => path.relative(dir, f)).sort(), ['first.bin', 'flight.js', 'ground.json', 'hh.bin', 'hosted-ok', 'ink0.bin', 'ink0_l.webp', 'ink0_m.bin', 's.woff2', 'sat.webp'], 'and the typeface nobody asks for stays home')
   for (const [n, b, why] of [
     ['notes.txt', 'x', /The map has notes\.txt, and the site doesn't know it/], ['more/sat.webp', webp(), /more\/sat\.webp, and the site doesn't know it/], ['ground.json', '{"x0":-1,"who":"p2"}', /ground\.json\.who is a field/], ['ground.json', '{"x0":"Merrowton"}', /ground\.json\.x0 should be numbers/],
     ['ground.json', '{"land":{"us":[1,"Merrowton"]}}', /land\.us should be numbers/], ['ground.json', '{', /ground\.json can't be read/], ['sat.webp', 'a note', /sat\.webp, and it isn't a WebP/], ['sat.webp', webp(20, [chunk('EXIF', 8)]), /sat\.webp, and it has "EXIF" in it/], ['sat.webp', Buffer.concat([webp(), Buffer.from('p2')]), /something comes after the picture/],
     ['hh.bin', 'words', /isn't one of the map's packed files/], ['first.bin', firstBin({ ground: { x0: -1, who: 'p2' }, files: [] }, Buffer.alloc(0)), /its start\.ground\.who is a field/], ['first.bin', firstBin({ ground: {}, files: [] }, Buffer.from('p2')), /don't add up/], ['first.bin', 'x', /can't be read/],
+    // Nothing may ride along: in the mark, after the end of a file, or in the last bytes of one
+    ['hosted-ok', 'p2', /The map has hosted-ok, and it has something in it/], ['s.woff2', Buffer.concat([typeface(), Buffer.from('p2')]), /s\.woff2, and something comes after the typeface/], ['s.woff2', 'wOF2', /s\.woff2, and it isn't a typeface/],
+    ['hh.bin', Buffer.concat([mapFile('hh.bin'), Buffer.from('p2')]), /hh\.bin, and something comes after what's packed/], ['ink0.bin', Buffer.concat([mapFile('ink0.bin'), gzipSync('p2')]), /ink0\.bin, and something comes after what's packed/], ['hh.bin', Buffer.concat([mapFile('hh.bin').subarray(0, -8), Buffer.from('Merrowt.')]), /isn't one of the map's packed files/],
+    ['hh.bin', gzipSync('x').map((b, i) => (i === 3 ? 8 : b)), /hh\.bin, and it has a note at its start/],
+    ...([['hs.bin', Buffer.concat([mapFile('hs.bin'), Buffer.from('p2')]), /it has hs\.bin in it, and something comes after/], ['sat.webp', webp(20, [chunk('EXIF', 8)]), /it has sat\.webp in it, and it has "EXIF"/], ['note.txt', Buffer.from('p2'), /it has note\.txt in it, and the site doesn't know it/]] as [string, Buffer, RegExp][]).map(([n, b, why]) => ['first.bin', firstBin({ ground: {}, files: [[n, b.length]] }, b), why] as [string, Buffer, RegExp]),
   ] as [string, string | Buffer, RegExp][]) await assert.rejects(go((put) => put(n, b)), (e: Error) => /nothing was replaced/.test(e.message) && why.test(e.message), `${n} ${why}`)
 })
 test('a view’s own folder goes in from a list too, and a picture only a held record asks for stays home', async () => {
@@ -219,6 +228,7 @@ test('a view’s own folder goes in from a list too, and a picture only a held r
   const atlas = read(mac, 'places', 'atlas.json'); assert.deepEqual(Object.keys(atlas).sort(), ['areas', 'parts', 'voyages']); assert.ok(!('map' in atlas.areas[0]) && !('label' in atlas.voyages[0]), 'what the drawing tools and the research use stays home')
   const index = (o: any) => (put: any) => put('artifacts/index.json', JSON.stringify(o))
   for (const [change, why] of [
+    [(put) => put('places/hosted-ok', 'p2'), /places has hosted-ok, and it has something in it/],
     [(put) => put('artifacts/notes.txt', 'x'), /artifacts has notes\.txt, and nothing in artifacts asks for it/], [(put) => put('artifacts/c-9.webp', webp()), /c-9\.webp, and nothing in artifacts asks for it/], [(put) => put('artifacts/a-9.webp', webp(20, [chunk('XMP ', 4)])), /it has "XMP" in it/], [(put) => put('tree/lines.json', '[1]'), /folder of files for tree, and the site doesn't know what they are/],
     [index({ pages: { one: { ...page('a-9.webp'), hunch: 'x' }, home: page('b-9.webp') } }), /pages\.one\.hunch is a field/], [index({ pages: { one: page('gone-9.webp') } }), /asks for gone-9\.webp, and it isn't there/], [index({ starts: { one: 'Merrowton' } }), /starts\.one should be numbers/], [index({ starts: { 'Walter Merrow': 1 } }), /"Walter Merrow", and that isn't an id/],
     [(put) => put('places/words.json', JSON.stringify({ places: { crete: { text: 'x', chapter: { title: 'T', paragraphs: ['Plain.', { text: 'Other.', from: 'a book' }], pictures: [] } } }, moves: [] })), /paragraphs\[1\]\.from is a field/],
@@ -397,6 +407,7 @@ test('the landing goes in from a list of what it may hold, with none of the rese
   const again = async (text: string) => { const f = path.join(from, 'index.js'), s = statSync(f), was = readFileSync(f, 'utf8'); writeFileSync(f, was.replace('A mill town.', text)); utimesSync(f, s.atime, s.mtime); return (await go(from)).site.parts.landing }
   assert.notEqual(await again('A milk town.'), site.parts.landing)
   for (const [why, change] of [
+    [/The landing has hosted-ok, and it has something in it/, (_: any, put: any) => put('hosted-ok', 'p2')],
     [/words\.land\[0\]\.hunch is a field the site doesn't know/, (t: any) => { t.words.land[0].hunch = 'Two farms.' }], [/\.notes is a field/, (t: any) => { t.notes = 'x' }], [/\.place has parts/, (t: any) => { t.place = { label: 'Probably' } }],
     [/doesn't say which folder/, (t: any) => { t.dir = '../finds' }], [/isn't there/, (t: any) => { t.dir = 'places/gone' }], [/doesn't know: notes\.md/, (_: any, put: any) => put('notes.md', 'x')], [/merrowton\/names\.json isn't/, (_: any, put: any) => put('places/merrowton/names.json', '{}')],
     [/it has "who"/, (_: any, put: any) => put('places/merrowton/near.js', 'LAND("near",{"who": 1})')], [/it has "Probably"/, (_: any, put: any) => put('places/merrowton/near.js', 'LAND("near",{"at": "Probably"})')],

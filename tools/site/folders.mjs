@@ -2,6 +2,7 @@
 import { constants, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+import { crc32, inflateRawSync } from 'node:zlib'
 import { each, either, num, onlyKnown, word, yes } from './known.mjs'
 import { unlabeled } from './unsure.mjs'
 
@@ -40,8 +41,15 @@ export const FLIGHT = {
   home: { 'd.woff2': "A typeface the map doesn't ask for any more" },
 }
 
+/** Why a packed file isn't one, or null when it is. It's what was packed and nothing else: no note at the start, and nothing after the end. */
+function notPacked(b) {
+  const no = "it isn't one of the map's packed files"; if (b.length < 18 || b[0] !== 0x1f || b[1] !== 0x8b || b[2] !== 8) return no
+  if (b[3]) return 'it has a note at its start'
+  try { const { buffer, engine } = inflateRawSync(b.subarray(10), { info: true }), end = 10 + engine.bytesWritten; if (end + 8 > b.length || b.readUInt32LE(end) !== crc32(buffer) || b.readUInt32LE(end + 4) !== buffer.length) return no; return end + 8 === b.length ? null : "something comes after what's packed in it" } catch { return no }
+}
 /** Why a file isn't what its name says, or null when it is. A picture may hold a picture and nothing written: no camera details, nobody's name. */
 export function notItself(name, b) {
+  if (name === 'hosted-ok') return b.length ? 'it has something in it. The mark for hosting is an empty file' : null
   const is = (at, s) => b.subarray(at, at + s.length).toString('latin1') === s
   if (name.endsWith('.webp')) {
     if (!is(0, 'RIFF') || !is(8, 'WEBP')) return "it isn't a WebP picture"
@@ -49,14 +57,15 @@ export function notItself(name, b) {
     for (; at + 8 <= b.length; at += 8 + b.readUInt32LE(at + 4) + (b.readUInt32LE(at + 4) & 1)) { const part = b.subarray(at, at + 4).toString('latin1'); if (!['VP8 ', 'VP8L', 'VP8X', 'ALPH'].includes(part)) return `it has "${part.trim()}" in it besides the picture` }
     return at === b.length ? null : 'something comes after the picture'
   }
-  if (name.endsWith('.woff2')) return is(0, 'wOF2') ? null : "it isn't a typeface"
+  if (name.endsWith('.woff2')) return !is(0, 'wOF2') || b.length < 48 || b.readUInt32BE(8) > b.length ? "it isn't a typeface" : b.readUInt32BE(8) < b.length ? 'something comes after the typeface' : null
   if (name === 'first.bin') {
     // One file with a few others in it. What it says about them is written at its start.
     const wrong = []
-    try { const n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n).toString('utf8')); onlyKnown(head, { ground: GROUND, files: true }, 'its start', wrong, HERE); if (head.files.reduce((s, [, l]) => s + l, 4 + n) !== b.length) wrong.push("its parts don't add up to all of it") } catch { return "its start can't be read" }
+    try { const n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n).toString('utf8')); onlyKnown(head, { ground: GROUND, files: true }, 'its start', wrong, HERE); if (head.files.reduce((s, [, l]) => s + l, 4 + n) !== b.length) wrong.push("its parts don't add up to all of it")
+      let at = 4 + n; for (const [part, l] of head.files) { const why = /\.(webp|bin)$/.test(part) ? notItself(part, b.subarray(at, at + l)) : "the site doesn't know it"; at += l; if (why) wrong.push(`it has ${part} in it, and ${why}`) } } catch { return "its start can't be read" }
     return wrong[0] ?? null
   }
-  if (name.endsWith('.bin')) return b[0] === 0x1f && b[1] === 0x8b ? null : "it isn't one of the map's packed files"
+  if (name.endsWith('.bin')) return notPacked(b)
   return null
 }
 const filesIn = (from) => readdirSync(from, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory() && !e.name.startsWith('.')).map((e) => path.relative(from, path.join(e.parentPath, e.name))).sort()
@@ -95,7 +104,7 @@ export function packView({ id, from, out, stamp, keep = (x) => x }) {
     asked(x, all); asked(kept, goes); json[n] = JSON.stringify(kept)
   }
   const files = there.filter((n) => !Object.hasOwn(known, n)).filter((n) => {
-    const why = n === 'hosted-ok' ? null : !all.has(n) ? `nothing in ${id} asks for it` : !/^[\w-]+\.webp$/.test(n) ? "it isn't a WebP picture" : notItself(n, readFileSync(path.join(from, n)))
+    const why = n === 'hosted-ok' ? notItself(n, readFileSync(path.join(from, n))) : !all.has(n) ? `nothing in ${id} asks for it` : !/^[\w-]+\.webp$/.test(n) ? "it isn't a WebP picture" : notItself(n, readFileSync(path.join(from, n)))
     if (why) wrong.push(`${id} has ${n}, and ${why}`)
     return n === 'hosted-ok' || goes.has(n)
   })
