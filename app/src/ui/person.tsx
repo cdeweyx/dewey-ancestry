@@ -119,7 +119,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
   const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
   // With no story the dates are the story, so they come before the family.
   const [open, setOpen] = useState(false), few = fewDates(life.dated), all = open || !!p.sections?.length || !life.dated.length
-  const dates = !short && some && <Dates p={p} called={nameFor(f, p)} few={few} open={open} all={all} onOpen={() => setOpen(true)} onPicture={onPicture} />
+  const dates = !short && some && <Dates p={p} life={life} called={nameFor(f, p)} few={few} open={open} all={all} onOpen={() => setOpen(true)} onPicture={onPicture} />
   // What's on the page and where it was read. A year that's only at the top is there too.
   const of = [...(p.story ? [{ when: '', text: '', source: p.story.source ?? '' }] : []), ...(short ?? (all ? [...life.dated, ...life.undated] : few)), ...life.quiet]
   return (
@@ -197,8 +197,8 @@ function AllKnown({ f, p, of, onPicture, children }: { f: Family; p: Person; /**
 }
 
 /** A few dates, then the whole life. */
-function Dates({ p, called, few, open, all, onOpen, onPicture }: { p: Person; /** The name at the top of the page */ called: string; few: Moment[]; /** The whole life was asked for */ open: boolean; /** All of it shows, asked for or not */ all: boolean; onOpen(): void; onPicture: Props['onPicture'] }) {
-  const { dated, undated } = lifeInOrder(p), parts = p.sections ?? [], left = dated.length - few.length + undated.length
+function Dates({ p, life, called, few, open, all, onOpen, onPicture }: { p: Person; life: ReturnType<typeof lifeInOrder>; /** The name at the top of the page */ called: string; /** Some of the life's own dates, the same ones and not copies */ few: Moment[]; /** The whole life was asked for */ open: boolean; /** All of it shows, asked for or not */ all: boolean; onOpen(): void; onPicture: Props['onPicture'] }) {
+  const { dated, undated } = life, parts = p.sections ?? [], left = dated.length - few.length + undated.length
   // The rest goes in among the lines above the button, which may be off the screen by then. So the first new line comes to where the button was.
   const list = useRef<HTMLOListElement>(null), from = useRef(0)
   const wholeLife = (e: MouseEvent) => { from.current = (e.currentTarget as HTMLElement).getBoundingClientRect().top; onOpen() }
