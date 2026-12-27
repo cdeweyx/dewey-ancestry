@@ -104,7 +104,7 @@ export function Film(props: ViewProps & { film: FilmStory }) {
 function Layer({ s, k, film, near, small }: { s: Shot; k: number; film: FilmStory; near: boolean; small: boolean }) {
   const p = s.pic ? film.pics[s.pic] : null, img = p && near ? setOf(p) : null
   if (s.kind === 'type') return (
-    <div class="su-x-layer is-type is-dark" data-shot={k}><div class="su-x-items" data-many={(s.items?.length ?? 0) > 1 || undefined}>{(s.items ?? []).map((x, i) => <b key={i} class="su-x-item">{x}</b>)}</div>{s.caption && <p class="su-x-note">{s.caption}</p>}</div>)
+    <div class="su-x-layer is-type is-dark" data-shot={k}><div class="su-x-items" data-many={(s.items?.length ?? 0) > 1 || undefined} style={{ '--n': s.items?.length || 1 }}>{(s.items ?? []).map((x, i) => <b key={i} class="su-x-item">{x}</b>)}</div>{s.caption && <p class="su-x-note">{s.caption}</p>}</div>)
   if (s.kind === 'sea') return <div class="su-x-layer is-window" data-shot={k}><canvas aria-hidden="true" /></div>
   if (s.kind === 'map' || !p) return <div class="su-x-layer" data-shot={k} />
   if (s.kind === 'window') return <div class="su-x-layer is-window" data-shot={k}><canvas aria-hidden="true" /><img class="su-x-behind" src={img?.src} alt="" /></div>
