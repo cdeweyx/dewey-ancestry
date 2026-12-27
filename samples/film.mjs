@@ -31,7 +31,7 @@ export default {
     { at: 'keziah', kind: 'photo', tone: 'dark', pic: 'porch', caption: 'Keziah Lockwood', says: [{ side: 'The Lockwood side', where: 'Maine, 1912', t: '[Keziah Lockwood](p181) kept the list in a tin.' }] },
     { at: 'june', kind: 'photo', tone: 'light', pic: 'june', cap: 300, whole: true, caption: 'June, about 1980', says: [{ side: '', where: '1980', t: 'June found it.' }] },
     { at: 'her-tin', kind: 'photo', tone: 'dark', pic: 'porch', cap: 300, caption: 'Keziah Lockwood, 1912', says: [{ where: 'Maine, 1912', t: 'It was Keziah’s tin.' }] },
-    { at: 'the-road', kind: 'map', tone: 'dark', stills: ['far'], says: [{ where: 'Maine', cam: { x: -8, z: 28, d: 40, small: { x: -8, z: 28, d: 60 } }, draw: ['road-one', 'road-two'], bright: ['road-one', 'road-two'], long: 1.6, t: 'They went inland, and then on to a lake.' }] },
+    { at: 'the-road', kind: 'map', tone: 'dark', stills: ['far'], says: [{ where: 'Maine', cam: { x: -8, z: 28, d: 40, small: { x: -8, z: 28, d: 60 } }, draw: ['road-one', 'road-two'], bright: ['crossing', 'road-one', 'road-two'], long: 1.6, t: 'They went inland, and then on to a lake.' }] },
     { at: 'morning', kind: 'map', tone: 'light', stills: ['far'], says: [{ where: 'Maine', cue: 'day', cam: { x: -4, z: 32, d: 40, small: { x: -4, z: 32, d: 60 } }, draw: ['later'], bright: ['crossing'], big: true, t: 'It all came back to Maine.' }] },
     { at: 'one-picture', kind: 'photo', tone: 'dark', pic: 'doorstep', opens: .66, tree: doorstep.map((x) => ({ ...x, to: [x.to[0], x.to[1] / .66] })), homes: { Merrow: ['Norway'], Hale: ['Maine'], Voss: ['Crete'], Lockwood: ['Maine'] }, says: [{ where: '2008', t: 'Here they are again.' }, { big: true, long: 1.9, t: 'Four families. One picture.' }] },
   ],
