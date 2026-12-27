@@ -105,6 +105,16 @@ for (const [who, f, kin] of families) {
   test(`${who}: reading it in order finds everybody once`, () => { const all = kin.reading.flatMap((g) => g.people.map((p) => p.id)); assert.equal(new Set(all).size, all.length); assert.equal(all.length, everyone(f).length) })
 }
 
+test('somebody with no birth year has the year they died under their name, and nobody living has one', () => {
+  // Half of those who've died lose their births, and each death is as long as one gets. The page it opens on has relations under the names, so it isn't counted here.
+  const site = siteOf(...[many.people, many.beside].map((l) => l.map((p, i) => (i % 2 && !p.living ? { ...p, born: null, died: { text: 'before 1662', year: 1662 } } : p) as Person)) as [Person[], Person[]]), f = buildFamily(site), kin = buildKin(f), bad: string[] = []; let died = 0
+  for (const [w, h] of SIZES) for (const s of kin.slots) {
+    if (!s.back || !ups(s).length) continue
+    const d = treeLayout(kin, room(w, h), { focus: s.key }), wrong = faults(d); if (!d.fits || wrong.length) bad.push(`${s.key} at ${w}: ${wrong.slice(0, 3).join(' | ')}`)
+    for (const n of named(d)) { const p = n.id ? f.get(n.id) : null; if (!/^Died/.test(n.label!.sub ?? '')) continue; died++; assert.equal(n.label!.sub, 'Died before 1662'); assert.ok(p && !p.living && !p.born, `${n.id}`) }
+  }
+  assert.ok(died > 50, `${died} labels`); assert.deepEqual(bad.slice(0, 5), [], `${bad.length} drawings`)
+})
 test('a parent nobody knows is no word, no dot and no gap', () => {
   const kin = families[0][2], d = treeLayout(kin, room(1440, 900)), one = kin.slots.find((s) => s.back < 3 && ups(s).length === 1)!; assert.ok(one)
   const kid = d.nodes.find((n) => n.key === one.key)!, parent = d.nodes.find((n) => n.key === ups(one)[0].key)!, link = d.links.find((l) => l.is === 'family' && l.parents.includes(parent.key))
