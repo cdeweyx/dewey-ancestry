@@ -107,11 +107,11 @@ for (const [who, f, kin] of families) {
 
 test('somebody with no birth year has the year they died under their name, and nobody living has one', () => {
   // Half of those who've died lose their births, and each death is as long as one gets. The page it opens on has relations under the names, so it isn't counted here.
-  const site = siteOf(...[many.people, many.beside].map((l) => l.map((p, i) => (i % 2 && !p.living ? { ...p, born: null, died: { text: 'before 1726', year: 1726 } } : p) as Person)) as [Person[], Person[]]), f = buildFamily(site), kin = buildKin(f), bad: string[] = []; let died = 0
+  const site = siteOf(...[many.people, many.beside].map((l) => l.map((p, i) => (i % 2 && !p.living ? { ...p, born: null, died: { text: 'before 1662', year: 1662 } } : p) as Person)) as [Person[], Person[]]), f = buildFamily(site), kin = buildKin(f), bad: string[] = []; let died = 0
   for (const [w, h] of SIZES) for (const s of kin.slots) {
     if (!s.back || !ups(s).length) continue
     const d = treeLayout(kin, room(w, h), { focus: s.key }), wrong = faults(d); if (!d.fits || wrong.length) bad.push(`${s.key} at ${w}: ${wrong.slice(0, 3).join(' | ')}`)
-    for (const n of named(d)) { const p = n.id ? f.get(n.id) : null; if (!/^Died/.test(n.label!.sub ?? '')) continue; died++; assert.equal(n.label!.sub, 'Died before 1726'); assert.ok(p && !p.living && !p.born, `${n.id}`) }
+    for (const n of named(d)) { const p = n.id ? f.get(n.id) : null; if (!/^Died/.test(n.label!.sub ?? '')) continue; died++; assert.equal(n.label!.sub, 'Died before 1662'); assert.ok(p && !p.living && !p.born, `${n.id}`) }
   }
   assert.ok(died > 50, `${died} labels`); assert.deepEqual(bad.slice(0, 5), [], `${bad.length} drawings`)
 })
