@@ -668,6 +668,16 @@ test('the Mac’s server answers this Mac only, and nothing outside its folder',
     assert.equal((await get(s.url + 'phone', { method: 'POST' })).status, 403)
   } finally { s.close() }
 })
+test('an address that makes no sense is turned away, and the server stays up', async () => {
+  const s = await startServer({ root, port: 0, stay: true, lan: () => '127.0.0.1' })
+  try {
+    const phone = await s.startPhone()
+    for (const url of [s.url, phone.url]) for (const path of ['//', '///', '//:x']) {
+      const status = await new Promise((ok, no) => { const { port, hostname } = new URL(url); http.get({ port, hostname, path, headers: { host: `${hostname}:${port}` } }, (r) => { r.resume(); ok(r.statusCode) }).on('error', no) }); assert.equal(status, 400, `${url} ${path}`)
+    }
+    assert.equal((await get(s.url)).body, 'the family page')
+  } finally { s.close() }
+})
 test('opening it twice shows the same site, and a port somebody else has is left alone', async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'dewey-open-')); writeFileSync(path.join(root, 'index.html'), 'hello')
   const other = http.createServer((_, r) => r.end('not ours')); await new Promise<void>((ok) => other.listen(0, '127.0.0.1', ok))
