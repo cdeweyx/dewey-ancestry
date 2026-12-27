@@ -31,6 +31,8 @@ export const look = {
   // ---- the tree on a phone: half of each picture (Conor, parents, grandparents, an aunt), rows, and where a couple stands across the screen
   /** a picture nearer the top fade than this waits, and the first so many px of a scroll bring it in */
   waits: { clear: 24, over: 40 },
+  /** what covers somebody on a phone, past the controls themselves: the fade under the name, the wall behind the way back, and where that wall has faded out. A row comes to rest this far down, upright and sideways */
+  covers: { head: 40, wall: 50, foot: 92, rest: 72, restSideways: 18 },
   phone: { widest: 430, faces: [36, 34, 31, 30], dot: 5.5, close: 118, left: 0.262, right: 0.735, between: 44, twig: 34, twigWide: 78 },
   // ---- the fan
   /** a computer's: the middle, then each ring, Conor's picture and name, and by how far back somebody is, their picture and name */

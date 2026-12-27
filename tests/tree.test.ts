@@ -14,7 +14,7 @@ import { buildKin, type Kin } from '../app/src/views/tree/kin.ts'
 import { faceSize, placeFor, treeLayout, type Room } from '../app/src/views/tree/layout.ts'
 import { besides, leads, parted, spotOf, strokes, wayDown } from '../app/src/views/tree/lines.ts'
 import { look, wide as textWide } from '../app/src/views/tree/look.ts'
-import { cutRows, phoneLayout } from '../app/src/views/tree/phone.ts'
+import { bringTo, cutRows, phoneLayout } from '../app/src/views/tree/phone.ts'
 import type { Scene } from '../app/src/views/tree/scene.ts'
 import { slideFor } from '../app/src/views/tree/slide.ts'
 import { Spring, tick } from '../app/src/views/tree/spring.ts'
@@ -252,6 +252,24 @@ test('on a phone nobody is cut by the fade on the first screen, and the line sti
     const by = new Map(s.nodes.map((n) => [n.key, spotOf(n)])), last = s.links.find((l) => l.is === 'family' && l.line && !cut.has(l.line) && l.parents.some((k) => cut.has(k)))
     if (last?.is === 'family') { const p = strokes(last, (k) => by.get(k)).filter((q) => q.kid === last.line).map((q) => parted(q, last.parents.length === 2))[0]; assert.ok(p.stays && p.on); assert.deepEqual(p.stays.at(-1)!.map(Math.round), [by.get(last.line!)!.x, by.get(last.line!)!.y - by.get(last.line!)!.up].map(Math.round)); assert.deepEqual(p.on[0], p.stays[0]); assert.ok(p.on[1][1] - top < gone, `${who} at ${w}: the line goes on up under the fade`) }
   }
+})
+test('on a phone, whoever was open ends up in sight, clear of the name and the bar, and nobody who was in sight moves', () => {
+  // the screen, the clock, where the name's fade starts, the row of views, and how far down a row rests. The last is a phone on its side
+  let moved = 0, stayed = 0, resting = 0
+  for (const [who, , kin] of families) for (const [w, h, clock, head, row, rest] of [[390, 664, 0, 62, 80, 72], [390, 844, 47, 109, 114, 119], [360, 640, 0, 62, 80, 72], [430, 932, 59, 121, 114, 131], [844, 390, 0, 8, 80, 18]]) for (const line of [null, ...kin.slots.filter((s) => !ups(s).length).slice(0, 6).map((s) => s.key)]) {
+    const s = phoneLayout(kin, { width: w, top: 84 + clock, bottom: w > h ? 20 : 4 }, line), floor = Math.max(0, s.height + row - h) /* the page goes on under the row */, at = { floor, high: h, head, row, rest }
+    for (const n of named(s).filter((n) => n.id)) for (const top of [0, floor / 2, floor]) {
+      const say = `${who} at ${w}: ${n.key} from ${Math.round(top)}`, to = bringTo(s, n.id!, { ...at, top }), end = to ?? top, cut = cutRows(s, floor + head + look.waits.clear), all = s.nodes.filter((q) => q.id === n.id && q.label), spots = all.map((q) => pressBox(q, 0))
+      const wall = s.you - end > h - 40, clear = (more: number, foot: number) => spots.some((b) => b.y0 - end >= head + more && b.y1 - end <= h - row - (wall ? foot : 0))
+      if (w < h) assert.ok(floor - end >= look.waits.over || all.some((q) => !cut.has(q.key)), `${say}: still waiting to come in`)
+      if (to === null) { stayed++; assert.ok(clear(0, look.covers.wall), `${say}: not in sight, and nothing moved`); continue }
+      moved++; assert.ok(to >= 0 && to <= Math.ceil(floor), say); if (w < h) assert.ok(clear(look.covers.head, look.covers.foot), `${say}: ends under something`)
+      const rests = [...s.rests.map((y) => Math.min(floor, Math.max(0, y - rest))), floor], shows = (t: number) => (floor - t >= look.waits.over || all.some((q) => !cut.has(q.key))) && spots.some((b) => b.y0 - t >= head + look.covers.head && b.y1 - t <= h - row - (s.you - t > h - 40 ? look.covers.foot : 0))
+      if (rests.some((t) => Math.abs(t - to) <= 1)) resting++; else assert.ok(!rests.some(shows), `${say}: the page would move again by itself`)
+      assert.equal(bringTo(s, n.id!, { ...at, top: to }), null, `${say}: moves twice`)
+    }
+  }
+  assert.ok(moved > 50 && stayed > 50 && resting > moved * 0.8, `${moved} moved, ${stayed} stayed, ${resting} at a rest`); assert.equal(bringTo(phoneLayout(families[0][2], { width: 390, top: 84, bottom: 4 }), 'nobody', { top: 0, floor: 900, high: 664, head: 62, row: 80, rest: 72 }), null)
 })
 test('nothing on the tree says how sure we are, and its lines are never broken', () => {
   for (const [who, , kin] of families) for (const q of kin.slots.slice(0, 40)) for (const n of phoneLayout(kin, { width: 390, top: 84, bottom: 4 }, q.key).nodes) if (n.label) assert.doesNotMatch(JSON.stringify([n.label.lines, n.label.sub, n.label.then]), /probably|family story|know/i, `${who}: ${n.key}`)
