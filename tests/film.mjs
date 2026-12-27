@@ -9,7 +9,7 @@ import { startServer } from '../server/server.mjs'
 const [root = 'build/sample-film', engine = 'chromium'] = process.argv.slice(2), port = +(process.env.PORT ?? 4357), server = await startServer({ root, port, stay: true }), url = `http://localhost:${port}/`
 const folder = readdirSync(path.join(root, 'parts')).map((x) => path.join(root, 'parts', x, 'story.json')).find((x) => existsSync(x)), film = JSON.parse(readFileSync(folder, 'utf8')), long = film.shots.flatMap((s) => s.says.map((x) => x.long ?? 1)), spots = [0]
 for (const l of long) spots.push(spots.at(-1) + l)
-const b = await pw[engine].launch(), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, few = (all) => `${all.slice(0, 5).join(', ')}${all.length > 5 ? ` and ${all.length - 5} more` : ''}`
+const b = await pw[engine].launch(engine === 'chromium' ? { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] } : {}), bad = [], ok = (yes, what) => { if (!yes) bad.push(what); console.log(yes ? '  ok ' : 'BAD  ', what) }, few = (all) => `${all.slice(0, 5).join(', ')}${all.length > 5 ? ` and ${all.length - 5} more` : ''}`
 
 const look = async ({ long, spots }) => {
   const box = document.querySelector('.v-summary'), stage = document.querySelector('.su-x-stage'), lines = [...document.querySelectorAll('.su-x-line')], side = document.querySelector('.su-x-side'), next = () => new Promise((d) => requestAnimationFrame(d)), top = box.getBoundingClientRect().top, H = box.clientHeight
