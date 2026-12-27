@@ -30,10 +30,12 @@ export default function PlacesView(v: ViewProps) {
   const go = (to: string[]) => {
     const a = places!.byId.get(to[0] ?? ''), p = a?.parts.find((x) => x.id === to[1]), stays = p?.stays ?? a?.stays
     if (stays?.length === 1) return openPerson(stays[0].person.id)
+    listed.current = page === 'crossings' && to.length > 1 && to[0] === 'crossings'
     opener.current = { el: document.activeElement as HTMLElement | null, to: to.join('/') }
     setPath(to, 'step', person ? null : undefined) // whoever's page is open makes way
   }
-  const close = () => setPath([], 'close')
+  /** A ship opened from the page of all of them closes back to it. */
+  const listed = useRef(false), close = () => setPath(ship && listed.current ? ['crossings'] : [], 'close')
   useEffect(() => {
     if (!page || person) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !root.current?.closest('[inert]')) close() }
@@ -49,6 +51,8 @@ export default function PlacesView(v: ViewProps) {
     if (old === null) { if (nowhere()) (page ? h : el.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true }); return }
     if (old === page) return
     if (!page) { const at = [...el.querySelectorAll<HTMLElement>(`[data-place="${CSS.escape(old)}"]`)].find((x) => !x.closest('[inert]')); const by = opener.current; for (const x of [by?.to === old ? by.el : null, at?.querySelector('button') ?? at, el.querySelector<HTMLElement>('h1')]) { if (!x?.isConnected || !el.contains(x)) continue; x.focus({ preventScroll: true }); if (document.activeElement === x) break } return }
+    const row = page === 'crossings' && old.startsWith('crossings/') ? el.querySelector<HTMLElement>(`.pl-crossings .pl-to-ship[data-place="${CSS.escape(old)}"]`) : null
+    if (row) { row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true }); return } // back on the ship they were reading about
     h?.focus({ preventScroll: true }) // what it opens in comes up by itself
   }, [page, places])
 

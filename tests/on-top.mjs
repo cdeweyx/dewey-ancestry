@@ -51,11 +51,14 @@ const theirs = (p) => p.evaluate(() => {
   const s = [...document.querySelectorAll('.sheet:not(.leaving)')].at(-1), on = (e) => { const r = e?.getBoundingClientRect(); return !!r && s.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }
   return s ? { name: on(s.querySelector('h2')), close: on(s.querySelector('.sheet-x')) } : null
 })
+const lent = async (p) => {
+  await lend(p); await lendLand(p); await p.route(/view_places[^/]*\/words\.json/, (r) => r.fulfill({ json: WORDS }))
+  await p.route(/view_places[^/]*\/atlas\.json/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...await res.json(), voyages: [SHIP] } }) })
+}
 async function one(c, width, height, small) {
   const x = await b.newContext({ viewport: { width, height }, hasTouch: small }), p = await x.newPage(), at = `${width}, ${c.name}`, pick = (v) => (typeof v === 'object' ? v[small ? 'small' : 'wide'] : v), on = pick(c.on), back = pick(c.back) ?? on; p.setDefaultTimeout(9000)
   try {
-    await lend(p); await lendLand(p); await p.route(/view_places[^/]*\/words\.json/, (r) => r.fulfill({ json: WORDS }))
-    await p.route(/view_places[^/]*\/atlas\.json/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...await res.json(), voyages: [SHIP] } }) })
+    await lent(p)
     const errors = []; p.on('pageerror', (e) => errors.push(e.message)); await p.goto(`${url}?views${c.at}`); await p.waitForSelector(c.at.includes('person=') ? '.sheet h2' : back, { state: back === 'canvas' ? 'attached' : 'visible' }); await p.waitForTimeout(1500)
     const under = c.at.replace(/\?person=.*/, ''), first = c.next ? null : await spots(p, back); if (first !== null && !(first > 2)) return ok(false, `${at}: it's there to begin with (${first} of 9)`)
     for (const [way, close] of [['×', () => p.locator('.sheet:not(.leaving) .sheet-x').click()], ['Escape', () => p.keyboard.press('Escape')]]) {
@@ -73,6 +76,21 @@ async function one(c, width, height, small) {
     if (errors.length) ok(false, `${at}: no errors (${[...new Set(errors)].join(' | ')})`)
   } catch (e) { ok(false, `${at}: stopped, ${e.message.split('\n')[0]}`) } finally { await x.close() }
 }
+/** A ship opened from the page of all of them closes back to it, on that ship. One opened by its address closes to Places. */
+async function ships(width, height, small) {
+  const x = await b.newContext({ viewport: { width, height }, hasTouch: small }), p = await x.newPage(), at = `${width}, the crossings`, ship = '.pl-crossings .pl-to-ship[data-place="crossings/lent-ship"]'; p.setDefaultTimeout(9000)
+  try {
+    await lent(p)
+    for (const [way, close] of [['×', () => p.locator('.pl-sheet:not(.is-leaving) .pl-close').click()], ['Escape', () => p.keyboard.press('Escape')]]) {
+      await p.goto('about:blank'); await p.goto(`${url}?views#/places/crossings`); await p.locator(ship).click(); await p.waitForFunction(() => location.hash.endsWith('/lent-ship')); await p.waitForTimeout(500)
+      await close(); await p.waitForTimeout(900); const now = await address(p), on = await p.evaluate(() => document.activeElement?.getAttribute('data-place'))
+      ok(now === '#/places/crossings' && on === 'crossings/lent-ship', `${at}: ${way} on a ship opened from there goes back there, on that ship (${now}, ${on})`)
+      await close(); await p.waitForTimeout(900); ok(await address(p) === '#/places', `${at}: and once more goes to Places (${await address(p)})`)
+    }
+    await p.goto('about:blank'); await p.goto(`${url}?views#/places/crossings/lent-ship`); await p.locator('.pl-close').click(); await p.waitForTimeout(900); ok(await address(p) === '#/places', `${at}: a ship opened by its address closes to Places (${await address(p)})`)
+  } catch (e) { ok(false, `${at}: stopped, ${e.message.split('\n')[0]}`) } finally { await x.close() }
+}
 const all = [[1440, 900, false], [390, 844, true]].flatMap((s) => CASES.filter((c) => c.name.includes(some) && (s[2] || !c.phone)).map((c) => [c, ...s]))
 await Promise.all([0, 1, 2, 3].map(async () => { while (all.length) await one(...all.shift()) })) // four at a time, in one browser
+if ('the crossings'.includes(some)) await Promise.all([ships(1440, 900, false), ships(390, 844, true)])
 await b.close(); await server?.close?.(); console.log(`${engine}: ${bad.length ? `${bad.length} not ok` : 'all ok'}`); process.exit(bad.length ? 1 : 0)

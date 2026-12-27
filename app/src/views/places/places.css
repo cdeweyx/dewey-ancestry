@@ -50,6 +50,8 @@
 .v-places .pl-mark[data-side='under']:not(:focus-visible) { pointer-events: none; }
 .v-places .pl-mark:is([data-side='none'], [data-side='under']):is(:hover, :focus-visible) { z-index: 3; }
 .v-places .pl-mark:is([data-side='none'], [data-side='under']) > .pl-name { pointer-events: none; }
+/* One that was waiting, while a mouse is by it: over whatever's there, on a ground of its own so its name can be read. */
+.v-places .pl-mark.is-found { z-index: 3; } .v-places .pl-mark.is-found > .pl-name { padding: 3px 6px; margin: 0 -6px; border-radius: 6px; background: var(--dw-wall-light); text-shadow: none; pointer-events: none; }
 .v-places .pl .pl-mark:focus-visible { outline: none; box-shadow: none; z-index: 2; }
 .v-places .pl .pl-mark:focus-visible > .pl-name { outline: 2px solid var(--dw-ink); outline-offset: 4px; background: var(--dw-wall-light); }
 .v-places .pl-mark[aria-current] > .pl-name > b { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
