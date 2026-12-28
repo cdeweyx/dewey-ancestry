@@ -1,44 +1,49 @@
-# Dewey Ancestry
+<p align="center">
+  <img src="app/src/art/the-deweys.svg#gh-light-mode-only" width="320" alt="The Deweys">
+  <img src="docs/readme/wordmark-dark.svg#gh-dark-mode-only" width="320" alt="The Deweys">
+</p>
 
-A private family-history site: the family from above. You fly forward to go back in time over old maps, find a person, land where they lived, and zoom to the ink on their records.
+<p align="center">Trace a family tree through photos and maps.</p>
 
-The real family never goes in this repo. It lives in a data folder on one Mac (`dewey-ancestry-data`), and the build reads it from there. Everything here runs on the Merrows, a made-up family.
+<p align="center">
+  <a href="#explore">Explore</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#privacy">Privacy</a>
+</p>
 
-## Open the real one
+<p align="center">
+  <img src="docs/readme/fan-light.svg#gh-light-mode-only" width="100%" alt="The fictional Merrow family tree highlights Walter, Wren’s grandparent, beside a picture of two people on a bench by the water.">
+  <img src="docs/readme/fan-dark.svg#gh-dark-mode-only" width="100%" alt="The fictional Merrow family tree highlights Walter, Wren’s grandparent, beside a picture of two people on a bench by the water.">
+</p>
 
-- **Anywhere:** [ancestry.conordewey.com](https://ancestry.conordewey.com), with the family's password. A visit lasts 30 days. Sign Out is at the end of the Everyone page.
-- **On the Mac with the data folder:** double-click `Dewey Ancestry.app` in that folder. It needs no password or internet connection, and it stops by itself after the last window closes.
+<p align="center"><em>The Merrows are a made-up family.</em></p>
 
-The two copies come from the same code. The online one leaves out every picture and record that isn't marked to go online. `docs/hosting.md` has how to put up a new version, go back to the last one, take the site offline and change the password.
+## Explore
 
-## Run it
+The family’s history unfolds over old maps. Fly forward to travel back in time. Pick a person to see where they lived, then zoom in to read the handwriting on a record.
+
+In the sample, you can follow one person from the tree to a picture.
+
+1. Open **Tree**, switch to **Fan** and pick Walter Merrow. You’ll see how he’s related to Wren.
+2. Open **Artifacts** and choose **Two people on a bench**. The caption lists both people in the picture.
+3. Select either name to open that person’s profile and meet their relatives.
+
+## Run locally
+
+Use Node.js 24 or later. Run these commands from the repository root.
 
 ```sh
-npm install
-npm run setup          # runs the privacy check before each commit in this copy
-npm run build          # the made-up family, into build/sample
-npm start              # opens it at http://localhost:4317
+npm ci
+npm run build
+node server/server.mjs --site build/sample
 ```
 
-**Before a merge:** run `npm ci`, `npm run build` and `npm test` on the Mac, and write the result in the PR. GitHub doesn't run them by itself.
+Open the address the server prints. The sample uses a simple drawing in place of the private site’s historical maps. On a Mac, `npm start` runs the same server and opens your browser.
 
-**What the privacy check covers:** on the Mac with the data folder, it looks for the family's full names and for copies of their photos and pages. Anywhere else it can't see those, so it only checks for kinds of files that don't belong here. It doesn't catch a surname alone, a place, a date or a commit message, so read those yourself.
+Run `npm test` to check the app, builds, server and privacy rules.
 
-| Command | What it does |
-|---|---|
-| `npm run build:family` | Builds the real family into the data folder, and makes `Dewey Ancestry.app` there to double-click |
-| `npm run build:next` | Builds the real family beside the copy in use, so it can be checked first |
-| `npm run build:hosted` | Builds the online copy, with only what's marked to go online. It doesn't upload anything |
-| `npm test` | The family logic, the builds, the server, the password and the privacy check |
-| `npm run test:browser` | A whole visit, the views, a slow first visit, a page that can't open, and signing out with two tabs open, in Chromium. Each file in it also runs in Safari's engine |
+## Privacy
 
-## Where things are
+The site is private. The family keeps its tree, photos and records outside this repository.
 
-- `app/` is the site: Preact and TypeScript, built with Vite. `app/src/data` is the family logic, `app/src/ui` is what you see.
-- `app/src/flight/types.ts` is what the site needs from the view from above. The real flight and the landing are dropped into the data folder's `parts/`, and `plain.ts` stands in when there isn't one.
-- **The map's own source code** isn't in git. It's in `flight/source` in the data folder (`~/Documents/development/projects.nosync/dewey-ancestry-data`). The next change to it is waiting in `flight/next-time`, with a note on what it still needs.
-- `tools/site/pack.mjs` puts a site together. `verify.mjs` checks it before it replaces the last one.
-- `server/` runs it on this Mac. It can also let a phone on the same Wi-Fi in, with a new password each time.
-- `host/` is the online copy's password page, and the scripts that check, upload and undo a version.
-- `tools/stock` takes stock of the tree without printing names.
-- `docs/` has the plan and the research.
+Run `npm run setup` to install the pre-commit check. On a fresh clone, it flags files such as photos and genealogy exports. It can’t spot real names without the private data, so review text and commit messages yourself.
