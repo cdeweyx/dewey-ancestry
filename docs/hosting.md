@@ -60,3 +60,15 @@ An open picture shows its source under How We Know, linked to its page. A Creati
 ## Cost
 
 Nothing, on Cloudflare's free plan. If that changes, it's Conor's decision before anything is bought. To stay free, each request has to take under 10 ms of computing, so the password check is a fast keyed one and the server never unpacks, resizes or rewrites a file.
+
+## Running the private copies
+
+Use these commands on the Mac with the separate data folder. The sample doesn’t need them.
+
+- **Local copy.** `npm run build:family` builds the site and creates `Dewey Ancestry.app` in the data folder. Double-click the app to read offline. It closes the server after the last window closes.
+- **Preview.** `npm run build:next` puts a candidate beside the working copy so you can check it before replacing anything.
+- **Hosted copy.** `npm run build:hosted` includes only the pictures and records approved for the web. It doesn’t upload the build.
+
+The map source lives under `flight/source` in the separate data folder. Check `flight/next-time` for pending work. The private build loads the flight and landing from `parts`. The sample uses `app/src/flight/plain.ts`.
+
+With the data folder present, the privacy check also compares full names and file contents against the family’s records. It can miss surnames, places and dates. Review the text and commit message before sharing anything.
