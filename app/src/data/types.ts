@@ -109,6 +109,8 @@ export interface Site {
   madeUp: boolean
   hosted: boolean
   made: string
+  /** Ordered references for empty desktop search only. */
+  desktopSuggestions?: string[]
   people: Person[]
   /** Brothers, sisters, aunts, cousins and spouses. They have pages but no spot in the flight */
   relatives: Person[]

@@ -30,6 +30,19 @@ export interface Family {
   last: number
 }
 
+/** On phones the parents always come last, nearest the thumb. */
+export function suggestions(f: Family, small: boolean): Person[] {
+  if (!small && f.site.desktopSuggestions) {
+    const people = f.site.desktopSuggestions.map((id) => f.get(id))
+    if (people.length && people.every((p): p is Person => !!p && f.shown.includes(p))) return people
+  }
+  const me = f.get('you'), up = (ps: Person[]) => ps.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p, i, a) => a.indexOf(p) === i)
+  if (!me) return []
+  const parents = up([me]), before = up(parents)
+  // Somebody living without a name isn't offered, and their own parents still are.
+  return (small ? [...before, ...parents] : [...parents, ...before].slice(0, 5)).filter((p) => f.shown.includes(p))
+}
+
 export function buildFamily(site: Site): Family {
   const all = [...site.people, ...(site.relatives ?? [])]
   // Names, relations and the map's records get their curly marks here, once, so no screen, no label and nothing read aloud can miss them.

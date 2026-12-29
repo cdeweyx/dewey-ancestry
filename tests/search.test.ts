@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildFamily } from '../app/src/data/family.ts'
+import { buildFamily, suggestions } from '../app/src/data/family.ts'
 import { buildIndex, matched, nearest, search } from '../app/src/data/search.ts'
 import type { Person, Site } from '../app/src/data/types.ts'
+// @ts-expect-error a plain script
+import { split } from '../tools/site/split.mjs'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
 
@@ -67,4 +69,25 @@ test('a relation finds everybody it fits, and nobody else', () => {
   assert.deepEqual(ids(index, 'elias second cousin'), ['elias'])
   // A short count, like 3rd, is part of the relation too.
   assert.equal(ids(index, '3rd great-aunt')[0], 'ida'); assert.ok(ids(index, '3rd great-grandmother').length); assert.ok(search(index, '3rd great-grandmother', 9999).every((h) => /3rd great-grandmother/i.test(h.person.relation) || h.person.back === 5))
+})
+
+test('desktop suggestions travel only in the first download and leave search and phone order alone', () => {
+  const plain = buildFamily(base), selected = plain.shown.filter((p) => p.name.known).slice(0, 10).reverse()
+  const order = selected.map((p) => p.id)
+  const portrait = (p: Person) => ({ ...p, pictures: [{ kind: 'Photo', face: [{ w: 80, src: 'sample.webp' }], people: [p.id] }] })
+  const site = { ...base, people: base.people.map(portrait), relatives: base.relatives.map(portrait) }
+  const { first, rest } = split(site, order), f = buildFamily(first)
+  assert.deepEqual(suggestions(f, false).map((p) => p.id), order)
+  assert.deepEqual(suggestions(f, true).map((p) => p.id), suggestions(plain, true).map((p) => p.id))
+  assert.deepEqual(f.shown.map((p) => p.id), plain.shown.map((p) => p.id))
+  assert.deepEqual(ids(buildIndex(f), 'Merrow'), ids(buildIndex(plain), 'Merrow'))
+  assert.equal(split(site).first.desktopSuggestions, undefined)
+  assert.deepEqual(rest, split(site).rest)
+  for (const invalid of [order.slice(1), ['you', ...order.slice(1)], ['missing', ...order.slice(1)], [order[1], ...order.slice(1)], selected]) {
+    assert.throws(() => split(site, invalid), /[Dd]esktop/)
+  }
+  assert.throws(() => split(base, order), /portrait/)
+  const pic = site.people.find((p) => p.id === order[0])!.pictures[0]
+  pic.people.push(order[1])
+  assert.throws(() => split(site, order), /portrait/)
 })

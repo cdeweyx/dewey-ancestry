@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { type Family, childOf, lifespan, mainSpot, sayPlace } from '../data/family.ts'
+import { type Family, childOf, suggestions, lifespan, mainSpot, sayPlace } from '../data/family.ts'
 import { buildIndex, type Hit, matched, nearest, offered, search } from '../data/search.ts'
 import type { Person } from '../data/types.ts'
 import { callThem, cap, firstName, kinWord, nameFor, underName } from '../data/words.ts'
@@ -13,14 +13,6 @@ export const useIndex = (f: Family) => useMemo(() => buildIndex(f), [f])
 /** Rows before "See All" */
 const FEW = 8
 
-/** Conor's parents and grandparents. On a phone his parents are last, nearest the thumb. */
-function closest(f: Family, small: boolean): Person[] {
-  const me = f.get('you'), up = (ps: Person[]) => ps.flatMap((p) => p.parents.flatMap((q) => f.get(q.id) ?? [])).filter((p, i, a) => a.indexOf(p) === i)
-  if (!me) return []
-  const parents = up([me]), before = up(parents)
-  // Somebody living without a name isn't offered, and their own parents still are.
-  return (small ? [...before, ...parents] : [...parents, ...before].slice(0, 5)).filter((p) => f.shown.includes(p))
-}
 const years = (p: Person) => (p.born || p.died ? lifespan(p) : '')
 /** Who they are to Conor and when they lived, then whatever tells them apart or says why they matched. */
 function about(f: Family, h: Hit, twin: boolean): { say: string; why: string } {
@@ -48,7 +40,7 @@ export function Find({ f, offers, open, small, inert, onOpen, onClose, onPick, o
   const was = useRef(open)
   useEffect(() => { if (was.current && !open && (box.current?.contains(document.activeElement) || document.activeElement === document.body)) button.current?.focus({ preventScroll: true }); was.current = open }, [open])
 
-  const near = useMemo(() => closest(f, small), [f, small])
+  const near = useMemo(() => suggestions(f, small), [f, small])
   const hits = useMemo(() => (typed ? search(index, typed, Infinity) : []), [index, typed])
   const spots = useMemo(() => offered(offers, typed), [offers, typed])
   const guess = useMemo(() => (typed && !hits.length && !spots.length ? nearest(index, typed) : null), [hits, spots])
