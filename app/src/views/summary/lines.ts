@@ -14,7 +14,7 @@ const ways = new WeakMap<Line, [number, number][]>()
 export const wayOf = (l: Line) => { let w = ways.get(l); if (!w) ways.set(l, w = along(l.way)); return w }
 
 /** Draws every crossing as far as it's come. `of` says how far, 0 to 1, and how bright. */
-export function drawLines(c: HTMLCanvasElement, W: number, H: number, small: boolean, all: { points: ([number, number] | null)[]; far: number; bright: number; ends?: [string, string]; off?: string }[], color: string, face: string) {
+export function drawLines(c: HTMLCanvasElement, W: number, H: number, small: boolean, all: { points: ([number, number] | null)[]; far: number; bright: number; ends?: [string, string]; off?: string }[], color: string, face: string, top: number, bottom: number) {
   const k = Math.min(2, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k), g = c.getContext('2d')!
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
   g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round'
@@ -32,11 +32,32 @@ export function drawLines(c: HTMLCanvasElement, W: number, H: number, small: boo
     // One that starts beyond the edge says where from, at the place it comes in
     const enters = off && on > 0 && path.find((p, i) => p && i < path.length * .6 && p[0] < W - 18 && p[1] > 84 && p[1] < H * (small ? .6 : .84)); if (enters && !(from && from[0] < W && from[1] < H)) said.push({ t: off!, p: [enters[0], enters[1] - 20], on })
   }
-  // The place at each end, said once, on whichever side of its dot there's room
-  g.font = `600 ${small ? 13 : 15}px ${face}`; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgb(8 20 32 / .62)'; g.fillStyle = 'rgb(255 255 255)'; const put: [number, number, number, string][] = []
+  // Keep the dot at its projected position. When the place is outside the crop or
+  // behind the words, lead to it from the nearest free space in the readable band.
+  g.font = `600 ${small ? 13 : 15}px ${face}`; g.textBaseline = 'middle'
+  const put: { x: number; y: number; width: number; t: string }[] = []
   for (const { t, p, on } of said) {
-    const long = g.measureText(t).width, left = p[0] + 14 + long > W - 12, x = left ? p[0] - 14 - long : p[0] + 14, y = p[1] - (small ? 13 : 0); if (!t || on <= 0 || p[0] < 0 || p[0] > W || y < 70 || y > H || put.some(([a, b, l, was]) => Math.abs(b - y) < (was === t ? 90 : 18) && x < a + l + (was === t ? 60 : 0) && a < x + long)) continue
-    put.push([x, y, long, t]); g.globalAlpha = on; g.strokeText(t, x, y); g.fillText(t, x, y)
+    if (!t || on <= 0 || put.some(l => l.t === t)) continue
+    const width = g.measureText(t).width, right = W - width - 12
+    const x = clamp(p[0] + 14 > right ? p[0] - width - 14 : p[0] + 14, 12, right)
+    const y = clamp(p[1] - (small ? 13 : 0), top, bottom)
+    const free = (a: number, b: number) => put.every(l => Math.abs(l.y - b) >= 24 || a >= l.x + l.width + 12 || l.x >= a + width + 12)
+    let best = Infinity, left = x, at = y
+    for (const a of [x, clamp(p[0] - width - 14, 12, right), ...put.flatMap(l => [l.x + l.width + 12, l.x - width - 12])]) {
+      if (a < 12 || a > right) continue
+      for (const b of [y, ...put.flatMap(l => [l.y - 24, l.y + 24])]) {
+        const distance = Math.hypot(a - x, b - y)
+        if (b >= top && b <= bottom && distance < best && free(a, b)) { best = distance; left = a; at = b }
+      }
+    }
+    put.push({ x: left, y: at, width, t })
+    g.globalAlpha = on
+    if (Math.abs(at - p[1]) > 24 || Math.abs(left - x) > 24) {
+      g.beginPath(); g.moveTo(clamp(p[0], left, left + width), at); g.lineTo(...p)
+      g.lineWidth = 1; g.strokeStyle = 'rgb(255 250 240 / .65)'; g.stroke()
+    }
+    g.lineWidth = 4; g.strokeStyle = 'rgb(8 20 32 / .75)'; g.fillStyle = 'white'
+    g.strokeText(t, left, at); g.fillText(t, left, at)
   }
   g.globalAlpha = 1
 }

@@ -22,23 +22,46 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
   const camOf = (i: number): Cam | null => { const s = stops[i] && film.shots[stops[i].shot]; if (!s || s.kind !== 'map') return null; for (let n = stops[i].say; n >= 0; n--) { const c = s.says[n].cam; if (c) return small && c.small ? { ...c, ...c.small } : c } return null }
   const drawnAt = film.lines.map((l) => stops.findIndex((s) => film.shots[s.shot].says[s.say].draw?.includes(l.id)))
 
+  const labelTop = small ? 72 : 94
+  let labelBottom = 0
   const size = () => {
     W = box.clientWidth; H = box.clientHeight
     page.style.setProperty('--su-w', `${W}px`); page.style.setProperty('--su-h', `${H}px`); page.style.setProperty('--su-all', `${(total + 1) * H}px`)
     tall = words.map((w) => w.offsetHeight); y = -1
+    // Keep map lettering above the narration and clear of the header, even when a still is cropped.
+    // One limit for the whole flight so neither the shade nor a label jumps between stops.
+    const foot = parseFloat(getComputedStyle(said).bottom)
+    const longest = Math.max(0, ...tall.filter((_, i) => film.shots[stops[i].shot].kind === 'map'))
+    labelBottom = Math.max(labelTop, Math.min(H * .58, H - foot - longest - 72))
+    page.style.setProperty('--map-clear', `${labelBottom + 10}px`)
     // A page as wide as the screen ends above its longest line, with the caption and the label between them
-    one = small || getComputedStyle(page).getPropertyValue('--one').trim() === '1'
+    one = getComputedStyle(page).getPropertyValue('--one').trim() === '1'
     if (!one) film.shots.forEach((s, k) => s.wide && layers[k].style.setProperty('--words', `${Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) + 62}px`))
     // On a phone, and in a window as narrow as one, the words come first: a picture gets what's left over its longest line, with the caption, the label and the way to the whole page counted in.
-    if (one) { const foot = parseFloat(getComputedStyle(said).bottom) || 94; rooms = film.shots.map((s, k) => Math.max(104, H - foot - Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) - 60 - 72 - (s.kind === 'paper' && s.pic && film.pics[s.pic].id ? 50 : 4))); layers.forEach((l, k) => l.style.setProperty('--room', `${rooms[k]}px`)) }
+    if (one) { rooms = film.shots.map((s, k) => Math.max(104, H - foot - Math.max(...stops.map((t, n) => (t.shot === k ? tall[n] : 0))) - 60 - 72 - (s.kind === 'paper' && s.pic && film.pics[s.pic].id ? 50 : 4))); layers.forEach((l, k) => l.style.setProperty('--room', `${rooms[k]}px`)) }
+    // Keep every row of places above the branches, including on a short stage.
+    for (const tree of all('.su-x-tree')) {
+      const labels = [...tree.querySelectorAll<HTMLElement>('.su-x-last')]
+      const names = Math.max(...labels.map(e => e.offsetHeight))
+      tree.parentElement!.style.setProperty('--names', `${names + 4}px`)
+      tree.parentElement!.style.setProperty('--branches', `${names + 4 + Math.min(60, H * .09)}px`)
+    }
     // A photo that opens is measured shut, how far open it was, so its names lead to the right place and it knows how far it has to go
     opening = film.shots.map((s, k) => {
       if (!s.opens) return null
       const p = layers[k].querySelector<HTMLElement>('.su-x-photo')!, frame = layers[k].querySelector<HTMLElement>('.su-x-frame')!, pic = film.pics[s.pic!], w = Math.min(frame.clientWidth, frame.clientHeight * pic.w / pic.h)
       p.style.width = p.style.height = ''; return { shut: [p.offsetWidth, p.offsetHeight], open: [w, w * pic.h / pic.w] }
     })
-    // Where the names stand wider than the photo, their lines come in to the photo
-    for (const p of all<HTMLElement>('.su-x-tree path') as unknown as SVGPathElement[]) { const l = p.closest<HTMLElement>('.su-x-layer')!, part = l.querySelector<HTMLElement>('.su-x-photo')!.offsetWidth / l.querySelector<HTMLElement>('.su-x-tree')!.offsetWidth, x = Number(p.dataset.x), to = 50 + (Number(p.dataset.to) - 50) * part; p.setAttribute('d', `M${x} 0 C${x} 62 ${to} 34 ${to} 100`) }
+    // The branches start at the centers of the labels and meet the lines on the photo.
+    for (const tree of all('.su-x-tree')) {
+      const labels = tree.querySelectorAll<HTMLElement>('.su-x-last'), width = tree.getBoundingClientRect().width, flex = getComputedStyle(tree).display === 'flex'
+      const part = tree.parentElement!.querySelector<HTMLElement>('.su-x-photo')!.offsetWidth / width
+      tree.querySelectorAll('path').forEach((p, i) => {
+        const label = labels[i], x = flex ? (label.offsetLeft + label.offsetWidth / 2) * 100 / width : Number(p.dataset.x)
+        const to = 50 + (Number(p.dataset.to) - 50) * part
+        p.setAttribute('d', `M${x} 0 C${x} 62 ${to} 34 ${to} 100`)
+      })
+    }
   }
 
   function paper(layer: HTMLElement, i: number, f: number) {
@@ -134,7 +157,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
     const maps = film.shots.some((s, n) => s.kind === 'map' && seen[n]), soon = maps || film.shots[k + 1]?.kind === 'map'
     // Opening the map stops everything for a moment on a phone, so it waits until nothing has moved for a while. Until then a picture of it stands in.
     if (called) o.map?.hold(soon ? 2 : 1)
-    lines.style.visibility = maps ? 'visible' : 'hidden'
+    page.toggleAttribute('data-map', maps); lines.style.visibility = maps ? 'visible' : 'hidden'
     if (maps) {
       const here = camOf(i) ?? (camOf(i + 1) || camOf(i - 1))!, before = shot.kind === 'map' && shot.says[stop.say].from || camOf(i - 1) || here, t = ease(f, 0, .6), late = camOf(i) ? f : v < stop.from + .5 ? 1 : 0, cam = { x: mix(before.x, here.x, t), z: mix(before.z, here.z, t), d: Math.exp(mix(Math.log(before.d), Math.log(here.d), t)) * (1 - .035 * late) }
       const fly = still ? null : o.map?.now() ?? null, cue = film.shots[k].kind === 'map' ? shot.says[stop.say].cue : undefined, evening = (n: number) => { const s = stops[n] && film.shots[stops[n].shot]; return s?.kind === 'map' ? EVENING[s.says[stops[n].say].cue ?? ''] ?? .46 : null }, dim = evening(i) ?? evening(i + 1) ?? evening(i - 1) ?? .46
@@ -147,7 +170,7 @@ export function play(page: HTMLElement, box: HTMLElement, o: Options): Play {
         const d = drawnAt[n], s = d < 0 ? null : stops[d], far = !s || i < d ? 0 : i > d ? 1 : ease(f, ...(l.over ?? [.06, .6])), lit = (j: number) => { const x = stops[j] && film.shots[stops[j].shot].kind === 'map' ? film.shots[stops[j].shot].says[stops[j].say] : null; return x && (x.draw?.includes(l.id) || x.bright?.includes(l.id)) ? 1 : .12 }
         const points = !far ? [] : fly ? wayOf(l).map(([x, z]) => { const p = fly.proj(x, .05, z); return p && p[2] > 0 ? [p[0], p[1]] as [number, number] : null }) : inViews(views, l.id)
         return { points, far: points.length ? far : 0, bright: mix(i === d ? 1 : lit(i - 1), lit(i), ease(f, 0, .35)), ends: l.ends, off: l.off }
-      }), red, face)
+      }), red, face, labelTop, labelBottom)
       lines.style.opacity = String(film.shots[k].kind === 'map' ? 1 : seen[holds] ? (k < holds ? ahead : 1 - into) : 0)
     } else dusk.style.opacity = '0'
     if (one) page.style.setProperty('--room', `${rooms[k]}px`)

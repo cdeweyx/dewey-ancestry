@@ -11,7 +11,10 @@
 .v-summary .su-x-layer.is-light { background: var(--dw-wall) radial-gradient(ellipse 75% 80% at 60% 34%, var(--dw-wall-light), var(--dw-wall-mid) 55%, var(--dw-wall-edge)); }
 .v-summary .su-x-layer.is-dark:not(.is-window) { background: color-mix(in srgb, var(--dw-ink) 48%, black) radial-gradient(ellipse 62% 70% at 68% 40%, color-mix(in srgb, var(--dw-dot-rim) 62%, black), transparent 74%); }
 /* A little shade behind the words, and none anywhere else */
-.v-summary .su-x-veil { opacity: 0; } .v-summary .is-window::after { content: ''; position: absolute; inset: 0; } .v-summary .su-x-veil.is-dark, .v-summary .is-window::after { background: radial-gradient(ellipse 66% 74% at 6% 96%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .9), rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .72) 50%, transparent 82%); }
+/* Keep the map lettering in the light, with a soft falloff behind the words. */
+.v-summary .su-x-veil { opacity: 0; }
+.v-summary [data-map] .su-x-veil { mask-image: linear-gradient(transparent var(--map-clear), black calc(var(--map-clear) + 12cqh)); }
+.v-summary .is-window::after { content: ''; position: absolute; inset: 0; } .v-summary .su-x-veil.is-dark, .v-summary .is-window::after { background: radial-gradient(ellipse 66% 74% at 6% 96%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .9), rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .72) 50%, transparent 82%); }
 .v-summary .su-x-veil.is-light { background: radial-gradient(ellipse 62% 70% at 6% 96%, rgb(from var(--dw-wall-light) r g b / .9), rgb(from var(--dw-wall-light) r g b / .5) 50%, transparent 78%); }
 
 /* One place to read, at the lower left: whose side it is, where and when, and under it one line */
@@ -45,7 +48,7 @@
 .v-summary .su-x-last { position: absolute; top: 0; translate: -50% 0; font: 400 clamp(1.3rem, 5.4cqw, 2.4rem)/1 var(--dw-serif); color: rgb(from var(--dw-ink) r g b / var(--on, 1)); opacity: 0; }
 /* Under each name, where it came from: the places stay as the story goes on, so at the end all of them are there */
 .v-summary .su-x-last small { position: absolute; left: 50%; top: calc(100% + .5rem); translate: -50% 0; font: 450 clamp(.8rem, 2.4cqw, 1.02rem)/1.35 var(--dw-sans); white-space: nowrap; text-align: center; } .v-summary .su-x-last small span { display: block; }
-.v-summary .has-homes { --homes: 5.1rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 10.6rem, 100cqw / var(--ratio)) !important; }
+.v-summary .has-homes { --homes: 5.1rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 10.6rem, 100cqw / var(--ratio)); }
 /* The last one opens to the whole photo, so its foot is let out of the dark as it does */
 .v-summary .is-opening .su-x-photo-in { object-position: 50% 0; transform-origin: 50% 0; }
 .v-summary .is-opening .su-x-photo { --edges: linear-gradient(to right, transparent, black 8%, black 92%, transparent), linear-gradient(to bottom, transparent, black calc(18% - 14% * var(--opened, 0)), black calc(80% + 16% * var(--opened, 0)), transparent); }
@@ -67,7 +70,7 @@
 .v-summary .su-x-film .su-next { left: auto; right: 32px; top: auto; bottom: calc(98px + 30px); width: 54px; height: 54px; } .v-summary .su-x-stage > .su-present.is-top { margin: 0; }
 .v-summary .su-x-whole { position: absolute; right: max(5cqw, 108px); bottom: calc(98px + 2px); min-height: 44px; padding: 0 18px; border: 0; font: 450 var(--dw-t-small)/1 var(--dw-sans); color: var(--dw-ink); cursor: pointer; }
 
-@container su (max-width: 47.5em) {
+@container su (max-width: 47.5em) and ((orientation: portrait) or (height > 37.5em)) {
   .v-summary .su-x-film { --one: 1; /* one column, whatever it's on: play.ts leaves the pictures what's over the words */ --say: clamp(1.45rem, 6.7cqw, 1.8rem); --left: 20px; --foot: calc(var(--row, 68px) + 26px); --mine: calc(100cqw - 40px); }
   .v-summary .su-x-frame { left: 16px; right: 16px; top: 72px; bottom: auto; height: min(50cqh, var(--room, 50cqh)); } .v-summary .su-x-print { height: calc(100cqh - 30px); }
   .v-summary .su-x-veil.is-dark, .v-summary .is-window::after { background: linear-gradient(transparent 44%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .74) 66%, rgb(from var(--dw-ink) calc(r * .42) calc(g * .46) calc(b * .5) / .9)); } .v-summary .su-x-veil.is-light { background: linear-gradient(transparent 46%, rgb(from var(--dw-wall-light) r g b / .72) 66%, rgb(from var(--dw-wall-light) r g b / .94)); }
@@ -79,18 +82,50 @@
 @container su (max-width: 47.5em) and (max-height: 37.5em) { .v-summary .su-x-film { --say: clamp(1.2rem, 5.6cqw, 1.45rem); } .v-summary .su-x-items { font-size: min(8cqw, var(--room, 200px) / 8); } }
 /* Over a small photo the four names would touch, so they stand wider than it does. */
 @container su (min-width: 47.51em) and (max-height: 47em) { .v-summary .su-x-tree { width: max(var(--tall) * var(--ratio), min(100cqw, 44rem)); } }
-/* A short window: smaller words in a wider column, so they stop under the name. On a phone held sideways the button is beside the print, where it's only dark. */
-@container su (min-width: 47.51em) and (max-height: 35em) { .v-summary .su-x-film { --say: clamp(1.05rem, 5.4cqh, 1.55rem); --mine: min(38cqw, var(--say) * 18); }
-  /* The four names stand as wide as their side, or they'd be on top of each other over a photo this small. */
-  .v-summary .has-tree .su-x-frame { top: clamp(72px, 17cqh, 88px); bottom: 98px; right: 90px; } .v-summary .su-x-last { font-size: 1.2rem; } .v-summary .has-homes { --homes: 3.1rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 7.4rem, 100cqw / var(--ratio)) !important; }
-  .v-summary .su-x-tree svg { top: calc(1.6rem + var(--homes, 0rem)); height: calc(100% - 1.6rem - var(--homes, 0rem)); } .v-summary .su-x-last small { top: calc(100% + .2rem); font-size: .72rem; line-height: 1.25; }
-  .v-summary .su-x-note { font-size: var(--dw-t-small); } }
-/* A phone held sideways, with the browser's own bars: the places under the four names would leave no room for the photo they lead to. */
-@container su (min-width: 47.51em) and (max-height: 23em) { .v-summary .su-x-last small { display: none; } .v-summary .has-homes { --homes: 0rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 4.2rem, 100cqw / var(--ratio)) !important; } }
-/* With no room for a page over the words, it stands beside them like any other. */
-@container su (min-width: 47.51em) and (max-height: 37.5em) { .v-summary .is-wide .su-x-frame { left: calc(var(--left) + var(--mine) + 4cqw); right: max(5cqw, 108px); bottom: calc(98px + 10px); } }
-@container su (max-width: 47.5em) and (max-height: 26em) and (orientation: landscape) { .v-summary .su-x-whole { left: auto; right: 14px; top: calc(28px + min(50cqh, var(--room, 50cqh))); }
-  /* And here too the places under the names would take the photo's room. */
-  .v-summary .su-x-last small { display: none; } .v-summary .has-homes { --homes: 0rem; } .v-summary .has-homes :is(.su-x-photo, .su-x-tree) { --tall: min(100cqh - 3.6rem, 100cqw / var(--ratio)) !important; } }
 /* A computer's window as narrow as a phone still has its own top row. */
-@container su (max-width: 47.5em) { .v-summary .su-x-film[data-small='false'] .has-tree .su-x-frame { top: 88px; height: min(62cqh, var(--room, 62cqh) + 18px); } }
+@container su (max-width: 47.5em) and ((orientation: portrait) or (height > 37.5em)) { .v-summary .su-x-film[data-small='false'] .has-tree .su-x-frame { top: 88px; height: min(62cqh, var(--room, 62cqh) + 18px); } }
+
+
+/* A short stage has room beside the words, even on a narrow landscape phone.
+   Keep the controls in their own strip at the right and above the bottom row. */
+@container su (orientation: landscape) and (max-height: 37.5em) {
+  .v-summary .su-x-film {
+    --say: clamp(1.05rem, 5.4cqh, 1.55rem);
+    --mine: max(40cqw, 15rem);
+    --left: max(3cqw, var(--edge));
+    --head: var(--dw-page-top);
+    --base: var(--row, 98px);
+    --foot: calc(var(--base) + 12px);
+    --right: max(74px, env(safe-area-inset-right));
+    --split: calc(var(--left) + var(--mine) + 2cqw);
+  }
+  .v-summary .su-x-film[data-small='true'] { --head: calc(62px + env(safe-area-inset-top)); }
+  .v-summary .su-x-side { max-width: var(--mine); font-size: var(--dw-t-small); bottom: calc(var(--foot) + .4rem); }
+  .v-summary .su-x-film .su-next { right: 14px; bottom: var(--base); width: 48px; height: 48px; }
+  .v-summary .is-photo .su-x-frame, .v-summary .is-paper .su-x-frame {
+    left: var(--split); right: var(--right); top: var(--head); bottom: var(--base);
+  }
+  .v-summary .is-photo:not(.has-tree) .su-x-frame {
+    grid-template-rows: minmax(0, 1fr) auto; row-gap: .4rem;
+  }
+  .v-summary .is-photo:not(.has-tree) .su-x-photo {
+    height: 100%; width: auto; max-width: min(100%, var(--most));
+  }
+  .v-summary .is-photo:not(.has-tree) .su-x-photo-in { object-fit: contain; }
+  .v-summary .is-photo figcaption { position: static; margin: 0; text-align: center; }
+  .v-summary .su-x-layer figcaption, .v-summary .su-x-note { font-size: var(--dw-t-small); }
+  .v-summary .has-tree .su-x-frame { right: var(--edge); }
+  .v-summary .su-x-tree { width: 100cqw; display: flex; justify-content: space-around; align-items: start; }
+  .v-summary .su-x-last { position: static; translate: none; text-align: center; font-size: clamp(1rem, 5.2cqw, 1.65rem); }
+  .v-summary .su-x-last small { position: static; display: block; translate: none; margin-top: .2rem; font-size: clamp(.75rem, 3cqw, .9rem); line-height: 1.25; }
+  .v-summary .has-tree :is(.su-x-photo, .su-x-tree) {
+    --tall: min(100cqh - var(--branches, 5rem), (100cqw - 96px) / var(--ratio));
+  }
+  .v-summary .su-x-tree svg { top: var(--names, 3rem); height: calc(100% - var(--names, 3rem)); }
+  .v-summary .is-paper .su-x-frame { bottom: calc(var(--base) + 48px); }
+  .v-summary .is-paper figcaption { max-width: 100%; }
+  .v-summary .su-x-whole { right: var(--right); bottom: var(--base); }
+  .v-summary .su-x-items { left: var(--split); right: var(--right); top: var(--head); bottom: calc(var(--base) + 46px); font-size: min(4.6cqw, (100cqh - var(--head) - var(--base) - 46px) / (var(--n) * 1.26)); }
+  .v-summary .su-x-note { left: var(--split); right: var(--right); bottom: var(--base); }
+  .v-summary .su-x-items[data-many], .v-summary .su-x-items[data-many] + .su-x-note { padding: 0; }
+}
