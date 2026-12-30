@@ -173,7 +173,8 @@ for (const engine of [webkit, chromium]) {
     // A touch may never produce a click. Unrelated activations must still reach their own button.
     for (const viewport of [{width:1440,height:900}, {width:393,height:852}]) {
       await page.setViewportSize(viewport)
-      for (const scenario of ['omitted','cancelled','drag','other ID','mouse','distant legacy','expired legacy','near legacy','interleaved','delayed']) {
+      const interrupted = ['cancel','drag'].flatMap(gesture => ['before','after','reuse'].map(order => ({gesture,order})))
+      for (const scenario of [...interrupted,'omitted','cancelled','drag','other ID','mouse','distant legacy','expired legacy','near legacy','interleaved','delayed']) {
         await go('tree/fan/jon')
         await page.evaluate(async scenario => {
           const host = document.querySelector('.tree-host')
@@ -187,6 +188,21 @@ for (const engine of [webkit, chromium]) {
             ...point, pointerId:id, pointerType, isPrimary:true, detail:type === 'click' ? 1 : 0,
           }))
           send(a,'pointerdown',7,start)
+          if (scenario.gesture) {
+            const release = {...start, clientX:start.clientX+8}
+            if (scenario.gesture === 'cancel') send(a,'pointercancel',7,start)
+            else { send(a,'pointermove',7,release); send(a,'pointerup',7,release) }
+            const id = scenario.order === 'reuse' ? 7 : 8
+            send(c,'pointerdown',id,other)
+            if (scenario.order !== 'before') send(c,'pointerup',id,other)
+            if (id === 8) {
+              await new Promise(resolve => setTimeout(resolve,80))
+              if (send(a,'click',7,start)) throw Error('Stale click reached the portrait before the new click')
+            }
+            if (scenario.order === 'before') send(c,'pointerup',id,other)
+            send(a,'click',id,start)
+            return
+          }
           if (scenario === 'drag') send(a,'pointermove',7,other)
           send(a,scenario === 'cancelled' ? 'pointercancel' : 'pointerup',7,start)
           if (scenario === 'interleaved' || scenario === 'delayed') {

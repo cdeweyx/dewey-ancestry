@@ -479,9 +479,9 @@ export class Stage {
     const button = (el: Element | null) => el?.closest<HTMLElement>('.tree-p, .tree-over, .tree-quiet') ?? null
     const dragDistance = 6
     const clickWindow = 400
-    type Tap = { down: PointerEvent; el: HTMLElement | null; cancelled: boolean; end?: PointerEvent }
+    type Tap = { down: PointerEvent; el: HTMLElement | null; cancelled: boolean; end?: PointerEvent; exactOnly?: boolean }
     const taps = new Map<number, Tap>()
-    // A real mouse pointerdown clears the taps first. WebKit's compatibility
+    // A real mouse pointerdown clears the compatibility candidates. WebKit's compatibility
     // mousedown follows touchend directly, without a mouse pointerdown.
     let compatibilityDown = false
     h.addEventListener('mousedown', (e) => { compatibilityDown = e.isTrusted && taps.size > 0 }, on)
@@ -502,6 +502,7 @@ export class Stage {
         if (!compatibility && e.pointerType && e.pointerType !== 'touch') continue
         if (!compatibility && e.pointerId != null && e.pointerId !== id) continue
         if (compatibility || !e.pointerType || e.pointerId == null) {
+          if (tap.exactOnly) continue
           // WebKit shifted both axes by 13 CSS pixels in the phone fan.
           const near = (p: PointerEvent) => Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) <= 24
           if (!near(down) && !near(end)) continue
@@ -513,7 +514,13 @@ export class Stage {
     }
     h.addEventListener('pointerdown', (e) => {
       compatibilityDown = false
-      if (e.isPrimary || e.pointerType !== 'touch') taps.clear()
+      if (e.isPrimary || e.pointerType !== 'touch') {
+        // A cancelled gesture can still send a late click. Only its own touch ID can match it now.
+        for (const [id, tap] of taps) {
+          if (tap.cancelled && tap.end && id !== e.pointerId) tap.exactOnly = true
+          else taps.delete(id)
+        }
+      }
       if (this.scene?.mode === 'fan' && e.pointerType === 'touch') {
         for (const tap of taps.values()) tap.cancelled = true
         taps.set(e.pointerId, { down: e, el: button(document.elementFromPoint(e.clientX, e.clientY)), cancelled: !e.isPrimary })
