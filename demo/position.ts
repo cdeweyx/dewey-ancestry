@@ -1,0 +1,89 @@
+import { useLayoutEffect, useRef } from 'preact/hooks'
+import { href, type Route } from '../app/src/route.ts'
+
+interface Position {
+  hash: string
+  control: string
+  index: number
+  top: number
+  panel: number
+  tree: number
+  left: number
+}
+
+// The same profile can be opened from a list, a drawing, another profile or a
+// result. Remember the actual opener, including pointer clicks in Safari.
+export function useReadingPosition(route: Route) {
+  const positions = useRef(new Map<number, Position>())
+  const pending = useRef('')
+  const previous = useRef<Route>(route)
+  useLayoutEffect(() => {
+    const capture = (e: Event) => {
+      const target = (e.target as Element).closest<HTMLElement>('a, button, select, input')
+      if (!target) return
+      if (target.closest('.eras, .branch')) {
+        pending.current = target.closest('.branch') ? '.branch select' :
+          target.matches('select') ? '.eras select' : target.matches(':first-child') ? '.eras a:first-child' : '.eras a:last-child'
+        return
+      }
+      pending.current = ''
+      const key = target.dataset.key
+      const control = target.closest('.lookup') ? '.dw-find' : key ? '[data-key="' + CSS.escape(key) + '"]' :
+        target.matches('.row-of') ? '.row-of' : target.matches('a[href^="#/person/"]') ? 'main a[href^="#/person/"]' : ''
+      if (!control) return
+      const tree = document.querySelector('.v-tree')
+      positions.current.set(history.state?.trail?.length ?? 0, {
+        hash: location.hash, control, index: Math.max(0, [...document.querySelectorAll(control)].indexOf(target)),
+        top: document.querySelector('.reader')!.scrollTop, panel: document.querySelector('.note')?.scrollTop ?? 0,
+        tree: tree?.scrollTop ?? 0, left: tree?.scrollLeft ?? 0,
+      })
+    }
+    document.addEventListener('click', capture, true)
+    document.addEventListener('change', capture, true)
+    document.addEventListener('keydown', capture, true)
+    return () => {
+      document.removeEventListener('click', capture, true)
+      document.removeEventListener('change', capture, true)
+      document.removeEventListener('keydown', capture, true)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const reader = document.querySelector('.reader')!
+    const title = document.querySelector('h1')!
+    title.tabIndex = -1
+    const last = previous.current
+    previous.current = route
+    const saved = last.at === 'person' && positions.current.get(history.state?.trail?.length ?? 0)
+    const next = pending.current && document.querySelector<HTMLElement>(pending.current)
+    pending.current = ''
+    if (saved && saved.hash === location.hash) {
+      const restore = () => {
+        reader.scrollTop = saved.top
+        document.querySelector('.note')?.scrollTo(0, saved.panel)
+        document.querySelector('.v-tree')?.scrollTo(saved.left, saved.tree)
+        const opener = document.querySelectorAll<HTMLElement>(saved.control)[saved.index]
+        if (opener) opener.focus({ preventScroll: true })
+        return !!opener
+      }
+      if (!restore()) {
+        // The shared drawing measures the available space before adding buttons.
+        const observer = new MutationObserver(() => { if (restore()) observer.disconnect() })
+        observer.observe(reader, { subtree: true, childList: true })
+        return () => observer.disconnect()
+      }
+      return
+    }
+    if (next) {
+      next.focus({ preventScroll: true })
+      next.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    title.focus({ preventScroll: true })
+    if (route.at === 'view' && route.view === 'places' && route.path.length) {
+      title.scrollIntoView({ block: 'start' })
+    } else {
+      reader.scrollTop = 0
+    }
+  }, [href(route)])
+}
