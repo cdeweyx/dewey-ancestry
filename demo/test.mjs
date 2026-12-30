@@ -103,7 +103,7 @@ for (const engine of [webkit, chromium]) {
       await page.goto(base+'index.html')
     }
     // Fulfill only requests for the built page and its assets. No server or outbound traffic.
-    await context.route('**/*', async r => {
+    const serve = async r => {
       const url = r.request().url()
       const file = url.slice(base.length)
       if (!url.startsWith(base) || !licenses.includes(file) && !/^(index\.html|assets\/[\w-]+\.(css|js|woff2|webp))$/.test(file)) {
@@ -117,7 +117,8 @@ for (const engine of [webkit, chromium]) {
         assert(!/https?:\/\/|localhost|\/alive|navigator\.share|localStorage|WebSocket|fetch\(/i.test(code))
       }
       return r.fulfill({ body, contentType: mime[extname(file)] })
-    })
+    }
+    await context.route('**/*', serve)
     const go = async path => {
       await page.evaluate(async path => {
         if (location.hash !== '#/'+path) {
@@ -129,6 +130,102 @@ for (const engine of [webkit, chromium]) {
         await document.fonts.ready
       }, path)
     }
+    // A touch near a portrait can produce a click on its button instead of the painted arc.
+    page = await browser.newPage({ viewport: {width:393,height:852}, deviceScaleFactor:2, isMobile:true, hasTouch:true })
+    page.setDefaultTimeout(4500)
+    await page.route('**/*', serve)
+    await page.goto(base+'index.html')
+    for (const [path,x,y,id] of [
+      ['tree/fan/jon',211,375,'lyanna'], ['tree/fan/jon',208,398,'lyanna'], ['tree/fan/jon',216,370,'lyanna'],
+      ['tree/fan/jon',123,375,'rhaegar'], ['tree/fan/jon',210,335,'rickard'],
+      ['tree/fan',241,375,'catelyn'], ['tree/fan/robin',211,375,'lysa'],
+    ]) {
+      await go(path)
+      await page.touchscreen.tap(x,y)
+      await page.locator('.tree-card').tap()
+      await page.waitForURL('**/index.html#/person/'+id)
+    }
+    await go('tree/fan/jon')
+    await page.touchscreen.tap(182,375)
+    await page.waitForURL('**/index.html#/person/jon')
+    await go('tree/fan/jon')
+    const portrait = page.locator('.tree-p[data-key="jon"]')
+    // Simulate a stray compatibility click after a gesture, even if the browser omits it.
+    await portrait.evaluate(el => {
+      const send = (type, x = 182, id = 1) => el.dispatchEvent(new PointerEvent(type, {
+        bubbles:true, pointerType:'touch', pointerId:id, isPrimary:id === 1, clientX:x, clientY:375,
+      }))
+      for (const gesture of ['cancel','drag','multitouch']) {
+        send('pointerdown')
+        if (gesture === 'drag') send('pointermove',211)
+        if (gesture === 'multitouch') { send('pointerdown',211,2); send('pointerup',211,2) }
+        send(gesture === 'cancel' ? 'pointercancel' : 'pointerup')
+        if (el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:182,clientY:375}))) throw Error(gesture)
+      }
+    })
+    await portrait.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    await page.waitForURL('**/index.html#/person/lyanna')
+    await page.setViewportSize({width:1440,height:900})
+    await go('tree/fan/jon')
+    await page.touchscreen.tap(780,585)
+    await page.waitForURL('**/index.html#/person/lyanna')
+    // A touch may never produce a click. Unrelated activations must still reach their own button.
+    for (const viewport of [{width:1440,height:900}, {width:393,height:852}]) {
+      await page.setViewportSize(viewport)
+      const interrupted = ['cancel','drag'].flatMap(gesture => ['before','after','reuse'].map(order => ({gesture,order})))
+      for (const scenario of [...interrupted,'omitted','cancelled','drag','other ID','mouse','distant legacy','expired legacy','near legacy','interleaved','delayed']) {
+        await go('tree/fan/jon')
+        await page.evaluate(async scenario => {
+          const host = document.querySelector('.tree-host')
+          const a = host.querySelector('.tree-p[data-key="jon"]'), c = host.querySelector('.tree-p[data-key="rickard"]')
+          const at = el => {
+            const r = el.getBoundingClientRect()
+            return { clientX:r.x+r.width/2, clientY:r.y+r.height/2, bubbles:true, cancelable:true }
+          }
+          const start = at(a), other = at(c)
+          const send = (el,type,id,point,pointerType = 'touch') => el.dispatchEvent(new PointerEvent(type, {
+            ...point, pointerId:id, pointerType, isPrimary:true, detail:type === 'click' ? 1 : 0,
+          }))
+          send(a,'pointerdown',7,start)
+          if (scenario.gesture) {
+            const release = {...start, clientX:start.clientX+8}
+            if (scenario.gesture === 'cancel') send(a,'pointercancel',7,start)
+            else { send(a,'pointermove',7,release); send(a,'pointerup',7,release) }
+            const id = scenario.order === 'reuse' ? 7 : 8
+            send(c,'pointerdown',id,other)
+            if (scenario.order !== 'before') send(c,'pointerup',id,other)
+            if (id === 8) {
+              await new Promise(resolve => setTimeout(resolve,80))
+              if (send(a,'click',7,start)) throw Error('Stale click reached the portrait before the new click')
+            }
+            if (scenario.order === 'before') send(c,'pointerup',id,other)
+            send(a,'click',id,start)
+            return
+          }
+          if (scenario === 'drag') send(a,'pointermove',7,other)
+          send(a,scenario === 'cancelled' ? 'pointercancel' : 'pointerup',7,start)
+          if (scenario === 'interleaved' || scenario === 'delayed') {
+            send(c,'pointerdown',8,other)
+            if (scenario === 'interleaved') send(host,'click',7,start)
+            send(c,'pointerup',8,other)
+            if (scenario === 'delayed') send(host,'click',7,start)
+            send(a,'click',8,other)
+          } else if (scenario === 'near legacy') {
+            send(c,'pointerdown',8,other)
+            send(c,'pointerup',8,other)
+            a.dispatchEvent(new MouseEvent('click',{...other, clientX:other.clientX-13, clientY:other.clientY-13, detail:1}))
+          } else if (scenario.endsWith('legacy')) {
+            const expired = scenario === 'expired legacy'
+            if (expired) await new Promise(resolve => setTimeout(resolve,500))
+            c.dispatchEvent(new MouseEvent('click',{...(expired ? start : other), detail:1}))
+          } else if (scenario === 'mouse') send(c,'click',7,start,'mouse')
+          else send(c,'click',9,scenario === 'other ID' ? start : other)
+        },scenario)
+        await page.waitForURL('**/index.html#/person/rickard')
+      }
+    }
+    console.log(engine.name(), 'fan touch passed')
     const check = async path => {
       await go(path)
       const report = await page.evaluate(async ({readme,base,licenses}) => {
