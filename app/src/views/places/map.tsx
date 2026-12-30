@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useTextScale } from '../../ui/text-scale.ts'
 import type { Family } from '../../data/family.ts'
 import { during, leaders, type Places, type Stay, unplaced, type Voyage, type Way } from './count.ts'
 import type { Close, Files, Land } from './files.ts'
@@ -16,7 +17,7 @@ const EDGE = 16
 /** What each of somebody's own places keeps clear on every side, and the room a ship's name takes above or below its line. */
 const CLEAR = 16, SAID = 34
 /** What the years take of the window's right side, and the little more that names keep clear. */
-const YEARS = 117, YEARS_AIR = 9
+const YEARS_AIR = 9
 /** Where the arrow sits for a place past the window's left edge. */
 const PAST = 22
 
@@ -51,6 +52,8 @@ const warm = (l: Land | undefined, width: number) => { if (!l || warmed.has(l.si
 interface Props { f: Family; /** whoever is being looked for, or whose page is open */ lit: ReadonlySet<string> | null; places: Places; files: Files; /** what's open over it: a district's id, `crossings`, or nothing */ open: string; /** the town in it, or the ship, whose page is open */ part: string | null; still: boolean; start: number; /** the room a person's page takes */ right: number; /** the room Find Someone takes */ looking: number; /** the room a place's page takes */ side: number; onPlace(path: string[]): void; /** its picture didn't come */ onGone(): void }
 /** The computer's map: one painted picture, held still while the years run. A place opens by moving in close, and the browser does all the moving by itself. */
 export function PlacesMap({ f, lit, places, files, open, part, still, start, right, looking, side, onPlace, onGone }: Props) {
+  const text = useTextScale(), YEARS = Math.max(117, 51 * text + 66)
+  const countHeight = 19 * text, shipSize = 19 * text
   // What an open page leaves of the map, from the frame's own numbers.
   const edge = useRef({ top: 0, side: 0, foot: 0 }), roomIn = (W: number, H: number): Box => [24, edge.current.top, W - side - edge.current.side, H - edge.current.foot]
   const lands = files.lands!, box = useRef<HTMLDivElement>(null), [size, setSize] = useState<[number, number] | null>(null), [age, setAge] = useState<number | null>(null), [, fonts] = useState(0)
@@ -75,6 +78,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   const theirs = right > 0 && lit ? spots.filter((s) => !dims(lit, s.a.stays)) : [], aboard = right > 0 && lit ? routes.filter((r) => r.ships.some((s) => s.people.some((id) => lit.has(id)))) : [], life = theirs.length + aboard.length > 0
   const at = life && !(theirs.length === 1 && theirs[0].a.id === open && !aboard.length) ? '' : open
   const area = places.byId.get(at), near: Close | undefined = area && lands.close[area.id], [W, H] = size ?? [0, 0]
+  // When the view bar grows into the bottom link, give that link its own row.
+  const lift = W / 2 < 560 * text + 32
   const scene = !size ? null : sceneOf()
   function sceneOf(): Scene {
     const chosen = at === 'crossings' && files.atlas.voyages.some((v) => v.id === part) ? part : null
@@ -83,7 +88,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       const mid = spots.find((s) => s.a === area)?.m ?? [720, 450], cam = near ? close(W, H, near, room) : { k: home.k * LOOK.nearer, x: Math.min(mx - mid[0] * home.k * LOOK.nearer, -lands.map.x * home.k * LOOK.nearer), y: my - mid[1] * home.k * LOOK.nearer }
       const towns = area.parts.filter((p) => p.lat != null && p.lon != null), many = towns.length > 20, marks: Mark[] = []
       const add = (id: string, path: string[], name: string, around: boolean, stays: Stay[], x: number, y: number) => {
-        const n = stays.length, r = 4 + 1.3 * Math.sqrt(n), px = n > 6 ? 26 : many ? 20 : 22, say = `${around ? 'Around ' : ''}${around ? name.replace(/^The /, 'the ') : name}`
+        const n = stays.length, r = 4 + 1.3 * Math.sqrt(n), px = (n > 6 ? 26 : many ? 20 : 22) * text, say = `${around ? 'Around ' : ''}${around ? name.replace(/^The /, 'the ') : name}`
         marks.push({ id, path, name: [say], count: '', n, say: markSay(f, name, around, stays, stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * (around ? r * 1.7 : r), kind: around ? 'around' : 'town', look: null, w: wide(say, px, 'Goudy') + 6, h: px + 4, side: 'r', dim: dims(lit, stays) })
       }
       for (const p of towns) add(`${area.id}/${p.id}`, [area.id, p.id], p.name, p.around, p.stays, ...toPlane(p.lat!, p.lon!))
@@ -92,16 +97,16 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
     }
     // A person's page covers the right of the map, so the map makes room for everywhere they lived and every ship they came on.
     const sizeOf = (big: boolean, n: number, scale: number) => (big ? scale * Math.min(LOOK.most, Math.max(LOOK.least, LOOK.grow * Math.sqrt(n))) : LOOK.dot)
-    const own = at || !life ? [] : [...theirs.map(({ a, m, at: put }): Own => { const big = lead.has(a), r = sizeOf(big, a.stays.length, scaleOf(home.k)), half = (big ? Math.max(r, wide(a.name, 28, 'Goudy') / 2) : r) + CLEAR; return { x: put?.x ?? m[0], y: put?.y ?? m[1], needs: [half, r + CLEAR, half, r + (big ? 66 : CLEAR)] } }), ...aboard.flatMap((r) => r.line.way.map(([x, y]): Own => ({ x, y, needs: [CLEAR, SAID, CLEAR, SAID] })))]
+    const own = at || !life ? [] : [...theirs.map(({ a, m, at: put }): Own => { const big = lead.has(a), r = sizeOf(big, a.stays.length, scaleOf(home.k)), half = (big ? Math.max(r, wide(a.name, 28 * text, 'Goudy') / 2) : r) + CLEAR; return { x: put?.x ?? m[0], y: put?.y ?? m[1], needs: [half, r + CLEAR, half, r + (big ? 66 * text : CLEAR)] } }), ...aboard.flatMap((r) => r.line.way.map(([x, y]): Own => ({ x, y, needs: [CLEAR, SAID * text, CLEAR, SAID * text] })))]
     const build = (cam: Cam, year: number | null): Mark[] => {
       const marks: Mark[] = [], small = cam.k < 0.95, scale = scaleOf(cam.k)
       for (const { a, m, at: put } of spots) {
         const now = year === null ? a.stays : during(a.stays, year, year + AGE - 1), n = now.length; if (!n) continue
         const big = lead.has(a), r = sizeOf(big, n, scale), dim = dims(lit, a.stays)
-        const px = !big ? 17 : a.first && year === null ? (cam.k < 0.85 ? 28 : 32) : r > 45 * scale ? 28 : 23, name = big && put?.wrap ? a.name.split(/ (?=\S+$)/) : [a.name], [x, y] = put ? [put.x, put.y] : m
+        const px = (!big ? 17 : a.first && year === null ? (cam.k < 0.85 ? 28 : 32) : r > 45 * scale ? 28 : 23) * text, name = big && put?.wrap ? a.name.split(/ (?=\S+$)/) : [a.name], [x, y] = put ? [put.x, put.y] : m
         // A name beside its circle in the whole map goes under it once the circle is small.
         const want = big && put?.side === 'l' && r < 50 ? 'b' : put?.side ?? files.atlas.sides?.[a.id]
-        marks.push({ id: a.id, path: [a.id], name, count: big ? people(n) : '', n, say: markSay(f, a.name, false, now, a.stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * r, kind: big ? 'lead' : 'dot', look: big ? lookOf(f, files, a.id, undefined, true) : null, round: big ? lands.round[a.id] : undefined, w: Math.max(...name.map((t) => wide(t, px, 'Goudy')), big ? wide(people(n), 15, 'Hanken') : 0) + 2, h: big ? px * name.length + 19 : 18, under: big ? { w: wide(people(n), 15, 'Hanken'), h: 19 } : undefined, side: want ?? 'r', lean: (small && put?.lean) || 0, waits: !big && year === null && n < LOOK.few && !(own.length && !dim), dim })
+        marks.push({ id: a.id, path: [a.id], name, count: big ? people(n) : '', n, say: markSay(f, a.name, false, now, a.stays), px, x: x * cam.k + cam.x, y: y * cam.k + cam.y, d: 2 * r, kind: big ? 'lead' : 'dot', look: big ? lookOf(f, files, a.id, undefined, true) : null, round: big ? lands.round[a.id] : undefined, w: Math.max(...name.map((t) => wide(t, px, 'Goudy')), big ? wide(people(n), 15 * text, 'Hanken') : 0) + 2, h: big ? px * name.length + countHeight : 18 * text, under: big ? { w: wide(people(n), 15 * text, 'Hanken'), h: countHeight } : undefined, side: want ?? 'r', lean: (small && put?.lean) || 0, waits: !big && year === null && n < LOOK.few && !(own.length && !dim), dim })
       }
       return marks
     }
@@ -119,8 +124,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       const v = r.ships[0]; if (age !== null && !r.ships.some((s) => s.year >= age && s.year < age + AGE)) return []
       const thin = (small && r.line.narrow) || r.line, drop = small ? thin.drop ?? 0 : 0, l = { ...thin, way: thin.way.map(([x, y]): [number, number] => [x, y + drop]) }, at = (p: [number, number]): [number, number] => [p[0] * cam.k + cam.x, p[1] * cam.k + cam.y], way = bends(l.way.map(at)), long = lengthOf(way), mine = !!chosen && r.ships.some((s) => s.id === chosen), theirs = !!lit && r.ships.some((s) => s.people.some((id) => lit.has(id))), fade = l.fade?.map(([x, y]) => at([x, y + drop])) as Ship['fade'], name = `${r.ships.map((s) => s.ship).join(' and ')}, ${v.year}`
       const named = (t: number, dy = l.dy): Ship => {
-        const p = along(way, t), half = wide(name, 19, 'Goudy') / 2 / long, p1 = along(way, Math.max(0, t - half)), q = along(way, Math.min(0.999, t + half)); let turn = (Math.atan2(p1[1] - q[1], p1[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
-        return { id: `${i}`, name, on: r.ships, landed: v.landed, dim: chosen ? !mine : !!lit && !theirs, kept: mine || (!!right && theirs), ends: [way[0][0], way.at(-1)![3]], d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, fade: v.landed ? null : fade ?? [along(way, .62), along(way, .96)], to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
+        const p = along(way, t), half = wide(name, shipSize, 'Goudy') / 2 / long, p1 = along(way, Math.max(0, t - half)), q = along(way, Math.min(0.999, t + half)); let turn = (Math.atan2(p1[1] - q[1], p1[0] - q[0]) * 180) / Math.PI; if (turn > 90) turn -= 180; if (turn < -90) turn += 180
+        return { id: `${i}`, name, on: r.ships, landed: v.landed, dim: chosen ? !mine : !!lit && !theirs, kept: mine || (!!right && theirs), ends: [way[0][0], way.at(-1)![3]], d: `M${way[0][0]}${way.map((g) => `C${g[1]} ${g[2]} ${g[3]}`).join('')}`, fade: v.landed ? null : fade ?? [along(way, .62), along(way, .96)], to: at(l.way.at(-1)!), x: p[0], y: p[1], turn, dy: dy * text, at: (more, over) => named(l.t + more, over ? -10 : l.dy) }
       }
       return [named(l.t)]
     })
@@ -134,8 +139,8 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
   }
   /** Where every name goes, clear of the frame's own controls and of each other. With somebody's page open (`life`), their own places and ships go first. */
   function place(s: Scene, taken: Box | null, life = false): Scene {
-    const blocked: Box[] = [[0, 0, 246, 80], [W - 236, 0, W, 74], [W / 2 - 350, H - 80, W / 2 + 350, H], ...(s.id === 'all' ? [yearsBox(W, H), [0, H - 70, 240, H]] as Box[] : []), ...(taken ? [taken] : [])]
-    const said = (q: Ship): Box[] => { const w = wide(q.name, 19, 'Goudy') / 2, a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5 - 2, y - 17, x + w / 5 + 2, y + 7] }) }
+    const blocked: Box[] = [[0, 0, 246, 80], [W - 236 * text, 0, W, 74], [W / 2 - 350 * text, H - 80, W / 2 + 350 * text, H], ...(s.id === 'all' ? [yearsBox(W, H), [0, H - (lift ? 144 : 80), 240 * text, H]] as Box[] : []), ...(taken ? [taken] : [])]
+    const said = (q: Ship): Box[] => { const w = wide(q.name, shipSize, 'Goudy') / 2, a = (q.turn * Math.PI) / 180; return [-0.8, -0.4, 0, 0.4, 0.8].map((t): Box => { const x = q.x + Math.cos(a) * w * t - Math.sin(a) * q.dy, y = q.y + Math.sin(a) * w * t + Math.cos(a) * q.dy; return [x - w / 5 - 2, y - 17 * text, x + w / 5 + 2, y + 7 * text] }) }
     const wider = (b: Box, by: number): Box => [b[0] - by, b[1] - by, b[2] + by, b[3] + by]
     // The most room first, then less, before it would ever touch one.
     const spotsFor = (q: Ship) => [q, ...[0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.09, 0.12, -0.12, 0.18, -0.18, 0.24, -0.24, 0.3, 0.36].map((t) => q.at(t)), ...[0.06, 0.1, -0.1, 0.2].map((t) => q.at(t, true))]
@@ -146,11 +151,19 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
       const past = marks.filter((m) => m.kind === 'far'), dots = marks.filter((m) => !m.waits && m.kind !== 'far').map((m): Dot => ({ id: m.id, lead: m.kind === 'lead', n: m.n, x: m.x, y: m.y, r: m.kind === 'around' ? 4 : m.d / 2, w: m.w, h: m.h, under: m.under, side: m.side, lean: m.lean, soft: m.kind === 'around' }))
       // A ship's name slides along its line until it's clear of the places that lead and of every other ship's. One with no room at all isn't said.
       const pics = dots.filter((q) => q.lead), firm = life && marks.some((m) => !m.dim) ? dots : pics, first = lay(firm, W, H, all), sure = firm.flatMap((q) => (['none', 'under'].includes(first.get(q.id)!) ? [] : linesOf(q, first.get(q.id)!))), told: Box[] = []
-      const meets = (q: Ship, by: number) => said(q).some((a) => all.some((b) => cross(a, b)) || told.some((b) => cross(a, wider(b, 4))) || sure.some((b) => cross(a, wider(b, by))) || firm.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r + by))
-      const done = ships.map((q) => { const spots = spotsFor(q); for (const by of [10, 7, 4]) { const to = spots.find((x) => !meets(x, by)); if (to) { told.push(...said(to)); return to } } return { ...q, unsaid: true } })
+      const meets = (q: Ship, by: number, keepNames = true) => said(q).some((a) => all.some((b) => cross(a, b)) || told.some((b) => cross(a, wider(b, 4))) || (keepNames && sure.some((b) => cross(a, wider(b, by)))) || firm.some((p) => Math.hypot(p.x - Math.max(a[0], Math.min(p.x, a[2])), p.y - Math.max(a[1], Math.min(p.y, a[3]))) < p.r + by))
+      const done = ships.map((q) => {
+        const spots = spotsFor(q)
+        // With larger type, move a place name to another side before losing a crossing.
+        for (const by of [10, 7, 4, ...(text > 1 ? [0] : [])]) {
+          const to = spots.find((x) => !meets(x, by || 4, by > 0))
+          if (to) { told.push(...said(to)); return to }
+        }
+        return { ...q, unsaid: true }
+      })
       const reach = (m: Mark) => m.x + m.d / 2 + GAP + m.w, level = edgeSpots(past.map((m) => ({ id: m.id, y: m.y, w: reach(m) })), H, [...all, ...sure, ...told, ...pics.flatMap(roundOf)])
       for (const m of past) m.y = level.get(m.id)!
-      const sides = lay(dots, W, H, [...all, ...past.map((m): Box => [0, m.y - 13, reach(m), m.y + 13])], told)
+      const sides = lay(dots, W, H, [...all, ...(text > 1 ? told : []), ...past.map((m): Box => [0, m.y - 13, reach(m), m.y + 13])], told)
       for (const m of marks) m.side = m.kind === 'far' ? 'r' : sides.get(m.id) ?? 'under'
       words.push(...told, ...dots.flatMap((q) => [...roundOf(q), ...(['none', 'under'].includes(sides.get(q.id)!) ? [] : linesOf(q, sides.get(q.id)!))])); return done
     }
@@ -210,7 +223,7 @@ export function PlacesMap({ f, lit, places, files, open, part, still, start, rig
         {[...ages, null].map((y) => <label key={y ?? 'all'}><input type="radio" name="pl-age" checked={age === y} onChange={() => setAge(y)} aria-label={y === null ? 'All Years' : `${y} to ${y + AGE - 1}`} /><span class="dw-years-one">{y ?? 'All'}</span></label>)}
       </fieldset>}
       <p class="pl-quiet" role="status">{age === null || open ? '' : `${n} ${n === 1 ? 'place' : 'places'}, ${age} to ${age + AGE - 1}`}</p>
-      {!open && age === null && nobody > 0 && <button class="pl-lost" data-place="somewhere" onClick={() => onPlace(['somewhere'])}><span class="dw-link">{cantPlace(nobody)}</span></button>}
+      {!open && age === null && nobody > 0 && <button class="pl-lost" style={lift ? { bottom: 'var(--edge-of-bar)' } : undefined} data-place="somewhere" onClick={() => onPlace(['somewhere'])}><span class="dw-link">{cantPlace(nobody)}</span></button>}
     </div>
   )
 }
@@ -230,7 +243,8 @@ function Marks({ s, chosen, onPlace, look, still, end, leaving }: { s: Scene; /*
     const near = s.marks.filter((m) => m.kind !== 'lead' && m.kind !== 'far').sort((a, b) => far(a) - far(b))[0]
     setFound(near?.side === 'under' && far(near) <= (on && on.dataset.mark !== near.id ? LOOK.over : LOOK.found) ? near.id : null)
   }
-  const sideOf = (m: Mark): Side => (m.id !== found ? m.side : m.x + m.d / 2 + GAP + m.w > end - 8 ? 'l' : 'r')
+  const left = (m: Mark) => m.x + m.d / 2 + GAP + m.w > end - 8
+  const sideOf = (m: Mark): Side => (m.id !== found ? m.side : left(m) ? 'l' : 'r')
   return (
     <div class={`pl-marks${leaving ? ' is-leaving' : ''}`} ref={box} inert={leaving || undefined} onPointerMove={point} onPointerLeave={() => setFound(null)}>
       {s.ships.length > 0 && <svg class="pl-ways" aria-hidden="true">{s.ships.map((r) => <g key={r.id} mask={r.fade ? `url(#pl-fade-${r.id})` : undefined} class={r.dim ? 'is-dim' : undefined}>
@@ -238,13 +252,13 @@ function Marks({ s, chosen, onPlace, look, still, end, leaving }: { s: Scene; /*
         <path class="pl-way-edge" d={r.d} /><path d={r.d} />{r.landed && <circle cx={r.to[0]} cy={r.to[1]} r="4.8" />}
       </g>)}</svg>}
       {s.marks.map((m) => (
-        <button key={m.id} class={`pl-mark is-${m.kind}${m.dim ? ' is-dim' : ''}${m.id === found ? ' is-found' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side={sideOf(m)} aria-label={m.say} aria-current={chosen === m.id || undefined} style={{ transform: `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px)`, '--r': `${(m.d / 2).toFixed(1)}px`, '--gap': `${GAP}px`, '--lean': `${m.lean ?? 0}px`, '--px': `${m.px}px` } as CSSProperties}
+        <button key={m.id} class={`pl-mark is-${m.kind}${m.dim ? ' is-dim' : ''}${m.id === found ? ' is-found' : ''}`} data-mark={m.id} data-place={m.path.join('/')} data-side={sideOf(m)} data-left={left(m) || undefined} aria-label={m.say} aria-current={chosen === m.id || undefined} style={{ transform: `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px)`, '--r': `${(m.d / 2).toFixed(1)}px`, '--gap': `${GAP}px`, '--lean': `${m.lean ?? 0}px`, '--px': `${m.px}px` } as CSSProperties}
           onPointerEnter={() => look(m)} onFocus={() => look(m)} onClick={() => onPlace(m.path)}>
-          {m.look ? <Circle look={m.look} round={m.round} d={m.d} /> : <i />}
+          {m.look ? <Circle name={m.name.join(' ')} look={m.look} round={m.round} d={m.d} /> : <i />}
           <span class="pl-name">{m.name.map((t, i) => <b key={i}>{t}</b>)}{m.count && <small>{m.count}</small>}</span>
         </button>
       ))}
-      {s.ships.filter((r) => !r.unsaid).map((r) => <p key={r.id} class={`pl-ship${r.dim ? ' is-dim' : ''}`} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg) translate(-50%,${r.dy - 29}px)` }}>{r.on.map((v, i) => { const to = `crossings/${v.id}`, last = i === r.on.length - 1; return <span key={v.id}>{i > 0 && ' and '}<button data-place={to} aria-label={`${v.ship}, ${v.year}, a crossing`} aria-current={chosen === to || undefined} onClick={() => onPlace(['crossings', v.id])}><span>{v.ship}{last && `, ${v.year}`}</span></button></span> })}</p>)}
+      {s.ships.filter((r) => !r.unsaid).map((r) => <p key={r.id} class={`pl-ship${r.dim ? ' is-dim' : ''}`} style={{ transform: `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) rotate(${r.turn.toFixed(1)}deg) translate(-50%, calc(${r.dy - 12}px - 1rem))` }}>{r.on.map((v, i) => { const to = `crossings/${v.id}`, last = i === r.on.length - 1; return <span key={v.id}>{i > 0 && ' and '}<button data-place={to} aria-label={`${v.ship}, ${v.year}, a crossing`} aria-current={chosen === to || undefined} onClick={() => onPlace(['crossings', v.id])}><span>{v.ship}{last && `, ${v.year}`}</span></button></span> })}</p>)}
     </div>
   )
 }

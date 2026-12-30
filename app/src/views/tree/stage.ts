@@ -25,6 +25,8 @@ export interface Hooks {
   face(n: Node): { src: string; w: number }[] | null
 }
 export interface Show {
+  /** Initial magnification of the desktop tree for larger text. */
+  text?: number
   /** whose line down to Conor is lit */
   picked: string | null
   /** what an open page covers */
@@ -157,6 +159,11 @@ export class Stage {
     this.size()
     if (grew) this.scroller()?.scrollBy({ top: grew, behavior: 'instant' })
     this.aim(cut || first)
+    if (opts.text && opts.text > 1) {
+      // Use the usual camera so keys, a wheel and a drag can reach the entire drawing.
+      const n = scene.nodes.find((n) => n.id === opts.picked && n.label) ?? scene.nodes.find((n) => n.key === scene.focus)!
+      this.closer(opts.text, { x: n.x * this.home.z + this.home.x, y: this.host.clientHeight }, cut || first)
+    }
     this.people(first && !this.quick); this.fit()
     // with less motion nobody travels, so the next drawing fades in where the last one was
     if (this.still && before && before !== scene) this.host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' })
@@ -266,7 +273,19 @@ export class Stage {
   }
   private clear() { for (const el of this.unnamed.values()) el.remove(); this.unnamed.clear() }
   /** A picture that doesn't come is asked for twice more. After that it's a name with no picture, and still opens. */
-  private mind(img: HTMLImageElement, b: Body) { let tries = 0, good = ''; img.onload = () => { good = img.src; tries = 0 }; img.onerror = () => { if (++tries > 2 || !img.isConnected) { if (good) img.src = good; else b.face?.classList.add('is-lost'); return } setTimeout(() => { img.src = ''; img.src = b.pic }, 800 * tries) } }
+  private mind(img: HTMLImageElement, b: Body) {
+    let tries = 0, good = ''
+    img.onload = () => { good = img.src; tries = 0; img.parentElement?.classList.remove('is-lost') }
+    img.onerror = () => {
+      if (!img.isConnected) return
+      if (++tries > 2) {
+        if (good && good !== img.src) img.src = good
+        else img.parentElement?.classList.add('is-lost')
+        return
+      }
+      setTimeout(() => { if (img.isConnected && !img.naturalWidth) img.src = b.pic }, 800 * tries)
+    }
+  }
 
   private dressOver(o: Over) {
     let el = this.overs.get(o.root); if (!el) { el = tag('button', 'tree-over') as HTMLButtonElement; el.type = 'button'; this.overs.set(o.root, el) }
@@ -458,7 +477,7 @@ export class Stage {
   /** How far the drawing may be moved. When all of it fits, it doesn't. */
   private bounds(z: number) {
     const w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, e = this.edges(), one = (a: number, b: number, room: number, rest: number, pad: number) => { const lo = room - pad - b * z, hi = pad - a * z; return z <= this.home.z * 1.001 ? [rest, rest] : lo < hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2] }
-    const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, this.home.y, 110); return { x0, x1, y0, y1 }
+    const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, this.home.y, (this.opts.text ?? 1) > 1 ? 148 : 110); return { x0, x1, y0, y1 }
   }
   private edgeOf: { s: Scene; b: Box } | null = null
   private edges(): Box { const s = this.scene!; if (this.edgeOf?.s !== s && s.mode === 'fan') { const f = s as FanScene; this.edgeOf = { s, b: { x0: f.cx - f.far, x1: f.cx + f.far, y0: f.cy - f.far, y1: f.cy + (f.wheel ? f.far : look.conor + 40) } } } if (this.edgeOf?.s !== s) { const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; for (const n of s.nodes) { const q = pressBox(n, 0); b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.y0 = Math.min(b.y0, q.y0); b.y1 = Math.max(b.y1, q.y1) } this.edgeOf = { s, b } } return this.edgeOf.b }

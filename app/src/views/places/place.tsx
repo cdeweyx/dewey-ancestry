@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { kinWord, nameFor } from '../../data/words.ts'
-import { altFor, faceOf, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
+import { altFor, Round, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { Unsure, Words } from '../../ui/unsure.tsx'
 import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Span, type Stay, unplaced } from './count.ts'
 import type { Chapter, Paragraph, Files } from './files.ts'
@@ -94,10 +94,10 @@ function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common,
   useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, face = faceOf(p)?.face, name = nameFor(f, p), who = kinWord(f, p), says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
+      const p = s.person, name = nameFor(f, p), who = kinWord(f, p), says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
         <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
-        {face && <span class="dw-round is-small"><img loading="lazy" alt="" src={face[0].src} decoding="async" draggable={false} /></span>}
+        <Round p={p} />
       </button></li>
     })}</ul>
   )

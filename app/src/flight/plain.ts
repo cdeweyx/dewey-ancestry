@@ -1,5 +1,6 @@
 // A plain view from above, drawn without maps or WebGL. It runs the made-up family in tests, and it's what people see
 // if the real flight can't start on their device. Same functions as the real one.
+import { watchTextScale } from '../ui/text-scale.ts'
 import type { Person } from '../data/types.ts'
 import type { CreateFlight, Flight, FlightEvents, Inset } from './types.ts'
 
@@ -47,6 +48,9 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
   const fns: { [K in keyof FlightEvents]?: ((e: FlightEvents[K]) => void)[] } = {}
   const emit = <K extends keyof FlightEvents>(k: K, e: FlightEvents[K]) => fns[k]?.forEach((f) => f(e))
   const names = new Map<string, HTMLElement>()
+  let textScale = 1
+  const stopWatching = watchTextScale((scale) => { textScale = scale; dirty = true })
+  document.fonts.ready.then(() => { dirty = true })
 
   const size = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -109,14 +113,17 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
       if (im?.complete && im.naturalWidth && r > 6) { g.save(); g.clip(); const k = (r * 2) / Math.min(im.naturalWidth, im.naturalHeight); g.drawImage(im, d.sx - (im.naturalWidth * k) / 2, d.sy - (im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); g.restore() }
       g.lineWidth = lit.has(d.p.id) ? 4 : Math.max(1, r * 0.08); g.strokeStyle = lit.has(d.p.id) ? '#ff6a50' : solid ? '#ffffff' : '#ffffff99'; g.stroke()
     }
+    // Match .plain-name, including its padding. Keep a label over its dot even at the edge.
+    g.font = `620 ${14.96 * textScale}px Hanken, system-ui, sans-serif`
+    const h = 27 * textScale
     for (const d of [...list].sort((a, b) => Number(lit.has(b.p.id)) - Number(lit.has(a.p.id)) || b.sr - a.sr)) {
       if (d.sr < 15 && !(lit.has(d.p.id) && d.sr > 4)) continue
-      const text = words?.(d.p.id)?.name ?? d.p.name.short, w = text.length * 8.4 + 22, x = d.sx - w / 2, y = d.sy + d.sr + 5
-      if (x < 4 || x + w > W - 4 || y > H - 20 || boxes.some((b) => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + 27 > b[1])) continue
-      boxes.push([x, y, w, 27]); used.add(d.p.id)
+      const text = words?.(d.p.id)?.name ?? d.p.name.short, w = g.measureText(text).width + 22 * textScale, x = clamp(d.sx - w / 2, 4, W - w - 4), y = d.sy + d.sr + 5
+      if (d.sx < 0 || d.sx > W || x + w > W - 4 || y < 0 || y + h > H || boxes.some((b) => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1])) continue
+      boxes.push([x, y, w, h]); used.add(d.p.id)
       let e = names.get(d.p.id)
       if (!e) { e = document.createElement('div'); e.className = 'plain-name'; e.textContent = text; labels.append(e); names.set(d.p.id, e) }
-      e.style.transform = `translate(${d.sx}px,${y}px) translateX(-50%)`; e.hidden = false
+      e.style.transform = `translate(${x + w / 2}px,${y}px) translateX(-50%)`; e.hidden = false
     }
     for (const [id, e] of names) if (!used.has(id)) e.hidden = true
   }
@@ -174,7 +181,7 @@ export const createPlainFlight: CreateFlight = async ({ canvas, labels, family, 
     getView: () => ({ ...cam }), setView: (v) => { Object.assign(cam, v); to = null; dirty = true },
     zoom: (f) => { go(cam.x, cam.z, clamp(cam.d / f, 4, 40)) }, pan: (dx, dy) => { const s = cam.d / 600; go(cam.x + dx * s, cam.z - dy * s, cam.d) },
     on: (k, f) => { ((fns[k] ??= []) as any[]).push(f) },
-    destroy: () => { active = false; cancelAnimationFrame(raf); events.abort(); labels.textContent = ''; done?.() },
+    destroy: () => { active = false; cancelAnimationFrame(raf); events.abort(); stopWatching(); labels.textContent = ''; done?.() },
   }
   size(); flight.home({ instant: true }); active = false; flight.setActive(true); onProgress(1)
   ;(window as any).__flight = { ready: true, plain: true, cam, people: list, inset: () => inset, stats: () => ({}), at: (id: string) => { const d = dots.get(id); return d ? [d.sx, d.sy, d.sr] : null } }

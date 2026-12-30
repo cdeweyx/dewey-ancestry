@@ -19,7 +19,7 @@ export function Page({ f, p, chapter, small, leaving = false, swap, wait, closeT
   // On its way out it keeps what was on it.
   const kept = useRef(chapter); if (!leaving) kept.current = chapter
   const c = chapterAt(f, kept.current), id = c ? `${p.id} ${c.slug}` : p.id
-  const heading = useFocusHere<HTMLHeadingElement>(id, !leaving)
+  const heading = useFocusHere<HTMLHeadingElement>(id, !leaving, 'person')
   return (
     <Sheet id={id} leaving={leaving} small={small} swap={swap} label={c ? c.title : nameFor(f, p)} closeText={c ? `Back to ${nameFor(f, p)}` : closeText} onClose={c ? () => onChapter(null) : onClose} onInset={onInset}
       head={c ? <ChapterHead c={c} from={nameFor(f, p)} heading={heading} onBack={() => onChapter(null)} /> : <PersonHead f={f} p={p} heading={heading} onPicture={onPicture} />}>

@@ -1,5 +1,5 @@
 /* Places. Every size and color comes from the shared system. The few this view adds are here, once. */
-.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); --deep: color-mix(in srgb, var(--dw-deep) 45%, var(--dw-ink-2)); position: relative; background: var(--dw-wall); }
+.v-places { --sea: color-mix(in srgb, var(--dw-line) 42%, var(--dw-wall)); --side: 32px; --cream: color-mix(in srgb, var(--dw-dot) 9%, var(--dw-wall-light)); position: relative; background: var(--dw-wall); }
 .v-places .pl { min-height: 100%; background: var(--dw-wall); }
 .v-places :where(.pl button:not(.dw-glass, .dw-print, .dw-pic-row)) { border: 0; background: none; padding: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .v-places :where(.pl) :where(ul, h1, h2, p, figure) { margin: 0; }
@@ -34,14 +34,16 @@
 .v-places .pl-mark.is-around > i { border: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--dw-dot) 92%, var(--dw-dot-rim)) 20%, transparent); }
 .v-places .pl-round { position: absolute; left: calc(50% - var(--d) / 2); top: calc(50% - var(--d) / 2); }
 .v-places .pl-round > span { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--sea); }
+.v-places .pl-initial { display: grid; height: 100%; place-items: center; font: 400 calc(var(--d) * .52)/1 var(--dw-serif); color: var(--dw-ink); }
 .v-places .pl-round > span > img { position: absolute; max-width: none; }
 .v-places .pl-name { position: absolute; display: grid; white-space: nowrap; text-align: center; font: 400 var(--px)/1 var(--dw-serif); text-shadow: 0 0 1px var(--cream), 0 0 2px var(--cream), 0 0 2px var(--cream), 0 0 3px var(--cream), 0 0 4px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream), 0 0 6px var(--cream), 0 0 9px var(--cream), 0 0 13px var(--cream); }
 .v-places .pl-name > b { font-weight: 400; }
-.v-places .pl-name > small { white-space: nowrap; font: 550 var(--dw-t-small)/19px var(--dw-sans); }
+.v-places .pl-name > small { white-space: nowrap; font: 550 var(--dw-t-small)/1.2667 var(--dw-sans); }
 .v-places .pl-mark:is(.is-dot, .is-far) > .pl-name { color: var(--dw-ink-2); }
 /* Past the window's edge: an arrow that way, where its dot would be. */
 .v-places .pl-mark.is-far > i { border: solid var(--dw-ink-2); border-width: 0 0 2px 2px; border-radius: 0; background: none; rotate: 45deg; }
 .v-places .pl-mark:is([data-side='r'], [data-side='none'], [data-side='under']) > .pl-name { top: 50%; left: calc(50% + var(--r) + var(--gap)); translate: 0 -50%; text-align: left; }
+.v-places .pl-mark[data-left]:is([data-side='none'], [data-side='under']) > .pl-name { left: auto; right: calc(50% + var(--r) + var(--gap)); text-align: right; }
 .v-places .pl-mark[data-side='l'] > .pl-name { top: 50%; right: calc(50% + var(--r) + var(--gap)); translate: 0 -50%; text-align: right; }
 .v-places .pl-mark[data-side='b'] > .pl-name { top: calc(50% + var(--r) + var(--gap)); left: calc(50% + var(--lean)); translate: -50% 0; }
 .v-places .pl-mark[data-side='t'] > .pl-name { bottom: calc(50% + var(--r) + var(--gap)); left: calc(50% + var(--lean)); translate: -50% 0; }
@@ -65,9 +67,9 @@
 .v-places .pl .pl-ship { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 0 6px; pointer-events: none; }
 /* Two ships on one line are two words to press, each with its own page. */
 .v-places .pl .pl-ship button { display: inline-block; padding: 12px 0; color: inherit; font: inherit; text-shadow: inherit; pointer-events: auto; }
-.v-places .pl-ship { white-space: nowrap; color: var(--dw-wall-light); font: 400 1.118rem/20px var(--dw-serif); text-shadow: 0 0 1px var(--deep), 0 0 2px var(--deep), 0 0 2px var(--deep), 0 0 3px var(--deep), 0 0 4px var(--deep), 0 0 4px var(--deep), 0 0 6px var(--deep), 0 0 6px var(--deep), 0 0 9px var(--deep), 0 0 12px var(--deep); }
+.v-places .pl-ship { white-space: nowrap; color: var(--dw-ink); font: 400 1.118rem/1.1765rem var(--dw-serif); text-shadow: 0 0 1px var(--cream), 0 0 2px var(--cream), 0 0 2px var(--cream), 0 0 3px var(--cream), 0 0 4px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream), 0 0 6px var(--cream), 0 0 9px var(--cream), 0 0 12px var(--cream); }
 .v-places .pl-ship small { margin-left: 4px; white-space: nowrap; font: 550 var(--dw-t-small)/20px var(--dw-sans); }
-.v-places .pl .pl-ship button:focus-visible { outline: 2px solid var(--dw-wall-light); outline-offset: -8px; box-shadow: none; background: linear-gradient(var(--dw-ink) 0 0) 0 50% / 100% calc(100% - 16px) no-repeat; }
+.v-places .pl .pl-ship button:focus-visible { color: var(--dw-wall-light); text-shadow: none; outline: 2px solid var(--dw-wall-light); outline-offset: -8px; box-shadow: none; background: linear-gradient(var(--dw-ink) 0 0) 0 50% / 100% calc(100% - 16px) no-repeat; }
 
 .v-places .pl-ages { position: absolute; z-index: 3; max-height: calc(100% - 190px); overflow: hidden auto; scrollbar-width: none; border: 0; margin: 0; animation: places-in 150ms both; }
 .v-places .pl-ages > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -156,6 +158,7 @@
 .v-places .pl .pl-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; min-height: 60px; padding-block: 6px; box-sizing: border-box; }
 .v-places .pl-person[aria-current] .dw-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .v-places .pl-who-is { display: grid; gap: 1px; min-width: 0; }
+.v-places .pl-who-is > .dw-small, .v-places .pl-line > .dw-small { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .v-places .pl .pl-who { font-family: var(--dw-serif); }
 .v-places .pl :is(.dw-name, .dw-person, .dw-part, .dw-story, .dw-fact) { overflow-wrap: break-word; min-width: 0; }
 /* The map didn't come, so the list does, with a word about it first. */
