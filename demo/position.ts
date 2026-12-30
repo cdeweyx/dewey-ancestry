@@ -11,6 +11,19 @@ interface Position {
   left: number
 }
 
+// A short phone stacks the note below the map. Reveal the text while
+// keeping as much of the map as fits, even when the list of people is long.
+function revealSelection() {
+  const note = document.querySelector('.note')
+  const story = note?.querySelector('.dw-story')
+  if (!note || !story) return
+  const reader = document.querySelector('.reader')!
+  const room = reader.getBoundingClientRect()
+  const top = note.getBoundingClientRect().top - room.top
+  const below = story.getBoundingClientRect().bottom - room.bottom + 18
+  reader.scrollTop += Math.min(top, Math.max(0, below))
+}
+
 // The same profile can be opened from a list, a drawing, another profile or a
 // result. Remember the actual opener, including pointer clicks in Safari.
 export function useReadingPosition(route: Route) {
@@ -21,14 +34,19 @@ export function useReadingPosition(route: Route) {
     const capture = (e: Event) => {
       const target = (e.target as Element).closest<HTMLElement>('a, button, select, input')
       if (!target) return
-      if (target.closest('.eras, .branch')) {
-        pending.current = target.closest('.branch') ? '.branch select' :
-          target.matches('select') ? '.eras select' : target.matches(':first-child') ? '.eras a:first-child' : '.eras a:last-child'
+      // Activating the same pin again doesn't fire hashchange.
+      if (e.type === 'click' && target.matches('.above .pin') && target.getAttribute('href') === location.hash) {
+        document.querySelector('h1')!.focus({ preventScroll: true })
+        revealSelection()
+      }
+      if (target.closest('.eras')) {
+        pending.current = target.matches('select') ? '.eras select' : target.matches(':first-child') ? '.eras a:first-child' : '.eras a:last-child'
         return
       }
       pending.current = ''
       const key = target.dataset.key
       const control = target.closest('.lookup') ? '.dw-find' : key ? '[data-key="' + CSS.escape(key) + '"]' :
+        target.closest('.timeline') && target.matches('a[href^="#/timeline/"]') ? '.timeline a[href^="#/timeline/"]' :
         target.matches('.row-of') ? '.row-of' : target.matches('a[href^="#/person/"]') ? 'main a[href^="#/person/"]' : ''
       if (!control) return
       const tree = document.querySelector('.v-tree')
@@ -54,7 +72,8 @@ export function useReadingPosition(route: Route) {
     title.tabIndex = -1
     const last = previous.current
     previous.current = route
-    const saved = last.at === 'person' && positions.current.get(history.state?.trail?.length ?? 0)
+    const returning = last.at === 'person' || (last.at === 'view' && last.view === 'timeline' && last.path.length)
+    const saved = returning && positions.current.get(history.state?.trail?.length ?? 0)
     const next = pending.current && document.querySelector<HTMLElement>(pending.current)
     pending.current = ''
     if (saved && saved.hash === location.hash) {
@@ -77,6 +96,7 @@ export function useReadingPosition(route: Route) {
     if (next) {
       next.focus({ preventScroll: true })
       next.scrollIntoView({ block: 'nearest' })
+      if (route.at === 'home') revealSelection()
       return
     }
     title.focus({ preventScroll: true })
@@ -84,6 +104,7 @@ export function useReadingPosition(route: Route) {
       title.scrollIntoView({ block: 'start' })
     } else {
       reader.scrollTop = 0
+      if (route.at === 'home') revealSelection()
     }
   }, [href(route)])
 }
