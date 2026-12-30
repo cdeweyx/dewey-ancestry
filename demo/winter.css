@@ -335,8 +335,24 @@ header > a { margin-right: auto }
 @media(max-width: 1020px), (max-height: 510px) {
   .all-kin { bottom: calc(var(--foot) + env(safe-area-inset-bottom)); left: 14px; font-size: .9rem; padding: 11px 16px }
 }
-@media(max-width: 760px) {
-  .directory { padding-top: 72px }
-}
 :root[data-large] .all-kin { bottom: calc(var(--foot) + env(safe-area-inset-bottom)); font-size: .78rem; padding: 9px 16px }
-:root[data-large] .directory { padding-top: 72px }
+
+/* Everyone scrolls between the controls. Measure both rows from their contents
+   so a wrapped header or larger type never covers a link. */
+#root:has(.directory) {
+  display: grid;
+  height: calc(100dvh - var(--foot) - env(safe-area-inset-bottom));
+  grid-template-rows: auto auto minmax(0, 1fr);
+  > header { grid-area: 1 / 1 }
+  > nav.pair { position: static; translate: none; grid-area: 1 / 1; place-self: center }
+  > .reader { grid-area: 3 / 1; height: auto; min-height: 0 }
+}
+@media (max-width: 760px) {
+  #root:has(.directory) > nav.pair { grid-row: 2; margin-bottom: 12px }
+}
+:root[data-large] #root:has(.directory) > nav.pair { grid-row: 2; margin-bottom: 12px }
+@media (min-width: 510px) and (max-height: 510px) {
+  :root[data-large] #root:has(.directory) > header > a { display: none }
+  :root[data-large] #root:has(.directory) > nav.pair { grid-row: 1; margin-bottom: 0 }
+  #root:has(.directory) > .reader { scroll-padding-block: 5px }
+}

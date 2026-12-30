@@ -174,6 +174,35 @@ for (const engine of [webkit, chromium]) {
       const all = page.locator('.directory a')
       await all.first().waitFor()
       assert.deepEqual(new Set(await all.evaluateAll(links => links.map(a => a.hash.slice(9)))), new Set(family.shown.map(p => p.id)))
+      // At every scroll position, the visible part of the list must start
+      // below Tree/Fan and finish above the bottom navigation.
+      await page.evaluate(() => {
+        const reader = document.querySelector('.reader')
+        reader.scrollTop = (reader.scrollHeight - reader.clientHeight) / 2
+      })
+      const clear = await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect()
+        const reader = bounds('.reader')
+        return document.querySelector('.reader').scrollTop > 0 &&
+          reader.top >= bounds('nav.pair').bottom && reader.bottom <= bounds('nav.views').top
+      })
+      assert(clear, 'Everyone must have its own scroll area')
+      const middle = Math.floor(await all.count() / 2)
+      await all.nth(middle).focus()
+      for (const key of ['Tab', 'Shift+Tab']) {
+        const end = key === 'Tab' ? await all.count() - 1 : 0
+        for (let i = key === 'Tab' ? middle : await all.count() - 1; i !== end; i += key === 'Tab' ? 1 : -1) {
+          // On macOS WebKit, Option+Tab includes links in keyboard navigation.
+          await page.keyboard.press(engine === webkit && process.platform === 'darwin' ? 'Alt+' + key : key)
+          const visible = await page.evaluate(() => {
+            const focused = document.activeElement
+            const r = focused.getBoundingClientRect(), area = document.querySelector('.reader').getBoundingClientRect()
+            return focused.matches('.directory a') && r.top >= area.top - 1 && r.bottom <= area.bottom + 1 &&
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === focused
+          })
+          assert(visible, 'focused portrait must be clear of both bars')
+        }
+      }
       for (const [id, brother] of [['hoster','Brynden Tully'], ['brynden','Hoster Tully']]) {
         await page.locator('.directory a[href="#/person/'+id+'"]').click()
         await page.locator('.row-of', {hasText: brother}).filter({hasText:'Brother'}).waitFor()
@@ -252,7 +281,7 @@ for (const engine of [webkit, chromium]) {
       await fresh(width,height)
       for (const large of [false,true]) {
         await page.evaluate(big => { document.documentElement.style.fontSize = big ? '212.5%' : '' },large)
-        for (const path of ['', 'home/capital', 'summary', 'summary/3', 'person/sansa', 'places', 'tree', 'tree/fan', 'timeline', 'artifacts']) await check(path)
+        for (const path of ['', 'home/capital', 'summary', 'summary/3', 'person/sansa', 'places', 'tree', 'tree/everyone', 'tree/fan', 'timeline', 'artifacts']) await check(path)
         await go('person/sansa')
         const inView = await page.evaluate(() => {
           const last = [...document.querySelectorAll('main a')].at(-1)

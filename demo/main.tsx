@@ -300,6 +300,7 @@ function Content({ route, small }: { route: Route; small: boolean }) {
 
 function Viewer() {
   const route = useRoute()
+  const directory = route.at === 'view' && route.view === 'tree' && route.path[0] === 'everyone'
   useReadingPosition(route)
   // Keep the chosen cousin when switching between the two drawings.
   useLayoutEffect(() => {
@@ -333,7 +334,7 @@ function Viewer() {
     observer.observe(document.querySelector('header')!)
     addEventListener('resize', check)
     return () => { observer.disconnect(); cancelAnimationFrame(frame); removeEventListener('resize', check) }
-  }, [])
+  }, [directory])
   useLayoutEffect(() => {
     document.querySelectorAll('dialog[open]').forEach(box => (box as HTMLDialogElement).close())
     document.title = document.querySelector('h1')!.innerText.replaceAll('\n', ' ') + ' · House Stark'
@@ -350,9 +351,11 @@ function Viewer() {
     addEventListener('keydown', keys)
     return () => removeEventListener('keydown', keys)
   }, [route])
+  const header = <header><a href="#/">Game of Thrones<small>Unofficial fan demo</small></a><About /><Find /></header>
   return <>
+    {directory && header}
     <div class="reader">
-      <header><a href="#/">Game of Thrones<small>Unofficial fan demo</small></a><About /><Find /></header>
+      {!directory && header}
       <main><Content route={route} small={small} /></main>
       <footer>Unofficial Game of Thrones demo. No affiliation or endorsement.</footer>
     </div>
