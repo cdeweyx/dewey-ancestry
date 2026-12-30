@@ -24,6 +24,51 @@ const heading = (p) => p.waitForSelector('.sheet h2:focus')
 const named = async (p) => assert.equal(await p.getByRole('button', { name: '', exact: true }).count(), 0, 'unnamed button')
 const shot = async (p, name) => { if (process.env.ANC_SHOTS) await p.screenshot({ path: `.context/tmp/${engine}-${name}.png` }) }
 
+async function navigation() {
+  const p = await page(820)
+  await p.goto(url + 'tree')
+  const pair = p.locator('nav.pair'), fan = pair.getByRole('link', { name: 'Fan' })
+  const find = p.getByRole('button', { name: 'Find Someone', exact: true })
+  await fan.waitFor()
+  const font = () => fan.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+  const normal = await font()
+  const clear = async (width) => {
+    await p.setViewportSize({ width, height: 900 })
+    await p.waitForSelector(width > 760 ? 'nav.views' : '.row nav')
+    await find.waitFor()
+    const ok = await p.evaluate(() => {
+      const all = [...document.querySelectorAll('.name, .dw-bar > a, .ar-choices button, .find-open')]
+      const boxes = all.map((e) => e.getBoundingClientRect())
+      return boxes.every((r, i) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+        all[i].contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) &&
+        boxes.slice(i + 1).every((b) => b.left >= r.right || b.right <= r.left || b.top >= r.bottom || b.bottom <= r.top))
+    })
+    assert(ok, `navigation visible and operable at ${width} on ${p.url()}`)
+  }
+  await clear(820)
+  await grow(p, 1.5)
+  await clear(820)
+  await grow(p)
+  for (const width of [760, 761, 900, 1024, 1100, 1280, 820]) await clear(width)
+  assert(Math.abs(await font() - 2 * normal) < .1, 'Fan text doubles')
+  await pair.getByRole('link', { name: 'Tree' }).focus()
+  await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+  assert(await fan.evaluate((e) => e.matches(':focus-visible')))
+  await p.keyboard.press('Enter')
+  await p.waitForURL(url + 'tree/fan')
+  await clear(820)
+  await find.press('Enter')
+  await p.waitForSelector('.find input:focus')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('.find-open:focus')
+  await p.locator('nav.views').getByRole('link', { name: 'Artifacts' }).click()
+  await p.waitForSelector('.ar-choices')
+  for (const width of [761, 820, 1024, 1280]) await clear(width)
+  await grow(p, 1.6)
+  await clear(761)
+  await p.close()
+}
+
 async function overview(width) {
   const p = await page(width)
   await p.goto(url)
@@ -164,7 +209,7 @@ async function photo() {
 }
 
 try {
-  for (const check of [() => tree(390), () => tree(1440), () => people(320), () => people(390), places, photo, () => overview(390), () => overview(1440)]) {
+  for (const check of [navigation, () => tree(390), () => tree(1440), () => people(320), () => people(390), places, photo, () => overview(390), () => overview(1440)]) {
     try { await check() } catch (e) { errors.push(e.stack) }
   }
   assert.deepEqual(errors, [])
