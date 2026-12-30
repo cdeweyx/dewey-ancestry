@@ -26,6 +26,11 @@ try {
     assert.equal((await fetch(url + path)).status, 404)
   }
   assert.equal((await fetch(url, { method: 'POST' })).status, 404)
+  for (const path of ['notices.txt', 'fonts/OFL.txt']) {
+    const notice = await fetch(url + path)
+    assert.equal(notice.status, 200)
+    assert.equal(await notice.text(), readFileSync(new URL('../../app/public/' + path, import.meta.url), 'utf8'))
+  }
   const response = await fetch(url)
   assert.match(response.headers.get('content-security-policy'), /default-src 'none'/)
   assert.equal(response.headers.get('cache-control'), 'no-store')
@@ -37,7 +42,7 @@ try {
   await page.route('**/*', route => {
     const req = route.request(), resource = new URL(req.url())
     if (![url, demo].includes(resource.origin + '/') || resource.search || req.method() !== 'GET' ||
-      !/^\/(assets\/[\w.-]+\.(css|js)|fonts\/(goudy|hanken)\.woff2)?$/.test(resource.pathname)) {
+      !/^\/(assets\/[\w.-]+\.(css|js)|fonts\/(goudy|hanken)\.woff2|notices\.txt|fonts\/OFL\.txt)?$/.test(resource.pathname)) {
       unexpected++
       return route.abort()
     }

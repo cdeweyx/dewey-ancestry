@@ -3,13 +3,16 @@ import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { configFor } from '../../vite.config.ts'
 
 export async function preview(demo) {
   const root = import.meta.dirname
+  const notices = readFileSync(new URL('../../app/public/notices.txt', import.meta.url), 'utf8')
+  const { rolldownOptions } = configFor(notices).build
   const result = await build({
     root, configFile: false, envDir: false, publicDir: false, logLevel: 'silent',
     define: { __DEMO__: demo ? JSON.stringify(readFileSync(new URL('merrows.json', import.meta.url), 'utf8')) : 'null' },
-    build: { write: false, target: ['chrome120', 'safari17'], modulePreload: false },
+    build: { rolldownOptions, write: false, target: ['chrome120', 'safari17'], modulePreload: false },
   })
   const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css' }
   const files = new Map()
@@ -21,6 +24,8 @@ export async function preview(demo) {
     const path = '/fonts/' + name + '.woff2'
     files.set(path, ['font/woff2', readFileSync(new URL('../../app/public' + path, import.meta.url))])
   }
+  files.set('/notices.txt', ['text/plain; charset=utf-8', notices])
+  files.set('/fonts/OFL.txt', ['text/plain; charset=utf-8', readFileSync(new URL('../../app/public/fonts/OFL.txt', import.meta.url))])
   const server = createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Referrer-Policy', 'no-referrer')
