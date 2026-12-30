@@ -393,7 +393,7 @@ export function App({ f: family }: { f: Family }) {
       {!f.local && <p id="map-says" hidden>{closestSay(f)}</p>}
       <p class="sr" role="status">{say}</p>
 
-      {switching && !list && route.at !== 'home' && <Name title={f.site.title} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
+      {switching && !list && route.at !== 'home' && <Name title={f.site.title} local={f.local} dim={dim} inert={shut || dim} look={() => { if (!live.current.away) takeStrip(canvas.current) }} onHome={home} />}
       <Nav route={route} small={small} dim={dim} covered={small && over?.is === 'picture'} inert={over?.is === 'find' && small} finding={over?.is === 'find'} onStart={() => { if (over?.is === 'picture') leaveOver(toStart); else toStart() }} />
 
       {!away && <main class={`hud${person && route.at === "person" && !seen ? " with-person" : ""}`} id="main" inert={shut || undefined}>
