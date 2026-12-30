@@ -10,6 +10,7 @@ import { buildKin } from '../../app/src/views/tree/kin.ts'
 import { treeLayout } from '../../app/src/views/tree/layout.ts'
 import { phoneLayout } from '../../app/src/views/tree/phone.ts'
 import type { Scene } from '../../app/src/views/tree/scene.ts'
+import { branches } from './branches.ts'
 import { InputError } from './errors.ts'
 import { maxBytes, prepare, readTree } from './tree.ts'
 
@@ -104,6 +105,7 @@ test('warn on metadata, preserve childless family links and never follow referen
 const desktop = { width: 1280, height: 720, side: 28, top: 92, bottom: 96 }
 const narrow = { width: 375, top: 84, bottom: 20 }
 function checkEdges(scene: Scene, f: ReturnType<typeof prepare>) {
+  assert.equal(new Set(scene.nodes.map(n => n.key)).size, scene.nodes.length, 'Each visible position needs a distinct key')
   const nodes = new Map(scene.nodes.map(n => [n.key, n]))
   const person = (key: string) => {
     const node = nodes.get(key)
@@ -123,6 +125,7 @@ function checkEdges(scene: Scene, f: ReturnType<typeof prepare>) {
     const parents = link.is === 'twig' ? [link.parent] : link.is === 'spine' ? [link.from] : link.parents
     for (const kid of kids) for (const parent of parents) {
       const id = person(parent).id
+      assert.ok(nodes.get(parent)!.y < nodes.get(kid)!.y, parent + ' must be above ' + kid)
       assert.ok(person(kid).parents.some(q => q.id === id), kid + ' has no recorded link to ' + parent)
     }
   }
@@ -197,4 +200,37 @@ test('reject a conflicting form but warn on omitted notes and marriage dates', (
   const tree = ged(sample.replace('1 CHIL @I1@', '1 CHIL @I1@\n1 NOTE Example\n1 MARR\n2 DATE BET 1980 AND 1985'))
   assert.ok(tree.omissions.has('marriage details'))
   assert.ok([...tree.omissions].some(m => m.includes('notes')))
+})
+
+test('an ancestor who is also a sibling keeps the position above their own child', () => {
+  for (const { buffer, ext } of branches()) {
+    const tree = readTree(buffer, ext)
+    const f = prepare(tree, 'A', 'A'), kin = buildKin(f)
+    for (const width of [1280, 1600]) {
+      const scene = treeLayout(kin, { ...desktop, width })
+      checkEdges(scene, f)
+      assert.ok(scene.links.some(l => l.is === 'family' && l.parents.includes('p7') && l.kids.includes('p4')))
+    }
+    for (const focus of [null, 'p3', 'p7']) checkEdges(phoneLayout(kin, narrow, focus), f)
+    assert.ok(around(f, f.get('p3')!).flat().some(r => 'person' in r && r.person.id === 'p7' && r.role === 'Sibling'))
+  }
+})
+
+test('a sibling shown beside a parent cannot replace a grandparent on the other branch', () => {
+  for (const { buffer, ext } of branches(true)) {
+    const f = prepare(readTree(buffer, ext), 'A', 'A')
+    const scene = phoneLayout(buildKin(f), narrow)
+    checkEdges(scene, f)
+    assert.equal(scene.nodes.filter(n => n.id === 'p7').length, 1)
+    assert.ok(scene.links.some(l => l.is === 'family' && l.parents.includes('p7') && l.kids.includes('p2')))
+  }
+})
+
+test('side households can draw the same co-parent twice without reusing a position', () => {
+  const parents = ['B', '', 'B', 'B', '', 'CE', 'DE']
+  const tree = json([...'ABCDEFG'].map((id, i) => ({ id, name: 'Alias ' + id, parents: [...parents[i]] })))
+  const f = prepare(tree, null, 'A')
+  const scene = treeLayout(buildKin(f), desktop)
+  checkEdges(scene, f)
+  assert.equal(scene.nodes.filter(n => n.id === 'p4').length, 2)
 })

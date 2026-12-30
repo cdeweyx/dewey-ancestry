@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
+import { branches } from './branches.ts'
 
 const servers = []
 async function launch(...args) {
@@ -17,7 +18,7 @@ async function launch(...args) {
   return url
 }
 
-const browser = await chromium.launch()
+const browser = await (process.argv[2] === 'webkit' ? webkit : chromium).launch()
 try {
   const url = await launch(), demo = await launch('--demo')
   assert.notEqual(url, demo)
@@ -114,6 +115,23 @@ try {
   await visit('tree/fan', 'Sam Merrow (I2)')
   await page.reload()
   await consent()
+  for (const width of [1280, 1600, 375]) {
+    await page.setViewportSize({ width, height: 720 })
+    for (const { buffer, ext } of branches(width === 375)) {
+      await choose(buffer, ext)
+      await select('A', 'A')
+      const card = letter => page.locator('.tree-p[aria-label^="Alias ' + letter + '"]')
+      const child = width === 375 ? 'C' : 'E'
+      await card('H').waitFor()
+      await card(child).waitFor()
+      await page.waitForFunction(letter => {
+        const y = id => document.querySelector('.tree-p[aria-label^="Alias ' + id + '"]').getBoundingClientRect().top
+        return y('H') < y(letter) - 20
+      }, child)
+      await page.reload()
+      await consent()
+    }
+  }
   const twins = { people: [{ id: 'A', name: "Sam O'Neil", born: 1900, bornPlace: 'Harbor' },
     { id: 'B', name: 'Sam O’Neil', born: 1900, bornPlace: 'Harbor' },
     { id: 'C', name: 'Sam O’Neil (A)', born: 1950, bornPlace: 'Harbor' },
