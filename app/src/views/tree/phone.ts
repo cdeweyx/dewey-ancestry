@@ -4,7 +4,7 @@ import { firstName } from '../../data/words.ts'
 import type { Person } from '../../data/types.ts'
 import { lifespan } from '../../data/family.ts'
 import { countUp, deep, ups } from './forest.ts'
-import type { Kin, Slot } from './kin.ts'
+import { sideSiblings, type Kin, type Slot } from './kin.ts'
 import { pressBox, type Box } from './box.ts'
 import { faceSize } from './layout.ts'
 import { look, twoHalves, twoLines, wide } from './look.ts'
@@ -44,13 +44,16 @@ export function phoneLayout(kin: Kin, room: { width: number; top: number; bottom
 
   // ---- the close family. Heights go up from Conor, and get turned into places on the page at the end
   const you = kin.you, dad = you.left, mum = you.right, R = p.faces, gap = (p.close + (text - 1) * 46) * (room.width < 375 ? 0.97 : 1)
-  const brood = kin.siblings(you.person).slice(0, 2), few = [you.person, ...brood].sort((a, b) => (a.born?.year ?? 0) - (b.born?.year ?? 0)), spots = few.length === 1 ? [0.55] : few.length === 2 ? [0.4, 0.755] : [0.2, 0.5, 0.8]
+  // This row draws a single bar linking every child to every parent above.
+  // Other siblings stay on the person's page, where each has their own links.
+  const together = (s: Slot) => sideSiblings(kin, s).filter(b => ups(s).every(q => kin.parents(b).includes(q.person)))
+  const brood = together(you).slice(0, 2), few = [you.person, ...brood].sort((a, b) => (a.born?.year ?? 0) - (b.born?.year ?? 0)), spots = few.length === 1 ? [0.55] : few.length === 2 ? [0.4, 0.755] : [0.2, 0.5, 0.8]
   const row0 = few.map((q, i) => person(q, q === you.person ? you : null, col(spots[i]), 0, R[0], true, you.key))
   const me = nodes.find((n) => n.key === you.key)!
   const nd = dad && person(dad.person, dad, col(0.385), -gap, R[1], true, you.key), nm = mum && person(mum.person, mum, col(0.77), -gap, R[1], true, you.key)
   family([nd, nm].filter((n) => !!n), row0, me)
   const grand: Node[] = []
-  if (dad && nd) { const l = dad.left && person(dad.left.person, dad.left, col(0.115 + (dad.right ? 0 : 0.27)), -gap * 2, R[2], true, dad.key), r = dad.right && person(dad.right.person, dad.right, col(0.385), -gap * 2, R[2], true, dad.key), aunt = kin.siblings(dad.person)[0], na = aunt && l && r ? person(aunt, null, col(0.115), -gap, R[3], true, dad.key) : null, ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, na ? [na, nd] : [nd], nd) }
+  if (dad && nd) { const l = dad.left && person(dad.left.person, dad.left, col(0.115 + (dad.right ? 0 : 0.27)), -gap * 2, R[2], true, dad.key), r = dad.right && person(dad.right.person, dad.right, col(0.385), -gap * 2, R[2], true, dad.key), aunt = together(dad).find(q => !few.includes(q)), na = aunt && l && r ? person(aunt, null, col(0.115), -gap, R[3], true, dad.key) : null, ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, na ? [na, nd] : [nd], nd) }
   if (mum && nm) { const two = mum.left && mum.right, l = mum.left && person(mum.left.person, mum.left, col(two ? 0.64 : 0.77), -gap * 2, R[two ? 3 : 2], true, mum.key), r = mum.right && person(mum.right.person, mum.right, col(two ? 0.89 : 0.77), -gap * 2, R[two ? 3 : 2], true, mum.key), ps = [l, r].filter((n) => !!n); grand.push(...ps); family(ps, [nm], nm) }
   const tops = new Map<Node, number>(), grown = (n: Node) => { const h = walk.includes(n.slot!) ? 0 : branches(n); tops.set(n, h); return h }
   const above = Math.max(0, ...grand.map(grown))

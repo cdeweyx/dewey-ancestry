@@ -1,0 +1,10 @@
+{
+  "madeUp": true,
+  "people": [
+    { "id": "I1", "name": "Alex Merrow", "living": true, "parents": ["I2", "I3"] },
+    { "id": "I2", "name": "Sam Merrow", "born": 1970, "parents": ["I4"] },
+    { "id": "I3", "name": "River Merrow", "parents": ["I5"] },
+    { "id": "I4", "name": "Sam Merrow", "born": 1940, "bornPlace": "Merrow Harbor", "died": 2011 },
+    { "id": "I5", "name": "Robin Merrow" }
+  ]
+}

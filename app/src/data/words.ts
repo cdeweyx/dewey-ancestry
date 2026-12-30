@@ -73,6 +73,7 @@ export function relationOf(f: Pick<Family, 'line' | 'get'>, p: Person): string {
   // "Married to Amos Merrow" is "First wife of Amos Merrow" when the family says which.
   const to = /^Married to /.test(p.relation) ? p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && [w.name.full, w.name.short].some((n) => p.relation.endsWith(` ${n}`)) && WED.test(w.spouseSays?.[p.id] ?? '')) : undefined
   if (to) return `${cap(to.spouseSays![p.id])} of ${p.relation.slice('Married to '.length)}`
+  if (p.local && p.back === null) return 'In the file'
   if (p.relation) return cap(p.relation.replace(/, in the tree$/, ''))
   const steps = f.line(p.id)
   return steps.length ? cap(relationWord(steps.length - 1, steps[steps.length - 1].role)) : 'In the family'
@@ -81,6 +82,7 @@ export function relationOf(f: Pick<Family, 'line' | 'get'>, p: Person): string {
 /** Who somebody is to Conor, at the top of their own page and in a sentence: "Conor’s grandmother", "Conor’s 14th great-grandfather", however far back. A line somebody married into keeps its own words. */
 export function kin(f: Family, p: Person): string {
   if (p.id === 'you') return ''
+  if (p.local && p.back === null) return 'In the file'
   const word = relationOf(f, p)
   if (!/^(Married|An?|In) |\b(wife|husband) of /i.test(word)) return `${whose(f)} ${lower(word)}`
   // "A sister of Amos Merrow (1817 to 1879)", when there's another Amos Merrow.
@@ -141,6 +143,7 @@ export const longest = (s: string) => Math.ceil(Math.max(100, ...s.replace(/'/g,
 /** What to print where a name goes. The short name, or the full one when two people share the short one. Somebody nobody could name is
  *  what we do know: "Wife of Amos Merrow". */
 export function nameFor(f: Family, p: Person): string {
+  if (p.local) return p.name.full
   if (p.id === 'you') return conor(p)
   if (p.name.known) return f.shared.has(p.name.short) ? p.name.full : p.name.short
   const is = manOrWoman(f, p), wed = p.spouses.map((id) => f.get(id)).find((w) => w?.name.known && areMarried(f, p, w)), said = wed?.spouseSays?.[p.id] ?? ''

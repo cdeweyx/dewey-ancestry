@@ -16,10 +16,10 @@ export type Index = Entry[]
 export function buildIndex(f: Family): Index {
   const you = f.get('you')
   // Somebody nobody could name can't be found by name, so they aren't here.
-  return [...(you ? [you] : []), ...f.shown.filter((p) => p.name.known)].map((p) => ({
+  return (f.local ? f.shown : [...(you ? [you] : []), ...f.shown.filter((p) => p.name.known)]).map((p) => ({
     person: p,
-    name: p.name.known ? words(p.id === 'you' ? `${p.ownName ?? ''} ${p.name.full} me myself` : /* his middle name finds him, though no page shows it */ p.name.full + ' ' + p.name.short) : [],
-    short: words(p.id === 'you' ? `${p.ownName ?? p.name.full} me myself` : p.name.known ? p.name.short : ''),
+    name: p.name.known ? words((p.local ? p.local.self : p.id === 'you') ? `${p.ownName ?? ''} ${p.name.full} me myself` : /* his middle name finds him, though no page shows it */ p.name.full + ' ' + p.name.short) : [],
+    short: words((p.local ? p.local.self : p.id === 'you') ? `${p.ownName ?? p.name.full} me myself` : p.name.known ? p.name.short : ''),
     other: [...otherNames(f, p).map((o) => ({ words: words(o.last), say: o.say })), ...(p.enslaved ?? []).map((e) => ({ words: words(e.name), say: e.says })), ...(p.spelled ?? []).map((s) => ({ words: words(s), say: `also written ${s}` }))],
     place: words(p.places.map((s) => s.name).join(' ')),
     relation: words(relationOf(f, p)),
@@ -69,6 +69,7 @@ export function nearest(index: Index, query: string): string | null {
 const HOME: Record<string, string> = { mom: 'mother', mum: 'mother', mommy: 'mother', mama: 'mother', mother: 'mother', dad: 'father', daddy: 'father', papa: 'father', father: 'father', grandma: 'grandmother', grandmom: 'grandmother', granny: 'grandmother', gran: 'grandmother', nana: 'grandmother', grandmother: 'grandmother', grandpa: 'grandfather', granddad: 'grandfather', grandad: 'grandfather', gramps: 'grandfather', grandfather: 'grandfather' }
 
 function word(q: string, e: Entry): [number, string] {
+  if (e.person.local?.self && (q === 'me' || q === 'myself')) return [11, 'name']
   if (HOME[q] && !e.name.includes(q)) return e.relation.includes(HOME[q]) ? [8, 'relation'] : [0, '']
   if (e.short.includes(q)) return [10, 'name']
   if (e.name.includes(q)) return [10, 'middle']
