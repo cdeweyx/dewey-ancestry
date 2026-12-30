@@ -19,6 +19,7 @@ export const lend = async (p, change = (x) => x) => {
 }
 /** Plain land for the Places map, which the made-up family has no drawing of: the size of the real sheet, in one color. */
 export const lendLand = async (p) => {
+  await p.addInitScript(() => { window.__lentLand = true })
   await p.route(/\/view_places[^/]*\/land\.json/, (r) => r.fulfill({ json: { map: { x: -360, y: -230, w: 2160, h: 1360, sizes: [{ w: 2160, src: 'lent-land.svg' }] }, close: {}, land: {}, round: {}, row: {} } }))
   await p.route(/\/lent-land\.svg/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1360"><rect width="100%" height="100%" fill="#dfe6ec"/></svg>' }))
 }

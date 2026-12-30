@@ -13,6 +13,7 @@ interface Props { f: Family; places: Places; files: Files; /** who matches what'
 /** The phone's Places: the biggest one edge to edge, the others as picture rows from the oldest, then every other place by country. There's no map to drag. */
 export function List({ f, places, files, lit, onPlace, onRetry }: Props) {
   const lead = useMemo(() => inTurn(places), [places]), [first, ...others] = lead, look = first && lookOf(f, files, first.id), says = look ? shotSays(look) : ''
+  const textOnly = f.site.madeUp && !look?.pic && !look?.land
   const rest = useMemo(() => {
     const by = new Map<string, Area[]>()
     for (const a of places.areas) if (!lead.includes(a)) by.set(a.country, [...(by.get(a.country) ?? []), a])
@@ -22,11 +23,11 @@ export function List({ f, places, files, lit, onPlace, onRetry }: Props) {
     return [...by].map(([country, list]): [string, Area[]] => [country, list.sort((a, b) => Number(a.wide) - Number(b.wide) || a.name.localeCompare(b.name))]).sort((a, b) => Number(!a[0]) - Number(!b[0]) || Number(b[0] === AMERICA) - Number(a[0] === AMERICA) || b[1].length - a[1].length || a[0].localeCompare(b[0]))
   }, [places])
   return (
-    <div class="pl-list">
+    <div class="pl-list" data-text-only={textOnly || undefined}>
       {onRetry && <div class="pl-gone" role="alert"><p class="dw-story">The map didn’t load.</p><button class="dw-link pl-more" onClick={onRetry}>Try Again</button></div>}
       {!places.areas.length && <p class="dw-story pl-empty">There are no places here yet.</p>}
       {first && <button class={`pl-first${dims(lit, first.stays) ? ' is-dim' : ''}`} data-place={first.id} onClick={() => onPlace(first.id)}>
-        <Shown look={look!} name={first.name} width="(max-width: 960px) 130vw, 720px" plain list />
+        {!textOnly && <Shown look={look!} name={first.name} width="(max-width: 960px) 130vw, 720px" plain list />}
         <span class="pl-first-say">{says && <span class="dw-small">{tidy(says)}</span>}{' '}<span class="dw-person">{first.name}</span>{' '}<span class="dw-small">{held(underSay(first, yearsBrief(first.runs)))}</span></span>
       </button>}
       <ul class="pl-rows" role="list">

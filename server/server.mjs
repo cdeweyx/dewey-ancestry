@@ -3,6 +3,7 @@
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 import { createHash, randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -87,7 +88,7 @@ export function startServer({ root, port = 4317, grace = 45_000, stay = false, o
 
 const show = (url) => { if (has('open')) spawn('/usr/bin/open', [url], { stdio: 'ignore', detached: true }).unref(); else console.log(url) }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = path.resolve(arg('site', 'build/sample'))
   const port = Number(arg('port', 4317))
   if (!existsSync(path.join(root, 'index.html'))) { console.error(`There's no built site in ${root}`); process.exit(1) }

@@ -50,4 +50,4 @@ async function start() {
 start()
 
 // Tells the Mac that a window is open. When the last one closes, the site stops, and so does the phone.
-if (['localhost', '127.0.0.1'].includes(location.hostname) && import.meta.env.PROD) new EventSource('alive')
+if (['localhost', '127.0.0.1'].includes(location.hostname) && import.meta.env.PROD && import.meta.env.MODE !== 'sample') new EventSource('alive')
