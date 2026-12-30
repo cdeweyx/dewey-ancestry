@@ -40,6 +40,37 @@
 .pair { left: 50%; top: 26px; translate: -50% 0; } html:has(.view [data-one-side]) nav.pair { display: none; } /* nothing on the other side to go to */
 .name { left: 32px; top: 26px; display: block; z-index: 6; }
 
+/* Measure the desktop bars against the user's type size. The phone has its own row. */
+body:has(nav.views) { container: navigation / inline-size; }
+@container navigation (width < calc(25rem + 172px)) {
+  #root:has(nav.pair) .find { --find-rest: var(--find-high); }
+}
+@container navigation (width < calc(34rem + 220px)) {
+  /* Center the filters between the 196px case and 48px button. After their labels,
+     glass and gaps, share spare room between two margins and six button paddings. */
+  #root:has([data-view='artifacts'] .dw-bar.is-choice) {
+    --spare: calc(100vw - 280px - 12.5rem);
+    --choice-gap: clamp(12px, (var(--spare) - 108px) / 2, 32px);
+    .name { left: var(--choice-gap); }
+    .find { --find-rest: var(--find-high); right: var(--choice-gap); }
+  }
+  [data-view='artifacts'] .dw-bar.is-choice { left: calc(50% + 74px); }
+  [data-view='artifacts'] .dw-bar.is-choice > button { padding-inline: clamp(4px, (var(--spare) - 24px) / 6, 18px); }
+}
+.find:not(.is-phone) .find-field { container: search / inline-size; }
+@container search (width <= 48px) {
+  .find-open { justify-content: center; padding: 0; }
+  .find-open span { display: none; }
+}
+
+/* The six labels need about 23rem plus their padding. Keep the selected lens on its row. */
+@container navigation (width < calc(23.5rem + 286px)) {
+  #root { --edge-of-bar: 124px; --panel-foot: 140px; }
+  nav.views { display: grid; grid-template-columns: repeat(3, auto); grid-auto-rows: 44px; width: max-content; height: auto; border-radius: 27px; }
+  nav.views > a::before { inset: 0; }
+  nav.views > .dw-lens { inset-block: 0 auto; height: 44px; translate: var(--x) var(--y); }
+}
+
 /* The map in the case. Pointed at, its edge slips out. Pressed, it opens in four folds and folds away again. */
 .name { --fold: 52px; text-decoration: none; }
 .name-map { position: absolute; left: calc(100% - 6px); top: 8.5%; height: 80%; pointer-events: none; filter: drop-shadow(1px 3px 3px rgb(20 35 55 / .2)); }
