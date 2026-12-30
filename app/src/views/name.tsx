@@ -51,7 +51,7 @@ export function useStrip(canvas: { current: HTMLCanvasElement | null }, on: bool
 }
 
 /** The name, the same in every view: a cloth case with a folded map in it. Pressing it goes home at once, and the map comes out and folds away meanwhile. */
-export function Name({ title, dim, inert, onHome, look }: { title: string; dim: boolean; inert: boolean; onHome(): void; look(): void }) {
+export function Name({ title, local, dim, inert, onHome, look }: { title: string; local?: boolean; dim: boolean; inert: boolean; onHome(): void; look(): void }) {
   const [out, setOut] = useState(0), [strip, setStrip] = useState(seen), t = useRef(0)
   useEffect(() => { const f = () => setStrip(seen); told.add(f); f(); return () => { told.delete(f); clearTimeout(t.current) } }, [])
   const press = (e: MouseEvent) => {
@@ -61,7 +61,7 @@ export function Name({ title, dim, inert, onHome, look }: { title: string; dim: 
   // Each fold holds the next, so they stay joined while they open one after another.
   const fold = (i: number) => <i class="name-fold" style={{ '--i': i }}>{i < 3 && fold(i + 1)}</i>
   return (
-    <a class={`dw name${out ? ' is-out' : ''}${dim ? ' is-dim' : ''}`} href="#/" aria-label={`${title}, see everyone`} inert={inert || undefined} onPointerEnter={look} onFocus={look} onClick={press}>
+    <a class={`dw name${out ? ' is-out' : ''}${dim ? ' is-dim' : ''}`} href="#/" aria-label={`${title}, ${local ? 'Overview' : 'see everyone'}`} inert={inert || undefined} onPointerEnter={look} onFocus={look} onClick={press}>
       <span class="name-map" key={out} style={strip ? { '--strip': `url(${strip})` } : undefined} aria-hidden="true">{fold(0)}</span>
       <Case title={title} />
     </a>

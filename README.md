@@ -112,6 +112,8 @@ Your browser reads the file on this computer. The preview doesn’t upload or sa
 2. **Identify yourself.** Picking yourself under **You** marks you as living in this preview. If you’re missing, perhaps because you excluded living people, choose **I’m not in this file**.
 3. **Choose the starting person** under **Start with**. That can be you. The tree shows relationships from their perspective. Review any warnings and check the IDs against the relatives shown, especially when names match. Select **Open tree**.
 
+**Tree** shows the starting person and their ancestors. To see everyone else, choose **Find Someone** → **See Everyone**. In JSON, `parents` links each child to their parents. The preview doesn’t infer who’s the mother or father.
+
 Check a familiar relationship. To fix a mistake, edit your copy or export again. Reload to clear this tab and pick the corrected file. When you’re done, close all preview windows and ask your agent to stop the server.
 
 <details>
