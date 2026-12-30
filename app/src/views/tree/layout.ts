@@ -5,7 +5,7 @@ import type { Person } from '../../data/types.ts'
 import { byBirth } from '../../data/family.ts'
 import { cap, yearOf } from '../../data/words.ts'
 import { countUp, deep, grow, heights, steep, ups, type Branch } from './forest.ts'
-import type { Kin, Slot } from './kin.ts'
+import { sideSiblings, type Kin, type Slot } from './kin.ts'
 import { shape } from './lines.ts'
 import { look, twoLines, wide } from './look.ts'
 import type { Link, Node, Scene } from './scene.ts'
@@ -31,7 +31,7 @@ export const faceSize = (p: Person, r: number) => { const f = faceFile(p); if (!
 
 /** Brothers and sisters: the ones both parents had, and the ones only the parent on the left or the right had. */
 function brood3(kin: Kin, s: Slot) {
-  const all = kin.siblings(s.person), dad = s.left?.person, mum = s.right?.person, has = (b: Person, p?: Person) => !!p && kin.parents(b).includes(p)
+  const all = sideSiblings(kin, s), dad = s.left?.person, mum = s.right?.person, has = (b: Person, p?: Person) => !!p && kin.parents(b).includes(p)
   const full = all.filter((b) => !dad || !mum || (has(b, dad) && has(b, mum))), viaL = all.filter((b) => !full.includes(b) && has(b, dad)); return { full, viaL, viaR: all.filter((b) => !full.includes(b) && !viaL.includes(b)) }
 }
 /** Where the opening tree has no room for them: a parent's other children on the side where the couple's own line comes down. */
@@ -75,7 +75,7 @@ function wayTo(focus: Slot, open: boolean): (Slot | number)[] {
 function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | null {
   const home = focus === kin.you, W = room.width, H = room.height - room.top - room.bottom, left = room.side, right = W - room.side
   const hang = ask.picked ? kin.hangs(ask.picked) : null, chain = hang && (home ? hang.slot.back <= 1 || (hang.slot.back === 2 && hang.chain.length === 1) : hang.slot === focus) ? hang.chain : []
-  const opened = ask.opened ?? new Set<string>(), tight = home && right - left < 1040, brood = kin.siblings(kin.you.person)
+  const opened = ask.opened ?? new Set<string>(), tight = home && right - left < 1040, brood = sideSiblings(kin, kin.you)
   const rowsUp: Slot[][] = [[focus]]
   while (rowsUp.length <= t.rows) { const n = rowsUp.at(-1)!.flatMap(ups); if (!n.length) break; rowsUp.push(n) }
   const top = rowsUp.length - 1
@@ -85,6 +85,9 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
 
   // ---- the people in those rows
   const nodes: Node[] = [], links: Link[] = [], rows: Cell[][] = rowsUp.map(() => []), homes: Home[] = []
+  // Two side branches can also feature the same person. Keep the person ID
+  // for opening their page, but give each drawing its own animation key.
+  const occurrences = new Map<string, number>()
   const cell = (row: number, p: Person | null, slot: Slot | null, more?: { key: string; lines: string[]; out: string }): Cell => {
     const sister = home && row === 0 && !!p && brood.includes(p), near = !!slot || sister, known = !!p && (p.name.known || p === kin.you.person)
     const r = p ? faceSize(p, (near ? 1 : look.kinFace) * (home ? look.faces[row < 0 ? 2 : row] : look.upFaces[near ? row : 2]) * (row === 0 && !home ? Math.max(0.8, t.q) : t.q)) : 0
@@ -96,7 +99,10 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
     const beside = bottom && !chain.length && !kinRow(row, slot)
     const sub = home ? (whole && near && t.said && row <= 2 ? relation : undefined) : bottom ? (beside ? undefined : relation) : born, then = beside ? relation : undefined
     const w = Math.max(...lines.map((l) => wide(l, size, font)), sub ? wide(sub, look.relation, 'plain') : 0), h = lines.length * size * look.lead + (sub ? look.relationLead : 0)
-    const node: Node = { key: more?.key ?? slot?.key ?? p!.id, id: p?.id ?? null, kind: more ? 'more' : face ? 'face' : 'name', x: 0, y: 0, r, slot, branch: slot?.branch ?? null, label: { lines, face: font, size, at: face ? 'under' : 'row', w, h, sub, then }, from: 1, out: more?.out ?? null }
+    const baseKey = more?.key ?? slot?.key ?? p!.id
+    const occurrence = occurrences.get(baseKey) ?? 0
+    occurrences.set(baseKey, occurrence + 1)
+    const node: Node = { key: occurrence ? `${baseKey}:side:${occurrence}` : baseKey, id: p?.id ?? null, kind: more ? 'more' : face ? 'face' : 'name', x: 0, y: 0, r, slot, branch: slot?.branch ?? null, label: { lines, face: font, size, at: face ? 'under' : 'row', w, h, sub, then }, from: 1, out: more?.out ?? null }
     nodes.push(node)
     const half = Math.max(r, w / 2); return { node, half, lo: half, hi: half }
   }
@@ -120,7 +126,7 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
         if (show.length < u.kids.length) { const c = cell(row - 1, null, null, { key: `kids:${p.id}:${u.parents[1]?.id ?? ''}`, lines: [`${u.kids.length - show.length} more`], out: p.id }); rowOf(row - 1).push(c); kids.push(c) }
         homes.push({ parents: o ? (cells.indexOf(o) < cells.indexOf(me) ? [o, me] : [me, o]) : [me], kids, row })
       }
-      for (const [m, c] of byMate) if (!kin.unions(p).some((u) => u.parents.includes(m))) links.push({ key: `${p.id}=${m.id}`, is: 'pair', parents: [c.node.key, me.node.key] })
+      for (const [m, c] of byMate) if (!kin.unions(p).some((u) => u.parents.includes(m))) links.push({ key: `${me.node.key}=${c.node.key}`, is: 'pair', parents: [c.node.key, me.node.key] })
     })
     return { cells, me }
   }
@@ -143,7 +149,9 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
       const some = shut ? ordered.filter((b, i) => inChain(b) || (atLeft ? i >= ordered.length - few : i < few)) : ordered, others = shut && few < look.brothers ? past.filter((b, i) => inChain(b) || i < few) : past, hidden = ordered.length - some.length + past.length - others.length
       const open = (b: Person) => (home ? row <= 1 : inChain(b)) // farther up, their children would stand on the line between the next two
       const groups = some.map((b) => ({ b, h: household(b, row, atLeft ? 'left' : 'right', open(b)) }))
-      const beside = kin.partners(s.person).filter((x) => x !== mate && !kin.slot(x.id)).map((x) => cell(row, x, null))
+      // The root row only lays out siblings and their households. Its own partners
+      // stay on the root's page. Creating a cell here would leave it at the origin.
+      const beside = s === kin.you ? [] : kin.partners(s.person).filter((x) => x !== mate && !kin.slot(x.id)).map((x) => cell(row, x, null))
       const extra = hidden ? [cell(row, null, null, { key: `more:${s.key}`, lines: [`${hidden} more`], out: s.key })] : []
       const cells = groups.flatMap((g) => g.h.cells)
       if (s === kin.you) {

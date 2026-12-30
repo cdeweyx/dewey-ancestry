@@ -1,0 +1,14 @@
+.setup { position: fixed; inset: 0; overflow: auto; color: var(--dw-ink); font: 1rem/1.45 var(--dw-sans); }
+.setup section { max-width: 34rem; margin: 8vh auto; padding: var(--dw-5); }
+.setup h1 { margin: 0; }
+.setup p, .setup label { display: block; margin: var(--dw-4) 0; }
+.setup small { display: block; color: var(--dw-ink-2); overflow-wrap: anywhere; }
+.setup select, .setup button, .setup input { font: inherit; color: inherit; max-width: 100%; }
+.setup select { display: block; margin: var(--dw-2) 0; width: 100%; padding: var(--dw-2); }
+.setup button, .setup ::file-selector-button { border: 0; border-radius: 2rem; padding: .65rem 1.2rem; cursor: pointer; }
+.setup .primary, .setup ::file-selector-button { color: white; background: var(--dw-ink); font: inherit; }
+.setup :disabled { opacity: .5; cursor: default; }
+.setup [role=alert] { color: var(--dw-red); }
+.local-gap { position: absolute; inset: 0; display: grid; gap: var(--dw-4); place-content: center; justify-items: center; text-align: center; pointer-events: auto; padding: var(--dw-5); }
+.local-gap p { max-width: 26rem; }
+.dw-case.is-set { font-size: calc(var(--w) * .097); }

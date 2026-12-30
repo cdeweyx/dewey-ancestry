@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { DATA, REPO } from './data-folder.mjs'
 import { fingerprint, traces } from './verify.mjs'
 
@@ -58,7 +59,7 @@ function realHashes(dataFolder) {
   return out
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const git = (...a) => execFileSync('git', a, { cwd: REPO, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean)
   const staged = process.argv.includes('--staged')
   const files = staged ? git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z') : git('ls-files', '-co', '--exclude-standard', '-z')

@@ -1,5 +1,5 @@
 # Credits
 
-**Where the towns are:** [A made-up atlas](https://example.org/atlas), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A few spots were moved by hand.
+**The Merrows:** The people and their stories are made up. The original fictional data is available under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-**The drawings:** made for this sample. Nobody real is in them.
+**The film’s hills and shores:** The sample uses drawings by cdeweyx. The original drawings are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

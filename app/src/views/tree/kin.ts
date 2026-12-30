@@ -50,6 +50,10 @@ export interface Kin {
   reading: ReadingGroup[]
 }
 
+// A sibling can also be an ancestor on a different branch. Keep the ancestor's
+// slot and links. Their sibling relationship remains on both people's pages.
+export const sideSiblings = (kin: Kin, s: Slot) => kin.siblings(s.person).filter(p => !kin.slot(p.id))
+
 export function buildKin(f: Family): Kin {
   const parents = (p: Person) => p.parents.flatMap((q) => f.get(q.id) ?? [])
   const partnersOf = new Map<string, Person[]>()

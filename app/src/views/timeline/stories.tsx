@@ -115,7 +115,7 @@ const faded = (m: Moment, lit: ViewProps['lit']) => (lit && !m.people.some((p) =
 /** A strip too thin to be cut this small says nothing, so the year stands there, as it does with no picture. */
 const standsIn = (m: Moment) => !m.pic || m.small === false
 /** The year is said once: here, or where the picture would be. A "?" waits for the words it's about, since beside a title alone it reads as doubt about the title. */
-const under = (m: Moment) => [standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', ')
+const under = (m: Moment) => m.people[0]?.local ? m.people[0].name.full : [standsIn(m) ? '' : m.year, m.near].filter(Boolean).join(', ')
 
 interface OneProps extends Pick<Props, 'f' | 'moments' | 'person' | 'openPerson' | 'openPicture'> { m: Moment; small?: boolean; heading?: preact.Ref<HTMLHeadingElement> }
 /** One moment. On a computer the year, the title and the people hold still beside the picture and the words. On a phone it all goes down one edge. */
