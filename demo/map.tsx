@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { places, type Place } from './places.ts'
 
@@ -101,7 +102,11 @@ function paint(canvas: HTMLCanvasElement) {
   c.putImageData(paper,0,0)
 }
 
-export function Geography({ selected, link }: { selected?: Place; link: (id: Place) => string }) {
+export function Geography({ selected, link, portraits }: {
+  selected?: Place
+  link: (id: Place) => string
+  portraits?: (id: Place) => ComponentChildren
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     let frame = 0
@@ -118,8 +123,10 @@ export function Geography({ selected, link }: { selected?: Place; link: (id: Pla
       <span class="north">The North</span><span class="sea">Narrow Sea</span><span class="south">Dorne</span>
       {(Object.keys(places) as Place[]).map(id => {
         const p = places[id]
-        return <a key={id} href={link(id)} class={'pin ' + id} aria-current={selected === id ? 'location' : undefined}
-          style={{ left: p.x + '%', top: p.y + '%' }}><i />{p.name}</a>
+        return <div key={id} class={'site ' + id} style={{ left: p.x + '%', top: p.y + '%' }}>
+          <a href={link(id)} class="pin" aria-current={selected === id ? 'location' : undefined}><i />{p.name}</a>
+          {portraits?.(id)}
+        </div>
       })}
     </div>
     <small>Stylized map</small>

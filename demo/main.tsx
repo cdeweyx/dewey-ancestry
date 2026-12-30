@@ -1,5 +1,5 @@
 import { useReadingPosition } from './position.ts'
-import { artwork } from './assets.ts'
+import { artwork, faces } from './assets.ts'
 import { Rows } from '../app/src/ui/person.tsx'
 import { render } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
@@ -116,14 +116,30 @@ function Find() {
   </>
 }
 
+// A few familiar faces across eras. The place link opens the full list.
+const landmarks: Partial<Record<Place, string[]>> = {
+  wall: ['jon'], winterfell: ['sansa', 'arya'], riverrun: ['catelyn'], capital: ['ned'], tower: ['lyanna'],
+}
+
 function Overview({ id }: { id?: string }) {
   const place = towns.find(k => k === id)
   const i = events.findIndex((_, i) => id === 'event-' + (i+1))
   const e = events[i]
   const selected = place ?? e?.place
   const jump = (n: number) => '#/home/event-' + (n+1)
+  function portraits(k: Place) {
+    // Mentions alone don't put someone on the map. These are the witnesses
+    // at the scene, not everyone in the story or everyone who ever visited.
+    const ids = e ? (e.place === k ? e.present : []) : landmarks[k]
+    if (!ids?.length) return null
+    return <div class="witnesses">{ids.map(id =>
+      <a key={id} href={profile(id)} aria-label={label(id) + ' at ' + places[k].name}>
+        <span class="dw-round"><img alt="" src={faces[id]} /></span>
+        <span>{label(id).split(' ')[0]}</span>
+      </a>)}</div>
+  }
   return <div class="above">
-    <Geography selected={selected ?? 'winterfell'} link={k => '#/home/' + k} />
+    <Geography portraits={portraits} selected={selected ?? 'winterfell'} link={k => '#/home/' + k} />
     <section class="note dw-glass" key={id ?? "all"}>
       <div class="eras">
         <a href={i < 0 ? jump(events.length-1) : i === 0 ? '#/' : jump(i-1)} aria-label="Earlier"><Icon name="back" /></a>
@@ -146,7 +162,6 @@ function Overview({ id }: { id?: string }) {
           <div><div class="rubric">House Stark</div><h1>A Letter from Winterfell</h1>
           <span>Read the story <Icon name="next" /></span></div>
         </a>
-        <small>Imagined sequel · TV spoilers</small>
       </>}
     </section>
   </div>
@@ -162,7 +177,6 @@ function Cover() {
       <div class="actions"><a class="action" href={page(0)}>Begin <Icon name="next" /></a>
         <a class="dw-link" href="#/tree">Explore the tree</a></div>
       <People ids={['sansa', 'arya', 'catelyn', 'edmure']} />
-      <small>An imagined sequel to the TV series, with original illustrations. Spoilers through season eight.</small>
     </section>
   </div>
 }
@@ -216,14 +230,36 @@ function Moments({ id, place }: { id?: string; place?: Place }) {
     <a key={i} href={moment(i)}><Face id={event.people[0]} /><small>{event.when}</small><span>{event.title}</span><Icon name="next" /></a>)}</div>
 }
 
+function IllustratedMoment({ i, eager }: { i: number; eager: boolean }) {
+  const event = events[i]
+  return <>
+    <div class="illustration">{event.present.map(id => <a key={id} href={profile(id)}>
+      <img loading={eager ? 'eager' : 'lazy'} src={faces[id]} alt="" />{label(id)}
+    </a>)}</div>
+    <p class="dw-story">{event.text}</p>
+  </>
+}
+
 function Timeline({ i }: { i: number }) {
   const e = events[i]
-  if (!e) return <div class="book narrow timeline"><div class="rubric">The TV series · Spoilers</div><h1>Timeline</h1><Moments /></div>
-  return <div class="book narrow"><a href="#/timeline" class="rubric">Timeline · {e.when}</a>
-    <h1>{e.title}</h1><p class="dw-story">{e.text}</p>
+  if (!e) return <div class="book timeline">
+    <h1 class="sr">Timeline</h1>
+    <ol>{events.map((event, n) => <li key={n}>
+      <a class="chapter" href={moment(n)}>
+        <div class="rubric">{event.when}</div>
+        <h2>{event.title} <Icon name="next" /></h2>
+      </a>
+      <IllustratedMoment i={n} eager={n === 0} />
+    </li>)}</ol>
+  </div>
+  const others = e.people.filter(id => !e.present.includes(id))
+  return <div class="book narrow">
+    <a href="#/timeline" class="rubric">Timeline · {e.when}</a>
+    <h1>{e.title}</h1>
+    <IllustratedMoment i={i} eager />
+    {!!others.length && <People ids={others} />}
     <div class="actions"><a class="dw-link" href={town(e.place)}>{places[e.place].name}</a>
       <a class="dw-link" href={'#/home/event-' + (i+1)}>See on map</a></div>
-    <People ids={e.people} />
     <div class="actions">{i > 0 && <a class="dw-link" href={moment(i - 1)}><Icon name="back" /> Previous</a>}
       {e.imagined ? <a class="action" href={page(0)}>Read the story</a> : <a class="action" href={moment(i + 1)}>Next event <Icon name="next" /></a>}</div>
   </div>

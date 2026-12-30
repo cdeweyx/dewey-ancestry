@@ -32,6 +32,12 @@ for (const item of [...Object.values(scenes), ...events]) {
   assert(atlas.byId.get(item.place).stays.length)
   for (const id of item.people) assert(family.get(id))
 }
+for (const event of events) {
+  for (const id of event.present) {
+    assert(event.people.includes(id))
+    assert(atlas.byId.get(event.place).stays.some(s => s.person.id === id))
+  }
+}
 for (const s of story) assert(scenes[s.art])
 // The chronology also mentions absent relatives. Don't convert every mention into a visit.
 for (const [place, people] of Object.entries({wall:['sansa','jon','benjen'], riverrun:['ned','arryn','catelyn','lysa'], capital:['catelyn','jon']})) {
@@ -135,6 +141,13 @@ for (const engine of [webkit, chromium]) {
     page.setDefaultTimeout(4500)
     await page.route('**/*', serve)
     await page.goto(base+'index.html')
+    const mapped = await page.locator('.witnesses a').evaluateAll(links => links.map(a =>
+      [a.parentElement.parentElement.querySelector('.pin').hash.split('/').at(-1), a.hash.slice(9)]))
+    assert(mapped.length >= 4)
+    for (const [place,id] of mapped) assert(atlas.byId.get(place).stays.some(s => s.person.id === id))
+    await page.locator('.winterfell a[href="#/person/sansa"]').tap()
+    await page.locator('.profile .return').tap()
+    await page.waitForFunction(() => document.activeElement?.closest('.winterfell .witnesses'))
     for (const [path,x,y,id] of [
       ['tree/fan/jon',211,375,'lyanna'], ['tree/fan/jon',208,398,'lyanna'], ['tree/fan/jon',216,370,'lyanna'],
       ['tree/fan/jon',123,375,'rhaegar'], ['tree/fan/jon',210,335,'rickard'],
@@ -228,6 +241,15 @@ for (const engine of [webkit, chromium]) {
     console.log(engine.name(), 'fan touch passed')
     const check = async path => {
       await go(path)
+      if (await page.locator('.above').count()) {
+        const markers = await page.locator('.above .pin, .witnesses a').evaluateAll(links =>
+          links.filter(a => a.offsetWidth).map(a => ({ name:a.innerText, box:a.getBoundingClientRect().toJSON() })))
+        assert(markers.length > Object.keys(places).length)
+        for (const [i, {name,box:a}] of markers.entries()) for (const {name:other,box:b} of markers.slice(i+1)) {
+          assert(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+            path + ' map overlap: ' + name + ' / ' + other)
+        }
+      }
       const report = await page.evaluate(async ({readme,base,licenses}) => {
         const reader = document.querySelector('.reader')
         const nav = document.querySelector('nav.views')
@@ -237,7 +259,9 @@ for (const engine of [webkit, chromium]) {
           i.decode(), new Promise((_,reject) => setTimeout(() => reject(new Error('image decode timeout')),3000)),
         ])))
         return {
-          clipped: [...document.querySelectorAll('.branch, nav.pair, header > button, .pin')].some(el => {
+          picker: !!document.querySelector('.diagram select'),
+          framing: /spoilers|TV series/i.test(document.querySelector('main').innerText),
+          clipped: [...document.querySelectorAll('nav.pair, header > button, .pin, .witnesses a')].some(el => {
             const r = el.getBoundingClientRect()
             return r.left < -1 || r.right > innerWidth + 1
           }),
@@ -256,7 +280,7 @@ for (const engine of [webkit, chromium]) {
             }),
         }
       }, {readme,base,licenses})
-      assert(!report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
+      assert(!report.picker && !report.framing && !report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
       assert.deepEqual(errors, [], path+' '+errors.join(', '))
     }
     for (const [width,height] of [[1440,900],[393,852]]) {
@@ -266,6 +290,28 @@ for (const engine of [webkit, chromium]) {
         for (const path of routes.slice(i,i+35)) await check(path)
       }
       await fresh(width,height)
+      await go('home/event-12')
+      const witness = page.locator('.witnesses a')
+      assert.deepEqual(await witness.evaluateAll(links => links.map(a => a.hash)), ['#/person/bran'])
+      await witness.focus()
+      await page.keyboard.press('Enter')
+      await page.locator('.profile').waitFor()
+      await page.goBack()
+      await page.waitForFunction(() => document.activeElement?.closest('.witnesses'))
+      assert.equal(new URL(page.url()).hash, '#/home/event-12')
+      await go('timeline')
+      assert.deepEqual(await page.locator('.chapter h2').allTextContents().then(xs => xs.map(x => x.trim())), events.map(e => e.title))
+      assert(await page.locator('.illustration img').first().evaluate(img => img.getBoundingClientRect().bottom < document.querySelector('.reader').clientHeight))
+      const chapter = page.locator('.chapter').nth(7)
+      await chapter.evaluate(el => el.scrollIntoView({block:'center'}))
+      const position = await page.locator('.reader').evaluate(r => r.scrollTop)
+      await chapter.click()
+      await page.waitForURL('**/index.html#/timeline/8')
+      await page.getByRole('heading', {name:events[7].title, level:1}).waitFor()
+      assert.deepEqual(await page.locator('main a[href^="#/person/"]').evaluateAll(as => as.map(a => a.hash.slice(9)).sort()), [...events[7].people].sort())
+      await page.goBack()
+      await page.waitForFunction(() => document.activeElement?.hash === '#/timeline/8')
+      assert(Math.abs(await page.locator('.reader').evaluate(r => r.scrollTop) - position) < 4)
       await go('tree')
       await page.getByRole('link',{name:'Everyone',exact:true}).click()
       const all = page.locator('.directory a')
@@ -316,7 +362,7 @@ for (const engine of [webkit, chromium]) {
       assert(Math.abs(await page.locator('.reader').evaluate(r => r.scrollTop) - top) < 4)
       await go('places')
       for (const id of ['riverrun','wall','winterfell','wall']) {
-        await page.locator('.pin.'+id).click()
+        await page.locator('.'+id+' .pin').click()
         await page.getByRole('heading',{name:places[id].name, exact:true}).waitFor()
         if (width < 760) assert(await page.evaluate(() => {
           const h = document.querySelector('.atlas h1')
@@ -333,10 +379,10 @@ for (const engine of [webkit, chromium]) {
       await page.keyboard.press('Escape')
       await page.waitForURL('**/index.html#/tree')
       await page.waitForFunction(() => document.activeElement?.dataset.key === 'sansa')
-      await page.locator('.branch select').selectOption('jon')
+      await go('person/jon')
+      await page.locator('.portrait a').click()
       await page.waitForURL('**/index.html#/tree/jon')
       await page.waitForFunction(() => document.querySelector('[data-key="jon"]'))
-      assert(await page.locator('.branch select').evaluate(el => el === document.activeElement))
       await page.getByRole('link',{name:'Fan',exact:true}).click()
       await page.waitForURL('**/index.html#/tree/fan/jon')
       await page.locator('.tree-title', {hasText:'Fan'}).waitFor({state:'attached'})
