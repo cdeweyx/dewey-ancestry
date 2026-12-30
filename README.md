@@ -31,7 +31,7 @@ before we start my tree.
 ```
 
 <details>
-<summary>Optional tour of the Merrows</summary>
+<summary>Optional full tour of the Merrows, including Artifacts</summary>
 
 Ask your agent to run these commands from the project folder and give you the printed link.
 
@@ -73,6 +73,8 @@ For practice, try “It’s for my kids. I’m Alex. Open on my dad, Sam. His mo
 
 Already have an uncompressed UTF-8 GEDCOM 5.5.1 or 7.0 file (`.ged`)? Skip the export guide.
 
+The preview supports a [subset of GEDCOM](tools/local/format.md#existing-tree) and up to 2,000 people. Estimated birth or death dates can prevent a file from opening.
+
 ```text
 Follow the README GEDCOM path.
 Use placeholders. Help me
@@ -94,6 +96,15 @@ The preview reads names, parent links, birth and death years and places. It skip
 </details>
 
 ## Preview
+
+<details>
+<summary>Practice with a fictional file</summary>
+
+The full tour above includes **Artifacts**. To practice choosing **You** and **Start with**, ask your agent to run `node tools/local/preview.mjs --demo`. It skips file selection and opens a small fictional tree.
+
+To try the file picker too, stop the demo. Save a copy of the [fictional GEDCOM](tools/local/merrows.ged.txt) outside the project with a `.ged` extension. Ask your agent to run `node tools/local/preview.mjs` and follow the steps below.
+
+</details>
 
 Your browser reads the file on this computer. The preview doesn’t upload or save it. Anyone looking at your screen can see everyone in the tree, so stop screen sharing.
 
