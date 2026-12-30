@@ -6,7 +6,7 @@
 <p align="center">Trace a family tree through photos and maps.</p>
 
 <p align="center">
-  <a href="#try-the-sample">Try the sample</a> ·
+  <a href="#set-up-once">Set up once</a> ·
   <a href="#start-your-tree">Start your tree</a> ·
   <a href="#preview">Preview</a>
 </p>
@@ -18,94 +18,103 @@
 
 <p align="center"><em>The Merrows are a made-up family.</em></p>
 
-## Try the sample
+## Set up once
 
-On the repository page, choose **Code** → **Download ZIP** and unzip it. Open the folder in a coding agent that can run commands on your computer. Paste this into chat.
+Choose **Code** → **Download ZIP** and unzip the project. Open the folder in a coding agent that can run commands on your computer. Paste this into chat.
 
 ```text
-Run the README sample for me
-with Node 24. Use only the
-made-up Merrows. Give me the
-local link and a way to stop.
+Help me set up this project
+with Node 24. Run npm ci once.
+Offer me the made-up sample
+tour in the README. Stop it
+before we start my tree.
 ```
 
-Open the link. In **Tree**, switch to **Fan** and pick Walter Merrow to see how he’s related to Wren. In **Artifacts**, open **Two people on a bench**. Pick either name to visit that person’s page.
-
 <details>
-<summary>Sample commands for your agent</summary>
+<summary>Optional tour of the Merrows</summary>
 
-Use Node.js 24 and npm from the project folder. The sample uses a drawing in place of historical maps.
+Ask your agent to run these commands from the project folder and give you the printed link.
 
 ```sh
-npm ci
 npm run build
 node server/server.mjs --site build/sample --port 0 --stay
 ```
 
-Give the reader the printed localhost address. Stop the server with Ctrl+C when they’re done.
+In **Tree**, switch to **Fan** and pick Walter Merrow to see how he’s related to Wren. In **Artifacts**, open **Two people on a bench** and pick either name. The sample uses a drawing in place of historical maps.
+
+Close the tab and ask your agent to stop the sample with Ctrl+C before moving on.
 
 </details>
 
 ## Start your tree
 
-Pick one of the prompts below. Choose what your agent sees. A cloud agent may send your messages and files to its provider. Even family ties can identify someone. Keep living people’s details private, including your own.
+A cloud agent may send your chat and files it reads to its provider. Even with aliases, family ties can identify someone.
 
-Use aliases or invented answers in chat. You can include yourself when you fill in real details offline. Use a trusted local editor and a folder outside the project that doesn’t sync. You don’t need to paste records or upload anything to us.
+- **Cloud or unsure?** Practice with invented people and relationships. Fill in real details offline with a trusted text editor.
+- **Trusted offline agent?** You can use real answers if you’re comfortable with what the agent can read and retain.
+
+Keep living people’s details private. You can include yourself locally. You don’t need to paste records or upload anything to us.
 
 ### Talk it through
 
 ```text
 Follow the README interview.
+Check my privacy choice first.
 Ask one question at a time.
-Ask who this is for, where I
-fit and who to start with.
-Use aliases. Help me connect
-a few people, check the ties
-and start a private preview.
+Read the relationships back.
+Once I confirm, give me one
+complete JSON block. Walk me
+through saving and opening it.
+```
+
+For practice, try “It’s for my kids. I’m Alex. Open on my dad, Sam. His mom is also Sam.” Check that your agent keeps the two Sams separate.
+
+### Use an existing tree
+
+If you have a UTF-8 GEDCOM 5.5.1 or 7.0 file (`.ged`), skip the export guide.
+
+```text
+Follow the README GEDCOM path.
+Use placeholders. Help me
+export only if needed, then
+start the local preview.
+I’ll choose the file myself.
 Don’t read my file or page.
 ```
 
-Try a made-up answer like “It’s for my kids. I’m Alex. Start with my dad, Sam. His mom is also Sam.” Check that your agent keeps the two Sams separate.
+<details>
+<summary>How to export a GEDCOM</summary>
 
-Save your agent’s example as plain text in your private folder. Use `.json` as the file extension. Fill in real details offline. Leave unknown parents out.
-
-### Use a tree you already have
-
-```text
-Follow the README for GEDCOM.
-Ask who this is for, where I
-fit and who to start with.
-Guide me through export and
-start the preview. I’ll pick
-the file. Don’t read my file,
-page or logs.
-```
-
-1. **Export a copy.** Open the tree in the program where you keep it. Look for **Export** in the File menu or tree settings. Choose **GEDCOM**, a text format for family trees.
-2. **Choose what to include.** If you can, select just the branch you want and exclude private notes and living people.
-3. **Check the format.** Choose UTF-8 and GEDCOM 5.5.1 or 7.0. Save the `.ged` copy in your private folder.
+1. In your family tree program, look for **Export** in the File menu or tree settings. Choose **GEDCOM**, a text format for family trees.
+2. If possible, select just the branch you want and exclude private notes and living people.
+3. Choose UTF-8 and version 5.5.1 or 7.0. Save the `.ged` copy outside the project in a folder that doesn’t sync.
 
 The preview reads basic names, parent links, birth and death years and places. Photos, notes and sources won’t come along.
 
+</details>
+
 ## Preview
 
-1. **Open the local link** your agent gives you. It starts with `http://127.0.0.1`. Choose one `.json` or `.ged` file yourself. Confirm you’re comfortable showing everyone in it, including living people.
-2. **Choose who’s who.** Pick yourself under **You** or leave it unset if you’re missing. Under **Start with**, choose the person to center. That can be you. Check each ID against the relatives shown, especially when names match.
-3. **Check the tree.** Follow a familiar parent link in **Tree**. Review any warnings. If someone’s missing or connected to the wrong person, correct your local copy or export again. Reload and choose the corrected file.
+Anyone who can see your screen can see the tree. Stop screen sharing. Check that you’re comfortable showing everyone in the file, including living people.
 
-Keep your file. Reloading clears the preview. Ask your agent to stop the server when you’re done.
+1. **Open your agent’s link** starting with `http://127.0.0.1` in a private window. Check the privacy notice and choose one `.json` or `.ged` file yourself.
+2. **Confirm the people.** Pick yourself under **You**. Leave it blank if you’re missing. Excluding living people can leave you out. Under **Start with**, choose anyone, including yourself. Check each ID against the relatives shown, especially when names match.
+3. **Check a familiar relationship** in **Tree**. Review any warnings. To correct a mistake, edit or export again, then reload and choose the new file.
+
+Keep your file so you can edit it. Reloading clears the preview. Close the private window and ask your agent to stop the server when you’re done.
 
 <details>
 <summary>Instructions for your agent</summary>
 
-Use the sample setup first. Never read the private file or inspect the reader’s page. Don’t send or log personal information without explicit consent. Keep family data out of Git. Don’t publish or enable network sharing.
+Never inspect the private file, browser or logs. Don’t send or log personal information without explicit consent. Keep family data out of Git. Don’t publish or enable sharing.
 
-- **Interview.** Ask about one parent or child at a time. Use aliases. If the reader wants to answer offline, give them the example below to edit privately.
-- **Check.** Give each person a distinct ID, even when names match. Read the example ties back in plain words. Ask for corrections before preparing the text. Leave unknown parents out. Never guess a role or merge people by name.
-- **Save.** Give the reader editable JSON with aliases. For an existing tree, skip JSON and guide them through export.
-- **Preview.** Run `node tools/local/preview.mjs`. Give the reader the printed loopback address and let them choose the file privately. Help with corrections using invented examples. Stop with Ctrl+C.
+- **Both paths.** Confirm the privacy choice first. Use invented examples in a cloud chat. Ask who the tree is for, then “Who are you in this tree?” and “Who should it open on?” Accept placeholders or let the reader answer privately. Have them confirm both choices locally by ID and relationship.
+- **Interview.** Start with a few people. Ask “Who’s one of their parents or children?” Follow up on a year or place if they know it. Give each person a unique ID. Leave unknown parents out. Read the relationships back, distinguish namesakes by ID and ask what to correct. Wait for confirmation.
+- **Save.** Return one complete JSON block. Ask which text editor they use. Walk them through creating a plain text document, pasting only the block’s contents and saving as `tree.json` outside the project in a folder that doesn’t sync. Have them check for an extra `.txt` extension. After practice, show how to replace invented details offline and recheck each relationship.
+- **GEDCOM.** Skip the family interview and JSON steps. Offer export help only if needed. Leave file selection and identity checks to the reader.
+- **Preview.** Stop the sample first. Run `node tools/local/preview.mjs` with no arguments. Give the reader the printed link. Stop with Ctrl+C after they close the window.
 
-In the made-up interview above, choose Alex (`a`) under **You**. Choose Sam (`b`) under **Start with**. The other Sam (`c`) is Alex’s grandmother.
+In the made-up interview, Alex (`a`) chooses Sam (`b`) as the starting person. Sam (`c`) is Alex’s grandmother.
 
 ```json
 {
