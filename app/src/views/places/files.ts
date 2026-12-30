@@ -34,7 +34,8 @@ export function filesAt(base: string | null): Promise<Files> {
   if (!p) {
     p = Promise.all([
       get<Atlas>(`${base}atlas.json`, NO_ATLAS, (x) => x?.areas && x.parts && x.voyages),
-      get<Lands | null>(`${base}land.json`, null, (x) => x?.map?.sizes && x.close && x.land),
+      // The sample has place descriptions and a list, but no map artwork.
+      import.meta.env?.MODE === 'sample' ? { got: null, failed: false } : get<Lands | null>(`${base}land.json`, null, (x) => x?.map?.sizes && x.close && x.land),
       get<Words>(`${base}words.json`, NO_WORDS, (x) => x?.places && x.moves),
     ]).then(([atlas, lands, words]) => {
       if (atlas.failed || lands.failed || words.failed) had.delete(base)
