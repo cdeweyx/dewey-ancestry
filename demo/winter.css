@@ -1,0 +1,358 @@
+@font-face { font-family: Hanken; src: url('/fonts/hanken.woff2') format('woff2'); font-display: swap }
+* { box-sizing: border-box }
+html { font-size: 106.25%; scroll-padding-block: 22px 124px }
+body, h1, h2, p { margin: 0 }
+body { --edge: clamp(20px, 4vw, 72px); --foot: 110px; overflow: hidden }
+a, button { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent }
+button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer }
+img { display: block; width: 100%; height: auto }
+.icon { display: inline-block; vertical-align: middle; width: 22px; height: 22px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; fill: none }
+small, footer { display: block; font: 400 var(--dw-t-small)/1.4 var(--dw-sans); color: var(--dw-ink-3); text-wrap: pretty }
+h1, h2 { font-family: var(--dw-serif); font-weight: 400; line-height: 1.02; text-wrap: balance }
+h1 { font-size: clamp(2.4rem, 4.6vw, 4.5rem); letter-spacing: -.035em; margin: 12px 0 20px }
+h2 { font-size: var(--dw-t-part); margin: 32px 0 14px }
+.dw-story { margin-block: 18px; line-height: 1.4 }
+.rubric { color: var(--dw-red); font: 600 .78rem/1.5 var(--dw-sans); letter-spacing: .13em; text-transform: uppercase }
+.dw-link, a.rubric { display: inline-flex; align-items: center; gap: 8px; min-height: 44px }
+a.rubric::before { content: '←'; font-size: 1.1rem }
+header { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 22px var(--edge); gap: 10px }
+header > a { font: 400 1.53rem/1.1 var(--dw-serif) }
+footer { padding: 50px var(--edge) 18px; text-align: center; font-size: .8rem }
+nav.views { position: fixed; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; translate: -50%; z-index: 3 }
+nav.views a::before { content: ''; position: absolute; inset: -5px 0 }
+.dw .dw-round, .dw .dw-round:active { transition: none; scale: none }
+.dw .dw-bar *, .dw .dw-find { transition: none }
+.spread { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 108px); width: min(100% - 2 * var(--edge), 1360px); margin: auto; min-height: calc(100svh - 204px) }
+.spread section { max-width: 29rem; padding-block: 14px }
+.painting { display: block; position: relative; justify-self: end; width: min(100%, max(52vh, 480px) + 12vh); box-shadow: 0 1px 2px #15223830, 0 12px 45px #1522381f }
+.painting img, .plates img { aspect-ratio: 1; object-fit: contain }
+.painting .circle, .enlarged .circle { position: absolute; right: 16px; bottom: 16px }
+.cover h1 { font-size: clamp(3.2rem, min(6.4vw, 10vh), 6.1rem); line-height: .94; margin: 24px 0 }
+.cover .painting { width: min(100%, max(65vh, 540px) + 6vh) }
+.cover section > small { max-width: 27em; margin-top: 24px }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; margin: 22px 0 }
+.action, .circle { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 50px; border-radius: 99px }
+.action { background: var(--dw-lens); color: white; box-shadow: var(--dw-lens-edge); padding: 8px 24px; font-weight: 500 }
+.action:hover { background: var(--dw-ink) }
+.circle { width: 50px }
+.people { display: flex; align-items: start; flex-wrap: wrap; gap: 20px 10px; margin-block: 24px }
+.people a { display: grid; justify-items: center; text-align: center; gap: 10px; width: 98px; font: 400 1.06rem/1.1 var(--dw-serif); text-wrap: balance }
+.people .dw-round { --d: 66px }
+.people a:hover, .plates a:hover, .moments a:hover, a.rubric:hover { text-decoration: underline; text-underline-offset: 4px }
+.cover .people, .story .people { margin-top: 32px; gap: 18px 2px }
+.cover .people a, .story .people a { width: min(24%, 104px) }
+.cover .people a > span:last-child, .story .people a > span:last-child { max-width: 4.5em }
+.book { max-width: 1150px; padding: 26px var(--edge); margin: auto }
+.narrow, .profile { max-width: 860px }
+.plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 26px }
+.plates a { font: 400 var(--dw-t-story)/1.2 var(--dw-serif) }
+.plates img { margin-bottom: 14px; box-shadow: 0 2px 3px #1522381a, 1px 9px 18px #1522381a }
+.moments { margin: 26px 0 }
+.moments a { display: grid; grid-template-columns: 30% 1fr auto; align-items: center; gap: 16px; border-top: 1px solid #93a0b170; padding-block: 18px; font: 400 var(--dw-t-story)/1.15 var(--dw-serif) }
+.portrait { display: flex; align-items: center; gap: 32px; margin-bottom: 32px }
+.portrait .dw-round { --d: clamp(118px, 18vw, 190px) }
+.portrait h1 { margin: 12px 0 0 }
+.tier.up::after, .tier.down::before { content: ''; display: block; height: 28px; width: 1px; margin: 9px auto; background: var(--dw-line) }
+.atlas { display: grid; grid-template-columns: minmax(320px, .95fr) 1fr; gap: 7%; max-width: 1300px }
+.atlas .moments a { grid-template-columns: 1fr auto; gap: 5px }
+.atlas .moments small { grid-column: 1/-1 }
+dialog { padding: 0; border: 0; border-radius: 26px; color: var(--dw-ink); background: var(--dw-glass-read); width: min(500px, 94vw); max-height: 86dvh; box-shadow: var(--dw-glass-fall) }
+dialog::backdrop { background: #15223899 }
+.enlarged { width: min(96dvh, 96vw); max-height: none; max-width: none; border-radius: 0 }
+.lookup section { overflow-y: auto; overscroll-behavior: contain; max-height: calc(82dvh - 70px); padding: 10px 18px 18px }
+.field, .lookup a { display: flex; gap: 14px; align-items: center; padding: 10px 16px }
+.field { border-bottom: 1px solid var(--dw-line) }
+.field button { height: 44px; width: 44px }
+.field input { font: inherit; border: 0; background: transparent; flex: 1; min-width: 0 }
+.lookup a { font: 400 var(--dw-t-name)/1.2 var(--dw-serif); border-radius: 14px }
+.lookup a:hover { background: var(--dw-wall) }
+.lookup .dw-round { --d: 48px }
+@media(max-width: 960px) {
+  .people a { width: 85px }
+  .people .dw-round { --d: 56px }
+  .atlas { gap: 4% }
+  .spread { gap: 28px }
+  .actions { gap: 10px 16px }
+  .action { padding-inline: 18px }
+  .dw-bar.views a { padding-inline: 14px }
+}
+@media(max-width: 760px) {
+  header { padding-block: 14px }
+  header > a { font-size: 1.32rem }
+  .dw-find span { display: none }
+  .dw-find { width: 48px; padding: 0; justify-content: center }
+  .spread, .atlas { display: block; width: 100%; padding: 0 var(--edge); min-height: auto }
+  .spread section { margin: auto; padding: 22px 0 0 }
+  .spread .painting { width: min(100%, 40svh); margin: auto }
+  .cover h1, h1 { font-size: clamp(2.3rem, 9.4vw, 3.25rem); line-height: 1; margin: 10px 0 8px }
+
+  .dw-story { margin: 12px 0; line-height: 1.3 }
+  .actions { margin: 16px 0 }
+  .cover .people, .story .people { margin-top: 36px }
+  .book { padding-top: 12px }
+  .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px }
+  .plates a { font-size: 1.12rem }
+  .portrait { gap: 18px; margin-bottom: 22px }
+  .portrait .dw-round { --d: 94px }
+  .portrait h1 { font-size: 2rem }
+  .portrait .rubric { font-size: .72rem }
+  .people { gap: 18px 4px }
+  .dw-bar.views { bottom: calc(12px + env(safe-area-inset-bottom)) }
+  .dw-bar.views a { padding-inline: 10px }
+}
+@media(max-width: 590px) {
+  body { --foot: 126px }
+  .dw-bar.views { display: grid; grid-template-columns: repeat(3, 1fr); width: min(94vw, 430px); height: auto; border-radius: 30px }
+  .dw-bar.views a { min-height: 44px; padding-inline: 4px; font-size: 1.1rem }
+  .dw-bar.views a::before, .dw-bar.views .dw-lens { display: none }
+  .dw-bar.views a[aria-current] { background: var(--dw-lens); box-shadow: var(--dw-lens-edge) }
+  .moments a { grid-template-columns: 1fr auto; gap: 6px }
+  .moments small { grid-column: 1/-1 }
+  .cover .people a, .story .people a { font-size: 1rem }
+}
+body:has(.diagram) { padding: 0; overflow: hidden }
+body:has(.diagram) footer { display: none }
+body:has(.diagram) header { pointer-events: none }
+body:has(.diagram) header > * { pointer-events: auto }
+.diagram { position: fixed; inset: 0; --sink: 0px; --head-gone: 82px; --edge-of-bar: 90px }
+.v-tree { height: 100%; width: 100% }
+.v-tree *, .v-tree *::before, .v-tree *::after { animation: none !important; transition: none !important }
+.v-tree .tree-host { opacity: 1 !important }
+.v-tree .tree-p:active > .tree-face { scale: none }
+nav.pair, .branch { position: fixed; z-index: 2; top: 22px; left: 50%; translate: -50% }
+.branch { left: calc(50% + 166px); overflow: hidden }
+.branch select { background: transparent; padding-inline: 12px; border: none; color: inherit; font: inherit; min-height: 46px }
+.branch:focus-within { outline: 2px solid }
+@media(max-width: 960px) {
+  body:has(.diagram) .dw-find span { display: none }
+}
+@media(max-width: 760px) {
+  .diagram { top: 56px; --row: var(--foot); --edge-of-bar: 0px; --head-gone: 72px }
+  .v-tree { padding-bottom: var(--foot) }
+  nav.pair, .branch { top: 76px; left: calc(50% - 77px) }
+  .branch { left: calc(50% + 74px) }
+  .branch select { min-height: 44px; max-width: 142px }
+}
+.geography { position: relative; isolation: isolate; overflow: hidden; height: clamp(540px, 74svh, 900px) }
+.geography canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+.sheet-map { position: absolute; height: min(100%, 110vw); aspect-ratio: 700/940; left: 50%; top: 50%; translate: -50% -50% }
+.pin, .sheet-map > span { position: absolute; translate: -50% -50%; white-space: nowrap; text-shadow: 0 0 3px #fffffa, 0 0 7px #fffffa, 0 1px 1px white, 1px -1px 2px white }
+.pin { display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 27px; padding: 0 12px; min-height: 44px; font: 400 clamp(1.05rem, 1.7vw, 1.5rem)/1 var(--dw-serif); translate: -18px -50% }
+.pin i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--dw-ink); border: 2px solid #fff; box-shadow: 0 0 0 1px #152238aa; margin-top: -4px }
+.pin.riverrun, .pin.twins, .pin.tower { flex-direction: row-reverse; translate: calc(-100% + 18px) -50% }
+.pin[aria-current], .pin:hover, .pin:focus-visible { background: var(--dw-glass-read); box-shadow: var(--dw-glass-fall); z-index: 1 }
+.pin[aria-current] i { background: var(--dw-red) }
+.sheet-map > span { font: 400 clamp(.7rem, 1vw, 1rem)/1 var(--dw-serif); text-transform: uppercase; letter-spacing: .22em; opacity: .8 }
+.north { left: 44%; top: 17% }
+.sea { left: 85%; top: 34%; rotate: -14deg }
+.south { left: 57%; top: 88% }
+.geography > small { position: absolute; left: 12px; bottom: 8px; font-size: .77rem; color: var(--dw-ink) }
+.atlas .geography { position: sticky; top: 24px; border-radius: 8px }
+.atlas .sheet-map { height: min(96%, 43vw) }
+.atlas .pin { font-size: 1.07rem }
+body:has(.above) { padding: 0 }
+body:has(.above) header { pointer-events: none }
+body:has(.above) header > * { pointer-events: auto }
+body:has(.above) footer { display: none }
+.above, .above .geography { position: fixed; inset: 0; height: 100dvh }
+.above .sheet-map { left: 32%; height: min(94%, 83vw); top: 49% }
+.above .geography > small { left: var(--edge); bottom: 30px }
+.note { position: absolute; right: var(--edge); width: clamp(310px, 30vw, 460px); top: 50%; translate: 0 -50%; border-radius: 26px; padding: 18px 22px; max-height: calc(100dvh - 202px); overflow-y: auto; overscroll-behavior: contain; background-color: #fcfdfb99 }
+.note h1 { font-size: clamp(1.8rem, 2.8vw, 2.6rem); margin: 10px 0 }
+.note .letter { display: block }
+.letter img { width: min(100%, 33vh); margin: auto auto 22px; box-shadow: 0 3px 9px #22345230 }
+.letter span { display: inline-flex; align-items: center; gap: 12px; min-height: 36px }
+.letter:hover span { text-decoration: underline }
+.note small { font-size: .84rem }
+.note .people { gap: 14px 0 }
+.note .people a { width: 33%; font-size: 1rem }
+.note .people .dw-round { --d: 52px }
+.note .dw-story { font-size: 1.16rem }
+.note .actions { margin: 0 }
+.eras { display: flex; width: 100%; margin: -6px 0 18px; border-bottom: 1px solid #93a0b180; padding-bottom: 6px }
+.eras select { color: inherit; border: none; background: transparent; font: inherit; min-width: 0; flex: 1; text-align: center; text-overflow: ellipsis }
+.eras a, .dismiss { display: grid; place-items: center; width: 44px; height: 44px }
+.dismiss { float: right; margin-top: -12px }
+@media(max-width: 1000px) {
+  .above .sheet-map { left: 28%; height: 69vw; max-height: 85% }
+  .above .geography > small { bottom: 96px }
+  .pin { font-size: 1.1rem }
+}
+@media(max-width: 760px) {
+
+
+  .atlas .geography { position: relative; top: 0; height: 115vw; max-height: 600px; margin-bottom: 24px }
+  .atlas .sheet-map { height: 95% }
+  .note { position: relative; margin: 0 auto 8px; top: auto; right: auto; translate: none; width: min(94%, 470px); max-height: none; padding: 10px 14px 14px; border-radius: 22px }
+  .eras { margin-bottom: 10px; padding-bottom: 0 }
+  .note .letter { display: flex; align-items: center; gap: 16px }
+  .letter img { width: 96px; margin: 0 }
+  .note h1 { font-size: 1.52rem; margin: 5px 0 0 }
+  .note .letter span { font-size: .93rem; min-height: 30px }
+  .note > small { margin-top: 8px; text-align: center; font-size: .76rem }
+  .pin, .atlas .pin { font-size: 1rem }
+  .sheet-map > span { font-size: .64rem }
+}
+.profile .return { margin-bottom: 18px }
+.rows-of { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); list-style: none; gap: 14px 24px; padding: 0 }
+.row-of { display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 14px; text-align: left; width: 100%; min-height: 52px }
+.row-of .dw-small { display: block }
+.row-of .dw-round { --d: 48px }
+.row-of:hover .dw-name { text-decoration: underline }
+.reader { height: calc(100dvh - var(--foot) - env(safe-area-inset-bottom)); overflow: auto; scroll-padding-block: 18px; overscroll-behavior: contain }
+.reader:has(.diagram) { overflow: hidden }
+header > a { margin-right: auto }
+.about { min-height: 44px; padding: 0 14px; font-size: var(--dw-t-small); text-decoration: underline; text-underline-offset: 4px }
+.about-text { padding: 28px; overflow-wrap: anywhere }
+.about-text h2:first-of-type { margin-top: 0 }
+.about-text p { margin-top: 16px }
+.cover h1 { text-wrap: pretty }
+.moments a { grid-template-columns: 48px 30% 1fr auto }
+.moments .dw-round { --d: 46px }
+.landscape { display: block; margin: 0 auto 28px; width: min(100%, 310px); box-shadow: var(--dw-glass-fall) }
+.atlas .moments a { grid-template-columns: 54px 1fr auto }
+.atlas .moments small { grid-column: 2/-1 }
+.atlas .moments .dw-round { grid-row: span 2 }
+@media(max-width: 1100px) {
+  header .dw-find span { display: none }
+  header .dw-find { width: 48px; padding: 0; justify-content: center }
+  @media(min-width: 761px) { .branch { left: calc(50% + 150px) } }
+}
+@media(max-width: 900px) {
+  .reader:has(.diagram) header .about { display: none }
+}
+@media(max-width: 760px) {
+  .reader:has(.diagram) header .about { display: block }
+  header .about { padding: 0 6px }
+  .reader:has(.above) { background: #dce7ed }
+  .above, .above .geography { position: relative; inset: auto; height: auto }
+  .above .geography { height: clamp(356px, calc(100dvh - var(--foot) - 310px), 128vw); overflow: visible }
+  .above .geography canvas { height: calc(100% + 460px); top: -100px; mask-image: linear-gradient(transparent 0, transparent 82px, black 135px, black 68%, transparent 94%) }
+  .above .sheet-map { left: 50%; height: 100%; top: 50% }
+  .above .geography > small { bottom: 6px; left: 12px; font-size: .68rem }
+  .note { overflow: visible }
+  .note .letter { gap: 12px }
+  .above:has(.dismiss) .geography { height: clamp(345px, 42dvh, 480px) }
+  .sheet-map .north { display: none }
+  .reader:has(.above) { overflow-x: hidden }
+  .reader:has(.above) main { overflow: clip; padding-top: 80px; margin-top: -80px }
+  .letter img { width: 87px }
+  .cover h1 { text-wrap: balance }
+}
+@media(max-width: 590px) {
+  .moments a { grid-template-columns: 54px 1fr auto }
+  .moments small { grid-column: 2/-1 }
+  .moments .dw-round { grid-row: span 2 }
+}
+@media(max-width: 374px) {
+  header { gap: 4px; padding-inline: 12px }
+  .pin, .atlas .pin { font-size: .94rem; padding-inline: 9px }
+  .note .letter img { width: 74px }
+  .note h1 { font-size: 1.34rem }
+  .cover .people a, .story .people a { width: 32% }
+  .reader:has(.diagram) header .about { display: none }
+}
+@media(max-height: 510px) and (min-width: 550px) {
+  body { --foot: 78px }
+  header { padding-block: 8px }
+  .above { position: relative; height: auto; display: grid; grid-template-columns: 54% 46% }
+  .above .geography { position: relative; height: 450px }
+  .above .sheet-map { height: 96%; left: 50% }
+  .above .geography > small { bottom: 4px; left: 4px }
+  .note { width: 95%; right: auto; top: auto; translate: none; max-height: none; position: relative; margin: 8px auto }
+  .reader:has(.above) { background: var(--dw-wall) }
+  .dw-bar.views { bottom: 10px }
+  .spread { display: grid; min-height: auto }
+}
+.dw-bar.views[data-unlit] .dw-lens { display: none }
+.reader:not(:has(.above, .diagram)) { mask-image: linear-gradient(black calc(100% - 16px), transparent) }
+.reader:has(a:focus-visible, button:focus-visible) { mask-image: none }
+.reader main { padding-bottom: 16px }
+.reader:has(.diagram) main { padding: 0 }
+@media(max-width: 760px) {
+  .reader:has(.above) main { padding-bottom: 4px }
+}
+@media(max-height: 520px) {
+  .diagram { top: 52px; bottom: var(--foot); overflow: auto }
+  .diagram .v-tree { min-height: 520px; padding-bottom: 0 }
+  .reader:has(.diagram) header { padding-block: 5px }
+  nav.pair, .branch { top: 58px }
+  .reader:has(.diagram) .about { display: none }
+}
+@media(max-width: 560px) {
+  .sea { display: none }
+}
+:root[data-large] {
+  body { --foot: 92px; overflow-wrap: anywhere }
+  header { flex-wrap: wrap; padding: 10px 16px }
+  header > a { font-size: 1rem }
+  header small { font-size: .72rem }
+  .reader:has(.diagram) header > a, .reader:has(.diagram) header .about { display: none }
+  .reader:has(.diagram) header { justify-content: end }
+  .dw-bar.views { display: flex; overflow: auto; width: min(96vw, 1050px); height: 68px; bottom: 12px; padding: 5px; border-radius: 38px; scroll-padding: 12px }
+  .dw-bar.views a { flex: 1 0 auto; font-size: .95rem; padding-inline: 18px }
+  .dw-bar.views .dw-lens { display: none }
+  .dw-bar.views a[aria-current] { background: var(--dw-lens); box-shadow: var(--dw-lens-edge) }
+  .dw-bar.views a:focus-visible { outline-offset: -3px }
+  .dw-bar.views a:focus-visible[aria-current] { outline-color: white }
+  .diagram { top: 68px; bottom: var(--foot); overflow: auto }
+  .branch, nav.pair { top: 10px; left: 10px; translate: none }
+  .branch { top: 72px }
+  .diagram .v-tree { min-height: 550px; padding-bottom: 0 }
+  .branch select { max-width: 85vw }
+  .book, .spread, .above, .atlas { display: block; width: 100%; min-width: 0; min-height: auto; max-width: 940px; margin-inline: auto; padding: 14px }
+  .spread .painting { width: min(100%, 440px); margin: auto }
+  .spread h1, h1 { font-size: 1.6rem; line-height: 1.08 }
+  .portrait, .note .letter { display: grid }
+  .landscape, .letter img { width: min(100%, 280px) }
+  .portrait h1 { font-size: 1.35rem }
+  .people a, .note .people a, .story .people a, .cover .people a { width: min(100%, 195px) }
+  .people { gap: 22px }
+  .plates { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)) }
+  .moments a, .atlas .moments a { grid-template-columns: 1fr auto }
+  .moments .dw-round { display: none }
+  .moments small, .atlas .moments small { grid-column: 1/-1 }
+  .above, .above .geography, .atlas .geography { position: relative; inset: auto; height: auto; overflow: visible }
+  .reader:has(.above) main { overflow: visible; padding: 0; margin: auto }
+  .above .geography, .atlas .geography { height: auto; margin-bottom: 20px }
+  .geography canvas { display: none }
+  .sheet-map, .atlas .sheet-map, .above .sheet-map { display: flex; flex-wrap: wrap; gap: 10px; position: static; translate: none; height: auto; min-height: 0; aspect-ratio: auto }
+  .sheet-map .pin { position: static; translate: none; white-space: normal; font-size: 1rem; flex-direction: row }
+  .sheet-map > span { display: none }
+  .geography > small { position: static; margin-top: 20px; font-size: .8rem }
+  .note { position: static; translate: none; margin: 12px 0; padding: 14px; width: 100%; max-height: none }
+  .eras select { font-size: .85rem }
+}
+@media(max-height: 510px) {
+  .plates img { height: min(36dvh, 170px); width: auto; max-width: 100%; margin: 0 auto 10px }
+  .plates a { text-align: center }
+  :root[data-large] .plates img { height: 24dvh }
+}
+.licenses { display: grid; justify-items: start; margin-top: 12px }
+.all-kin { position: fixed; z-index: 2; left: var(--edge); bottom: calc(26px + env(safe-area-inset-bottom)); padding: 12px 20px }
+.all-kin:hover { text-decoration: underline }
+.directory .people { gap: 24px 14px }
+@media(max-width: 1020px), (max-height: 510px) {
+  .all-kin { bottom: calc(var(--foot) + env(safe-area-inset-bottom)); left: 14px; font-size: .9rem; padding: 11px 16px }
+}
+:root[data-large] .all-kin { bottom: calc(var(--foot) + env(safe-area-inset-bottom)); font-size: .78rem; padding: 9px 16px }
+
+/* Everyone scrolls between the controls. Measure both rows from their contents
+   so a wrapped header or larger type never covers a link. */
+#root:has(.directory) {
+  display: grid;
+  height: calc(100dvh - var(--foot) - env(safe-area-inset-bottom));
+  grid-template-rows: auto auto minmax(0, 1fr);
+  > header { grid-area: 1 / 1 }
+  > nav.pair { position: static; translate: none; grid-area: 1 / 1; place-self: center }
+  > .reader { grid-area: 3 / 1; height: auto; min-height: 0 }
+}
+@media (max-width: 760px) {
+  #root:has(.directory) > nav.pair { grid-row: 2; margin-bottom: 12px }
+}
+:root[data-large] #root:has(.directory) > nav.pair { grid-row: 2; margin-bottom: 12px }
+@media (min-width: 510px) and (max-height: 510px) {
+  :root[data-large] #root:has(.directory) > header > a { display: none }
+  :root[data-large] #root:has(.directory) > nav.pair { grid-row: 1; margin-bottom: 0 }
+  #root:has(.directory) > .reader { scroll-padding-block: 5px }
+}

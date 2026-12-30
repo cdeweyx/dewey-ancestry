@@ -1,0 +1,302 @@
+// Run after node demo/build.mjs, with the repo's Node and shared browser.
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { readFile } from 'node:fs/promises'
+import { extname } from 'node:path'
+import { chromium, webkit } from 'playwright'
+import { events, scenes, story } from './letter.ts'
+import { places } from './places.ts'
+import { buildKin } from '../app/src/views/tree/kin.ts'
+import { treeLayout } from '../app/src/views/tree/layout.ts'
+import { phoneLayout } from '../app/src/views/tree/phone.ts'
+import { search } from '../app/src/data/search.ts'
+
+// Node needs just the addresses. Below, both browsers decode the built assets.
+const hook = registerHooks({
+  load(url, context, next) {
+    if (url.endsWith('.webp')) return { format: 'module', shortCircuit: true, source: 'export default import.meta.url' }
+    return next(url, context)
+  },
+})
+const { family, branches, relatives, atlas, index } = await import('./people.ts')
+hook.deregister()
+assert.equal(family.shown.length, 20)
+for (const p of family.shown) {
+  assert(p.pictures[0].face[0].src)
+  assert(p.story.text.length > 65)
+  assert(p.places.length && events.some(x => x.people.includes(p.id)))
+  for (const s of p.spouses) assert(family.get(s).spouses.includes(p.id))
+  for (const q of p.parents) assert(family.children(q.id).includes(p))
+}
+for (const item of [...Object.values(scenes), ...events]) {
+  assert(atlas.byId.get(item.place).stays.length)
+  for (const id of item.people) assert(family.get(id))
+}
+for (const s of story) assert(scenes[s.art])
+// The chronology also mentions absent relatives. Don't convert every mention into a visit.
+for (const [place, people] of Object.entries({wall:['sansa','jon','benjen'], riverrun:['ned','arryn','catelyn','lysa'], capital:['catelyn','jon']})) {
+  for (const id of people) assert(atlas.byId.get(place).stays.some(s => s.person.id === id))
+}
+assert(!atlas.byId.get('wall').stays.some(s => s.person.id === 'bran'))
+for (const [name, id] of [['Ned','ned'], ['Bran','bran'], ['Blackfish','brynden'], ['Aegon','jon']])
+  assert(search(index, name).some(h => h.person.id === id))
+
+for (const root of Object.keys(branches)) {
+  const k = buildKin(relatives(root))
+  assert.equal(k.you.person.id, root)
+  const expected = { sansa: ['ned','catelyn'], jon: ['rhaegar','lyanna'], robin: ['arryn','lysa'] }
+  assert.deepEqual(k.parents(k.you.person).map(p => p.id), expected[root])
+  const desktop = treeLayout(k, { width: 1440, height: 900, top: 92, bottom: 96, side: 28 })
+  for (const drawing of [desktop, ...[320,375,393,430].map(width => phoneLayout(k, { width, text: 1, top: 84, bottom: 4 }, null))]) {
+    const nodes = new Map(drawing.nodes.map(n => [n.key,n.id]))
+    assert.equal(nodes.size, drawing.nodes.length)
+    const seen = new Set()
+    for (const link of drawing.links) {
+      if (link.is !== 'family') continue
+      for (const child of link.kids) {
+        const p = family.get(nodes.get(child))
+        if (!p) continue
+        for (const parent of link.parents) {
+          assert(p.parents.some(q => q.id === nodes.get(parent)), 'A line implies an incorrect parent')
+          if (p.id === root) seen.add(nodes.get(parent))
+        }
+      }
+    }
+    assert.deepEqual(seen, new Set(expected[root]))
+  }
+}
+console.log('Profiles, scenes, timeline, search and parent links passed')
+
+const base = 'http://localhost/edition/'
+const readme = 'https://github.com/cdeweyx/dewey-ancestry#readme'
+const licenses = ['LICENSE.txt','notices.txt','fonts/OFL.txt']
+const originals = ['LICENSE','app/public/notices.txt','app/public/fonts/OFL.txt']
+const legal = await Promise.all(originals.map(async (src,i) => {
+  const content = await readFile(new URL('../'+src, import.meta.url), 'utf8')
+  assert.equal(await readFile(new URL('../.context/tmp/winterfell/'+licenses[i], import.meta.url), 'utf8'),content)
+  return content
+}))
+const mime = { '.txt':'text/plain', '.html':'text/html', '.webp':'image/webp', '.css':'text/css', '.js':'application/javascript', '.woff2':'font/woff2' }
+const routes = [
+  '', 'tree', 'tree/everyone', 'tree/jon', 'tree/robin', 'tree/fan', 'tree/fan/jon', 'tree/fan/robin',
+  'places', 'artifacts', 'timeline', 'summary',
+  ...family.shown.map(p => 'person/'+p.id),
+  ...Object.keys(scenes).map(k => 'artifacts/'+k),
+  ...Object.keys(places).flatMap(k => ['places/'+k, 'home/'+k]),
+  ...events.flatMap((_,i) => ['timeline/'+(i+1), 'home/event-'+(i+1)]),
+  ...story.map((_,i) => 'summary/'+(i+1)),
+]
+
+for (const engine of [webkit, chromium]) {
+  const browser = await engine.launch()
+  const errors = []
+  try {
+    const context = await browser.newContext()
+    let page
+    async function fresh(width,height) {
+      if (page) await page.close()
+      page = await context.newPage()
+      await page.setViewportSize({width,height})
+      page.setDefaultTimeout(4500)
+      page.on('pageerror', e => errors.push(e.name+' '+e.message.slice(0,125)))
+      page.on('console', m => { if (m.type() === 'error') errors.push('console error') })
+      await page.goto(base+'index.html')
+    }
+    // Fulfill only requests for the built page and its assets. No server or outbound traffic.
+    await context.route('**/*', async r => {
+      const url = r.request().url()
+      const file = url.slice(base.length)
+      if (!url.startsWith(base) || !licenses.includes(file) && !/^(index\.html|assets\/[\w-]+\.(css|js|woff2|webp))$/.test(file)) {
+        errors.push('unexpected request')
+        return r.abort()
+      }
+      const body = await readFile(new URL('../.context/tmp/winterfell/'+file, import.meta.url))
+      if (/\.(js|css|html)$/.test(file)) {
+        if (file.endsWith('.js')) assert(body.toString().includes(legal[1]))
+        const code = body.toString().replaceAll('http://www.w3.org/', '').replace(readme, '')
+        assert(!/https?:\/\/|localhost|\/alive|navigator\.share|localStorage|WebSocket|fetch\(/i.test(code))
+      }
+      return r.fulfill({ body, contentType: mime[extname(file)] })
+    })
+    const go = async path => {
+      await page.evaluate(async path => {
+        if (location.hash !== '#/'+path) {
+          const done = new Promise(ok => addEventListener('hashchange',ok,{once:true}))
+          location.hash = '#/'+path
+          await Promise.race([done, new Promise((_,reject) => setTimeout(() => reject(new Error('Route timed out: '+path)), 3000))])
+        }
+        await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))
+        await document.fonts.ready
+      }, path)
+    }
+    const check = async path => {
+      await go(path)
+      const report = await page.evaluate(async ({readme,base,licenses}) => {
+        const reader = document.querySelector('.reader')
+        const nav = document.querySelector('nav.views')
+        const imgs = [...document.images].filter(i => !i.closest('dialog'))
+        for (const i of imgs) i.loading = 'eager'
+        await Promise.all(imgs.map(i => Promise.race([
+          i.decode(), new Promise((_,reject) => setTimeout(() => reject(new Error('image decode timeout')),3000)),
+        ])))
+        return {
+          clipped: [...document.querySelectorAll('.branch, nav.pair, header > button, .pin')].some(el => {
+            const r = el.getBoundingClientRect()
+            return r.left < -1 || r.right > innerWidth + 1
+          }),
+          width: reader.scrollWidth - reader.clientWidth,
+          heading: !!document.querySelector('h1')?.textContent.trim(),
+          nav: nav.querySelectorAll('a').length,
+          last: nav.lastElementChild.textContent,
+          overlap: reader.getBoundingClientRect().bottom > nav.getBoundingClientRect().top,
+          still: !document.querySelector('audio, video') && !document.getAnimations().some(a => a.effect?.target?.closest('main')),
+          links: !document.querySelector('link[rel~="preconnect"],link[rel~="dns-prefetch"],link[rel~="prefetch"]') &&
+            [...document.links].every(a => {
+              const url = new URL(a.href)
+              if (a.matches('.about-text h2 a')) return url.href === readme
+              if (licenses.some(file => url.href === base + file)) return true
+              return url.href === base + 'index.html' + url.hash && url.hash.startsWith('#/')
+            }),
+        }
+      }, {readme,base,licenses})
+      assert(!report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
+      assert.deepEqual(errors, [], path+' '+errors.join(', '))
+    }
+    for (const [width,height] of [[1440,900],[393,852]]) {
+      // Keep rapid synthetic navigations below the browser's history limit.
+      for (let i = 0; i < routes.length; i += 35) {
+        await fresh(width,height)
+        for (const path of routes.slice(i,i+35)) await check(path)
+      }
+      await fresh(width,height)
+      await go('tree')
+      await page.getByRole('link',{name:'Everyone',exact:true}).click()
+      const all = page.locator('.directory a')
+      await all.first().waitFor()
+      assert.deepEqual(new Set(await all.evaluateAll(links => links.map(a => a.hash.slice(9)))), new Set(family.shown.map(p => p.id)))
+      // At every scroll position, the visible part of the list must start
+      // below Tree/Fan and finish above the bottom navigation.
+      await page.evaluate(() => {
+        const reader = document.querySelector('.reader')
+        reader.scrollTop = (reader.scrollHeight - reader.clientHeight) / 2
+      })
+      const clear = await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect()
+        const reader = bounds('.reader')
+        return document.querySelector('.reader').scrollTop > 0 &&
+          reader.top >= bounds('nav.pair').bottom && reader.bottom <= bounds('nav.views').top
+      })
+      assert(clear, 'Everyone must have its own scroll area')
+      const middle = Math.floor(await all.count() / 2)
+      await all.nth(middle).focus()
+      for (const key of ['Tab', 'Shift+Tab']) {
+        const end = key === 'Tab' ? await all.count() - 1 : 0
+        for (let i = key === 'Tab' ? middle : await all.count() - 1; i !== end; i += key === 'Tab' ? 1 : -1) {
+          // On macOS WebKit, Option+Tab includes links in keyboard navigation.
+          await page.keyboard.press(engine === webkit && process.platform === 'darwin' ? 'Alt+' + key : key)
+          const visible = await page.evaluate(() => {
+            const focused = document.activeElement
+            const r = focused.getBoundingClientRect(), area = document.querySelector('.reader').getBoundingClientRect()
+            return focused.matches('.directory a') && r.top >= area.top - 1 && r.bottom <= area.bottom + 1 &&
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === focused
+          })
+          assert(visible, 'focused portrait must be clear of both bars')
+        }
+      }
+      for (const [id, brother] of [['hoster','Brynden Tully'], ['brynden','Hoster Tully']]) {
+        await page.locator('.directory a[href="#/person/'+id+'"]').click()
+        await page.locator('.row-of', {hasText: brother}).filter({hasText:'Brother'}).waitFor()
+        await page.getByRole('button',{name:'Back',exact:true}).click()
+        await page.waitForFunction(id => document.activeElement?.hash === '#/person/'+id, id)
+      }
+      await all.last().focus()
+      await all.last().evaluate(a => a.scrollIntoView({block:'center'}))
+      const top = await page.locator('.reader').evaluate(r => r.scrollTop)
+      await page.keyboard.press('Enter')
+      await page.locator('.profile').waitFor()
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(() => document.activeElement === [...document.querySelectorAll('.directory a')].at(-1))
+      assert(Math.abs(await page.locator('.reader').evaluate(r => r.scrollTop) - top) < 4)
+      await go('places')
+      for (const id of ['riverrun','wall','winterfell','wall']) {
+        await page.locator('.pin.'+id).click()
+        await page.getByRole('heading',{name:places[id].name, exact:true}).waitFor()
+        if (width < 760) assert(await page.evaluate(() => {
+          const h = document.querySelector('.atlas h1')
+          return h === document.activeElement && h.getBoundingClientRect().top >= 0 &&
+            h.getBoundingClientRect().bottom + 60 < document.querySelector('.reader').clientHeight
+        }))
+      }
+      await page.locator('.atlas .people a[href="#/person/sansa"]').click()
+      await page.locator('.profile a[href="#/places/wall"]').waitFor()
+      await go('tree')
+      await page.locator('[data-key="sansa"]').first().click()
+      await page.waitForURL('**/index.html#/person/sansa')
+      await page.locator('.profile').waitFor()
+      await page.keyboard.press('Escape')
+      await page.waitForURL('**/index.html#/tree')
+      await page.waitForFunction(() => document.activeElement?.dataset.key === 'sansa')
+      await page.locator('.branch select').selectOption('jon')
+      await page.waitForURL('**/index.html#/tree/jon')
+      await page.waitForFunction(() => document.querySelector('[data-key="jon"]'))
+      assert(await page.locator('.branch select').evaluate(el => el === document.activeElement))
+      await page.getByRole('link',{name:'Fan',exact:true}).click()
+      await page.waitForURL('**/index.html#/tree/fan/jon')
+      await page.locator('.tree-title', {hasText:'Fan'}).waitFor({state:'attached'})
+      await page.keyboard.press('/')
+      await page.getByRole('searchbox').fill('Blackfish')
+      await page.keyboard.press('Enter')
+      await page.waitForURL('**/index.html#/person/brynden')
+      await page.locator('nav.views a').last().click()
+      await page.locator('.cover').waitFor()
+      await page.keyboard.press('ArrowRight')
+      await page.waitForURL('**/index.html#/summary/1')
+      await page.getByText(story[0].title).waitFor()
+      await page.keyboard.press('ArrowRight')
+      await page.waitForURL('**/index.html#/summary/2')
+      await page.getByText(story[1].title).waitFor()
+      await page.keyboard.press('ArrowLeft')
+      await page.waitForURL('**/index.html#/summary/1')
+      await page.getByText(story[0].title).waitFor()
+      await page.locator('.painting').click()
+      await page.getByLabel('Enlarge illustration').click()
+      await page.keyboard.press('Escape')
+      await page.getByText('About',{exact:true}).click()
+      const buildLink = page.getByRole('link', { name: 'Build your own tree' })
+      assert.equal(await buildLink.getAttribute('href'), readme)
+      assert.equal(await buildLink.getAttribute('rel'), 'noreferrer')
+      assert.deepEqual(await page.locator('dialog[open] .licenses a').evaluateAll(links => links.map(a => a.getAttribute('href').slice(2))), licenses)
+      assert.match(await page.locator('dialog[open]').textContent(), /CC0 and CC BY/)
+      await page.keyboard.press('Escape')
+      await go('')
+      await page.getByLabel('Later').click()
+      await page.waitForURL('**/index.html#/home/event-1')
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Later')
+      await page.getByLabel('Time in the story').selectOption('#/home/event-4')
+      await page.waitForURL('**/index.html#/home/event-4')
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Time in the story')
+      console.log(engine.name(), width, routes.length, 'routes and interactive checks passed')
+    }
+    for (const [width,height] of [[320,568],[375,667],[430,932],[820,960],[844,390],[667,375]]) {
+      await fresh(width,height)
+      for (const large of [false,true]) {
+        await page.evaluate(big => { document.documentElement.style.fontSize = big ? '212.5%' : '' },large)
+        for (const path of ['', 'home/capital', 'summary', 'summary/3', 'person/sansa', 'places', 'tree', 'tree/everyone', 'tree/fan', 'timeline', 'artifacts']) await check(path)
+        await go('person/sansa')
+        const inView = await page.evaluate(() => {
+          const last = [...document.querySelectorAll('main a')].at(-1)
+          last.focus()
+          last.scrollIntoView({block:'nearest'})
+          const rect = last.getBoundingClientRect()
+          return [rect.top,rect.bottom,document.querySelector('nav.views').getBoundingClientRect().top]
+        })
+        assert(inView[0] >= -1 && inView[1] <= inView[2], 'last profile link '+width+' '+large+' '+inView)
+        await page.locator('nav.views a').last().focus()
+        await page.keyboard.press('Enter')
+        await page.waitForURL('**/index.html#/summary')
+      }
+      console.log(engine.name(), width, 'normal and double text passed')
+    }
+    assert.deepEqual(errors, [])
+  } finally { await browser.close() }
+}

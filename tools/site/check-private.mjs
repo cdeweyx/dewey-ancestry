@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { artHash, inArt, readArt } from '../../demo/artwork.mjs'
 import { DATA, REPO } from './data-folder.mjs'
 import { fingerprint, traces } from './verify.mjs'
 
@@ -20,15 +21,43 @@ const BINARY_OK = /\.(woff2|icns)$/
 // One byte different and it's refused like any other. Every other rule still reads it.
 const CLOTH = ['app/src/art/the-deweys-case.svg', '555acaecbd291dc1650f0596160c9609c091d6b66df766b8db4bae091fdcbec0']
 
+export function selectedFiles(root, staged) {
+  const args = staged ? ['diff', '--cached', '--name-only', '--diff-filter=ACMRT', '-z'] : ['ls-files', '-co', '--exclude-standard', '-z']
+  return execFileSync('git', args, { cwd: root, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean)
+}
+
+/** In a hook the index is authoritative, including the mode and the blob it points to.
+ * On disk, reject links before reading anything in the artwork folder. */
+export function fileReader(root, staged) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 1e8 })
+  return f => {
+    if (!inArt(f)) {
+      if (staged) return git('show', `:${f}`)
+      const at = path.resolve(root, f)
+      return existsSync(at) ? readFileSync(at) : null
+    }
+    if (!staged) return readArt(root, f)
+    if (!artHash(f)) return null
+    const entry = git('ls-files', '--stage', '-z', '--', f).toString()
+    const match = /^100644 ([a-f0-9]+) 0\t([^\0]+)\0$/.exec(entry)
+    return match?.[2] === f ? git('cat-file', 'blob', match[1]) : null
+  }
+}
+
 export function checkFiles(files, { names = new Map(), hashes = new Map(), read }) {
   const wrong = []
   for (const f of files) {
     const body = read(f)
-    if (body === null) continue
+    if (body === null) {
+      if (inArt(f)) wrong.push(`${f}: missing or unapproved demo artwork`)
+      continue
+    }
     const base = path.basename(f)
-    if (/\.(ged|rmtree|rmgc|ftm|sqlite|db|zip|gz|tif|tiff|heic|mov|mp4|webm|jpe?g|png|webp|gif|avif|pdf|bin)$/i.test(base) && !OURS.has(f)) wrong.push(`${f}: pictures, recordings and databases stay out of git`)
-    else if (!TEXT.test(base) && !OURS.has(f) && !BINARY_OK.test(base)) wrong.push(`${f}: a kind of file this check can't read`)
     const hash = createHash('sha256').update(body).digest('hex')
+    if (inArt(f)) {
+      if (artHash(f) !== hash) wrong.push(`${f}: not the reviewed demo artwork`)
+    } else if (/\.(ged|rmtree|rmgc|ftm|sqlite|db|zip|gz|tif|tiff|heic|mov|mp4|webm|jpe?g|png|webp|gif|avif|pdf|bin)$/i.test(base) && !OURS.has(f)) wrong.push(`${f}: pictures, recordings and databases stay out of git`)
+    else if (!TEXT.test(base) && !OURS.has(f) && !BINARY_OK.test(base)) wrong.push(`${f}: a kind of file this check can't read`)
     if (hashes.has(hash)) wrong.push(`${f}: the same file is in the family's data folder`)
     if (!TEXT.test(base)) continue
     const text = body.toString('utf8')
@@ -60,14 +89,13 @@ function realHashes(dataFolder) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const git = (...a) => execFileSync('git', a, { cwd: REPO, maxBuffer: 1e8 }).toString().split('\0').filter(Boolean)
   const staged = process.argv.includes('--staged')
-  const files = staged ? git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z') : git('ls-files', '-co', '--exclude-standard', '-z')
+  const files = selectedFiles(REPO, staged)
   const sample = JSON.parse(readFileSync(path.join(REPO, 'samples/family.json'), 'utf8'))
   const names = realNames(DATA, sample)
   const i = process.argv.indexOf('--text')
   const extra = i > 0 ? process.argv[i + 1] : null
-  const read = (f) => { if (staged) return execFileSync('git', ['show', `:${f}`], { cwd: REPO, maxBuffer: 1e8 }); const at = path.isAbsolute(f) ? f : path.join(REPO, f); return existsSync(at) ? readFileSync(at) : null }
+  const read = fileReader(REPO, staged)
   // The owner's own name is on the repo and its commits already. Everybody else in the family counts.
   const wrong = checkFiles(extra ? [...files, extra] : files, { names, hashes: realHashes(DATA), read }).filter((w) => !w.endsWith('(you)'))
   if (wrong.length) { console.error(`Something about the real family is about to go in git:\n- ${wrong.join('\n- ')}`); process.exit(1) }
