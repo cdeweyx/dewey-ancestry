@@ -53,7 +53,7 @@ A cloud agent may send your chat and files it reads to its provider. Even with a
 - **Cloud or unsure?** Practice with invented people and relationships. Fill in real details offline with a trusted text editor.
 - **Trusted offline agent?** You can use real answers if you’re comfortable with what the agent can read and retain.
 
-Keep living people’s details private. You can include yourself locally. You don’t need to paste records or upload anything to us.
+Keep living people’s details private. You can include yourself locally. Save your copy outside the project in a folder that’s neither shared nor synced. Don’t paste records or give your agent the file, its path, screenshots or access to the preview.
 
 ### Talk it through
 
@@ -71,7 +71,7 @@ For practice, try “It’s for my kids. I’m Alex. Open on my dad, Sam. His mo
 
 ### Use an existing tree
 
-If you have a UTF-8 GEDCOM 5.5.1 or 7.0 file (`.ged`), skip the export guide.
+Already have an uncompressed UTF-8 GEDCOM 5.5.1 or 7.0 file (`.ged`)? Skip the export guide.
 
 ```text
 Follow the README GEDCOM path.
@@ -89,19 +89,19 @@ Don’t read my file or page.
 2. If possible, select just the branch you want and exclude private notes and living people.
 3. Choose UTF-8 and version 5.5.1 or 7.0. Save the `.ged` copy outside the project in a folder that doesn’t sync.
 
-The preview reads basic names, parent links, birth and death years and places. Photos, notes and sources won’t come along.
+The preview reads names, parent links, birth and death years and places. It skips photos, notes and sources. It can’t read estimated birth or death dates or multiple names for one person. Keep your original. If needed, export a smaller branch.
 
 </details>
 
 ## Preview
 
-Anyone who can see your screen can see the tree. Stop screen sharing. Check that you’re comfortable showing everyone in the file, including living people.
+Your browser reads the file on this computer. The preview doesn’t upload or save it. Anyone looking at your screen can see everyone in the tree, so stop screen sharing.
 
-1. **Open your agent’s link** starting with `http://127.0.0.1` in a private window. Check the privacy notice and choose one `.json` or `.ged` file yourself.
-2. **Confirm the people.** Pick yourself under **You**. Leave it blank if you’re missing. Excluding living people can leave you out. Under **Start with**, choose anyone, including yourself. Check each ID against the relatives shown, especially when names match.
-3. **Check a familiar relationship** in **Tree**. Review any warnings. To correct a mistake, edit or export again, then reload and choose the new file.
+1. **Open the link** starting with `http://127.0.0.1` in a private window. Check the box only if you have permission to show everyone, including living people. Choose one `.json` or `.ged` file (up to 2 MiB).
+2. **Identify yourself.** Picking yourself under **You** marks you as living in this preview. If you’re missing, perhaps because you excluded living people, choose **I’m not in this file**.
+3. **Choose the starting person** under **Start with**. That can be you. The tree shows relationships from their perspective. Review any warnings and check the IDs against the relatives shown, especially when names match. Select **Open tree**.
 
-Keep your file so you can edit it. Reloading clears the preview. Close the private window and ask your agent to stop the server when you’re done.
+Check a familiar relationship. To fix a mistake, edit your copy or export again. Reload to clear this tab and pick the corrected file. When you’re done, close all preview windows and ask your agent to stop the server.
 
 <details>
 <summary>Instructions for your agent</summary>
@@ -137,7 +137,7 @@ In the made-up interview, Alex (`a`) chooses Sam (`b`) as the starting person. S
 }
 ```
 
-Use up to two parent IDs per person. Optional fields include `born` and `died` (whole years), `bornPlace` and `diedPlace` (text) and `living` (true or false).
+Use up to two parent IDs per person. Leave out unknowns. See the [file guide](tools/local/format.md) for optional fields, limits and practice files.
 
 </details>
 
@@ -146,6 +146,8 @@ Use up to two parent IDs per person. Optional fields include `born` and `died` (
 
 Keep the family tree, photos and records outside this repository. Run `npm run setup` to install the pre-commit check. On a fresh clone, it flags files such as photos and genealogy exports. It can’t spot real names without the private data, so review text and commit messages yourself.
 
-Run `npm test` to check the app, builds, server and privacy rules.
+Run `npm run test:sample` for the fictional sample checks. Run `npm test` for the full suite.
 
 </details>
+
+[Licensing](LICENSING.md)
