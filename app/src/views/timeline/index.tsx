@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { ViewProps } from '../view.ts'
-import { hadMoments, loadMoments, type Moment } from './moments.ts'
+import { readMoments, hadMoments, loadMoments, type Moment } from './moments.ts'
 import { Rows, Stories } from './stories.tsx'
 import './timeline.css'
 import { tryAgain } from '../../news.ts'
@@ -8,7 +8,16 @@ import { tryAgain } from '../../news.ts'
 /** What happened to this family, in order. #/timeline is all of it, and #/timeline/1880 or a moment's id opens one. */
 export default function Timeline(v: ViewProps) {
   const { f, path, setPath, base, small, heading } = v
-  const [moments, setMoments] = useState<Moment[] | null>(() => (base ? hadMoments(f, base) : [])), [bad, setBad] = useState(false), [again, setAgain] = useState(0)
+  const [moments, setMoments] = useState<Moment[] | null>(() => {
+    if (!f.local) return base ? hadMoments(f, base) : []
+    const moments = f.shown.flatMap(p => (['born', 'died'] as const).flatMap(kind => {
+      const when = p[kind]
+      if (!when) return []
+      const place = p.places.find(s => s.kind === kind)?.name
+      return [{ id: p.id + '-' + kind, year: when.year, title: kind === 'born' ? 'Birth' : 'Death', text: (kind === 'born' ? 'Born' : 'Died') + (place ? ' in ' + place : '') + '.', people: [p.id] }]
+    }))
+    return readMoments(f, { moments })
+  }), [bad, setBad] = useState(false), [again, setAgain] = useState(0)
   useEffect(() => {
     if (moments || !base) return
     let gone = false

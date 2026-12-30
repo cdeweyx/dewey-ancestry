@@ -26,6 +26,7 @@ export function PersonHead({ f, p, heading, onPicture }: Pick<Props, 'f' | 'p' |
       <div>
         <h2 ref={heading} tabIndex={-1} class="dw-person" style={{ '--longest': longest(nameFor(f, p)) }}>{tidy(nameFor(f, p))}</h2>
         {kin && <p class="dw-fact">{kin}</p>}
+        {p.local && <p class="dw-fact">{[p.local.self && 'You', p.id === 'you' && 'Starting person', p.local.status].filter(Boolean).join(' · ')}</p>}
         <Years p={p} />
       </div>
       {face && <span class="who-face"><button data-pic={face.id} onClick={() => onPicture(picturesOf(p), picturesOf(p).indexOf(face))} aria-label={`See the picture of ${nameFor(f, p)}`}><Round p={p} at="page" /></button><Unsure why={face.unsure} corner /></span>}
@@ -116,7 +117,7 @@ function Pictures({ f, p, onPicture }: { f: Family; p: Person; onPicture: Props[
 export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }: Omit<Props, 'heading'>) {
   const life = lifeInOrder(p), short = shortLife(p), pics = picturesOf(p), landing = f.site.landings[p.id], some = life.dated.length + life.undated.length + (p.sections?.length ?? 0) > 0
   // The red line stands right under the family unless a story, pictures or years come between them.
-  const next = lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
+  const next = !f.local && lineShows(f, p) && (!p.story || !some && !hasMore(f, p))
   // With no story the dates are the story, so they come before the family.
   const [open, setOpen] = useState(false), few = fewDates(life.dated), all = open || !!p.sections?.length || !life.dated.length
   const dates = !short && some && <Dates p={p} life={life} called={nameFor(f, p)} few={few} open={open} all={all} onOpen={() => setOpen(true)} onPicture={onPicture} />
@@ -133,7 +134,7 @@ export function PersonBody({ f, p, onOpen, onPicture, onLand, onSee, onChapter }
       {next && <Line f={f} p={p} onOpen={onOpen} />}
       <Pictures f={f} p={p} onPicture={onPicture} />
       {p.story && dates}
-      {!next && <Line f={f} p={p} onOpen={onOpen} />}
+      {!f.local && !next && <Line f={f} p={p} onOpen={onOpen} />}
       <AllKnown f={f} p={p} of={of} onPicture={onPicture}>
         {onLand && landing && <button class="act dw-fact" onClick={onLand}><span class="dw-link">Go Down to {landing.place}</span></button>}
         {onSee && <button class="act dw-fact" onClick={onSee}><span class="dw-link">See on the Map</span></button>}
