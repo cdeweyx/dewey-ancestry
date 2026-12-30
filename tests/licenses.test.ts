@@ -10,7 +10,7 @@ test('production chunks keep software notices after minification', async () => {
   for (const line of ['Jason Miller', 'Kazuhiko Arase', 'VoidZero Inc. and Vite contributors', 'VoidZero Inc. & Contributors', 'Permission is hereby granted', 'THE SOFTWARE IS PROVIDED']) {
     assert.ok(notices.includes(line), line)
   }
-  const result = await build({ build: { write: false }, logLevel: 'silent' })
+  const result = await build({ envDir: false, build: { write: false }, logLevel: 'silent' })
   assert.ok('output' in result)
   const chunks = result.output.filter((item) => item.type === 'chunk')
   const vendors = chunks.filter((chunk) => chunk.moduleIds.some((id) => id.includes('node_modules/') || id.startsWith('\0')))

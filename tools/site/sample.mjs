@@ -58,7 +58,8 @@ export function review(root, stage) {
 
 async function compile(stage, inventory) {
   const { build } = await import('vite')
-  const { default: config } = await import('../../vite.config.ts')
+  const { configFor } = await import('../../vite.config.ts')
+  const config = configFor(readFileSync(path.join(stage, 'app/public/notices.txt'), 'utf8'))
   const dist = path.join(stage, 'dist')
   await build({
     configFile: false, envDir: false, mode: 'sample', logLevel: 'silent',

@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 // Keep the notices with the vendor code even when someone copies just a chunk.
-const notices = readFileSync(new URL('./app/public/notices.txt', import.meta.url), 'utf8')
-export default defineConfig({
+export const configFor = (notices: string) => defineConfig({
   root: 'app',
   base: './',
   build: {
@@ -17,3 +16,5 @@ export default defineConfig({
   // While working on the app, the data, pictures and maps come from a site that's already built and running.
   server: { port: 5190, strictPort: false, proxy: Object.fromEntries(['data', 'img', 'parts', 'phone', 'alive'].map((x) => [`/${x}`, { target: process.env.DEWEY_SITE ?? 'http://localhost:4320', changeOrigin: true }])) },
 })
+
+export default defineConfig(() => configFor(readFileSync(new URL('./app/public/notices.txt', import.meta.url), 'utf8')))
