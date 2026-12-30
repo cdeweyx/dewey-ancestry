@@ -78,10 +78,10 @@ export function Everyone({ f, id, chapter, small, canFly, inert, searching, onOp
         {groups.map((g) => <section key={g.say + g.people[0].id}><h2 class="dw-part">{g.say}</h2>
           <ul>{g.people.map((x) => <li key={x.id}><button onClick={() => onOpen(x.id)} aria-current={x === p || undefined}><span class="words-of"><span class="dw-name">{tidy(nameFor(f, x))}</span> <span class="dw-small">{x.back === null || x.back === 1 ? <Under f={f} p={x} /> : x.born || x.died ? lifespan(x) : tidy(apart(f, x))}</span></span><Round p={x} at="list" /></button></li>)}</ul>
         </section>)}
-        {(f.site.hosted || !!f.site.credits?.length) && <p class="every-out">
-          {!!f.site.credits?.length && <a class="act dw-small" href="#/credits"><span class="dw-link">Credits</span></a>}
+        <p class="every-out">
+          <a class="act dw-small" href="#/credits"><span class="dw-link">Credits</span></a>
           {f.site.hosted && <a class="act dw-small" href="/sign-out"><span class="dw-link">Sign Out</span></a>}
-        </p>}
+        </p>
       </div>
       {p && <Page f={f} p={p} chapter={chapter} small={small} closeText="Close" onClose={onClose} onChapter={onChapter} onInset={() => {}} onOpen={onOpen} onPicture={onPicture} onSee={canFly ? () => onSee(p.id) : null} />}
     </main>
