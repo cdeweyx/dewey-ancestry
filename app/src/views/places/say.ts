@@ -1,7 +1,7 @@
 import { closeness, type Family } from '../../data/family.ts'
 import { kinWord, lower, nameFor } from '../../data/words.ts'
 import type { Line, Person, Picture } from '../../data/types.ts'
-import { AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay } from './count.ts'
+import { runsOf, AMERICA, type Area, areaFor, type Atlas, type Places, type Shot, slug, type Span, type Stay } from './count.ts'
 import type { Files, Land, Move } from './files.ts'
 
 /** "1474 to 1891", or "1500 to 1671 and 1760" with a gap between them. Never that somebody lived there all that time. */
@@ -10,7 +10,7 @@ export const yearsSay = (runs: [number, number][]) => runs.map(([a, b]) => (a ==
 export const yearsBrief = (runs: [number, number][]) => { const long = runs.filter(([a, b]) => a !== b); return yearsSay(long.length ? long : runs) }
 /** Years that stay on one line together. */
 export const held = (s: string) => s.replace(/(\d{4}) to (\d{4})/g, '$1\u00a0to\u00a0$2')
-export const stayYears = (s: Span) => (s.from === null ? '' : yearsSay([[s.from, s.to!]]))
+export const stayYears = (s: Span | Stay) => 'spots' in s && s.person.local ? yearsSay(runsOf([s])) : (s.from === null ? '' : yearsSay([[s.from, s.to!]]))
 
 /** What somebody did in the next place, from the kind of record we have there. */
 export function nextSay(s: Stay, place: string): string {

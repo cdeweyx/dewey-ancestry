@@ -143,7 +143,9 @@ function attempt(kin: Kin, room: Room, ask: Ask, focus: Slot, t: Try): Scene | n
       const some = shut ? ordered.filter((b, i) => inChain(b) || (atLeft ? i >= ordered.length - few : i < few)) : ordered, others = shut && few < look.brothers ? past.filter((b, i) => inChain(b) || i < few) : past, hidden = ordered.length - some.length + past.length - others.length
       const open = (b: Person) => (home ? row <= 1 : inChain(b)) // farther up, their children would stand on the line between the next two
       const groups = some.map((b) => ({ b, h: household(b, row, atLeft ? 'left' : 'right', open(b)) }))
-      const beside = kin.partners(s.person).filter((x) => x !== mate && !kin.slot(x.id)).map((x) => cell(row, x, null))
+      // The root row only lays out siblings and their households. Its own partners
+      // stay on the root's page. Creating a cell here would leave it at the origin.
+      const beside = s === kin.you ? [] : kin.partners(s.person).filter((x) => x !== mate && !kin.slot(x.id)).map((x) => cell(row, x, null))
       const extra = hidden ? [cell(row, null, null, { key: `more:${s.key}`, lines: [`${hidden} more`], out: s.key })] : []
       const cells = groups.flatMap((g) => g.h.cells)
       if (s === kin.you) {

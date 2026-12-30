@@ -82,6 +82,7 @@ try {
   await visit('places', 'Merrow Harbor')
   await page.locator('[data-place="place-0"]').first().click()
   await page.waitForURL('**/#/places/place-0')
+  await page.getByText('1940 and 1970', { exact: false }).first().waitFor()
   await visit('timeline', 'Born in Merrow Harbor')
   await visit('artifacts', 'Nothing here yet')
   await visit('summary', 'The story isn’t here yet')
@@ -111,6 +112,18 @@ try {
   assert.doesNotMatch(await body(), /Starting person/)
   await visit('everyone', 'Others in the file')
   await visit('tree/fan', 'Sam Merrow (I2)')
+  await page.reload()
+  await consent()
+  const twins = { people: [{ id: 'A', name: "Sam O'Neil", born: 1900, bornPlace: 'Harbor' },
+    { id: 'B', name: 'Sam O’Neil', born: 1900, bornPlace: 'Harbor' },
+    { id: 'C', name: 'Sam O’Neil (A)', born: 1950, bornPlace: 'Harbor' },
+    { id: 'D', name: 'River', born: 2020, bornPlace: 'Harbor' }] }
+  await choose(Buffer.from(JSON.stringify(twins)))
+  await select('!', 'D')
+  await visit('timeline', 'Sam O’Neil (A)')
+  const labels = await page.locator('.tl-rows li').allInnerTexts()
+  for (const id of ['A', 'B']) assert.ok(labels.some(row => row.includes('1900') && row.includes('Sam O’Neil (' + id + ')')))
+  await visit('places', '1900, 1950 and 2020')
   await page.reload()
   await consent()
   const sparse = { people: [{ id: 'PRIVATE', name: 'Alias' }] }

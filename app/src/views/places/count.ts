@@ -136,6 +136,8 @@ const ends = (ys: number[]): [number | null, number | null] => (ys.length ? [Mat
 const oldest = (a: Stay, b: Stay) => (a.from ?? a.person.born?.year ?? 9999) - (b.from ?? b.person.born?.year ?? 9999)
 
 export function runsOf(stays: Stay[]): [number, number][] {
+  // A local file supplies individual events, never evidence of a continuous stay.
+  if (stays[0]?.person.local) return [...new Set(stays.flatMap(s => numbersIn(s.spots)))].sort((a, b) => a - b).map(y => [y, y])
   const out: [number, number][] = []
   for (const s of [...stays].filter((x) => x.from !== null).sort((a, b) => a.from! - b.from!)) {
     const last = out.at(-1)

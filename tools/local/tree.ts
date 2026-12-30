@@ -1,3 +1,4 @@
+import { curly } from '../../app/src/data/marks.ts'
 import { buildFamily } from '../../app/src/data/family.ts'
 import type { Person, Spot } from '../../app/src/data/types.ts'
 import { readGedcom } from './gedcom.ts'
@@ -64,7 +65,7 @@ export function readTree(bytes: Uint8Array, kind: 'json' | 'ged'): Tree {
     }
     check(!('living' in p) || typeof p.living === 'boolean', where + 'Use true or false for living, or leave it out.')
     check(!(p.born > p.died) && !(p.living && (p.died || p.diedPlace)), where + 'The dates or living status conflict.')
-    rows.set(p.id, { ...p, name: p.name.trim(), parents })
+    rows.set(p.id, { ...p, name: curly(p.name.normalize('NFC').trim().replace(/\s+/gu, ' ')), parents })
     children.set(p.id, [])
   }
   // Count paths as well as people. A repeated ancestor occupies a slot on each path.
@@ -113,7 +114,9 @@ export function prepare(tree: Tree, self: string | null, focus: string) {
   const when = (year?: number) => year ? { year, text: String(year), about: false } : null
   const all = new Map<string, Person>()
   for (const p of rows.values()) {
-    const full = repeated.has(p.name) ? p.name + ' (' + p.id + ')' : p.name
+    // Reserve the ID suffix. A literal name like "Sam (a)" otherwise collides
+    // with the label generated for one of two people both named Sam.
+    const full = repeated.has(p.name) || / \([a-zA-Z0-9_-]{1,64}\)$/.test(p.name) ? p.name + ' (' + p.id + ')' : p.name
     const places: Spot[] = []
     for (const kind of ['born', 'died'] as const) {
       const name = kind === 'born' ? p.bornPlace : p.diedPlace

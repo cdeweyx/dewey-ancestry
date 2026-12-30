@@ -5,6 +5,11 @@ import { around, manOrWoman } from '../../app/src/data/family.ts'
 import { buildIndex, search } from '../../app/src/data/search.ts'
 import { generations } from '../../app/src/data/generations.ts'
 import { countPlaces } from '../../app/src/views/places/count.ts'
+import { stayYears, yearsBrief, yearsSay } from '../../app/src/views/places/say.ts'
+import { buildKin } from '../../app/src/views/tree/kin.ts'
+import { treeLayout } from '../../app/src/views/tree/layout.ts'
+import { phoneLayout } from '../../app/src/views/tree/phone.ts'
+import type { Scene } from '../../app/src/views/tree/scene.ts'
 import { InputError } from './errors.ts'
 import { maxBytes, prepare, readTree } from './tree.ts'
 
@@ -94,4 +99,102 @@ test('warn on metadata, preserve childless family links and never follow referen
   const f = prepare(tree, null, 'I1')
   assert.deepEqual(f.get('p3')!.spouses, ['p4'])
   assert.ok(!JSON.stringify(f.site).includes('example.invalid'))
+})
+
+const desktop = { width: 1280, height: 720, side: 28, top: 92, bottom: 96 }
+const narrow = { width: 375, top: 84, bottom: 20 }
+function checkEdges(scene: Scene, f: ReturnType<typeof prepare>) {
+  const nodes = new Map(scene.nodes.map(n => [n.key, n]))
+  const person = (key: string) => {
+    const node = nodes.get(key)
+    assert.ok(node?.id)
+    return f.get(node.id)!
+  }
+  for (const n of scene.nodes) {
+    assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y) && (n.x !== 0 || n.y !== 0))
+  }
+  for (const link of scene.links) {
+    if (link.is === 'pair') {
+      const [x, y] = link.parents.map(person)
+      assert.ok(x.spouses.includes(y.id) || f.children(x.id).some(c => f.children(y.id).includes(c)))
+      continue
+    }
+    const kids = link.is === 'twig' ? [link.kid] : link.is === 'spine' ? [link.to] : link.kids
+    const parents = link.is === 'twig' ? [link.parent] : link.is === 'spine' ? [link.from] : link.parents
+    for (const kid of kids) for (const parent of parents) {
+      const id = person(parent).id
+      assert.ok(person(kid).parents.some(q => q.id === id), kid + ' has no recorded link to ' + parent)
+    }
+  }
+}
+
+test('every drawn edge follows recorded links at both generations, including one-parent branches', () => {
+  const records = [
+    ['root', 'a', 'b'], ['half', 'a'], ['other', 'b', 'c'], ['full', 'b', 'a'],
+    ['a', 'd', 'e'], ['side', 'd'], ['both', 'd', 'e'], ['d', 'g'], ['b'], ['c'], ['e'], ['g'],
+  ]
+  const people = records.map(([id, ...parents]) => ({ id, parents, name: 'Alias ' + id }))
+  const lines = people.map(p => '0 @' + p.id + '@ INDI\n1 NAME ' + p.name).join('\n')
+  const families = [
+    '1 HUSB @a@\n1 WIFE @b@\n1 CHIL @root@\n1 CHIL @full@', '1 HUSB @a@\n1 CHIL @half@',
+    '1 HUSB @b@\n1 WIFE @c@\n1 CHIL @other@', '1 HUSB @d@\n1 WIFE @e@\n1 CHIL @a@\n1 CHIL @both@',
+    '1 WIFE @d@\n1 CHIL @side@', '1 WIFE @g@\n1 CHIL @d@',
+  ].map((s, i) => '0 @F' + i + '@ FAM\n' + s).join('\n')
+  const shapes = [json(people), ...[sample, v7].map(s => ged(s.split('0 @I1@')[0] + lines + '\n' + families + '\n0 TRLR'))]
+  for (const tree of shapes) for (const focus of ['root', 'a', 'half', 'other']) {
+    const f = prepare(tree, null, focus), kin = buildKin(f)
+    for (const scene of [phoneLayout(kin, narrow), phoneLayout(kin, { ...narrow, width: 320 }), treeLayout(kin, desktop)]) {
+      checkEdges(scene, f)
+      assert.ok(scene.links.length)
+    }
+    for (const slot of kin.slots.slice(1)) checkEdges(treeLayout(kin, desktop, { focus: slot.key }), f)
+    if (focus === 'root') {
+      const ids = phoneLayout(kin, narrow).nodes.map(n => n.id)
+      assert.ok(ids.includes('p3') && ids.includes('p6'))
+      assert.ok(!ids.includes('p1') && !ids.includes('p2') && !ids.includes('p5'))
+      assert.ok(around(f, kin.you.person).flat().some(r => 'person' in r && r.person.id === 'p1'))
+    }
+  }
+})
+
+test('childless partners stay on each other’s cards, never at the origin', () => {
+  for (const header of [sample, v7]) {
+    const tree = ged(header.split('0 @I1@')[0] + '0 @a@ INDI\n1 NAME Alex\n0 @b@ INDI\n1 NAME Sam\n0 @F@ FAM\n1 WIFE @a@\n1 HUSB @b@\n0 TRLR')
+    for (const focus of ['a', 'b']) {
+      const f = prepare(tree, null, focus), kin = buildKin(f)
+      for (const scene of [phoneLayout(kin, narrow), treeLayout(kin, desktop)]) {
+        checkEdges(scene, f)
+        assert.equal(scene.nodes.length, 1)
+        assert.equal(scene.links.length, 0)
+      }
+      const rows = around(f, kin.you.person).flat()
+      assert.ok(rows.some(r => 'person' in r && r.person === f.beside[0] && r.role === 'Family link'))
+    }
+  }
+})
+
+test('undated siblings stay distinct after display punctuation and literal suffixes', () => {
+  const tree = json([{ id: 'parent', name: 'Robin' }, ...["O'Neil", 'O’Neil', 'O’Neil (1)'].map((name, i) => ({ id: String(i + 1), name, parents: ['parent'] }))])
+  const f = prepare(tree, null, '1'), kin = buildKin(f)
+  for (const scene of [phoneLayout(kin, narrow), treeLayout(kin, desktop)]) {
+    const labels = scene.nodes.map(n => n.label?.lines.join(' '))
+    for (const label of ['O’Neil (1)', 'O’Neil (2)', 'O’Neil (1) (3)']) assert.ok(labels.includes(label))
+  }
+})
+
+test('place labels preserve separate event years, including different events for one person', () => {
+  const f = prepare(json([1900, 1950, 2020].map((born, i) => ({ id: String(i), name: 'Sam', born, bornPlace: 'Harbor',
+    ...(i === 0 ? { died: 1950, diedPlace: 'Harbor' } : {}) }))), null, '0')
+  const area = countPlaces(f).areas[0]
+  assert.equal(yearsBrief(area.runs), '1900, 1950 and 2020')
+  assert.equal(yearsSay(area.runs), '1900, 1950 and 2020')
+  assert.equal(stayYears(area.stays[0]), '1900 and 1950')
+})
+
+test('reject a conflicting form but warn on omitted notes and marriage dates', () => {
+  assert.throws(() => ged(sample.replace('LINEAGE-LINKED', 'OTHER')), InputError)
+  assert.throws(() => ged(v7.replace('2 VERS 7.0', '2 VERS 7.0\n2 FORM OTHER')), InputError)
+  const tree = ged(sample.replace('1 CHIL @I1@', '1 CHIL @I1@\n1 NOTE Example\n1 MARR\n2 DATE BET 1980 AND 1985'))
+  assert.ok(tree.omissions.has('marriage details'))
+  assert.ok([...tree.omissions].some(m => m.includes('notes')))
 })

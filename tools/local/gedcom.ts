@@ -38,6 +38,8 @@ function records(text: string) {
   const head = roots.shift(), end = roots.pop()
   check(head?.tag === 'HEAD' && !head.id && !head.value && end?.tag === 'TRLR' && !end.children.length && !end.id && !end.value, 'Include the GEDCOM header and trailer.')
   const ged = one(head, 'GEDC'), version = ged && one(ged, 'VERS')?.value
+  const form = ged && one(ged, 'FORM')
+  check(!form || form.value === 'LINEAGE-LINKED', 'Only lineage-linked GEDCOM files are supported.')
   const encoding = one(head, 'CHAR')?.value.toUpperCase()
   check(version && /^(5\.5\.1|7\.0(?:\.\d+)?)$/.test(version) && (encoding === 'UTF-8' || (!encoding && version.startsWith('7.'))), 'Export UTF-8 GEDCOM 5.5.1 or 7.0.')
   return { roots, madeUp: many(head, 'NOTE').some(line => line.value === 'Made-up Merrows') }
