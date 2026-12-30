@@ -58,6 +58,22 @@ test('self and starting person are separate, including when self is absent', () 
   assert.throws(() => prepare(tree, 'I1', 'I0'), InputError)
 })
 
+test('starting with a parent keeps the child and the other branch in Everyone', () => {
+  const f = prepare(readTree(file('merrows.json'), 'json'), 'I1', 'I2')
+  assert.deepEqual(f.people.map(p => p.id), ['you', 'p3'])
+  assert.deepEqual(generations(f).flatMap(g => g.people.map(p => p.id)), ['you', 'p3', 'p0', 'p2', 'p4'])
+  assert.equal(f.relation(f.get('p0')!), 'Sam Merrow (I2)’s child')
+  assert.equal(f.relation(f.get('p3')!), 'Sam Merrow (I2)’s parent')
+  assert.equal(f.relation(f.get('p2')!), 'In the file')
+})
+
+test('a shared parent identifies a sibling unless the links give conflicting roles', () => {
+  const f = prepare(json([a, { ...b, parents: ['a'] }, { id: 'c', name: 'C', parents: ['a'] },
+    { id: 'd', name: 'D', parents: ['a', 'b'] }]), null, 'b')
+  assert.equal(f.relation(f.get('p2')!), 'Sam’s sibling')
+  assert.equal(f.relation(f.get('p3')!), 'In the file')
+})
+
 test('sparse tree, corrections, unknowns, disconnected people, opaque IDs', () => {
   const old = prepare(json([a]), null, 'a')
   const copy = prepare(json([{ ...a, name: 'Álex', parents: ['you'] }, { ...b, id: 'you' }, { ...b, id: '__proto__' }]), 'a', 'a')
