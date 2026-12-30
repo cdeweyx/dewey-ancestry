@@ -6,6 +6,11 @@
 <p align="center">Trace a family tree through photos and maps.</p>
 
 <p align="center">
+  <strong><a href="https://ancestry-demo.conordewey.com/">Try the demo</a></strong> · TV spoilers<br>
+  Explore an unofficial <em>Game of Thrones</em> family tree and read the illustrated story. No setup needed.
+</p>
+
+<p align="center">
   <a href="#set-up-once">Set up once</a> ·
   <a href="#start-your-tree">Start your tree</a> ·
   <a href="#preview">Preview</a>
