@@ -160,7 +160,7 @@ for (const engine of [webkit, chromium]) {
         if (gesture === 'drag') send('pointermove',211)
         if (gesture === 'multitouch') { send('pointerdown',211,2); send('pointerup',211,2) }
         send(gesture === 'cancel' ? 'pointercancel' : 'pointerup')
-        if (el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))) throw Error(gesture)
+        if (el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:182,clientY:375}))) throw Error(gesture)
       }
     })
     await portrait.press('ArrowRight')
@@ -170,6 +170,45 @@ for (const engine of [webkit, chromium]) {
     await go('tree/fan/jon')
     await page.touchscreen.tap(780,585)
     await page.waitForURL('**/index.html#/person/lyanna')
+    // A touch may never produce a click. Unrelated activations must still reach their own button.
+    for (const viewport of [{width:1440,height:900}, {width:393,height:852}]) {
+      await page.setViewportSize(viewport)
+      for (const scenario of ['omitted','cancelled','drag','other ID','mouse','distant legacy','expired legacy','near legacy','interleaved','delayed']) {
+        await go('tree/fan/jon')
+        await page.evaluate(async scenario => {
+          const host = document.querySelector('.tree-host')
+          const a = host.querySelector('.tree-p[data-key="jon"]'), c = host.querySelector('.tree-p[data-key="rickard"]')
+          const at = el => {
+            const r = el.getBoundingClientRect()
+            return { clientX:r.x+r.width/2, clientY:r.y+r.height/2, bubbles:true, cancelable:true }
+          }
+          const start = at(a), other = at(c)
+          const send = (el,type,id,point,pointerType = 'touch') => el.dispatchEvent(new PointerEvent(type, {
+            ...point, pointerId:id, pointerType, isPrimary:true, detail:type === 'click' ? 1 : 0,
+          }))
+          send(a,'pointerdown',7,start)
+          if (scenario === 'drag') send(a,'pointermove',7,other)
+          send(a,scenario === 'cancelled' ? 'pointercancel' : 'pointerup',7,start)
+          if (scenario === 'interleaved' || scenario === 'delayed') {
+            send(c,'pointerdown',8,other)
+            if (scenario === 'interleaved') send(host,'click',7,start)
+            send(c,'pointerup',8,other)
+            if (scenario === 'delayed') send(host,'click',7,start)
+            send(a,'click',8,other)
+          } else if (scenario === 'near legacy') {
+            send(c,'pointerdown',8,other)
+            send(c,'pointerup',8,other)
+            a.dispatchEvent(new MouseEvent('click',{...other, clientX:other.clientX-13, clientY:other.clientY-13, detail:1}))
+          } else if (scenario.endsWith('legacy')) {
+            const expired = scenario === 'expired legacy'
+            if (expired) await new Promise(resolve => setTimeout(resolve,500))
+            c.dispatchEvent(new MouseEvent('click',{...(expired ? start : other), detail:1}))
+          } else if (scenario === 'mouse') send(c,'click',7,start,'mouse')
+          else send(c,'click',9,scenario === 'other ID' ? start : other)
+        },scenario)
+        await page.waitForURL('**/index.html#/person/rickard')
+      }
+    }
     console.log(engine.name(), 'fan touch passed')
     const check = async path => {
       await go(path)

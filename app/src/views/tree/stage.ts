@@ -478,16 +478,46 @@ export class Stage {
     // hit, but let the click decide whether the gesture activated anything.
     const button = (el: Element | null) => el?.closest<HTMLElement>('.tree-p, .tree-over, .tree-quiet') ?? null
     const dragDistance = 6
-    let tap: { down: PointerEvent; el: HTMLElement | null; cancelled: boolean; ended: boolean } | null = null
+    const clickWindow = 400
+    type Tap = { down: PointerEvent; el: HTMLElement | null; cancelled: boolean; end?: PointerEvent }
+    const taps = new Map<number, Tap>()
+    // A real mouse pointerdown clears the taps first. WebKit's compatibility
+    // mousedown follows touchend directly, without a mouse pointerdown.
+    let compatibilityDown = false
+    h.addEventListener('mousedown', (e) => { compatibilityDown = e.isTrusted && taps.size > 0 }, on)
     const checkTap = (e: PointerEvent) => {
-      if (!tap || e.pointerId !== tap.down.pointerId) return
+      const tap = taps.get(e.pointerId)
+      if (!tap || tap.end || e.pointerType !== 'touch') return
       if (e.type === 'pointercancel' || Math.hypot(e.clientX - tap.down.clientX, e.clientY - tap.down.clientY) >= dragDistance) tap.cancelled = true
-      if (e.type === 'pointerup') tap.ended = true
+      if (e.type === 'pointermove') return
+      tap.end = e
+      setTimeout(() => { if (taps.get(e.pointerId) === tap) taps.delete(e.pointerId) }, clickWindow)
+    }
+    const takeTap = (e: PointerEvent) => {
+      if (!e.detail) return null
+      for (const [id, tap] of taps) {
+        const { down, end } = tap
+        if (!end || e.timeStamp < end.timeStamp || e.timeStamp - end.timeStamp > clickWindow) continue
+        const compatibility = compatibilityDown && e.pointerType === 'mouse' && e.isTrusted && down.isTrusted
+        if (!compatibility && e.pointerType && e.pointerType !== 'touch') continue
+        if (!compatibility && e.pointerId != null && e.pointerId !== id) continue
+        if (compatibility || !e.pointerType || e.pointerId == null) {
+          // WebKit shifted both axes by 13 CSS pixels in the phone fan.
+          const near = (p: PointerEvent) => Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) <= 24
+          if (!near(down) && !near(end)) continue
+        }
+        taps.delete(id)
+        return tap
+      }
+      return null
     }
     h.addEventListener('pointerdown', (e) => {
-      tap = this.scene?.mode === 'fan' && e.pointerType === 'touch'
-        ? { down: e, el: button(document.elementFromPoint(e.clientX, e.clientY)), cancelled: !e.isPrimary, ended: false }
-        : null
+      compatibilityDown = false
+      if (e.isPrimary || e.pointerType !== 'touch') taps.clear()
+      if (this.scene?.mode === 'fan' && e.pointerType === 'touch') {
+        for (const tap of taps.values()) tap.cancelled = true
+        taps.set(e.pointerId, { down: e, el: button(document.elementFromPoint(e.clientX, e.clientY)), cancelled: !e.isPrimary })
+      }
       if (this.opts.slide) { this.sliding = true; try { h.setPointerCapture(e.pointerId) } catch { /* it's already let go */ } return slide(e) }
       if (this.opts.scrolls || (e.pointerType === 'mouse' && e.button)) return
       if (!touches.size) { moved = false; pace = new Pace() }
@@ -509,6 +539,8 @@ export class Stage {
       this.sliding = false
       if (!touches.delete(e.pointerId)) return
       if (touches.size) return grab()
+      // Fan touch drags are suppressed by their own tap, never by the next unrelated click.
+      if (e.pointerType === 'touch' && this.scene?.mode === 'fan') moved = false
       if (!this.held) return
       this.held = 0; this.pull = look.move.slide; const c = this.cam, b = this.bounds(c.z.x), [vx, vy] = pace.speed(e)
       c.x.v = vx; c.y.v = vy; c.x.to = Math.min(b.x1, Math.max(b.x0, c.x.x + vx * 0.22)); c.y.to = Math.min(b.y1, Math.max(b.y0, c.y.x + vy * 0.22)); c.z.to = Math.max(this.home.z, c.z.x); if (c.z.to === this.home.z) { c.x.to = this.home.x; c.y.to = this.home.y }
@@ -525,10 +557,9 @@ export class Stage {
     }, { ...on, passive: false })
     h.addEventListener('click', (e) => {
       const s = this.scene; if (!s) return
-      const touch = e.detail && s.mode === 'fan' ? tap : null
-      tap = null
+      const touch = s.mode === 'fan' ? takeTap(e) : null
       const el = touch ? touch.el : button(e.target as Element)
-      if ((touch && (!touch.ended || touch.cancelled)) || (moved && e.detail) || (this.opts.slide && !el)) { moved = false; e.preventDefault(); return }
+      if (touch?.cancelled || (moved && e.detail) || (this.opts.slide && !el)) { moved = false; e.preventDefault(); return }
       const o = el?.dataset.root && s.over.find((x) => x.root === el.dataset.root); if (o) return this.hooks.over(o)
       const n = el?.dataset.key && this.bodies.get(el.dataset.key)?.node; if (n) return this.hooks.press(n)
       const piece = s.mode === 'fan' ? this.pieceUnder(spot(touch?.down ?? e)) : null; if (piece) this.hooks.press(piece); else this.hooks.empty()
