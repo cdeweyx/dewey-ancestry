@@ -93,6 +93,9 @@ async function people(width) {
     return !sub || ((name.bottom <= sub.top + 1 || name.right <= sub.left + 1) && sub.right <= rect.right + 1 && sub.bottom <= rect.bottom + 1)
   }))
   assert(rows.length > 6 && rows.every(Boolean), 'every name clears its relationship and years')
+  const top = await p.locator('.pl-person:focus').boundingBox()
+  const title = await p.locator('.pl-sheet.is-past .pl-past').boundingBox()
+  assert(top.y >= title.y + title.height - 1, 'the sticky heading clears the first focused name')
   await shot(p, 'people-' + width)
   // Unlike a tree node, the original list button has no special focus handling.
   const row = p.locator('.pl-person').first()

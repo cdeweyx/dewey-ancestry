@@ -52,12 +52,18 @@ export function Somewhere(c: Common) {
   )
 }
 
+// The control expands in place, sometimes well below the first new name.
+function focusRow(row?: HTMLElement | null) {
+  row?.scrollIntoView({ block: 'nearest' })
+  row?.focus({ preventScroll: true })
+}
+
 const FEW = 4
 /** The four nearest to Conor, and everybody else one press away. */
 function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: ComponentChildren }) {
   const [all, setAll] = useState(false), box = useRef<HTMLDivElement>(null)
   const near = useMemo(() => nearest(c.f, stays).slice(0, FEW), [stays])
-  useLayoutEffect(() => { if (all) box.current?.querySelector<HTMLElement>('.pl-person')?.focus({ preventScroll: true }) }, [all])
+  useLayoutEffect(() => { if (all) focusRow(box.current?.querySelector<HTMLElement>('.pl-person')) }, [all])
   if (all) return <div class="pl-everyone" ref={box}>{children}</div>
   return (
     <section class="pl-people">
@@ -91,7 +97,7 @@ function Story({ f, chapter, plain, shown, before, onPicture }: Common & { chapt
 /** People, one to a row. */
 function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common, 'f' | 'person' | 'lit' | 'onPerson'> & { stays: (Span & { person: Stay['person'] })[]; /** the row that takes the focus, once more are showing */ from?: number; /** with their years here */ when?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
-  useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
+  useLayoutEffect(() => { if (from >= 0) focusRow(list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
       const p = s.person, name = nameFor(f, p), who = kinWord(f, p), says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
