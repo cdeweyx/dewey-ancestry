@@ -136,11 +136,35 @@ for (const engine of [webkit, chromium]) {
         await document.fonts.ready
       }, path)
     }
+    async function phone() {
+      page = await browser.newPage({ viewport: {width:393,height:852}, deviceScaleFactor:2, isMobile:true, hasTouch:true })
+      page.setDefaultTimeout(4500)
+      await page.route('**/*', serve)
+      await page.goto(base+'index.html')
+    }
+    await phone()
+    for (const [width,height] of [[320,568], [375,667]]) {
+      await page.setViewportSize({width,height})
+      for (const [path, selector] of [['', '.winterfell .pin'], ['', '.wall .pin'], ['timeline/3', 'a[href="#/home/event-3"]']]) {
+        for (const input of ['tap','Enter']) {
+          await go(path)
+          const link = page.locator(selector)
+          if (input === 'tap') await link.tap()
+          else await link.press('Enter')
+          await page.locator('.note .dismiss').waitFor()
+          assert(await page.evaluate(() => {
+            const title = document.querySelector('.note h1')
+            const text = document.querySelector('.note .dw-story').getBoundingClientRect()
+            return title === document.activeElement && title.getBoundingClientRect().top >= 0 &&
+              text.bottom <= document.querySelector('.reader').getBoundingClientRect().bottom
+          }), width+' '+input+' '+selector+' must reveal the selection')
+        }
+      }
+    }
+    // Keep the gesture checks below WebKit's limit on rapid navigations.
+    await page.close()
+    await phone()
     // A touch near a portrait can produce a click on its button instead of the painted arc.
-    page = await browser.newPage({ viewport: {width:393,height:852}, deviceScaleFactor:2, isMobile:true, hasTouch:true })
-    page.setDefaultTimeout(4500)
-    await page.route('**/*', serve)
-    await page.goto(base+'index.html')
     const mapped = await page.locator('.witnesses a').evaluateAll(links => links.map(a =>
       [a.parentElement.parentElement.querySelector('.pin').hash.split('/').at(-1), a.hash.slice(9)]))
     assert(mapped.length >= 4)
@@ -419,6 +443,21 @@ for (const engine of [webkit, chromium]) {
       await page.waitForURL('**/index.html#/home/event-4')
       await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Time in the story')
       console.log(engine.name(), width, routes.length, 'routes and interactive checks passed')
+    }
+    // Cross the map's portrait-pair threshold and the side-by-side layout.
+    for (const width of [496,497,540,760,761]) {
+      await fresh(width,1200)
+      for (const [i,event] of events.entries()) {
+        if (event.present.length < 2) continue
+        await check('home/event-'+(i+1))
+        if (width === 540) {
+          assert.equal(await page.locator('.witnesses a:visible').count(), 2)
+          assert(await page.locator('.witnesses a').evaluateAll(links => links.every(a => {
+            const r = a.getBoundingClientRect()
+            return document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('a') === a
+          })), 'both portraits must be reachable at '+event.title)
+        }
+      }
     }
     for (const [width,height] of [[320,568],[375,667],[430,932],[820,960],[844,390],[667,375]]) {
       await fresh(width,height)

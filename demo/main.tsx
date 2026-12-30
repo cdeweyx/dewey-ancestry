@@ -139,7 +139,7 @@ function Overview({ id }: { id?: string }) {
       </a>)}</div>
   }
   return <div class="above">
-    <Geography portraits={portraits} selected={selected ?? 'winterfell'} link={k => '#/home/' + k} />
+    <Geography portraits={portraits} selected={selected} link={k => '#/home/' + k} />
     <section class="note dw-glass" key={id ?? "all"}>
       <div class="eras">
         <a href={i < 0 ? jump(events.length-1) : i === 0 ? '#/' : jump(i-1)} aria-label="Earlier"><Icon name="back" /></a>

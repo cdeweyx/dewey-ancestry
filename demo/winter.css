@@ -369,6 +369,12 @@ header > a { margin-right: auto }
 .twins .witnesses::before { left: 104% }
 .vale .witnesses { translate: -36% }
 .vale .witnesses::before { left: 36% }
+/* On a tall, narrow map the outer pairs can run past the coast and off
+   the screen. Limit their diameter by the horizontal room on either side. */
+@container (height >= 700px) {
+  .riverrun .witnesses:has(a + a) { --line: 5cqh; --size: min(11cqh, 11vw, 104px) }
+  .capital .witnesses:has(a + a) { --size: min(11cqh, 14vw, 104px) }
+}
 @container (height < 700px) {
   .wall .witnesses { --line: 18cqh }
   .riverrun .witnesses { --line: 12cqh }
