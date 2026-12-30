@@ -8,7 +8,7 @@ import { drawFan } from './fan-paint.ts'
 import { besides, leads, parted, route, shape, spotOf, strokes, wayDown, type Leg, type Pt, type Spot } from './lines.ts'
 import { look, nameSize } from './look.ts'
 import type { Link, Node, Over, Scene } from './scene.ts'
-import { slideFor } from './slide.ts'
+import { fanBeside, fanPath, slideFor } from './slide.ts'
 import { Spring, tick, type Feel, type Tick } from './spring.ts'
 
 export interface Hooks {
@@ -27,6 +27,8 @@ export interface Hooks {
 export interface Show {
   /** whose line down to Conor is lit */
   picked: string | null
+  /** A page, as distinct from pointing at the fan or searching. */
+  page?: boolean
   /** what an open page covers */
   inset: { right: number; bottom: number }
   /** the drawing is as tall as it needs to be and the page scrolls, instead of standing in the window */
@@ -105,6 +107,8 @@ export class Stage {
   // ---- a new scene
   show(scene: Scene, opts: Show) {
     const first = !this.scene, before = this.scene, cut = !!opts.cut || this.still, bodies = this.bodies
+    if (scene.mode !== 'fan' || opts.cut) this.beforePage = null
+    else if (opts.page && !this.opts.page && before?.mode === 'fan' && !this.opts.inset.right) this.beforePage = { x: this.cam.x.to, y: this.cam.y.to, z: this.cam.z.to }
     this.scene = scene; this.opts = opts
     // A page that scrolls is measured from its foot, where Conor is. When it grows, everybody on it moves down by that much and the page is scrolled as far, so nobody seems to move.
     const grew = before && opts.scrolls && before.mode === scene.mode ? scene.height - before.height : 0
@@ -189,16 +193,38 @@ export class Stage {
   private shown(k: string) { return this.waits.has(k) ? this.up : 1 }
 
   private scroller() { return this.host.closest<HTMLElement>('.view-in') }
+  // The inset arrives after the selection. Save the camera before either changes.
+  private beforePage: { x: number; y: number; z: number } | null = null
+  private besidePage: ReturnType<typeof fanBeside> | null = null
   /** Where the drawing rests: as it is, or slid over until everybody on the lit line is clear of the open page. */
   private aim(cut: boolean) {
     const s = this.scene!, { inset } = this.opts, w = this.host.clientWidth, z = this.opts.scrolls ? 1 : Math.min(1, w / s.width, this.host.clientHeight / s.height); let x = this.opts.scrolls ? this.opts.x ?? 0 : !this.opts.slide ? (w - s.width * z) / 2 : w > s.width + 1 ? look.clearOfName : 0 // sideways, the phone's wheel stands between the site's name and the card
     const way = this.onWay.size ? this.onWay : this.wanted
     if (inset.right && !this.opts.scrolls && way.size) x = slideFor(s, { way, picked: this.opts.picked }, x, w - inset.right, z)
+    const c = this.cam, beside = inset.right > 0, turned = beside !== this.beside
+    const current = { x: c.x.to, y: c.y.to, z: c.z.to }
+    const page = s.mode === 'fan' && this.opts.page
     this.home = { x, y: 0, z }
-    const c = this.cam, beside = inset.right > 0, turned = beside !== this.beside; if (turned) { this.beside = beside; this.pull = beside ? look.move.open : look.move.shut } else if (c.x.to !== x) this.pull = look.move.slide
-    const still = this.scene!.mode === 'fan' && c.z.to > z * 1.02 && !cut && !this.hidden()
-    if (still) return // somebody who's come closer stays there
-    if (cut) { c.x.set(x); c.y.set(0); c.z.set(z) } else { if (turned) c.x.v = (x - c.x.x) * (beside ? look.move.push[0] : look.move.push[1]); c.x.to = x; c.y.to = 0; c.z.to = z }
+    this.besidePage = null
+    let to = this.home
+    if (page && beside && this.onWay.size) {
+      const room = { x0: this.opts.x ?? 0, x1: w - inset.right, y0: this.ends.top, y1: this.host.clientHeight - this.ends.foot }
+      this.besidePage = fanBeside(fanPath(s as FanScene, this.onWay), room)
+      // Sliding left can put a wheel label under the site title. Use any
+      // spare height below the path before giving up that label.
+      if (this.opts.slide) for (const n of s.nodes) {
+        if (n.label?.lines.length && n.from <= 1) this.home.y = Math.max(this.home.y, room.y0 - nameBox(n).y0 * z)
+      }
+      this.home = this.besidePage.fit(this.home)
+      to = !this.opts.cut && current.z > z * 1.02 ? this.besidePage.fit(current) : this.home
+    } else if (!page && this.beforePage) {
+      to = this.beforePage; this.beforePage = null
+    } else if (s.mode === 'fan' && current.z > z * 1.02 && !this.opts.cut && (page || (!cut && !this.hidden()))) return
+    if (turned) { this.beside = beside; this.pull = beside ? look.move.open : look.move.shut } else if (c.x.to !== to.x) this.pull = look.move.slide
+    for (const k of ['x', 'y', 'z'] as const) {
+      if (cut) c[k].set(to[k])
+      else { if (turned) c[k].v = (to[k] - c[k].x) * (beside ? look.move.push[0] : look.move.push[1]); c[k].to = to[k] }
+    }
   }
 
   /** How the drawing slides: as fast as the page it's making room for, or in its own time. */
@@ -303,6 +329,17 @@ export class Stage {
     const c = this.cam; let seen = false
     if (!this.held) for (const s of [c.x, c.y]) if (s.step(slide, 0.05)) { busy = true; seen = true }
     if (!this.held && c.z.step(slide, 0.0005)) { busy = true; seen = true }
+    // A different selection, a drag or its momentum can put the path
+    // behind the page before the springs settle. Keep each frame in bounds.
+    if (this.besidePage) {
+      const limit = (s: Spring, lo: number, hi: number) => {
+        const v = Math.max(lo, Math.min(hi, s.x))
+        if (v !== s.x) { s.x = v; s.v = 0; seen = true }
+      }
+      limit(c.z, 0, this.besidePage.max)
+      const b = this.besidePage.bounds(c.z.x)
+      limit(c.x, b.x0, b.x1); limit(c.y, b.y0, b.y1)
+    }
     if (seen || this.held || this.dirty) { this.dirty = false; this.layer.style.transform = `translate(${c.x.x.toFixed(2)}px,${c.y.x.toFixed(2)}px) scale(${c.z.x.toFixed(4)})`; this.quiet.style.transform = this.layer.style.transform; this.layer.style.setProperty('--k', (nameSize(1, c.z.x) / Math.max(1, c.z.x)).toFixed(4)); if (this.scene?.mode === 'fan' && !this.opts.slide) this.people(false); this.fit() }
     this.draw(); this.hang()
     if (busy || this.held) this.frame = requestAnimationFrame(this.turn); else { this.asleep = true; this.fill() }
@@ -454,11 +491,17 @@ export class Stage {
     h.addEventListener('keydown', (e) => this.key(e), on)
   }
   pieceUnder(p: { x: number; y: number }, near = false) { const c = this.cam; return pieceAt(this.scene as FanScene, (p.x - c.x.x) / c.z.x, (p.y - c.y.x) / c.z.x, near) }
-  private zoomIn(z: number) { const most = this.scene?.zoom ?? 2.5; const least = this.home.z; return z < least ? least - resist(least - z, 0.25) : z > most ? most + resist(z - most, most * 0.1) : z }
+  private zoomIn(z: number) {
+    const most = this.scene?.zoom ?? 2.5, least = this.home.z
+    if (this.besidePage) z = Math.min(z, this.besidePage.max)
+    return z < least ? least - resist(least - z, 0.25) : z > most ? most + resist(z - most, most * 0.1) : z
+  }
   /** How far the drawing may be moved. When all of it fits, it doesn't. */
   private bounds(z: number) {
     const w = this.host.clientWidth - this.opts.inset.right, h = this.host.clientHeight, e = this.edges(), one = (a: number, b: number, room: number, rest: number, pad: number) => { const lo = room - pad - b * z, hi = pad - a * z; return z <= this.home.z * 1.001 ? [rest, rest] : lo < hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2] }
-    const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, this.home.y, 110); return { x0, x1, y0, y1 }
+    if (this.besidePage && z > this.home.z * 1.001) return this.besidePage.bounds(z)
+    const [x0, x1] = one(e.x0, e.x1, w, this.home.x, 60), [y0, y1] = one(e.y0, e.y1, h, this.home.y, 110)
+    return { x0, x1, y0, y1 }
   }
   private edgeOf: { s: Scene; b: Box } | null = null
   private edges(): Box { const s = this.scene!; if (this.edgeOf?.s !== s && s.mode === 'fan') { const f = s as FanScene; this.edgeOf = { s, b: { x0: f.cx - f.far, x1: f.cx + f.far, y0: f.cy - f.far, y1: f.cy + (f.wheel ? f.far : look.conor + 40) } } } if (this.edgeOf?.s !== s) { const b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; for (const n of s.nodes) { const q = pressBox(n, 0); b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.y0 = Math.min(b.y0, q.y0); b.y1 = Math.max(b.y1, q.y1) } this.edgeOf = { s, b } } return this.edgeOf.b }
@@ -466,7 +509,7 @@ export class Stage {
   closer(by: number, p = { x: (this.host.clientWidth - this.opts.inset.right) / 2, y: this.host.clientHeight / 2 }, now = false) {
     // Close enough is when the ring under the fingers is about half the screen. Any closer and there's only one color.
     const c = this.cam, ring = this.scene?.mode === 'fan' && by > 1 ? this.pieceUnder(p, true)?.wedge ?? { r0: 0, r1: look.conor * 2 } : null, most = ring ? Math.max(c.z.to, Math.min(this.scene!.zoom ?? 2.5, (this.host.clientHeight * 0.5) / (ring.r1 - ring.r0))) : this.scene?.zoom ?? 2.5
-    const z = Math.min(most, Math.max(this.home.z, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
+    const z = Math.min(most, this.besidePage?.max ?? Infinity, Math.max(this.home.z, c.z.to * by)), k = z / c.z.to, b = this.bounds(z), x = Math.min(b.x1, Math.max(b.x0, p.x - (p.x - c.x.to) * k)), y = Math.min(b.y1, Math.max(b.y0, p.y - (p.y - c.y.to) * k))
     this.pull = look.move.slide; if (now || this.still) { c.x.set(x); c.y.set(y); c.z.set(z) } else { c.x.to = x; c.y.to = y; c.z.to = z }
     this.dirty = true; this.wake()
   }

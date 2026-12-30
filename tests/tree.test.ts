@@ -16,7 +16,7 @@ import { besides, leads, parted, spotOf, strokes, wayDown } from '../app/src/vie
 import { look, wide as textWide } from '../app/src/views/tree/look.ts'
 import { bringTo, cutRows, phoneLayout } from '../app/src/views/tree/phone.ts'
 import type { Scene } from '../app/src/views/tree/scene.ts'
-import { slideFor } from '../app/src/views/tree/slide.ts'
+import { fanBeside, fanPath, slideFor } from '../app/src/views/tree/slide.ts'
 import { Spring, tick } from '../app/src/views/tree/spring.ts'
 // @ts-expect-error a plain script
 import { cleanPerson } from '../tools/site/pack.mjs'
@@ -214,6 +214,36 @@ test('when a page opens, whoever it’s about is clear of it, and so are Conor�
     }
   }
 })
+test('a page leaves the whole fan path in sight, including unnamed pieces, at either end of every ring', () => {
+  for (const [who, , kin] of families) for (const [w, h, free] of [[568, 320, 257], [667, 375, 304], [844, 390, 408], [980, 700, 448], [1280, 800, 748]]) {
+    const wheel = h < 480, s = fanLayout(kin, wheel ? { width: w - 300, height: h - 80, top: 8, bottom: 8, side: 8 } : room(w, h), wheel)
+    const space = { x0: 0, y0: wheel ? 62 : 80, x1: free, y1: h - 80 }
+    const byKey = new Map((s.nodes as FanNode[]).map(n => [n.key, n]))
+    for (const q of kin.slots) {
+      const way = new Set<string>()
+      for (let c: typeof q | null = q; c; c = c.child) way.add(c.key)
+      const rest = wheel ? look.clearOfName : 0, preferred = slideFor(s, { way, picked: q.person.id }, rest, free, 1)
+      const path = fanPath(s, way), { x, y, z } = fanBeside(path, space).fit({ x: preferred, y: 0, z: 1 })
+      const why = `${who} at ${w}, ${q.key}`
+      assert.ok(z > 0 && z <= 1, why)
+      if (path.x1 - path.x0 <= free - 18 && path.y1 - path.y0 <= space.y1 - space.y0 - 18) assert.equal(z, 1, why)
+      for (const key of way) {
+        const n = byKey.get(key)!
+        if (n.from <= 1) {
+          const label = pressBox(n, 0)
+          assert.ok(label.x0 * z + x >= 8 && label.x1 * z + x <= free - 8, why)
+        }
+        if (!n.slot?.back) continue
+        const { a0, a1, r0, r1 } = n.wedge
+        for (const r of [r0, r1]) for (let i = 0; i <= 32; i++) {
+          const a = a0 + (a1 - a0) * i / 32, px = (s.cx - Math.cos(a) * r) * z + x, py = (s.cy - Math.sin(a) * r) * z + y
+          assert.ok(px >= 8 && px <= free - 8 && py >= space.y0 + 8 && py <= space.y1 - 8, why)
+        }
+      }
+    }
+  }
+})
+
 test('the card in the fan never covers a name, a picture or the red edge, and stands beside a picture that’s close', () => {
   for (const [who, , kin] of families) for (const z of [1, 3]) {
     const [W, H] = [1440, 900], s = fanLayout(kin, room(W, H)), w = 235, h = 100, seen = (s.nodes as FanNode[]).filter((n) => n.label && n.from <= z)

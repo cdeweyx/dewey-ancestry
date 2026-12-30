@@ -45,14 +45,22 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     const room: Room = small ? { width: size.w, height: size.h - size.row, top: 72 + size.clock, bottom: 112, side: 14 } : { width: Math.max(size.w, LEAST.width), height: Math.max(size.h, LEAST.height), top: 92, bottom: 96, side: 28 }
     return {
       // a phone on its side has the card beside the wheel, not under it
-      fan: () => once('fan', () => fanLayout(kin, small && size.w > size.h ? { width: size.w - BESIDE, height: size.h - size.row, top: 8, bottom: 8, side: 8 } : room, small)),
+      fan: (beside = 0) => {
+        if (small && size.w > size.h) return once('wheel', () => fanLayout(kin, { width: size.w - BESIDE, height: size.h - size.row, top: 8, bottom: 8, side: 8 }, true))
+        // On a narrow tablet, fit the names to shorter rings before scaling
+        // the drawing. Leave the large fan alone when there's room for it.
+        const free = Math.max(0, size.w - beside) * room.width / Math.max(1, size.w)
+        const side = Math.max(room.side, room.width / 2 - Math.max(look.hole * 2, free - look.clearOfPage - look.fromLeft))
+        return once(`fan ${side}`, () => fanLayout(kin, { ...room, side }, small))
+      },
       phone: (focus: string | null, width = size.w) => once(`phone ${focus} ${width}`, () => phoneLayout(kin, { width, top: 84 + size.clock, bottom: size.w > size.h ? 20 : 4 }, focus)),
       tree: (focus: string | null, picked: string | null = null, opened: ReadonlySet<string> = new Set()) => { const who = picked && kin.hangs(picked)?.chain.length ? picked : null; return once(`tree ${focus} ${who} ${[...opened]}`, () => treeLayout(kin, room, { focus, picked: who, opened })) },
     }
   }, [kin, size, small])
   /** On a phone turned sideways the page stands beside the tree, which takes the room that's left. */
   const free = small && !fan && person && size && size.w > size.h && inset.right ? size.w - inset.right - size.notch - 8 : undefined
-  const scene = useMemo<Scene | null>(() => (!draw ? null : fan ? draw.fan() : small ? draw.phone(focus, free && Math.max(free, NARROWEST)) : draw.tree(focus, person, opened)), [draw, fan, small, focus, small || fan ? null : person, opened, free])
+  const beside = fan && !small && person ? inset.right : 0
+  const scene = useMemo<Scene | null>(() => (!draw ? null : fan ? draw.fan(beside) : small ? draw.phone(focus, free && Math.max(free, NARROWEST)) : draw.tree(focus, person, opened)), [draw, fan, small, focus, small || fan ? null : person, opened, free, beside])
   useEffect(() => {
     if (!draw || !scene) return
     const next = [...(fan ? [() => small ? draw.phone(focus) : draw.tree(focus)] : [draw.fan]), ...(small || fan ? [] : [...(focus ? [() => draw.tree(null)] : []), ...scene.over.map((o) => () => draw.tree(o.root))])]
@@ -108,7 +116,8 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     s.tip = tip.current; s.ends = { top: head.current!.offsetHeight, foot: head.current!.offsetWidth }
     // On the smallest phones the tree is a little wider than what's left, so it stands where the open person is in the middle
     const n = free && scene.nodes.find((q) => q.id === person && q.label), over = free ? Math.max(0, scene.width - free) : 0, x = free ? size.notch + (n ? Math.min(0, Math.max(-over, free / 2 - n.x)) : 0) : 0
-    s.show(scene, { x, picked: (fan ? card?.id : null) ?? person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(card?.id ?? (slides ? undefined : person))?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
+    const picked = person ?? (fan ? card?.id : null) ?? null
+    s.show(scene, { x: fan ? size.notch : x, picked, page: !!person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(slides ? picked : card?.id ?? person)?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
   }, [scene, person, inset, lit, still, card, free])
   useEffect(() => { if (start) stage.current?.back() }, [start])
   useEffect(() => { if (!fan) setCard(null) }, [fan])
