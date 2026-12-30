@@ -111,6 +111,7 @@
 
 /* A person's picture. Set --d to its size, and --own to the picture's own dark color as "r g b". */
 .dw-round { --d: 80px; --own: 70 66 62; position: relative; display: inline-block; flex: none; /* a long name goes onto two lines before it squeezes a face */ width: var(--d); height: var(--d); box-sizing: border-box; padding: max(1.25px, calc(var(--d) * .013)); border-radius: 50%; background: linear-gradient(155deg, #f3dfae, #d3b373 50%, #b8955a); box-shadow: 0 1.5px 2px rgb(21 34 56 / .22), calc(var(--d) * .04) calc(var(--d) * .1) calc(var(--d) * .14) rgb(var(--own) / .45); }
+.dw-round > .dw-initials { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--dw-wall); color: var(--dw-ink); font: 400 calc(var(--d) * .42)/1 var(--dw-serif); }
 .dw-round > img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .dw-round::before, .dw-round::after { content: ''; position: absolute; inset: max(1.25px, calc(var(--d) * .013)); border-radius: 50%; pointer-events: none; }
 .dw-round::before { background: radial-gradient(ellipse 34% 14% at 58% 97%, rgb(255 255 255 / .42), transparent), radial-gradient(circle at 50% 52%, transparent 70%, rgb(11 24 40 / .34)); }

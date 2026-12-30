@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Family, firstName } from '../../data/family.ts'
 import type { Person, Picture } from '../../data/types.ts'
 import { kinWord, nameFor } from '../../data/words.ts'
-import { altFor, faceOf, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
+import { altFor, Round, picName, Picture as Img, tidy } from '../../ui/bits.tsx'
 import { Unsure, Words } from '../../ui/unsure.tsx'
 import { type Area, type Atlas, inTurn, type Part, type Places, runsOf, type Span, type Stay, unplaced } from './count.ts'
 import type { Chapter, Paragraph, Files } from './files.ts'
@@ -52,12 +52,18 @@ export function Somewhere(c: Common) {
   )
 }
 
+// The control expands in place, sometimes well below the first new name.
+function focusRow(row?: HTMLElement | null) {
+  row?.scrollIntoView({ block: 'nearest' })
+  row?.focus({ preventScroll: true })
+}
+
 const FEW = 4
 /** The four nearest to Conor, and everybody else one press away. */
 function Nearest({ children, stays, ...c }: Common & { stays: Stay[]; children: ComponentChildren }) {
   const [all, setAll] = useState(false), box = useRef<HTMLDivElement>(null)
   const near = useMemo(() => nearest(c.f, stays).slice(0, FEW), [stays])
-  useLayoutEffect(() => { if (all) box.current?.querySelector<HTMLElement>('.pl-person')?.focus({ preventScroll: true }) }, [all])
+  useLayoutEffect(() => { if (all) focusRow(box.current?.querySelector<HTMLElement>('.pl-person')) }, [all])
   if (all) return <div class="pl-everyone" ref={box}>{children}</div>
   return (
     <section class="pl-people">
@@ -91,13 +97,13 @@ function Story({ f, chapter, plain, shown, before, onPicture }: Common & { chapt
 /** People, one to a row. */
 function Rows({ f, stays, person, lit, onPerson, from = -1, when }: Pick<Common, 'f' | 'person' | 'lit' | 'onPerson'> & { stays: (Span & { person: Stay['person'] })[]; /** the row that takes the focus, once more are showing */ from?: number; /** with their years here */ when?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
-  useLayoutEffect(() => { if (from >= 0) list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]?.focus({ preventScroll: true }) }, [from])
+  useLayoutEffect(() => { if (from >= 0) focusRow(list.current?.querySelectorAll<HTMLElement>('.pl-person')[from]) }, [from])
   return (
     <ul ref={list} role="list">{stays.map((s) => {
-      const p = s.person, face = faceOf(p)?.face, name = nameFor(f, p), who = kinWord(f, p), says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
+      const p = s.person, name = nameFor(f, p), who = kinWord(f, p), says = [who !== name && who, when && stayYears(s)].filter(Boolean).join(', ')
       return <li key={p.id}><button class={`pl-person${lit && !lit.has(p.id) ? ' is-dim' : ''}`} aria-current={person === p.id || undefined} onClick={() => onPerson(p.id)}>
         <span class="pl-who-is"><span class="dw-name">{tidy(name)}</span>{' '}{says && <span class="dw-small">{tidy(says)}</span>}</span>{' '}
-        {face && <span class="dw-round is-small"><img loading="lazy" alt="" src={face[0].src} decoding="async" draggable={false} /></span>}
+        <Round p={p} />
       </button></li>
     })}</ul>
   )

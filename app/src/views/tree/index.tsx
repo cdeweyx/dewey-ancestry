@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { Round } from '../../ui/bits.tsx'
+import { useTextScale } from '../../ui/text-scale.ts'
 import { picturesOf } from '../../data/chapters.ts'
 import type { Person } from '../../data/types.ts'
 import { lower, yearsOf } from '../../data/words.ts'
@@ -19,12 +21,11 @@ const left = new Map<string, number>()
 let arrived = false
 /** Their years on a card, as their page has them: "1822 to 1896" or "Probably 1822 to 1896". Nothing at all when we don't know any. */
 const Lived = ({ p }: { p: Person }) => { const years = yearsOf(p); return years ? <small>{years}</small> : null }
-/** Their face, in every size there is. */
-const faceOf = (p: Person) => { const face = picturesOf(p).find((x) => x.face)?.face; return face ? { src: face[0].src, srcset: face.map((s) => `${s.src} ${s.w}w`).join(', ') } : null }
 /** The drawing keeps its shape down to this size, and past it the whole thing gets smaller. */
 const LEAST = { width: 980, height: 620 }
 
 export default function Tree({ f, path, setPath, start, person, openPerson, inset, lit, small, still, heading }: ViewProps) {
+  const text = Math.max(1, useTextScale())
   const kin = useMemo(() => buildKin(f), [f]), fan = path[0] === 'fan', asked = fan ? undefined : kin.slot(path[0]), here = asked && asked !== kin.you ? asked.key : null
   const host = useRef<HTMLDivElement>(null), row = useRef<HTMLElement>(null), head = useRef<HTMLElement>(null), stage = useRef<Stage | null>(null)
   const [size, setSize] = useState<{ w: number; h: number; row: number; clock: number; notch: number } | null>(null)
@@ -53,10 +54,10 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
         const side = Math.max(room.side, room.width / 2 - Math.max(look.hole * 2, free - look.clearOfPage - look.fromLeft))
         return once(`fan ${side}`, () => fanLayout(kin, { ...room, side }, small))
       },
-      phone: (focus: string | null, width = size.w) => once(`phone ${focus} ${width}`, () => phoneLayout(kin, { width, top: 84 + size.clock, bottom: size.w > size.h ? 20 : 4 }, focus)),
+      phone: (focus: string | null, width = size.w) => once(`phone ${focus} ${width}`, () => phoneLayout(kin, { width, text, top: 84 + size.clock, bottom: size.w > size.h ? 20 : 4 }, focus)),
       tree: (focus: string | null, picked: string | null = null, opened: ReadonlySet<string> = new Set()) => { const who = picked && kin.hangs(picked)?.chain.length ? picked : null; return once(`tree ${focus} ${who} ${[...opened]}`, () => treeLayout(kin, room, { focus, picked: who, opened })) },
     }
-  }, [kin, size, small])
+  }, [kin, size, small, text])
   /** On a phone turned sideways the page stands beside the tree, which takes the room that's left. */
   const free = small && !fan && person && size && size.w > size.h && inset.right ? size.w - inset.right - size.notch - 8 : undefined
   const beside = fan && !small && person ? inset.right : 0
@@ -84,6 +85,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
 
   // ---- presses
   const [card, setCard] = useState<Person | null>(null)
+  const opener = useRef<string | null>(null)
   const hooks = useRef<Hooks>(null!), walk = (to: string[]) => { setLead(undefined); if (to.join('/') !== at) sent.current = to.join('/'); setPath(to) }
   hooks.current = {
     press(n) {
@@ -91,6 +93,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
       if (n.kind === 'more') return setOpened(new Set([...opened, n.key === 'more:down' ? 'down' : n.key.slice(5)]))
       if (n.label?.at === 'right') return walk(n.slot === kin.you ? [] : [n.id!])
       if (!n.id || n.id === person) return
+      if (small && !fan && !person) opener.current = n.key
       upTo.current = !small && !fan && n.slot && scene!.over.some((o) => o.root === n.key) ? n.slot.key : undefined
       openPerson(n.id); queueMicrotask(() => setTimeout(() => { upTo.current = undefined }, 300))
     },
@@ -117,7 +120,7 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     // On the smallest phones the tree is a little wider than what's left, so it stands where the open person is in the middle
     const n = free && scene.nodes.find((q) => q.id === person && q.label), over = free ? Math.max(0, scene.width - free) : 0, x = free ? size.notch + (n ? Math.min(0, Math.max(-over, free / 2 - n.x)) : 0) : 0
     const picked = person ?? (fan ? card?.id : null) ?? null
-    s.show(scene, { x: fan ? size.notch : x, picked, page: !!person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(slides ? picked : card?.id ?? person)?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
+    s.show(scene, { x: fan ? size.notch : x, text: !small && !fan ? text : 1, picked, page: !!person, inset: person || lit ? inset : NOTHING, lit, cut, scrolls: small && !fan, dot: fan ? kin.slot(slides ? picked : card?.id ?? person)?.key ?? null : null, slide: slides ? (n: Node | null) => setCard(n?.slot && n.slot !== kin.you ? n.slot.person : null) : null })
   }, [scene, person, inset, lit, still, card, free])
   useEffect(() => { if (start) stage.current?.back() }, [start])
   useEffect(() => { if (!fan) setCard(null) }, [fan])
@@ -155,6 +158,21 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
     on(); b.addEventListener('scroll', on, { passive: true }); b.addEventListener('touchstart', stop, { passive: true }); b.addEventListener('wheel', stop, { passive: true })
     return () => { stop(); b.removeEventListener('scroll', on); b.removeEventListener('touchstart', stop); b.removeEventListener('wheel', stop) }
   }, [ready])
+  // Center the enlarged drawing on entry. Opening a page mustn't reset a horizontal pan.
+  useLayoutEffect(() => {
+    const b = box()
+    if (!b || !ready) return
+    const target = phone?.nodes.find((n) => n.key === document.activeElement?.getAttribute('data-key'))
+    b.scrollLeft = (target?.x ?? b.scrollWidth / 2) - b.clientWidth / 2
+    // The view bar can take a second row on the next frame. Keep the focused name above it.
+    if (target?.id) {
+      const t = requestAnimationFrame(() => {
+        const top = bring(target.id!)
+        if (top !== null) b.scrollTop = top
+      })
+      return () => cancelAnimationFrame(t)
+    }
+  }, [ready, text])
   useLayoutEffect(arrive, [scene, size, !!free])
   // Whoever's page is open stands in the middle of the room it leaves, however they got there. The fade at the foot is 72px and the one at the top 40, so the clearest part is a little higher
   const settled = useRef(false)
@@ -177,23 +195,31 @@ export default function Tree({ f, path, setPath, start, person, openPerson, inse
   useLayoutEffect(() => {
     const o = open.current; open.current = { person, at }; if (!o.person || person || o.at !== at) return
     const to = bring(o.person); if (to !== null) glide(to)
+    // Changing branches can replace the original button. Prefer its new copy, then the
+    // person the tree now shows. A link or a search has its own return path.
+    const key = opener.current
+    opener.current = null
+    if (key && phone) {
+      const target = phone.nodes.find((n) => n.key === key && n.label) ?? phone.nodes.find((n) => n.id === o.person && n.label)
+      if (target) stage.current?.focus(target.key)
+    }
   }, [person, at])
   useEffect(() => { const b = box(); if (start && ready && b) requestAnimationFrame(() => glide(floor(b))) }, [start])
 
-  const conor = kin.you.person, face = faceOf(conor), cardFace = card && faceOf(card)
+  const conor = kin.you.person
   return (
     <>
       <h1 ref={heading} tabIndex={-1} class="tree-title">{fan ? 'Fan' : 'Tree'}</h1>
       <i ref={row} class="tree-room" aria-hidden="true" /><i ref={head} class="tree-head" aria-hidden="true" />
-      <div ref={host} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
+      <div ref={host} style={phone && text > 1 ? { width: `${phone.width}px` } : undefined} class={`dw tree-host${phone ? ' is-tall' : ''}${still ? ' is-still' : ''}${slides ? ' is-wheel' : ''}`} role="group" aria-label={fan ? 'Fan' : 'Tree'} />
       {phone && !free && <div class={`tree-rests${sideways ? ' is-sideways' : ''}`} aria-hidden="true">{phone.rests.map((y) => <i key={y} style={{ top: `${y}px` }} />)}<i class="is-foot" style={{ top: `${phone.height - 1}px` }} /></div>}
       {phone && <div class={`dw-wall tree-foot${away && !person ? ' is-on' : ''}`} aria-hidden="true" />}
       {phone && <button type="button" class={`dw dw-glass dw-back tree-back${away && !person ? ' is-on' : ''}`} inert={!away || !!person} onClick={() => { const b = box(); if (b) glide(floor(b)) }}>
-        {face && <span class="dw-round is-small"><img alt="" src={face.src} srcset={face.srcset} sizes="36px" /></span>}<span>Back to {kin.name(conor)}</span>
+        <Round p={conor} at="back" /><span>Back to {kin.name(conor)}</span>
       </button>}
       {fan && !small && card && card.id !== person && <div ref={tip} class="dw dw-glass is-read tree-tip" aria-hidden="true"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><Lived p={card} /></div>}
       {slides && card && <button type="button" class={`dw dw-glass is-read dw-card tree-card${size && size.w > size.h ? ' is-beside' : ''}${person ? ' is-under' : ''}`} style={{ '--beside': `${BESIDE - 20}px` }} onClick={() => openPerson(card.id)}>
-        {cardFace && <span class="dw-round" key={card.id}><img alt="" src={cardFace.src} srcset={cardFace.srcset} sizes="64px" /></span>}
+        <Round p={card} at="card" />
         <span class="tree-card-words"><b>{kin.name(card)}</b><small>{kin.word(card)}</small><Lived p={card} /></span>
       </button>}
     </>

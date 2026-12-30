@@ -1,6 +1,7 @@
 // After npm run build: node tests/fan-page.mjs [chromium|webkit]
 import assert from 'node:assert/strict'
 import * as pw from 'playwright'
+import { look } from '../app/src/views/tree/look.ts'
 import { startServer } from '../server/server.mjs'
 
 const engine = process.argv[2] ?? 'chromium'
@@ -72,7 +73,54 @@ const extremes = p => p.evaluate(() => {
   const slices = window.treeStage.scene.nodes.filter(n => n.slot.back).sort((a, b) => a.x - b.x)
   return [slices[0].id, slices.at(-1).id, slices.find(n => n.slot.back === 1).id]
 })
+// A different profile in the same sheet must keep the original fan opener.
+// Use the same text-only enlargement as the accessibility suite.
+async function switchAtDoubleText(width, height) {
+  const p = await start(width, height, true, true)
+  await p.evaluate(() => { document.documentElement.style.fontSize = '212.5%' })
+  await p.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '34px')
+  await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  await settle(p)
+  const home = await camera(p)
+  const key = await p.evaluate(() => window.treeStage.scene.nodes.filter(n => n.slot.back === 2).sort((a, b) => b.x - a.x)[0].key)
+  const opener = p.locator(`.tree-p[data-key="${key}"]`)
+  await opener.press('Enter')
+  const focusedPerson = async () => {
+    await p.waitForSelector('.view > .sheet h2:focus')
+    const id = new URLSearchParams(new URL(p.url()).hash.split('?')[1]).get('person')
+    await check(p, id)
+    return id
+  }
+  const first = await focusedPerson()
+  await p.locator('.sheet .family button.row-of').first().press('Enter')
+  await p.waitForURL(u => new URLSearchParams(u.hash.split('?')[1]).get('person') !== first)
+  await p.waitForSelector('.sheet-was', { state: 'detached' })
+  assert.notEqual(await focusedPerson(), first)
+  await p.locator('.view > .sheet').evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
+  // At less than 1x the tablet still shows this name. A marker at the
+  // center of its slice would sit directly under the lettering.
+  if (width === 820) {
+    const color = await p.evaluate(() => {
+      const { scene, opts, cam, canvas } = window.treeStage
+      const { a0, a1, r0, r1 } = scene.nodes.find(n => n.key === opts.picked).wedge
+      const a = (a0 + a1) / 2, r = (r0 + r1) / 2
+      const x = (scene.cx - Math.cos(a) * r) * cam.z.x + cam.x.x
+      const y = (scene.cy - Math.sin(a) * r) * cam.z.x + cam.y.x
+      return [...canvas.getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3)
+    })
+    assert.notDeepEqual(color, look.dot.slice(1).match(/../g).map(hex => parseInt(hex, 16)))
+  }
+  if (process.env.ANC_SHOTS) await p.screenshot({ path: `.context/tmp/${engine}-switch-${width}.png` })
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('.view > .sheet', { state: 'detached' })
+  await settle(p)
+  assert.ok(await opener.evaluate(e => e === document.activeElement), 'focus returns to the original fan button')
+  assert.deepEqual(await camera(p), home)
+  await p.close()
+}
 try {
+  await switchAtDoubleText(667, 375)
+  await switchAtDoubleText(820, 1180)
   for (const still of [false, true]) {
     const p = await start(667, 375, true, still), home = await camera(p)
     const [left, right, parent] = await extremes(p)
