@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
@@ -430,18 +431,15 @@ export async function pack({ mapOnly = false, desktopSuggestions, family, finds 
   return { people: people.length, relatives: relatives.length, living: people.filter((p) => p.living).length, pictures: ready.length, leftOut: left.length, landings: Object.keys(landings).length, chapters: site.chapters.length, parts: has }
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const real = process.argv.includes('--family')
   const hosted = process.argv.includes('--hosted')
   const trial = process.argv.includes('--trial') ? path.resolve(process.argv[process.argv.indexOf('--trial') + 1]) : null
   const next = process.argv.includes('--next') // a candidate beside the working site, which it never touches
   const dist = path.join(REPO, 'dist')
-  if (!real) {
-    // `--film` makes a second sample beside the first, where the Story is a film.
-    const S = path.join(REPO, 'samples'), asFilm = process.argv.includes('--film')
-    const out = path.join(REPO, asFilm ? 'build/sample-film' : 'build/sample')
-    mkdirSync(path.dirname(out), { recursive: true })
-    console.log(await pack({ family: read(path.join(S, 'family.json')), finds: read(path.join(S, 'finds.json')), story: read(path.join(S, 'steps.json')), looks: read(path.join(S, 'steps-looks.json')), ...(asFilm ? { film: (await import('../../samples/film.mjs')).default, filmDir: path.join(S, 'film') } : {}), chapters: readChapters(path.join(S, 'chapters')), credits: readCredits(path.join(S, 'credits.md')), title: 'The Merrows', dirs: { photos: path.join(S, 'pictures'), finds: S }, parts: { flight: process.env.DEWEY_FLIGHT, landing: null, views: path.join(S, 'views') }, dist, out, hosted }))
+  if (!real || process.argv.includes('--sample')) {
+    const { runSample } = await import('./sample.mjs')
+    await runSample(process.argv.slice(2), pack)
   } else {
     const out = path.join(DATA, 'site', hosted ? 'hosted' : trial ? 'trial' : next ? 'next' : 'mac')
     if (out.startsWith(REPO)) throw new Error('The real family never goes in this repo')
