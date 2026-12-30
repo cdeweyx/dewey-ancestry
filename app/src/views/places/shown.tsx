@@ -14,14 +14,14 @@ export function Shown({ look, name, width, plain, list }: { look: Look; name: st
   return <span class="pl-shot"><img loading="lazy" class="pl-pic" alt={plain ? '' : `The land around ${name.replace(/^The /, 'the ')}`} sizes={width} srcset={set(land)} src={land.sizes[0].src} width={1200} height={750} decoding="async" draggable={false} onError={() => setBad(true)} /></span>
 }
 /** A place's circle on the map: its picture, cut close, or its land. `d` is how wide it is. */
-export function Circle({ look, round, d }: { look: Look; round: Land | undefined; d: number }) {
+export function Circle({ name, look, round, d }: { name: string; look: Look; round: Land | undefined; d: number }) {
   const [bad, setBad] = useState(0), { pic, shot } = look, off = { alt: '', decoding: 'async' as const, draggable: false }
   let img = null
   if (pic && !pic.whole && !bad) {
     const [cx, cy, z] = shot?.round ?? [0.5, 0.5, 1], s = Math.min(pic.width, pic.height) * z, l = Math.max(0, Math.min(pic.width - s, cx * pic.width - s / 2)), t = Math.max(0, Math.min(pic.height - s, cy * pic.height - s / 2)), part = (n: number) => `${((100 * n) / s).toFixed(2)}%`
     img = <img {...off} sizes={`${Math.ceil((d * pic.width) / s)}px`} srcset={pic.sizes.map((x) => `${x.src} ${x.w}w`).join(', ')} src={pic.sizes[Math.min(1, pic.sizes.length - 1)].src} style={{ width: part(pic.width), height: part(pic.height), left: `-${part(l)}`, top: `-${part(t)}` }} onError={() => setBad(1)} />
   } else if (round && bad < 2) img = <img {...off} sizes={`${Math.ceil(d)}px`} srcset={set(round)} src={round.sizes[0].src} style={{ width: '100%', height: '100%' }} onError={() => setBad(2)} />
-  return <span class="dw-round pl-round" style={{ '--d': `${d.toFixed(1)}px` } as CSSProperties}><span>{img}</span></span>
+  return <span class="dw-round pl-round" style={{ '--d': `${d.toFixed(1)}px` } as CSSProperties}><span>{img ?? <span class="pl-initial" aria-hidden="true">{name.charAt(0)}</span>}</span></span>
 }
 /** A small picture of the land, for the shared row. */
 export const landPic = (l: Land): Pic => ({ id: l.sizes[0].src, kind: 'Drawing', people: [], title: '', caption: '', why: '', source: '', url: null, year: null, about: false, width: 1600, height: Math.round((1600 * l.h) / l.w), sizes: l.sizes, zoom: null, reads: '', face: null })

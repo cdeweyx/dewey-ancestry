@@ -220,8 +220,12 @@ export function Sheet({ id, small, label, onClose, closeText, onInset, children,
     const e = box.current!
     // A sheet over most of the screen leaves nothing to make room in, so the view stays where it is behind it.
     const tell = () => { const low = small && matchMedia(LOW).matches, high = e.offsetHeight - below(); onInset(low ? { right: 0, bottom: high < innerHeight * 0.62 ? Math.round(high) : 0 } : { right: Math.round(innerWidth - e.offsetLeft), bottom: 0 }) }
-    fit(); reach(); tell(); const o = new ResizeObserver(() => { fit(); reach(); tell() }); o.observe(e); const words = scroll(); if (words) o.observe(words) /* a page held tall doesn't change size when its words get fewer */; addEventListener('resize', tell)
-    return () => { o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
+    // Fitting can change the sheet's own height. Let WebKit finish delivering the current resize first.
+    const measure = () => { fit(); reach(); tell() }
+    let frame = 0
+    const o = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure) })
+    measure(); o.observe(e); const words = scroll(); if (words) o.observe(words) /* a page held tall doesn't change size when its words get fewer */; addEventListener('resize', tell)
+    return () => { cancelAnimationFrame(frame); o.disconnect(); removeEventListener('resize', tell); onInset({ right: 0, bottom: 0 }) }
   }, [small, id, label, leaving])
   return (
     <>

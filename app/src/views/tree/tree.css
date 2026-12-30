@@ -1,11 +1,11 @@
 /* The tree and the fan. What stands where, and every size, comes from look.ts. This is only how it looks. */
 .v-tree .tree-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .v-tree:has(.tree-host) { overflow: hidden; }
-.v-tree:has(.tree-host.is-tall) { overflow: hidden auto; scroll-snap-type: y proximity; position: relative; }
+.v-tree:has(.tree-host.is-tall) { overflow: auto; overflow-anchor: none; scroll-snap-type: y proximity; position: relative; }
 .v-tree:has(.is-wheel) { padding-bottom: 0; }
 .v-tree .tree-host { position: relative; height: 100%; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-/* Names are drawn to fit, so a phone set to larger text gets it on the card and the page. Two fingers make all of it bigger. */
-.v-tree .tree-host.is-tall { touch-action: pan-y pinch-zoom; }
+.v-tree .tree-host.is-tall { touch-action: pan-x pan-y pinch-zoom; }
+.v-tree .is-tall .tree-sub { font-size: max(15px, .88235rem); line-height: max(19px, 1.11765rem); }
 .v-tree .tree-host.is-wheel { touch-action: pinch-zoom; }
 /* How much room the clock takes at the top, and the row at the foot, for the drawing to read. */
 .v-tree .tree-room { position: absolute; width: env(safe-area-inset-top, 0px); height: var(--row, 0px); visibility: hidden; }
@@ -25,7 +25,9 @@
 .v-tree .tree-p { position: absolute; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--dw-ink); opacity: var(--a, 1); cursor: pointer; font: 400 21px/1 var(--dw-serif); font-synthesis: none; -webkit-tap-highlight-color: transparent; }
 .v-tree .tree-p:hover, .v-tree .tree-p:focus-visible { z-index: 1; }
 .v-tree .tree-face { position: absolute; left: calc(var(--ox) - var(--d) / 2); top: calc(var(--oy) - var(--d) / 2); }
-.v-tree .tree-face.is-lost { visibility: hidden; }
+.v-tree .tree-face.is-lost { background: none; box-shadow: none; }
+.v-tree .tree-face.is-lost > img, .v-tree .tree-face.is-lost::after { display: none; }
+.v-tree .tree-face.is-lost::before { display: block; inset: 50% auto auto 50%; translate: -50% -50%; width: 11px; height: 11px; border-radius: 50%; background: var(--dw-dot); border: 1.5px solid var(--dw-dot-rim); }
 .v-tree .tree-words { position: absolute; left: calc(var(--ox) + var(--dx)); top: calc(var(--oy) + var(--dy)); width: var(--w); translate: -50% 0; text-align: center; white-space: nowrap; }
 .v-tree .tree-line { display: block; font-size: var(--s); line-height: .98; }
 .v-tree .is-plain .tree-line { font-family: var(--dw-sans); font-weight: 450; color: var(--dw-ink-2); }

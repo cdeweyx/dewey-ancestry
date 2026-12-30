@@ -25,20 +25,23 @@ export const altFor = (x: Pic, p?: Person) => tidy(x.alt || [x.kind === 'Photo' 
 
 /** A round face, or nothing at all. We never draw a stand-in for somebody with no photo. */
 export const Face = ({ p, big }: { p: Person; big?: boolean }) => {
-  const f = faceOf(p)
-  return f?.face ? <span class={`face${big ? ' big' : ''}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={big ? '160px' : '56px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
+  const f = faceOf(p), [failed, fail] = useState<Pic | null>(null)
+  if (f && failed === f) return <span class="face initials" aria-hidden="true">{initials(p)}</span>
+  return f?.face ? <span class={`face${big ? ' big' : ''}`}><img loading="lazy" decoding="async" alt="" draggable={false} onError={() => fail(f)} sizes={big ? '160px' : '56px'} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
 /** How wide each round face is shown, for the browser to pick a file by. The same widths are in panel.css and system.css, so change them together. */
 const SIDEWAYS = '(max-height: 480px) and (min-width: 561px)', FACES = {
-  row: '34px', list: '40px', child: '80px',
+  back: '36px', card: '64px', row: '34px', list: '40px', child: '80px',
   near: `${SIDEWAYS} 52px, (max-width: 760px) 84px, 66px`,
   page: `${SIDEWAYS} 84px, (max-width: 760px) 92px, 112px`,
 }
 /** Somebody's picture the way the whole site shows one: round, in a thin gilt edge. Nobody without a picture gets a stand-in. `at` is where it is, which says how wide. */
 export const Round = ({ p, at = 'row' }: { p: Person; at?: keyof typeof FACES }) => {
-  const f = faceOf(p), big = at === 'page' || at === 'child'
-  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} sizes={FACES[at]} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
+  const f = faceOf(p), big = at === 'page' || at === 'child' || at === 'card'
+  const [failed, fail] = useState<Pic | null>(null)
+  if (f && failed === f) return <span class={`dw-round${big ? '' : ' is-small'}`} aria-hidden="true"><span class="dw-initials">{initials(p)}</span></span>
+  return f?.face ? <span class={`dw-round${big ? '' : ' is-small'}`}><img loading="lazy" decoding="async" alt="" draggable={false} onError={() => fail(f)} sizes={FACES[at]} srcset={f.face.map((s) => `${s.src} ${s.w}w`).join(', ')} src={f.face[0].src} /></span> : null
 }
 
 /** Words that stay on one line where they fit. */
@@ -63,13 +66,19 @@ addEventListener('click', (e) => { pressed = { on: (e.target as Element | null)?
 export const lastPressed = () => pressed.on
 
 /** Moves the reading position to what just opened, and hands it back when it closes. */
-export function useFocusHere<T extends HTMLElement>(key: unknown, on = true) {
+export function useFocusHere<T extends HTMLElement>(key: unknown, on = true, returnKey = key) {
   const ref = useRef<T>(null)
   useEffect(() => {
     if (!on) return
     const now = document.activeElement as HTMLElement | null, was = now && now !== document.body ? now : performance.now() - pressed.at < 1000 ? pressed.on : now
-    ref.current?.focus({ preventScroll: true })
-    return () => { if (was?.isConnected && (document.activeElement === document.body || !document.activeElement)) was.focus({ preventScroll: true }) }
+    return () => {
+      if (document.activeElement && document.activeElement !== document.body) return
+      was?.focus({ preventScroll: true })
+    }
+  }, [returnKey, on])
+  // A new heading in the same sheet moves the reading position without replacing its opener.
+  useEffect(() => {
+    if (on) ref.current?.focus({ preventScroll: true })
   }, [key, on])
   return ref
 }
