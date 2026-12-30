@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { DATA, REPO } from './data-folder.mjs'
@@ -430,7 +431,7 @@ export async function pack({ mapOnly = false, desktopSuggestions, family, finds 
   return { people: people.length, relatives: relatives.length, living: people.filter((p) => p.living).length, pictures: ready.length, leftOut: left.length, landings: Object.keys(landings).length, chapters: site.chapters.length, parts: has }
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const real = process.argv.includes('--family')
   const hosted = process.argv.includes('--hosted')
   const trial = process.argv.includes('--trial') ? path.resolve(process.argv[process.argv.indexOf('--trial') + 1]) : null

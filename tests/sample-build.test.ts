@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { gzipSync } from 'node:zlib'
 // @ts-expect-error plain script
-import { verifySample } from '../tools/site/sample.mjs'
+import { review, verifySample } from '../tools/site/sample.mjs'
 
 const repo = path.resolve(import.meta.dirname, '..')
 const foreign = 'foreign-synthetic-marker'
@@ -17,11 +17,16 @@ const put = (file: string, body: string | Buffer) => { mkdirSync(path.dirname(fi
 test('an invalid rebuild leaves neither sample, never follows a link or reports unreviewed content', (t) => {
   const root = box(), at = (file: string) => path.join(root, file)
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const file of ['tools/site/sample.mjs', 'tools/site/sample.json', 'app/index.html']) cpSync(path.join(repo, file), at(file))
+  const source = 'samples/family.json', sentinel = at('outside/sentinel')
+  review(repo, root)
+  // Even byte-identical external targets must be refused and stay untouched.
+  const original = readFileSync(at(source))
+  put(sentinel, original)
+  for (const file of ['tools/site/sample.mjs', 'tools/site/sample.json']) put(at(file), readFileSync(path.join(repo, file)))
+  put(at('app/index.html'), '')
   mkdirSync(at('app/src'))
   const run = () => spawnSync(process.execPath, ['tools/site/sample.mjs'], { cwd: root, encoding: 'utf8' })
-  const tree = JSON.parse(readFileSync(path.join(repo, 'samples/family.json'), 'utf8'))
-  const source = 'samples/family.json'
+  const tree = JSON.parse(original.toString())
   const attacks: (() => void)[] = [
     ...['{', 'null', '{}', JSON.stringify({ ...tree, madeUp: false }), JSON.stringify({ ...tree, private: true }),
       JSON.stringify({ ...tree, madeUp: 'true' }), JSON.stringify({ ...tree, note: foreign })].map((body) => () => put(at(source), body)),
@@ -30,14 +35,14 @@ test('an invalid rebuild leaves neither sample, never follows a link or reports 
     () => rmSync(at('samples/steps.json')),
     () => put(at('app/public/' + foreign + '.txt'), foreign),
     () => appendFileSync(at('app/public/first.js'), foreign),
-    () => { rmSync(at(source)); symlinkSync(path.join(repo, source), at(source)) },
-    () => { rmSync(at('app/public/fonts'), { recursive: true }); symlinkSync(path.join(repo, 'app/public/fonts'), at('app/public/fonts'), 'dir') },
+    () => { rmSync(at(source)); symlinkSync(sentinel, at(source)) },
+    () => { rmSync(at('app/public/fonts'), { recursive: true }); symlinkSync(at('outside'), at('app/public/fonts'), 'dir') },
     () => symlinkSync(at('app/index.html'), at('app/src/link.ts')),
   ]
   for (const attack of attacks) {
     for (const dir of ['app/public', 'app/src', 'samples']) rmSync(at(dir), { recursive: true, force: true })
     mkdirSync(at('app/src'))
-    for (const dir of ['app/public', 'samples']) cpSync(path.join(repo, dir), at(dir), { recursive: true })
+    review(repo, root)
     for (const dir of ['sample', 'sample-film', 'sample.next', 'sample-film.old']) put(at('build/' + dir + '/index.html'), foreign)
     attack()
     const result = run()
@@ -45,6 +50,7 @@ test('an invalid rebuild leaves neither sample, never follows a link or reports 
     assert.match(result.stderr, /Sample check failed at inputs/)
     assert.ok(!(result.stdout + result.stderr).includes(foreign))
     assert.deepEqual(readdirSync(at('build')), [])
+    assert.ok(readFileSync(sentinel).equals(original))
   }
   rmSync(at('build'), { recursive: true })
   put(at('outside/sample/index.html'), foreign)

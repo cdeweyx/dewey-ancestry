@@ -30,7 +30,7 @@ function walk(root, dir, visit, allowed) {
   }
 }
 
-function review(root, stage) {
+export function review(root, stage) {
   const manifest = path.join(repo, 'tools/site/sample.json')
   check(lstatSync(manifest).isFile())
   const inventory = read(manifest)
@@ -187,4 +187,4 @@ export async function runSample(args, pack) {
   }
 }
 
-if (import.meta.main) await runSample(process.argv.slice(2))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await runSample(process.argv.slice(2))
