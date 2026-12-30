@@ -103,7 +103,7 @@ for (const engine of [webkit, chromium]) {
       await page.goto(base+'index.html')
     }
     // Fulfill only requests for the built page and its assets. No server or outbound traffic.
-    await context.route('**/*', async r => {
+    const serve = async r => {
       const url = r.request().url()
       const file = url.slice(base.length)
       if (!url.startsWith(base) || !licenses.includes(file) && !/^(index\.html|assets\/[\w-]+\.(css|js|woff2|webp))$/.test(file)) {
@@ -117,7 +117,8 @@ for (const engine of [webkit, chromium]) {
         assert(!/https?:\/\/|localhost|\/alive|navigator\.share|localStorage|WebSocket|fetch\(/i.test(code))
       }
       return r.fulfill({ body, contentType: mime[extname(file)] })
-    })
+    }
+    await context.route('**/*', serve)
     const go = async path => {
       await page.evaluate(async path => {
         if (location.hash !== '#/'+path) {
@@ -129,6 +130,47 @@ for (const engine of [webkit, chromium]) {
         await document.fonts.ready
       }, path)
     }
+    // A touch near a portrait can produce a click on its button instead of the painted arc.
+    page = await browser.newPage({ viewport: {width:393,height:852}, deviceScaleFactor:2, isMobile:true, hasTouch:true })
+    page.setDefaultTimeout(4500)
+    await page.route('**/*', serve)
+    await page.goto(base+'index.html')
+    for (const [path,x,y,id] of [
+      ['tree/fan/jon',211,375,'lyanna'], ['tree/fan/jon',208,398,'lyanna'], ['tree/fan/jon',216,370,'lyanna'],
+      ['tree/fan/jon',123,375,'rhaegar'], ['tree/fan/jon',210,335,'rickard'],
+      ['tree/fan',241,375,'catelyn'], ['tree/fan/robin',211,375,'lysa'],
+    ]) {
+      await go(path)
+      await page.touchscreen.tap(x,y)
+      await page.locator('.tree-card').tap()
+      await page.waitForURL('**/index.html#/person/'+id)
+    }
+    await go('tree/fan/jon')
+    await page.touchscreen.tap(182,375)
+    await page.waitForURL('**/index.html#/person/jon')
+    await go('tree/fan/jon')
+    const portrait = page.locator('.tree-p[data-key="jon"]')
+    // Simulate a stray compatibility click after a gesture, even if the browser omits it.
+    await portrait.evaluate(el => {
+      const send = (type, x = 182, id = 1) => el.dispatchEvent(new PointerEvent(type, {
+        bubbles:true, pointerType:'touch', pointerId:id, isPrimary:id === 1, clientX:x, clientY:375,
+      }))
+      for (const gesture of ['cancel','drag','multitouch']) {
+        send('pointerdown')
+        if (gesture === 'drag') send('pointermove',211)
+        if (gesture === 'multitouch') { send('pointerdown',211,2); send('pointerup',211,2) }
+        send(gesture === 'cancel' ? 'pointercancel' : 'pointerup')
+        if (el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))) throw Error(gesture)
+      }
+    })
+    await portrait.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    await page.waitForURL('**/index.html#/person/lyanna')
+    await page.setViewportSize({width:1440,height:900})
+    await go('tree/fan/jon')
+    await page.touchscreen.tap(780,585)
+    await page.waitForURL('**/index.html#/person/lyanna')
+    console.log(engine.name(), 'fan touch passed')
     const check = async path => {
       await go(path)
       const report = await page.evaluate(async ({readme,base,licenses}) => {
