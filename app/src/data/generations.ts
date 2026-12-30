@@ -9,6 +9,11 @@ const and = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(
 /** The whole family by generation, closest first: Conor with any brothers and sisters, then whoever leads to them, then everybody beside the line. Whoever married in comes right after the person they married. */
 export function generations(f: Family): Group[] {
   const me = f.get('you'), last = Math.max(...f.people.map((p) => p.back ?? 0)), out: Group[] = []
+  if (f.local) {
+    for (let n = 0; n <= last; n++) out.push({ say: n ? heading(relationWord(n, 'parent')) + 's' : 'Starting person', people: f.people.filter(p => p.back === n) })
+    if (f.beside.length) out.push({ say: 'Others in the file', people: f.beside })
+    return out
+  }
   const near = new Map(f.beside.filter((p) => f.shown.includes(p)).map((p) => [p, closeness(f, p)])), wed = new Map<Person, Person[]>()
   // "Married to" somebody who's on the page, or "A partner of" them: they go together, whichever part that person is in.
   for (const p of [...near.keys()]) {

@@ -12,6 +12,8 @@ export interface Spot extends Unsure {
 export interface ParentLink extends Unsure { role: 'father' | 'mother' | 'parent'; id: string | null; why?: string; record?: string; held?: string; says?: string }
 export interface Line extends Unsure { text: string; source?: string; year?: number | null }
 export interface Person {
+  /** Only the in-memory file preview distinguishes the visitor from the tree's root. */
+  local?: { self: boolean; status: 'Living' | 'Deceased' | '' }
   id: string
   name: { full: string; short: string; first: string; last: string; known: boolean }
   living: boolean

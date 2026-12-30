@@ -182,10 +182,16 @@ function partsOf(atlas: Atlas, id: string, stays: Stay[]): Part[] {
 
 export function countPlaces(f: Pick<Family, 'shown' | 'get'>, atlas: Atlas = NO_ATLAS): Places {
   const you = f.get('you'), everyone = [...new Set([...(you?.places.length ? [you] : []), ...f.shown])]
+  // Keep each supplied label intact. A slug would put the place in browser history.
+  const local = new Map<string, ReturnType<typeof areaFor>>()
+  function exact(name: string) {
+    if (!local.has(name)) local.set(name, { id: 'place-' + local.size, name, country: 'Places' })
+    return local.get(name)!
+  }
   const areas = new Map<string, Area>(), nowhere: Person[] = []
   for (const person of everyone) {
     if (!person.places.length) { nowhere.push(person); continue }
-    const at = new Map(person.places.map((s) => [s, areaFor(atlas, s)]))
+    const at = new Map(person.places.map((s) => [s, person.local ? exact(s.name) : areaFor(atlas, s)]))
     // "Ohio" says nothing new about somebody we can place in a town there, and a country says nothing new beside one of its districts.
     const real = person.places.filter((s) => !at.get(s)!.wide)
     const keep = (s: Spot) => { const a = at.get(s)!; return !a.wide || !real.some((r) => r.name.endsWith(`, ${s.name}`) || (at.get(r)!.country === a.country && s.name === a.country)) }

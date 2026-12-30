@@ -10,6 +10,7 @@ export interface Step { person: Person; role: 'father' | 'mother' | 'parent' | n
 export const unsureStep = (from: Person, to: Person) => to.parents.find((q) => q.id === from.id)?.unsure
 
 export interface Family {
+  local?: boolean
   site: Site
   people: Person[]
   /** relatives who aren't on the line, like an aunt or a cousin */
@@ -157,6 +158,7 @@ const calledIn = (p: Person) => { const first = p.name.known ? p.name.first.toLo
 const ownWord = (p: Person) => p.lines.map((l) => /^(?:(?:first|second|third|oldest|eldest|youngest|only|middle) )?(son|daughter) of\b/i.exec(l.text)?.[1] ?? '').join(' ')
 /** From how the family file speaks of them: as somebody's father or mother, as an uncle, a sister, or as a son in a census or on their own page. Null when it never says, and never from a first name. */
 export function manOrWoman(f: Pick<Family, 'site'>, p: Person): 'man' | 'woman' | null {
+  if (p.local) return null
   if (p.id === 'you') return 'man' // everybody else is somebody's relation in the file, and Conor is who they're related to
   const { mothers, fathers } = parentsIn(f.site), r = `${p.relation.split(/, | of /)[0]} ${calledIn(p)} ${ownWord(p)}`
   if (fathers.has(p.id) || /father|uncle|brother|nephew|\bson\b/i.test(r)) return 'man'
@@ -187,7 +189,7 @@ export function childOf(f: Family, p: Person): string {
   return `${is === 'man' ? 'Son' : is === 'woman' ? 'Daughter' : 'Child'} of ${who}`
 }
 /** The one name they went by, for somewhere small. It's the start of the short name the family uses, so it's never a second name for the same person. */
-export const firstName = (p: Person) => (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
+export const firstName = (p: Person) => p.local ? p.name.full : (p.id === 'you' ? p.ownName ?? '' : p.name.known ? p.name.short : '').split(' ')[0]
 const firsts = new WeakMap<Site, Set<string>>()
 /** The tree pairs some couples only because they had a child. "Married" needs a line that says so about these two: the word itself with the other
  *  one's first name, or "his wife" or "her husband" with it, when the line is about the two of them. */
@@ -311,6 +313,14 @@ export function around(f: Family, p: Person, line = false): Kin[][] {
   const row = (person: Person, role: string): Near => ({ person, name: nameFor(f, person), role: [role, person.born || person.died ? lower(apart(f, person)) : ''].filter(Boolean).join(', ') })
   /** The same when what they are names somebody else. The dates go first, or they'd read as that person's: "Born about 1854, had a son with Amos". */
   const named = (person: Person, role: string): Near => { const when = person.born || person.died ? apart(f, person) : ''; return { person, name: nameFor(f, person), role: when ? `${when}, ${/^(Had|With)\b/.test(role) ? lower(role) : role}` : role } }
+  // File imports describe links, not genders, marriages or which parent had a particular role.
+  if (p.local) {
+    const linked = (ids: string[], label: string) => ids.map(id => row(f.get(id)!, label))
+    return [
+      [...linked(p.parents.flatMap(q => q.id ?? []), 'Parent'), ...siblings(f, p).map(x => row(x, 'Sibling'))],
+      [...linked(p.spouses, 'Family link'), ...linked(p.children, 'Child')],
+    ].filter(group => group.length)
+  }
   const steps = toConor(f, p), next = steps[steps.length - 2]?.person, rest: Kin[] = []
   const up: Kin[] = [], down: Kin[] = [], first = firstName(p) || 'them'
   // A parent nobody knows leaves no gap.
