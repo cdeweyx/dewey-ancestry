@@ -31,7 +31,7 @@ const DEMO_ART = new Map([
   ['demo/art/sansa.webp', '0afc653908edc0bf1fe14a19ae6663672735b847cf070425dbf79765d8e1c7e2'],
   ['demo/art/seal.webp', 'f05154daeb007220834a30bbb7cb5aa6e3c63e5b80a688ef3d32b2e344a75ba5'],
   ['demo/art/siblings.webp', '30ca25e422cea53840f661496c1dc97721ec2e67be6e398eea05aafa1142f20d'],
-  ['demo/art/tree.svg', 'af7b4c9e72e654161b10e4b33cf9c1cf59e27126fb83d9877115d4360de64c45'],
+  ['demo/art/tree.svg', '01ab4826ee70f5a42c83c346412b2d3a70562ae8eda3ee3bdeac6154dfae94fe'],
   ['demo/art/winterfell.webp', '069da2fa7e238098ac2615069fd75656cf1d777a64bef488911d09fdcb2a7ab8'],
 ])
 export const inArt = f => f === 'demo/art' || f.startsWith('demo/art/')
