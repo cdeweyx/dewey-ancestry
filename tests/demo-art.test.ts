@@ -11,16 +11,19 @@ import { checkFiles, fileReader, selectedFiles } from '../tools/site/check-priva
 import { reviewedArt } from '../demo/artwork.mjs'
 
 const art = 'demo/art/sansa.webp'
+const icon = 'demo/art/tree.svg'
 const root = path.resolve(import.meta.dirname, '..')
 const disk = fileReader(root, false)
 
 test('only the reviewed bytes at each exact illustration path pass, and the private hash block still wins', () => {
   const files = readdirSync(path.join(root, 'demo/art')).map(file => 'demo/art/' + file)
-  assert.equal(files.length, 27)
+  assert.equal(files.length, 28)
   assert.deepEqual(checkFiles(files, { read: disk }), [])
   const bytes = disk(art)
   const wrong = (f: string, body: Buffer | null) => checkFiles([f], { read: () => body }).length
   for (const f of ['demo/art/extra.webp', 'demo/art/README.md', 'demo/art/nested/sansa.webp', 'other/sansa.webp', 'demo/art/face-sansa.webp']) assert(wrong(f, bytes))
+  assert(wrong(icon, Buffer.from('<svg/>')))
+  assert(wrong('demo/art/extra.svg', disk(icon)))
   assert(wrong(art, null))
   const altered = Buffer.from(bytes)
   altered[42] ^= 1
@@ -83,7 +86,7 @@ test('the standalone build rejects unreviewed inputs before loading the viewer a
   for (const file of ['demo/build.mjs', 'demo/artwork.mjs']) copyFileSync(path.join(root, file), path.join(cwd, file))
   const approved = reviewedArt(root)
   for (const [file, bytes] of approved) writeFileSync(path.join(cwd, file), bytes)
-  assert.equal(reviewedArt(cwd).size, 27)
+  assert.equal(reviewedArt(cwd).size, 28)
   const rejected = () => {
     mkdirSync(stale, { recursive: true })
     writeFileSync(path.join(stale, 'index.html'), 'stale')
@@ -94,6 +97,9 @@ test('the standalone build rejects unreviewed inputs before loading the viewer a
     assert(result.stderr.includes('Expected the complete reviewed demo artwork'))
     assert(!existsSync(stale))
   }
+  writeFileSync(path.join(cwd, icon), '<svg/>')
+  rejected()
+  writeFileSync(path.join(cwd, icon), approved.get(icon))
   const altered = Buffer.from(approved.get(art))
   altered[42] ^= 1
   writeFileSync(at, altered)
