@@ -118,15 +118,12 @@ body:has(.diagram) header > * { pointer-events: auto }
 .v-tree *, .v-tree *::before, .v-tree *::after { animation: none !important; transition: none !important }
 .v-tree .tree-host { opacity: 1 !important }
 .v-tree .tree-p:active > .tree-face { scale: none }
-/* A short scroll can end before the top row finishes fading in.
-   Keep it reachable through a tap too. WebKit blurs the button before click. */
-.v-tree .is-tall .tree-p:is(:focus, :active) { opacity: 1; pointer-events: auto }
 nav.pair { position: fixed; z-index: 2; top: 22px; left: 50%; translate: -50% }
 @media(max-width: 960px) {
   body:has(.diagram) .dw-find span { display: none }
 }
 @media(max-width: 760px) {
-  .diagram { top: 56px; --row: var(--foot); --edge-of-bar: 0px; --head-gone: 72px }
+  .diagram { top: 56px; --row: var(--foot); --edge-of-bar: 0px; --head-gone: 46px }
   .diagram:has(.is-tall) { bottom: calc(var(--foot) + env(safe-area-inset-bottom)) }
   .v-tree:has(.is-tall) { padding-bottom: 4px }
   nav.pair { top: 76px }
@@ -330,8 +327,17 @@ header > a { margin-right: auto }
 @media (max-height: 520px) and (max-width: 760px) {
   .diagram .all-kin { top: 58px }
 }
+/* Keep the scrolling drawing below the switch and Everyone. At large type
+   and on landscape phones the controls already sit outside the drawing. */
+@media (max-width: 760px) and (min-height: 521px) {
+  :root:not([data-large]) .v-tree:has(.is-tall) { clip-path: inset(64px 0 0) }
+}
 @media (max-width: 760px) and (min-height: 521px) and (max-height: 600px) {
-  :root:not([data-large]) .v-tree:has(.is-tall) { zoom: .9; --head-gone: 54px }
+  :root:not([data-large]) .v-tree:has(.is-tall) {
+    zoom: .9; clip-path: inset(72px 0 0); --head-gone: 54px;
+    /* Back scales with the tree, but the navigation below it stays full size. */
+    --row: calc((var(--foot) + env(safe-area-inset-bottom)) / .9 + 6px)
+  }
   /* At this zoom a snap point can put the focus ring under the drawing switch. */
   .v-tree:has(.is-tall .tree-p:focus-visible) { scroll-snap-type: none }
 }
