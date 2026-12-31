@@ -21,7 +21,12 @@ function revealSelection() {
   const room = reader.getBoundingClientRect()
   const top = note.getBoundingClientRect().top - room.top
   const below = story.getBoundingClientRect().bottom - room.bottom + 18
-  reader.scrollTop += Math.min(top, Math.max(0, below))
+  const pin = document.querySelector('.above .pin[aria-current]')?.getBoundingClientRect()
+  const move = Math.min(top, Math.max(0, below))
+  // If the selected pin would scroll away, start at the note instead of
+  // leaving a strip of unrelated places above it. The full map stays above.
+  reader.scrollTop += pin && pin.bottom <= room.top + top && pin.top - move < room.top
+    ? top - 8 : move
 }
 
 // The same profile can be opened from a list, a drawing, another profile or a
@@ -29,11 +34,15 @@ function revealSelection() {
 export function useReadingPosition(route: Route) {
   const positions = useRef(new Map<number, Position>())
   const pending = useRef('')
+  const pin = useRef<{ link: HTMLElement; top: number } | null>(null)
   const previous = useRef<Route>(route)
   useLayoutEffect(() => {
     const capture = (e: Event) => {
       const target = (e.target as Element).closest<HTMLElement>('a, button, select, input')
       if (!target) return
+      if (e.type === 'click' && target.matches('.above .pin')) {
+        pin.current = { link: target, top: document.querySelector('.reader')!.scrollTop }
+      }
       // Activating the same pin again doesn't fire hashchange.
       if (e.type === 'click' && target.matches('.above .pin') && target.getAttribute('href') === location.hash) {
         document.querySelector('h1')!.focus({ preventScroll: true })
@@ -50,7 +59,8 @@ export function useReadingPosition(route: Route) {
         target.matches('.row-of') ? '.row-of' : target.matches('a[href^="#/person/"]') ? 'main a[href^="#/person/"]' : ''
       if (!control) return
       const tree = document.querySelector('.v-tree')
-      positions.current.set(history.state?.trail?.length ?? 0, {
+      const depth = history.state?.trail?.length ?? 0
+      positions.current.set(target.closest('.lookup') ? depth - 1 : depth, {
         hash: location.hash, control, index: Math.max(0, [...document.querySelectorAll(control)].indexOf(target)),
         top: document.querySelector('.reader')!.scrollTop, panel: document.querySelector('.note')?.scrollTop ?? 0,
         tree: tree?.scrollTop ?? 0, left: tree?.scrollLeft ?? 0,
@@ -97,6 +107,13 @@ export function useReadingPosition(route: Route) {
       next.focus({ preventScroll: true })
       next.scrollIntoView({ block: 'nearest' })
       if (route.at === 'home') revealSelection()
+      return
+    }
+    if (route.at === 'above' && last.at === 'home' && pin.current?.link.isConnected &&
+        pin.current.link.getAttribute('href') === href(last)) {
+      reader.scrollTop = pin.current.top
+      pin.current.link.focus({ preventScroll: true })
+      pin.current = null
       return
     }
     title.focus({ preventScroll: true })

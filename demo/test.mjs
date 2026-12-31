@@ -158,8 +158,46 @@ for (const engine of [webkit, chromium]) {
             return title === document.activeElement && title.getBoundingClientRect().top >= 0 &&
               text.bottom <= document.querySelector('.reader').getBoundingClientRect().bottom
           }), width+' '+input+' '+selector+' must reveal the selection')
+          assert(await page.evaluate(() => {
+            const pin = document.querySelector('.pin[aria-current]').getBoundingClientRect()
+            return pin.top >= 0 || document.querySelector('.note').getBoundingClientRect().top <= 12
+          }), 'a strip of unrelated pins should not sit above the note')
+          if (!path) {
+            await page.getByLabel('Close selection').click()
+            await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), selector)
+            await page.locator(selector).click({trial:true})
+          }
         }
       }
+    }
+    await page.setViewportSize({width:320,height:568})
+    await go('tree')
+    await page.locator('[data-key="sansa"] .tree-face').waitFor()
+    const center = await page.evaluate(() => {
+      const bounds = selector => document.querySelector(selector).getBoundingClientRect()
+      const top = document.querySelector('nav.pair').getBoundingClientRect().bottom
+      const bottom = bounds('nav.views').top
+      for (const node of document.querySelectorAll('.tree-p')) {
+        const face = node.querySelector('.tree-face').getBoundingClientRect()
+        const words = node.querySelector('.tree-words').getBoundingClientRect()
+        if (face.top < top || words.bottom > bottom ||
+            document.elementFromPoint(face.x + face.width/2,face.y + face.height/2)?.closest('button') !== node)
+          throw Error('Obscured tree portrait or label: '+node.dataset.key)
+      }
+      const face = bounds('[data-key="sansa"] .tree-face')
+      return [face.x + face.width/2, face.y + face.height/2]
+    })
+    await page.touchscreen.tap(...center)
+    await page.waitForURL('**/index.html#/person/sansa')
+    for (const [width,height,root] of [[375,667,'sansa'],[390,844,'jon'],[320,568,'robin']]) {
+      await page.setViewportSize({width,height})
+      await go('tree/fan'+(root === 'sansa' ? '' : '/'+root))
+      const parents = page.locator('.fan-parents a')
+      const ids = family.get(root).parents.map(p => p.id)
+      assert.deepEqual(await parents.evaluateAll(as => as.map(a => a.hash.slice(9))),ids)
+      for (const a of await parents.all()) await a.tap({trial:true})
+      await parents.first().tap()
+      await page.waitForURL('**/index.html#/person/'+ids[0])
     }
     // Keep the gesture checks below WebKit's limit on rapid navigations.
     await page.close()
@@ -283,6 +321,8 @@ for (const engine of [webkit, chromium]) {
           i.decode(), new Promise((_,reject) => setTimeout(() => reject(new Error('image decode timeout')),3000)),
         ])))
         return {
+          branding: document.querySelector('header small').textContent === 'Unofficial demo' &&
+            !/stylized map|unofficial fan demo/i.test(document.body.textContent),
           picker: !!document.querySelector('.diagram select'),
           framing: /spoilers|TV series/i.test(document.querySelector('main').innerText),
           clipped: [...document.querySelectorAll('nav.pair, header > button, .pin, .witnesses a')].some(el => {
@@ -304,7 +344,7 @@ for (const engine of [webkit, chromium]) {
             }),
         }
       }, {readme,base,licenses})
-      assert(!report.picker && !report.framing && !report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
+      assert(report.branding && !report.picker && !report.framing && !report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
       assert.deepEqual(errors, [], path+' '+errors.join(', '))
     }
     for (const [width,height] of [[1440,900],[393,852]]) {
@@ -314,6 +354,52 @@ for (const engine of [webkit, chromium]) {
         for (const path of routes.slice(i,i+35)) await check(path)
       }
       await fresh(width,height)
+      // Back dismisses a dialog before leaving its page. Cancel must consume
+      // the same step, and choosing a result must replace it.
+      await go('artifacts')
+      await page.locator('.plates a').first().click()
+      await page.getByLabel('Enlarge illustration').click()
+      await page.goBack()
+      await page.waitForFunction(() => !document.querySelector('dialog[open]'))
+      assert.equal(new URL(page.url()).hash, '#/artifacts/sansa')
+      await page.goBack()
+      await page.waitForURL('**/index.html#/artifacts')
+      for (const cancel of ['Back','Escape','Close search']) {
+        await go('summary/5')
+        await go('summary/6')
+        const y = await page.locator('.reader').evaluate(r => { r.scrollTop = 140; return r.scrollTop })
+        await page.keyboard.press('/')
+        await page.getByRole('searchbox').waitFor()
+        if (cancel === 'Back') await page.goBack()
+        else if (cancel === 'Escape') await page.keyboard.press('Escape')
+        else await page.getByLabel(cancel).click()
+        await page.waitForFunction(() => document.activeElement.matches('.dw-find'))
+        assert.equal(new URL(page.url()).hash, '#/summary/6')
+        assert.equal(await page.locator('.reader').evaluate(r => r.scrollTop), y)
+        await page.goBack()
+        await page.waitForURL('**/index.html#/summary/5')
+      }
+      for (const arrow of [false,true]) {
+        await page.locator('.dw-find').click()
+        await page.getByRole('searchbox').fill('Arya')
+        if (arrow) await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Enter')
+        await page.waitForURL('**/index.html#/person/arya')
+        await page.waitForFunction(() => document.activeElement.matches('.profile h1'))
+        await page.goBack()
+        await page.waitForURL('**/index.html#/summary/5')
+        await page.waitForFunction(() => document.activeElement.matches('.dw-find'))
+        assert.equal(await page.locator('dialog[open]').count(), 0)
+      }
+      await go('')
+      const era = page.getByLabel('Time in the story')
+      await era.focus()
+      assert(await era.evaluate(el => {
+        const right = document.querySelector('.eras a:last-child').getBoundingClientRect()
+        const icon = document.querySelector('.era .icon').getBoundingClientRect()
+        return right.left - icon.right > 16 && el.clientHeight >= 44 &&
+          parseFloat(getComputedStyle(el).outlineOffset) < 0
+      }), 'the era disclosure and focus ring should stay inside the picker')
       await go('home/event-12')
       const witness = page.locator('.witnesses a')
       assert.deepEqual(await witness.evaluateAll(links => links.map(a => a.hash)), ['#/person/bran'])
@@ -452,6 +538,9 @@ for (const engine of [webkit, chromium]) {
         await check('home/event-'+(i+1))
         if (width === 540) {
           assert.equal(await page.locator('.witnesses a:visible').count(), 2)
+          const gap = await page.locator('.witnesses a > span:last-child').evaluateAll(([left,right]) =>
+            right.getBoundingClientRect().left - left.getBoundingClientRect().right)
+          assert(gap >= 12, event.title+' caption gap '+gap)
           assert(await page.locator('.witnesses a').evaluateAll(links => links.every(a => {
             const r = a.getBoundingClientRect()
             return document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('a') === a
@@ -459,7 +548,7 @@ for (const engine of [webkit, chromium]) {
         }
       }
     }
-    for (const [width,height] of [[320,568],[375,667],[430,932],[820,960],[844,390],[667,375]]) {
+    for (const [width,height] of [[320,568],[375,667],[430,932],[820,960],[844,390],[667,375],[568,320]]) {
       await fresh(width,height)
       for (const large of [false,true]) {
         await page.evaluate(big => { document.documentElement.style.fontSize = big ? '212.5%' : '' },large)

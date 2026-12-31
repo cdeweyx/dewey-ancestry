@@ -1,3 +1,4 @@
+import { useDialog } from './dialog.ts'
 import { useReadingPosition } from './position.ts'
 import { artwork, faces } from './assets.ts'
 import { Rows } from '../app/src/ui/person.tsx'
@@ -54,12 +55,12 @@ function People({ ids }: { ids: string[] }) {
 }
 
 function About() {
-  const ref = useRef<HTMLDialogElement>(null)
+  const { ref, trigger, open, dismiss } = useDialog('about')
   return <>
-    <button class="about" onClick={() => ref.current!.showModal()}>About</button>
+    <button class="about" ref={trigger} onClick={open}>About</button>
     <dialog ref={ref} aria-labelledby="about-title">
       <div class="about-text">
-        <button class="dismiss" aria-label="Close About" onClick={() => ref.current!.close()}><Icon name="close" /></button>
+        <button class="dismiss" aria-label="Close About" onClick={dismiss}><Icon name="close" /></button>
         <h2 id="about-title">A Letter from Winterfell</h2>
         <p>This unofficial Game of Thrones demo follows the TV series through season eight. The tree shows selected relatives of Sansa Stark.</p>
         <p>The letter and embroidery story are imagined. Game of Thrones and its characters belong to their respective rights holders. No affiliation or endorsement.</p>
@@ -80,10 +81,14 @@ function About() {
 
 function Find() {
   const [query, set] = useState('')
-  const dialog = useRef<HTMLDialogElement>(null)
+  const { ref: dialog, trigger, open, dismiss } = useDialog('search')
   const field = useRef<HTMLInputElement>(null)
   const results = query.trim() ? search(index, query).map(h => h.person) : family.shown
-  const open = () => { dialog.current!.showModal(); field.current!.focus() }
+  const choose = (id: string) => {
+    // Let the dialog finish restoring focus before the new heading takes it.
+    addEventListener('popstate', () => { location.hash = profile(id) }, { once: true })
+    dismiss()
+  }
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === '/' && !dialog.current!.open && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open() }
@@ -92,23 +97,27 @@ function Find() {
     return () => removeEventListener('keydown', key)
   }, [])
   return <>
-    <button class="dw-find dw-glass" aria-label="Find someone" onClick={open}><Icon name="find" /><span>Find someone</span></button>
-    <dialog ref={dialog} aria-label="Find someone" onClose={() => set('')} onClick={e => { if (e.target === e.currentTarget) dialog.current!.close() }}>
+    <button class="dw-find dw-glass" aria-label="Find someone" ref={trigger} onClick={open}><Icon name="find" /><span>Find someone</span></button>
+    <dialog ref={dialog} aria-label="Find someone" onClose={() => set('')} onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
       <div class="lookup">
         <div class="field"><Icon name="find" /><input ref={field} type="search" aria-label="Find someone" placeholder="Name, place or relation" value={query}
           onInput={e => { set(e.currentTarget.value); dialog.current!.querySelector('section')!.scrollTop = 0 }}
           onKeyDown={e => {
-            if (e.key === 'Enter' && results.length) { dialog.current!.close(); location.hash = profile(results[0].id) }
+            if (e.key === 'Enter' && results.length) { e.preventDefault(); choose(results[0].id) }
             if (e.key === 'ArrowDown') { e.preventDefault(); dialog.current!.querySelector('a')?.focus() }
           }} />
-          <button aria-label="Close search" onClick={() => dialog.current!.close()}><Icon name="close" /></button></div>
+          <button aria-label="Close search" onClick={dismiss}><Icon name="close" /></button></div>
         <section onKeyDown={e => {
           const a = e.target as HTMLElement
           if (e.key === 'ArrowDown') { e.preventDefault(); (a.nextElementSibling as HTMLElement)?.focus() }
           if (e.key === 'ArrowUp') { e.preventDefault(); ((a.previousElementSibling as HTMLElement) || field.current)?.focus() }
         }}>
           {!results.length && <p role="status">No match. Try a family name or a castle.</p>}
-          {results.map(p => <a key={p.id} href={profile(p.id)} onClick={() => dialog.current!.close()}>
+          {results.map(p => <a key={p.id} href={profile(p.id)} onClick={e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+            e.preventDefault()
+            choose(p.id)
+          }}>
             <Face id={p.id} /><span>{p.name.short}<small>{p.relation}</small></span></a>)}
         </section>
       </div>
@@ -143,10 +152,13 @@ function Overview({ id }: { id?: string }) {
     <section class="note dw-glass" key={id ?? "all"}>
       <div class="eras">
         <a href={i < 0 ? jump(events.length-1) : i === 0 ? '#/' : jump(i-1)} aria-label="Earlier"><Icon name="back" /></a>
-        <select aria-label="Time in the story" value={i < 0 ? '#/' : jump(i)} onChange={ev => {location.hash = ev.currentTarget.value}}>
-          <option value="#/">All eras</option>
-          {events.map((item,n) => <option key={n} value={jump(n)}>{item.when} · {item.title}</option>)}
-        </select>
+        <div class="era">
+          <select aria-label="Time in the story" value={i < 0 ? '#/' : jump(i)} onChange={ev => {location.hash = ev.currentTarget.value}}>
+            <option value="#/">All eras</option>
+            {events.map((item,n) => <option key={n} value={jump(n)}>{item.when} · {item.title}</option>)}
+          </select>
+          <Icon name="open" />
+        </div>
         <a href={i === events.length-1 ? '#/' : jump(i+1)} aria-label="Later"><Icon name="next" /></a>
       </div>
       {selected ? <>
@@ -206,10 +218,10 @@ function Gallery({ ids = arts }: { ids?: Art[] }) {
 
 function Artifact({ art }: { art: Art }) {
   const s = scenes[art], i = story.findIndex(x => x.art === art)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const { ref: dialog, trigger, open, dismiss } = useDialog('illustration')
   return <div class="spread plate">
-    <button class="painting" aria-label="Enlarge illustration" onClick={() => dialog.current!.showModal()}><Plate art={art} /><span class="circle dw-glass"><Icon name="plus" /></span></button>
-    <dialog class="enlarged" ref={dialog} aria-label={s.title} onClick={() => dialog.current!.close()}>
+    <button class="painting" aria-label="Enlarge illustration" ref={trigger} onClick={open}><Plate art={art} /><span class="circle dw-glass"><Icon name="plus" /></span></button>
+    <dialog class="enlarged" ref={dialog} aria-label={s.title} onClick={dismiss}>
       <Plate art={art} /><button class="circle dw-glass" aria-label="Close illustration"><Icon name="close" /></button>
     </dialog>
     <section>
@@ -372,7 +384,6 @@ function Viewer() {
     return () => { observer.disconnect(); cancelAnimationFrame(frame); removeEventListener('resize', check) }
   }, [directory])
   useLayoutEffect(() => {
-    document.querySelectorAll('dialog[open]').forEach(box => (box as HTMLDialogElement).close())
     document.title = document.querySelector('h1')!.innerText.replaceAll('\n', ' ') + ' · House Stark'
     const keys = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
@@ -387,7 +398,7 @@ function Viewer() {
     addEventListener('keydown', keys)
     return () => removeEventListener('keydown', keys)
   }, [route])
-  const header = <header><a href="#/">Game of Thrones<small>Unofficial fan demo</small></a><About /><Find /></header>
+  const header = <header><a href="#/">Game of Thrones<small>Unofficial demo</small></a><About /><Find /></header>
   return <>
     {directory && header}
     <div class="reader">
