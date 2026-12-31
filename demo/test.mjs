@@ -156,6 +156,99 @@ for (const engine of [webkit, chromium]) {
       await page.route('**/*', serve)
       await page.goto(base+'index.html')
     }
+    // A portrait can be opaque while the canvas still draws a continuation line
+    // through its name. Check the whole row, including the unfocused parent.
+    async function checkRows(target) {
+      await page.evaluate(async id => {
+        await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))
+        const focus = document.activeElement
+        if (id && (focus.dataset.key !== id || !focus.matches('.tree-p:focus-visible')))
+          throw Error('Expected focus on '+id)
+        const tree = document.querySelector('.v-tree').getBoundingClientRect()
+        const canvas = document.querySelector('.tree-lines'), box = canvas.getBoundingClientRect()
+        const sx = canvas.width / box.width, sy = canvas.height / box.height
+        const top = Math.max(tree.top, document.querySelector('nav.pair').getBoundingClientRect().bottom)
+        const back = document.querySelector('.tree-back.is-on')
+        const bottom = Math.min(tree.bottom, back?.getBoundingClientRect().top ?? innerHeight,
+          document.querySelector('nav.views').getBoundingClientRect().top)
+        const inside = (r,pad = 0) => r.left >= tree.left+pad && r.right <= tree.right-pad &&
+          r.top >= top+pad && r.bottom <= bottom-pad
+        if (back) {
+          const b = back.getBoundingClientRect()
+          if (b.bottom > tree.bottom + 1 || document.elementFromPoint(b.x+b.width/2,b.bottom-3)?.closest('button') !== back)
+            throw Error('Clipped Back control at '+innerWidth+'x'+innerHeight)
+        }
+        for (const node of document.querySelectorAll('.is-tall .tree-p')) {
+          const label = node.querySelector('.tree-words').getBoundingClientRect()
+          const ink = canvas.getContext('2d').getImageData(Math.round((label.left-box.left)*sx),
+            Math.round((label.top-box.top)*sy), Math.floor(label.width*sx), Math.floor(label.height*sy))
+          if (ink.data.some((value,i) => i%4 === 3 && value))
+            throw Error('Connector crosses '+node.dataset.key+' at '+innerWidth+'x'+innerHeight)
+          const face = node.querySelector('.tree-face').getBoundingClientRect()
+          if (id === 'rickard' && innerWidth === 390 && innerHeight === 568 && !inside(label))
+            throw Error('Moving to the top row clipped '+node.dataset.key)
+          const css = getComputedStyle(node), parts = [face,label]
+          if (id && node === focus) {
+            const ring = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset)
+            const button = node.getBoundingClientRect()
+            if (!(ring > 0 && inside(button,ring) && inside(face) && inside(label)))
+              throw Error('Clipped focus on '+id+' at '+innerWidth+'x'+innerHeight)
+            parts.push(button)
+          }
+          if (inside(face) && inside(label) && (css.opacity !== '1' || parts.some(r =>
+            document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button') !== node)))
+            throw Error('Obscured row at '+node.dataset.key+' at '+innerWidth+'x'+innerHeight)
+        }
+      }, target)
+    }
+    // Let the keyboard move focus. Locator actions on a portrait can scroll it for us.
+    for (const [width,height,sizes] of [
+      [375,667,[32,34,16]], [320,568,[32,34,16]], [375,615,[17]], [375,601,[17]], [390,568,[17]], [375,540,[17]],
+    ]) {
+      for (const size of sizes) {
+        await fresh(width,height)
+        if (size !== 17) await page.evaluate(px => document.documentElement.style.fontSize = px+'px', size)
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), size+'px')
+        await page.waitForFunction(big => document.documentElement.hasAttribute('data-large') === big, size > 22)
+        // At the default size, go straight up to the top row.
+        const across = size === 17 ? [] : [['Right','robb'],['Right','arya'],['Left','robb'],['Left','sansa']]
+        for (const [root,steps] of [
+          ['sansa', [...across,
+            ['Up','ned'],['Up','rickard'],['Right','hoster'],['Down','catelyn'],['Down','arya']]],
+          ['jon', [['Up','rhaegar'],['Right','lyanna'],['Left','rhaegar'],['Up','rickard'],['Down','lyanna'],['Down','jon']]],
+          ['robin', [['Up','arryn'],['Right','lysa'],['Left','arryn'],['Up','hoster'],['Down','lysa'],['Down','robin']]],
+        ]) {
+          await go(root === 'sansa' ? 'tree' : 'tree/'+root)
+          await page.locator('.tree-p').first().waitFor()
+          await checkRows()
+          // Stop partway through the old 40px fade, then return to the original pan.
+          if (root === 'sansa' && (height === 540 || size === 34)) {
+            const tree = page.locator('.v-tree')
+            const start = await tree.evaluate(t => {
+              const y = t.scrollTop
+              t.style.scrollSnapType = 'none'
+              t.scrollTop = t.scrollHeight - t.clientHeight - 20
+              return y
+            })
+            await checkRows()
+            await tree.evaluate((t,y) => { t.scrollTop = y; t.style.scrollSnapType = '' }, start)
+          }
+          for (const [key,target] of [['Tab',root], ...steps]) {
+            await page.keyboard.press(key === 'Tab' ? key : 'Arrow'+key)
+            await checkRows(target)
+            if (target === 'ned' && size === 32) {
+              const position = () => page.locator('.v-tree').evaluate(t => [t.scrollLeft,t.scrollTop])
+              const before = await position()
+              await page.keyboard.press('Enter')
+              await page.waitForURL('**/index.html#/person/ned')
+              await page.goBack()
+              await page.waitForFunction(() => document.activeElement.dataset.key === 'ned')
+              assert.deepEqual(await position(), before, 'restore tree pan after profile')
+            }
+          }
+        }
+      }
+    }
     // Start outside the bar. A locator click or focus on the destination
     // could hide a clipped keyboard target by scrolling it into view.
     for (const [width,height] of [[375,667],[320,568]]) {
@@ -252,6 +345,14 @@ for (const engine of [webkit, chromium]) {
     })
     await page.touchscreen.tap(...center)
     await page.waitForURL('**/index.html#/person/sansa')
+    // Tapping the focused top row must still activate it when the tap clears focus.
+    await page.setViewportSize({width:375,height:615})
+    await go('tree')
+    await page.locator('.tree-p').first().waitFor()
+    for (const key of ['Tab','ArrowUp','ArrowUp']) await page.keyboard.press(key)
+    const face = await page.locator('.tree-p:focus-visible .tree-face').boundingBox()
+    await page.touchscreen.tap(face.x + face.width/2, face.y + face.height/2)
+    await page.waitForURL('**/index.html#/person/rickard')
     for (const [width,height,root] of [[375,667,'sansa'],[390,844,'jon'],[320,568,'robin']]) {
       await page.setViewportSize({width,height})
       await go('tree/fan'+(root === 'sansa' ? '' : '/'+root))

@@ -96,9 +96,10 @@ export function useReadingPosition(route: Route) {
         reader.scrollTop = saved.top
         document.querySelector('.note')?.scrollTo(0, saved.panel)
         document.querySelector('.diagram')?.scrollTo(0, saved.diagram)
-        document.querySelector('.v-tree')?.scrollTo(saved.left, saved.tree)
         const opener = document.querySelectorAll<HTMLElement>(saved.control)[saved.index]
         if (opener) opener.focus({ preventScroll: true })
+        // Restore the exact pan after focus has revealed the portrait and changed scroll snapping.
+        document.querySelector('.v-tree')?.scrollTo(saved.left, saved.tree)
         return !!opener
       }
       if (!restore()) {

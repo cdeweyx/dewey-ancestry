@@ -82,6 +82,7 @@ async function bundle(outDir) {
           if (importer !== resolve(root, 'assets.ts') || !id.startsWith('./') || !art.has(file)) throw Error('Unexpected illustration import')
           return prefix + file
         }
+        if (id === './phone.ts' && importer?.endsWith('/views/tree/index.tsx')) return resolve(root, 'phone.ts')
         if (id === './load.ts' && importer?.endsWith('/views/switcher.tsx')) return resolve(root, 'views.ts')
       },
     }],
