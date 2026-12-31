@@ -2,10 +2,10 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { build } from 'vite'
-import { configFor } from '../../vite.config.ts'
 
 export async function preview(demo) {
+  const { build } = await import('vite')
+  const { configFor } = await import('../../vite.config.ts')
   const root = import.meta.dirname
   const notices = readFileSync(new URL('../../app/public/notices.txt', import.meta.url), 'utf8')
   const { rolldownOptions } = configFor(notices).build
@@ -49,7 +49,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const server = await preview(process.argv[2] === '--demo')
       console.log('Open http://127.0.0.1:' + server.address().port + '/ in a private window. Close it when done, then press Ctrl+C here.')
     } catch {
-      console.error('Couldn’t start the preview. Check Node 24+ and the project dependencies.')
+      console.error('Couldn’t start the preview. Use Node 24 or later and run npm ci in the project folder, then try again.')
       process.exitCode = 1
     }
   }
