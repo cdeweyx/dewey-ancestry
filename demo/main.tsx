@@ -86,12 +86,15 @@ function Find() {
   const results = query.trim() ? search(index, query).map(h => h.person) : family.shown
   const choose = (id: string) => {
     // Let the dialog finish restoring focus before the new heading takes it.
-    addEventListener('popstate', () => { location.hash = profile(id) }, { once: true })
+    addEventListener('popstate', () => {
+      if (location.hash === profile(id)) document.querySelector<HTMLElement>('.profile h1')?.focus()
+      else location.hash = profile(id)
+    }, { once: true })
     dismiss()
   }
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === '/' && !dialog.current!.open && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open() }
+      if (e.key === '/' && !dialog.current!.open && !e.metaKey && !e.ctrlKey) { e.preventDefault(); open(e) }
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -136,6 +139,7 @@ function Overview({ id }: { id?: string }) {
   const e = events[i]
   const selected = place ?? e?.place
   const jump = (n: number) => '#/home/event-' + (n+1)
+  const eraLabel = (item: typeof e) => item.when + ' · ' + item.title
   function portraits(k: Place) {
     // Mentions alone don't put someone on the map. These are the witnesses
     // at the scene, not everyone in the story or everyone who ever visited.
@@ -153,9 +157,10 @@ function Overview({ id }: { id?: string }) {
       <div class="eras">
         <a href={i < 0 ? jump(events.length-1) : i === 0 ? '#/' : jump(i-1)} aria-label="Earlier"><Icon name="back" /></a>
         <div class="era">
+          <span aria-hidden="true">{e ? eraLabel(e) : 'All eras'}</span>
           <select aria-label="Time in the story" value={i < 0 ? '#/' : jump(i)} onChange={ev => {location.hash = ev.currentTarget.value}}>
             <option value="#/">All eras</option>
-            {events.map((item,n) => <option key={n} value={jump(n)}>{item.when} · {item.title}</option>)}
+            {events.map((item,n) => <option key={n} value={jump(n)}>{eraLabel(item)}</option>)}
           </select>
           <Icon name="open" />
         </div>

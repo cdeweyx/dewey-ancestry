@@ -7,6 +7,7 @@ interface Position {
   index: number
   top: number
   panel: number
+  diagram: number
   tree: number
   left: number
 }
@@ -34,19 +35,22 @@ function revealSelection() {
 export function useReadingPosition(route: Route) {
   const positions = useRef(new Map<number, Position>())
   const pending = useRef('')
-  const pin = useRef<{ link: HTMLElement; top: number } | null>(null)
+  const lastPin = useRef<{ hash: string; top: number } | null>(null)
   const previous = useRef<Route>(route)
   useLayoutEffect(() => {
     const capture = (e: Event) => {
       const target = (e.target as Element).closest<HTMLElement>('a, button, select, input')
       if (!target) return
       if (e.type === 'click' && target.matches('.above .pin')) {
-        pin.current = { link: target, top: document.querySelector('.reader')!.scrollTop }
-      }
-      // Activating the same pin again doesn't fire hashchange.
-      if (e.type === 'click' && target.matches('.above .pin') && target.getAttribute('href') === location.hash) {
-        document.querySelector('h1')!.focus({ preventScroll: true })
-        revealSelection()
+        // Back can revisit this map entry repeatedly. Close selection goes
+        // to a new entry, so keep the most recent pin for that path too.
+        const hash = target.getAttribute('href')!
+        lastPin.current = { hash, top: document.querySelector('.reader')!.scrollTop }
+        history.replaceState({ ...history.state, returnPin: lastPin.current }, '')
+        if (hash === location.hash) {
+          document.querySelector('h1')!.focus({ preventScroll: true })
+          revealSelection()
+        }
       }
       if (target.closest('.eras')) {
         pending.current = target.matches('select') ? '.eras select' : target.matches(':first-child') ? '.eras a:first-child' : '.eras a:last-child'
@@ -63,6 +67,7 @@ export function useReadingPosition(route: Route) {
       positions.current.set(target.closest('.lookup') ? depth - 1 : depth, {
         hash: location.hash, control, index: Math.max(0, [...document.querySelectorAll(control)].indexOf(target)),
         top: document.querySelector('.reader')!.scrollTop, panel: document.querySelector('.note')?.scrollTop ?? 0,
+        diagram: document.querySelector('.diagram')?.scrollTop ?? 0,
         tree: tree?.scrollTop ?? 0, left: tree?.scrollLeft ?? 0,
       })
     }
@@ -90,6 +95,7 @@ export function useReadingPosition(route: Route) {
       const restore = () => {
         reader.scrollTop = saved.top
         document.querySelector('.note')?.scrollTo(0, saved.panel)
+        document.querySelector('.diagram')?.scrollTo(0, saved.diagram)
         document.querySelector('.v-tree')?.scrollTo(saved.left, saved.tree)
         const opener = document.querySelectorAll<HTMLElement>(saved.control)[saved.index]
         if (opener) opener.focus({ preventScroll: true })
@@ -109,11 +115,10 @@ export function useReadingPosition(route: Route) {
       if (route.at === 'home') revealSelection()
       return
     }
-    if (route.at === 'above' && last.at === 'home' && pin.current?.link.isConnected &&
-        pin.current.link.getAttribute('href') === href(last)) {
-      reader.scrollTop = pin.current.top
-      pin.current.link.focus({ preventScroll: true })
-      pin.current = null
+    const pin = history.state?.returnPin ?? lastPin.current
+    if (route.at === 'above' && last.at === 'home' && pin?.hash === href(last)) {
+      reader.scrollTop = pin.top
+      document.querySelector<HTMLElement>(`.above .pin[href="${CSS.escape(pin.hash)}"]`)?.focus({ preventScroll: true })
       return
     }
     title.focus({ preventScroll: true })
