@@ -31,24 +31,21 @@ In this made-up example, Alex (`a`) has a dad named Sam (`b`) and a grandmother 
 
 ```json
 {
-  "people": [
-    {
-      "id": "a",
-      "name": "Alex",
-      "parents": ["b"]
-    },
-    {
-      "id": "b",
-      "name": "Sam",
-      "parents": ["c"]
-    },
-    {
-      "id": "c",
-      "name": "Sam",
-      "born": 1940,
-      "bornPlace": "Merrow Harbor"
-    }
-  ]
+  "people": [{
+    "id": "a",
+    "name": "Alex",
+    "parents": ["b"]
+  }, {
+    "id": "b",
+    "name": "Sam",
+    "parents": ["c"]
+  }, {
+    "id": "c",
+    "name": "Sam",
+    "born": 1940,
+    "bornPlace":
+      "Merrow Harbor"
+  }]
 }
 ```
 
@@ -73,7 +70,7 @@ Skip the interview. The reader picks **You** and **Start with** in the browser.
 
 Use invented examples to explain errors. Never ask for the file or the text of a private record.
 
-- **The file won’t open.** An estimate or range for a birth or death blocks the import. Even if the message asks for an exact year, never guess one. Keep the original. Export a copy without the uncertain date or a branch that leaves it out, then select the new file.
+- **The file won’t open.** An estimate or range for a birth or death blocks the import. Even if the message asks for an exact year, never guess one. Keep the original. Export a copy without the uncertain date or a branch that leaves it out. If that leaves an empty birth or death event, exclude that event from the copy too. Then select the new file.
 - **The preview lists omissions.** The reader can continue. The viewer keeps birth and death years but skips months and days. It leaves out notes, sources, media and marriage details, including marriage date ranges. The original stays intact.
 
 ### Format limits

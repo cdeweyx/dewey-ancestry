@@ -34,23 +34,24 @@ Pick a prompt and paste it into your agent’s chat.
 Your agent asks one question at a time and helps you save `tree.json`. Even family ties can identify people. Unless you trust a fully offline agent, invent names and relationships, then [edit your copy](tools/local/format.md#json-example) offline.
 
 ```text
-Keep my tree private.
-Don’t search my files,
-open my tree, browser or
-logs, or publish anything.
+Don’t search my
+files, open my tree,
+browser or logs, or
+publish anything.
 
 Follow the setup and
 interview steps in
 tools/local/format.md
-on this computer. Stop if
-the guide is missing.
+locally. Stop if the
+guide is missing.
 
-Use made-up examples and
-confirm links before you
-give me JSON. Help me
-save it, then start the
-preview, send me the link
-and wait.
+Use made-up examples
+and confirm family
+links before sharing
+JSON. Help me save
+it, then start the
+preview, send me the
+link and wait.
 ```
 
 ### Use an existing tree
@@ -58,25 +59,26 @@ and wait.
 Keep your original and open a copy. The preview accepts up to 2 MiB and 2,000 people in either format.
 
 ```text
-Keep my tree private.
-Don’t search my files,
-ask for private details
-or paths, open my tree,
+Don’t search my
+files, open my tree,
 browser or logs, or
 publish anything.
+Don’t ask for private
+details or paths.
 
-Follow the setup steps in
+Skip the interview
+and follow setup in
 tools/local/format.md
-on this computer. Stop if
-the guide is missing.
+locally. Stop if the
+guide is missing.
 
-Skip the interview. With
-tree.json from here or a
-.ged, go straight to
-preview. Otherwise help
-me export a GEDCOM copy.
-Send me the local link
-and wait while I choose.
+With tree.json from
+here or a .ged, go
+straight to preview.
+Otherwise help me
+export a GEDCOM copy.
+Send me the link and
+wait while I choose.
 ```
 
 If you need to export, check the [GEDCOM limits](tools/local/format.md#format-limits). Estimates and ranges for births or deaths block the import. Leave uncertain dates out of the copy. Never guess a year.
