@@ -21,6 +21,18 @@ const sample = file('merrows.ged.txt').toString()
 const v7 = sample.replace('5.5.1', '7.0').replace('2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n', '')
 const a = { id: 'a', name: 'Alex' }, b = { id: 'b', name: 'Sam' }
 
+test('the guide’s JSON keeps namesakes distinct and gives the birth a year and place', () => {
+  const example = /```json\r?\n([\s\S]*?)\r?\n```/.exec(file('format.md').toString())
+  assert.ok(example, 'Expected a JSON example in the file guide')
+  const tree = readTree(Buffer.from(example[1]), 'json')
+  const f = prepare(tree, 'a', 'a')
+  assert.deepEqual(search(buildIndex(f), 'Sam').map(x => x.person.name.full).sort(), ['Sam (b)', 'Sam (c)'])
+  const grandma = prepare(tree, 'a', 'c').get('you')!
+  assert.equal(grandma.local?.self, false)
+  assert.equal(grandma.born?.year, 1940)
+  assert.equal(grandma.places[0].name, 'Merrow Harbor')
+})
+
 test('documented fixtures, UTF-8, neutral roles, repeatable conversion and distinct IDs', () => {
   for (const tree of [readTree(file('merrows.json'), 'json'), ged(sample), ged('\uFEFF' + v7.replaceAll('\n', '\r\n'))]) {
     const before = structuredClone(tree)
