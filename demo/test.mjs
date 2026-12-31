@@ -142,6 +142,45 @@ for (const engine of [webkit, chromium]) {
       await page.route('**/*', serve)
       await page.goto(base+'index.html')
     }
+    // Start outside the bar. A locator click or focus on the destination
+    // could hide a clipped keyboard target by scrolling it into view.
+    for (const [width,height] of [[375,667],[320,568]]) {
+      for (const large of [true,false]) {
+        await phone()
+        await page.setViewportSize({width,height})
+        const tabs = page.locator('nav.views a')
+        await page.evaluate(big => { document.documentElement.style.fontSize = big ? '212.5%' : '' },large)
+        await page.waitForFunction(big => document.documentElement.hasAttribute('data-large') === big,large)
+        for (const reverse of [false,true]) {
+          await go('tree/fan')
+          const start = reverse ? page.locator('nav.pair a').first() : page.locator('.fan-parents a').last()
+          await start.focus()
+          const top = await page.locator('.diagram').evaluate(d => d.scrollTop)
+          const key = (reverse ? 'Shift+' : '') + (engine === webkit ? 'Alt+Tab' : 'Tab')
+          const bar = page.locator('nav.views')
+          for (let step = 0; step < 6; step++) {
+            const before = await bar.evaluate(el => el.scrollLeft)
+            await page.keyboard.press(key)
+            const tab = tabs.nth(reverse ? 5-step : step)
+            assert(await tab.evaluate((a,{top,before,step}) => {
+              const bar = a.parentElement.getBoundingClientRect(), r = a.getBoundingClientRect()
+              const css = getComputedStyle(a)
+              const ring = Math.max(0, parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset))
+              return a.matches(':focus-visible') && css.outlineStyle !== 'none' &&
+                r.left-ring >= Math.max(0,bar.left) && r.right+ring <= Math.min(innerWidth,bar.right) &&
+                r.top-ring >= Math.max(0,bar.top) && r.bottom+ring <= Math.min(innerHeight,bar.bottom) &&
+                (!step || Math.abs(a.parentElement.scrollLeft - before) <= r.width + 1) &&
+                document.querySelector('.diagram').scrollTop === top
+            },{top,before,step}), width+' '+large+' '+key+' focus on '+await tab.textContent())
+          }
+          const destination = await page.evaluate(() => document.activeElement.hash)
+          await page.keyboard.press('Enter')
+          await page.waitForURL('**/index.html'+destination)
+        }
+        await page.close()
+      }
+    }
+    console.log(engine.name(), 'forward and reverse view focus passed')
     await phone()
     for (const [width,height] of [[320,568], [375,667]]) {
       await page.setViewportSize({width,height})
@@ -158,8 +197,56 @@ for (const engine of [webkit, chromium]) {
             return title === document.activeElement && title.getBoundingClientRect().top >= 0 &&
               text.bottom <= document.querySelector('.reader').getBoundingClientRect().bottom
           }), width+' '+input+' '+selector+' must reveal the selection')
+          assert(await page.evaluate(() => {
+            const pin = document.querySelector('.pin[aria-current]').getBoundingClientRect()
+            return pin.top >= 0 || document.querySelector('.note').getBoundingClientRect().top <= 12
+          }), 'a strip of unrelated pins should not sit above the note')
+          if (!path) {
+            await page.getByLabel('Close selection').click()
+            await page.waitForFunction(selector => document.activeElement === document.querySelector(selector), selector)
+            await page.locator(selector).click({trial:true})
+          }
         }
       }
+    }
+    await page.setViewportSize({width:320,height:568})
+    await go('')
+    await page.locator('.reader').evaluate(r => r.scrollTop = 100)
+    await page.locator('.winterfell .pin').tap()
+    for (const repeat of [false, true]) {
+      if (repeat) await page.goForward()
+      await page.locator('.note .dismiss').waitFor()
+      await page.goBack()
+      await page.waitForFunction(() => document.activeElement.matches('.winterfell .pin'))
+      assert.equal(await page.locator('.reader').evaluate(r => r.scrollTop), 100)
+    }
+    await go('tree')
+    await page.locator('[data-key="sansa"] .tree-face').waitFor()
+    const center = await page.evaluate(() => {
+      const bounds = selector => document.querySelector(selector).getBoundingClientRect()
+      const top = document.querySelector('nav.pair').getBoundingClientRect().bottom
+      const bottom = bounds('nav.views').top
+      for (const node of document.querySelectorAll('.tree-p')) {
+        const face = node.querySelector('.tree-face').getBoundingClientRect()
+        const words = node.querySelector('.tree-words').getBoundingClientRect()
+        if (face.top < top || words.bottom > bottom ||
+            document.elementFromPoint(face.x + face.width/2,face.y + face.height/2)?.closest('button') !== node)
+          throw Error('Obscured tree portrait or label: '+node.dataset.key)
+      }
+      const face = bounds('[data-key="sansa"] .tree-face')
+      return [face.x + face.width/2, face.y + face.height/2]
+    })
+    await page.touchscreen.tap(...center)
+    await page.waitForURL('**/index.html#/person/sansa')
+    for (const [width,height,root] of [[375,667,'sansa'],[390,844,'jon'],[320,568,'robin']]) {
+      await page.setViewportSize({width,height})
+      await go('tree/fan'+(root === 'sansa' ? '' : '/'+root))
+      const parents = page.locator('.fan-parents a')
+      const ids = family.get(root).parents.map(p => p.id)
+      assert.deepEqual(await parents.evaluateAll(as => as.map(a => a.hash.slice(9))),ids)
+      for (const a of await parents.all()) await a.tap({trial:true})
+      await parents.first().tap()
+      await page.waitForURL('**/index.html#/person/'+ids[0])
     }
     // Keep the gesture checks below WebKit's limit on rapid navigations.
     await page.close()
@@ -263,6 +350,49 @@ for (const engine of [webkit, chromium]) {
       }
     }
     console.log(engine.name(), 'fan touch passed')
+    await fresh(375,667)
+    await page.evaluate(() => document.documentElement.style.fontSize = '212.5%')
+    await page.waitForSelector('html[data-large]')
+    await go('tree/fan')
+    const parent = page.locator('.fan-parents a').last()
+    await parent.scrollIntoViewIfNeeded()
+    const offset = await page.locator('.diagram').evaluate(el => el.scrollTop)
+    assert(offset > 0)
+    await parent.click()
+    await page.locator('.profile').waitFor()
+    await page.goBack()
+    await page.waitForFunction(() => document.activeElement.matches('.fan-parents a:last-child'))
+    assert(await parent.evaluate((el,offset) => {
+      const diagram = el.closest('.diagram')
+      const box = diagram.getBoundingClientRect(), link = el.getBoundingClientRect()
+      return Math.abs(diagram.scrollTop - offset) < 2 && link.top >= box.top && link.bottom <= box.bottom
+    },offset), 'the focused parent should return inside the scrolled Fan')
+
+    await fresh(393,852)
+    await go('timeline')
+    await page.locator('.chapter').nth(8).focus()
+    // WebKit uses Option-Tab to include links in keyboard navigation.
+    await page.keyboard.press(engine === webkit ? 'Alt+Tab' : 'Tab')
+    const opener = await page.evaluateHandle(() => document.activeElement)
+    assert(await opener.evaluate(el => el.matches('.illustration a') && document.querySelector('.dw-find').getBoundingClientRect().bottom < 0))
+    for (const cancel of ['Escape','Back']) {
+      await page.keyboard.press('/')
+      await page.getByRole('searchbox').waitFor()
+      if (cancel === 'Escape') await page.keyboard.press('Escape')
+      else await page.goBack()
+      await page.waitForFunction(el => document.activeElement === el, opener)
+      assert(await opener.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return r.top >= 0 && r.bottom <= document.querySelector('.reader').getBoundingClientRect().bottom
+      }))
+    }
+    await go('person/arya')
+    await page.locator('.dw-find').click()
+    await page.getByRole('searchbox').fill('Arya')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.activeElement.matches('.profile h1'))
+    assert.equal(new URL(page.url()).hash,'#/person/arya')
+    console.log(engine.name(), 'scroll and focus returns passed')
     const check = async path => {
       await go(path)
       if (await page.locator('.above').count()) {
@@ -283,9 +413,11 @@ for (const engine of [webkit, chromium]) {
           i.decode(), new Promise((_,reject) => setTimeout(() => reject(new Error('image decode timeout')),3000)),
         ])))
         return {
+          branding: document.querySelector('header small').textContent === 'Unofficial demo' &&
+            !/stylized map|unofficial fan demo/i.test(document.body.textContent),
           picker: !!document.querySelector('.diagram select'),
           framing: /spoilers|TV series/i.test(document.querySelector('main').innerText),
-          clipped: [...document.querySelectorAll('nav.pair, header > button, .pin, .witnesses a')].some(el => {
+          clipped: [...document.querySelectorAll('nav.pair, header > button, .note, .pin, .witnesses a')].some(el => {
             const r = el.getBoundingClientRect()
             return r.left < -1 || r.right > innerWidth + 1
           }),
@@ -304,7 +436,7 @@ for (const engine of [webkit, chromium]) {
             }),
         }
       }, {readme,base,licenses})
-      assert(!report.picker && !report.framing && !report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
+      assert(report.branding && !report.picker && !report.framing && !report.clipped && report.width <= 1 && report.heading && report.nav === 6 && report.last === 'Story' && !report.overlap && report.still && report.links, path+' '+JSON.stringify(report))
       assert.deepEqual(errors, [], path+' '+errors.join(', '))
     }
     for (const [width,height] of [[1440,900],[393,852]]) {
@@ -314,6 +446,52 @@ for (const engine of [webkit, chromium]) {
         for (const path of routes.slice(i,i+35)) await check(path)
       }
       await fresh(width,height)
+      // Back dismisses a dialog before leaving its page. Cancel must consume
+      // the same step, and choosing a result must replace it.
+      await go('artifacts')
+      await page.locator('.plates a').first().click()
+      await page.getByLabel('Enlarge illustration').click()
+      await page.goBack()
+      await page.waitForFunction(() => !document.querySelector('dialog[open]'))
+      assert.equal(new URL(page.url()).hash, '#/artifacts/sansa')
+      await page.goBack()
+      await page.waitForURL('**/index.html#/artifacts')
+      for (const cancel of ['Back','Escape','Close search']) {
+        await go('summary/5')
+        await go('summary/6')
+        const y = await page.locator('.reader').evaluate(r => { r.scrollTop = 140; return r.scrollTop })
+        await page.keyboard.press('/')
+        await page.getByRole('searchbox').waitFor()
+        if (cancel === 'Back') await page.goBack()
+        else if (cancel === 'Escape') await page.keyboard.press('Escape')
+        else await page.getByLabel(cancel).click()
+        await page.waitForFunction(() => document.activeElement.matches('.dw-find'))
+        assert.equal(new URL(page.url()).hash, '#/summary/6')
+        assert.equal(await page.locator('.reader').evaluate(r => r.scrollTop), y)
+        await page.goBack()
+        await page.waitForURL('**/index.html#/summary/5')
+      }
+      for (const arrow of [false,true]) {
+        await page.locator('.dw-find').click()
+        await page.getByRole('searchbox').fill('Arya')
+        if (arrow) await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Enter')
+        await page.waitForURL('**/index.html#/person/arya')
+        await page.waitForFunction(() => document.activeElement.matches('.profile h1'))
+        await page.goBack()
+        await page.waitForURL('**/index.html#/summary/5')
+        await page.waitForFunction(() => document.activeElement.matches('.dw-find'))
+        assert.equal(await page.locator('dialog[open]').count(), 0)
+      }
+      await go('')
+      const era = page.getByLabel('Time in the story')
+      await era.focus()
+      assert(await era.evaluate(el => {
+        const right = document.querySelector('.eras a:last-child').getBoundingClientRect()
+        const icon = document.querySelector('.era .icon').getBoundingClientRect()
+        return right.left - icon.right > 16 && el.clientHeight >= 44 &&
+          parseFloat(getComputedStyle(el.parentElement).outlineOffset) < 0
+      }), 'the era disclosure and focus ring should stay inside the picker')
       await go('home/event-12')
       const witness = page.locator('.witnesses a')
       assert.deepEqual(await witness.evaluateAll(links => links.map(a => a.hash)), ['#/person/bran'])
@@ -451,7 +629,16 @@ for (const engine of [webkit, chromium]) {
         if (event.present.length < 2) continue
         await check('home/event-'+(i+1))
         if (width === 540) {
+          assert(await page.locator('.era').evaluate(el => {
+            const select = el.querySelector('select'), label = el.querySelector('span')
+            const gap = el.querySelector('.icon').getBoundingClientRect().left - label.getBoundingClientRect().right
+            return label.textContent === select.selectedOptions[0].textContent && gap >= 0 && gap <= 8 &&
+              select.clientWidth === el.clientWidth && select.clientHeight >= 44
+          }), 'keep the disclosure next to the selected event and the whole center tappable')
           assert.equal(await page.locator('.witnesses a:visible').count(), 2)
+          const gap = await page.locator('.witnesses a > span:last-child').evaluateAll(([left,right]) =>
+            right.getBoundingClientRect().left - left.getBoundingClientRect().right)
+          assert(gap >= 12, event.title+' caption gap '+gap)
           assert(await page.locator('.witnesses a').evaluateAll(links => links.every(a => {
             const r = a.getBoundingClientRect()
             return document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('a') === a
@@ -459,7 +646,7 @@ for (const engine of [webkit, chromium]) {
         }
       }
     }
-    for (const [width,height] of [[320,568],[375,667],[430,932],[820,960],[844,390],[667,375]]) {
+    for (const [width,height] of [[320,568],[375,667],[430,932],[820,960],[844,390],[667,375],[568,320]]) {
       await fresh(width,height)
       for (const large of [false,true]) {
         await page.evaluate(big => { document.documentElement.style.fontSize = big ? '212.5%' : '' },large)

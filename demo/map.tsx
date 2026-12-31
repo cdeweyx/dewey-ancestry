@@ -129,6 +129,5 @@ export function Geography({ selected, link, portraits }: {
         </div>
       })}
     </div>
-    <small>Stylized map</small>
   </div>
 }
