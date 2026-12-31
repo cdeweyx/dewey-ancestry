@@ -82,7 +82,7 @@ const legal = await Promise.all(originals.map(async (src,i) => {
   assert.equal(await readFile(new URL('../.context/tmp/winterfell/'+licenses[i], import.meta.url), 'utf8'),content)
   return content
 }))
-const mime = { '.txt':'text/plain', '.html':'text/html', '.webp':'image/webp', '.css':'text/css', '.js':'application/javascript', '.woff2':'font/woff2' }
+const mime = { '.txt':'text/plain', '.html':'text/html', '.webp':'image/webp', '.svg':'image/svg+xml', '.css':'text/css', '.js':'application/javascript', '.woff2':'font/woff2' }
 const routes = [
   '', 'tree', 'tree/everyone', 'tree/jon', 'tree/robin', 'tree/fan', 'tree/fan/jon', 'tree/fan/robin',
   'places', 'artifacts', 'timeline', 'summary',
@@ -111,8 +111,8 @@ for (const engine of [webkit, chromium]) {
     // Fulfill only requests for the built page and its assets. No server or outbound traffic.
     const serve = async r => {
       const url = r.request().url()
-      const file = url.slice(base.length)
-      if (!url.startsWith(base) || !licenses.includes(file) && !/^(index\.html|assets\/[\w-]+\.(css|js|woff2|webp))$/.test(file)) {
+      const file = url === base && r.request().isNavigationRequest() ? 'index.html' : url.slice(base.length)
+      if (!url.startsWith(base) || !licenses.includes(file) && !/^(index\.html|assets\/tree-[\w-]+\.svg|assets\/[\w-]+\.(css|js|woff2|webp))$/.test(file)) {
         errors.push('unexpected request')
         return r.abort()
       }
@@ -125,6 +125,20 @@ for (const engine of [webkit, chromium]) {
       return r.fulfill({ body, contentType: mime[extname(file)] })
     }
     await context.route('**/*', serve)
+    for (const route of ['', '#/tree/fan']) {
+      const preview = await context.newPage()
+      await preview.goto(base + route)
+      const link = preview.locator('link[rel~="icon"]')
+      assert.equal(await link.count(), 1)
+      assert.equal(await link.getAttribute('type'), 'image/svg+xml')
+      assert.match(await link.getAttribute('href'), /^\.\/assets\/tree-[\w-]+\.svg$/)
+      await link.evaluate(async el => {
+        const image = new Image()
+        image.src = el.href
+        await image.decode()
+      })
+      await preview.close()
+    }
     const go = async path => {
       await page.evaluate(async path => {
         if (location.hash !== '#/'+path) {
