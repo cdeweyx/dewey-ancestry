@@ -26,6 +26,8 @@ async function bundle(outDir) {
   const { look } = await import('../app/src/views/tree/look.ts')
   const prefix = '\0still:'
   const emitted = new Map()
+  const icon = art.get('demo/art/tree.svg')
+  let iconPath
   const notices = resolve(root, '../app/public/notices.txt')
   const fonts = resolve(root, '../app/public/fonts')
   for (const name of ['../LICENSE', '../app', '../app/public', '../app/public/fonts', '../app/public/fonts/OFL.txt',
@@ -45,6 +47,9 @@ async function bundle(outDir) {
     resolve: { alias: { '/fonts': fonts } },
     plugins: [{
       name: 'still-views', enforce: 'pre',
+      transformIndexHtml() {
+        return [{ tag: 'link', injectTo: 'head', attrs: { rel: 'icon', type: 'image/svg+xml', href: './' + iconPath } }]
+      },
       transform(code, id) {
         if (!id.includes('/app/src/views/tree/')) return
         // Still mode in the shared viewer retains a Web Animations fade on resize.
@@ -53,6 +58,10 @@ async function bundle(outDir) {
         return code.replace(fields, 'focusRadius$1')
       },
       generateBundle(_, files) {
+        // Emit the checked bytes before Vite writes the relative link into the page.
+        const iconRef = this.emitFile({ type: 'asset', name: 'tree.svg', source: icon })
+        iconPath = this.getFileName(iconRef)
+        emitted.set(iconPath, icon)
         const scripts = Object.values(files).filter(file => file.type === 'chunk')
         if (scripts.length !== 1 || scripts[0].code.includes(center[0]) || scripts[0].code.includes('.animate(')) throw Error('Unexpected viewer code in the static edition')
       },
