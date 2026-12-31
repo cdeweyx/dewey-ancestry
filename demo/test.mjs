@@ -142,6 +142,53 @@ for (const engine of [webkit, chromium]) {
       await page.route('**/*', serve)
       await page.goto(base+'index.html')
     }
+    // Let the keyboard move focus. Locator actions on a portrait can scroll it for us.
+    for (const [width,height] of [[375,667],[320,568]]) {
+      for (const size of [32,34,16]) {
+        await fresh(width,height)
+        await page.evaluate(px => document.documentElement.style.fontSize = px+'px', size)
+        await page.waitForFunction(big => document.documentElement.hasAttribute('data-large') === big, size > 16)
+        for (const [root,steps] of [
+          ['sansa', [['Right','robb'],['Right','arya'],['Left','robb'],['Left','sansa'],
+            ['Up','ned'],['Up','rickard'],['Right','hoster'],['Down','catelyn'],['Down','arya']]],
+          ['jon', [['Up','rhaegar'],['Right','lyanna'],['Left','rhaegar'],['Up','rickard'],['Down','lyanna'],['Down','jon']]],
+          ['robin', [['Up','arryn'],['Right','lysa'],['Left','arryn'],['Up','hoster'],['Down','lysa'],['Down','robin']]],
+        ]) {
+          await go(root === 'sansa' ? 'tree' : 'tree/'+root)
+          await page.locator('.tree-p').first().waitFor()
+          for (const [key,target] of [['Tab',root], ...steps]) {
+            await page.keyboard.press(key === 'Tab' ? key : 'Arrow'+key)
+            assert(await page.evaluate(async id => {
+              await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))
+              const el = document.activeElement
+              if (el.dataset.key !== id || !el.matches('.tree-p:focus-visible')) return false
+              const tree = el.closest('.v-tree').getBoundingClientRect()
+              const css = getComputedStyle(el)
+              const ring = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset)
+              const back = document.querySelector('.tree-back.is-on')
+              const top = Math.max(tree.top, document.querySelector('nav.pair').getBoundingClientRect().bottom)
+              const bottom = Math.min(tree.bottom, back?.getBoundingClientRect().top ?? innerHeight,
+                document.querySelector('nav.views').getBoundingClientRect().top)
+              return ring > 0 && css.opacity === '1' && [el, ...el.querySelectorAll('.tree-face,.tree-words')].every(part => {
+                const r = part.getBoundingClientRect(), pad = part === el ? ring : 0
+                return r.left >= tree.left + pad && r.right <= tree.right - pad &&
+                  r.top >= top + pad && r.bottom <= bottom - pad &&
+                  document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('button') === el
+              })
+            }, target), engine.name()+' '+width+' '+size+' '+root+' '+key+' to '+target)
+            if (target === 'ned' && size === 32) {
+              const position = () => page.locator('.v-tree').evaluate(t => [t.scrollLeft,t.scrollTop])
+              const before = await position()
+              await page.keyboard.press('Enter')
+              await page.waitForURL('**/index.html#/person/ned')
+              await page.goBack()
+              await page.waitForFunction(() => document.activeElement.dataset.key === 'ned')
+              assert.deepEqual(await position(), before, 'restore tree pan after profile')
+            }
+          }
+        }
+      }
+    }
     // Start outside the bar. A locator click or focus on the destination
     // could hide a clipped keyboard target by scrolling it into view.
     for (const [width,height] of [[375,667],[320,568]]) {

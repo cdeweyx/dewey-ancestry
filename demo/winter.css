@@ -332,6 +332,10 @@ header > a { margin-right: auto }
 }
 :root[data-large] #root:has(.diagram) nav.pair { left: 10px }
 :root[data-large] .diagram .v-tree:has(.is-tall) { min-height: 0 }
+/* Leave space for the last row’s ring. A snap point can pull a focused row under Back. */
+:root[data-large] .v-tree .tree-host.is-tall { box-sizing: content-box; padding-bottom: 4px }
+:root[data-large] .v-tree .tree-rests .is-foot { scroll-margin-bottom: 4px }
+:root[data-large] .v-tree:has(.is-tall .tree-p:focus-visible) { scroll-snap-type: none }
 :root[data-large] .all-kin { top: 10px; bottom: auto; left: 50%; font-size: .78rem; padding: 9px 16px }
 @media (max-width: 549px) {
   :root[data-large] .all-kin { top: auto; left: 14px; bottom: calc(var(--foot) + env(safe-area-inset-bottom)) }
