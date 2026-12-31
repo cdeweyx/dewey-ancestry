@@ -3,13 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A private family-history site: the family from above.",
+  "description": "Explore a family tree through maps, timelines and stories. Preview your own tree locally.",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
     "build": "node tools/site/sample.mjs",
+    "build:demo": "node demo/build.mjs && echo Built demo in .context/tmp/winterfell/",
     "build:family": "tsc --noEmit && vite build && node tools/site/pack.mjs --family",
     "build:next": "node app/src/views/timeline/moments.mjs && vite build && node tools/site/pack.mjs --family --next",
     "build:hosted": "node app/src/views/timeline/moments.mjs && tsc --noEmit && vite build && node tools/site/pack.mjs --family --hosted",
