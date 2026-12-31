@@ -15,7 +15,11 @@ function revealPortrait(tree: HTMLElement, target: EventTarget | null) {
   if (tree.scrollHeight <= tree.clientHeight) return
   const top = Math.max(box.top, document.querySelector('nav.pair')!.getBoundingClientRect().bottom)
   const back = tree.querySelector<HTMLElement>('.tree-back')!.offsetHeight
-  if (portrait.top < top + ring || portrait.bottom > box.bottom - ring - back)
+  // Leave room for the controls' shadow while keeping the row below in view.
+  // The short phone layout scales the drawing, including its scroll offsets.
+  if (portrait.top < top + ring)
+    tree.scrollTop += (portrait.top - top - ring - 12) * tree.clientHeight / box.height
+  else if (portrait.bottom > box.bottom - ring - back)
     tree.scrollTop += portrait.top + portrait.height / 2 - box.top - box.height / 2
 }
 

@@ -185,6 +185,8 @@ for (const engine of [webkit, chromium]) {
           if (ink.data.some((value,i) => i%4 === 3 && value))
             throw Error('Connector crosses '+node.dataset.key+' at '+innerWidth+'x'+innerHeight)
           const face = node.querySelector('.tree-face').getBoundingClientRect()
+          if (id === 'rickard' && innerWidth === 390 && innerHeight === 568 && !inside(label))
+            throw Error('Moving to the top row clipped '+node.dataset.key)
           const css = getComputedStyle(node), parts = [face,label]
           if (id && node === focus) {
             const ring = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset)
