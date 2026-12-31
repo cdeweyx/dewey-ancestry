@@ -8,13 +8,14 @@ import { branches, relatives } from './people.ts'
 // Move only the scrolling drawing, leaving taps and the fan alone.
 function revealPortrait(tree: HTMLElement, target: EventTarget | null) {
   if (!(target instanceof HTMLElement) || !target.matches('.is-tall .tree-p:focus-visible')) return
-  if (tree.scrollWidth <= tree.clientWidth) return
   const box = tree.getBoundingClientRect(), portrait = target.getBoundingClientRect()
   const ring = 6 // outline and its white halo
-  const back = tree.querySelector<HTMLElement>('.tree-back')!.offsetHeight
-  if (portrait.left < box.left + ring || portrait.right > box.right - ring)
+  if (tree.scrollWidth > tree.clientWidth && (portrait.left < box.left + ring || portrait.right > box.right - ring))
     tree.scrollLeft += portrait.left + portrait.width / 2 - box.left - box.width / 2
-  if (portrait.top < box.top + ring || portrait.bottom > box.bottom - ring - back || getComputedStyle(target).opacity !== '1')
+  if (tree.scrollHeight <= tree.clientHeight) return
+  const top = Math.max(box.top, document.querySelector('nav.pair')!.getBoundingClientRect().bottom)
+  const back = tree.querySelector<HTMLElement>('.tree-back')!.offsetHeight
+  if (portrait.top < top + ring || portrait.bottom > box.bottom - ring - back)
     tree.scrollTop += portrait.top + portrait.height / 2 - box.top - box.height / 2
 }
 

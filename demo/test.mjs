@@ -143,13 +143,18 @@ for (const engine of [webkit, chromium]) {
       await page.goto(base+'index.html')
     }
     // Let the keyboard move focus. Locator actions on a portrait can scroll it for us.
-    for (const [width,height] of [[375,667],[320,568]]) {
-      for (const size of [32,34,16]) {
+    for (const [width,height,sizes] of [
+      [375,667,[32,34,16]], [320,568,[32,34,16]], [375,615,[17]], [375,601,[17]], [390,568,[17]],
+    ]) {
+      for (const size of sizes) {
         await fresh(width,height)
-        await page.evaluate(px => document.documentElement.style.fontSize = px+'px', size)
-        await page.waitForFunction(big => document.documentElement.hasAttribute('data-large') === big, size > 16)
+        if (size !== 17) await page.evaluate(px => document.documentElement.style.fontSize = px+'px', size)
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), size+'px')
+        await page.waitForFunction(big => document.documentElement.hasAttribute('data-large') === big, size > 22)
+        // At the default size, go straight up while the top row is still faded.
+        const across = size === 17 ? [] : [['Right','robb'],['Right','arya'],['Left','robb'],['Left','sansa']]
         for (const [root,steps] of [
-          ['sansa', [['Right','robb'],['Right','arya'],['Left','robb'],['Left','sansa'],
+          ['sansa', [...across,
             ['Up','ned'],['Up','rickard'],['Right','hoster'],['Down','catelyn'],['Down','arya']]],
           ['jon', [['Up','rhaegar'],['Right','lyanna'],['Left','rhaegar'],['Up','rickard'],['Down','lyanna'],['Down','jon']]],
           ['robin', [['Up','arryn'],['Right','lysa'],['Left','arryn'],['Up','hoster'],['Down','lysa'],['Down','robin']]],
@@ -175,7 +180,7 @@ for (const engine of [webkit, chromium]) {
                   r.top >= top + pad && r.bottom <= bottom - pad &&
                   document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('button') === el
               })
-            }, target), engine.name()+' '+width+' '+size+' '+root+' '+key+' to '+target)
+            }, target), engine.name()+' '+width+'x'+height+' '+size+' '+root+' '+key+' to '+target)
             if (target === 'ned' && size === 32) {
               const position = () => page.locator('.v-tree').evaluate(t => [t.scrollLeft,t.scrollTop])
               const before = await position()
@@ -285,6 +290,14 @@ for (const engine of [webkit, chromium]) {
     })
     await page.touchscreen.tap(...center)
     await page.waitForURL('**/index.html#/person/sansa')
+    // Tapping the focused top row must still activate it when the tap clears focus.
+    await page.setViewportSize({width:375,height:615})
+    await go('tree')
+    await page.locator('.tree-p').first().waitFor()
+    for (const key of ['Tab','ArrowUp','ArrowUp']) await page.keyboard.press(key)
+    const face = await page.locator('.tree-p:focus-visible .tree-face').boundingBox()
+    await page.touchscreen.tap(face.x + face.width/2, face.y + face.height/2)
+    await page.waitForURL('**/index.html#/person/rickard')
     for (const [width,height,root] of [[375,667,'sansa'],[390,844,'jon'],[320,568,'robin']]) {
       await page.setViewportSize({width,height})
       await go('tree/fan'+(root === 'sansa' ? '' : '/'+root))
