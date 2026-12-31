@@ -276,7 +276,7 @@ header > a { margin-right: auto }
   header small { font-size: .72rem }
   .reader:has(.diagram) header > a, .reader:has(.diagram) header .about { display: none }
   .reader:has(.diagram) header { justify-content: end }
-  .dw-bar.views { display: flex; overflow: auto; width: min(96vw, 1050px); height: 68px; bottom: 12px; padding: 5px; border-radius: 38px; scroll-padding: 12px }
+  .dw-bar.views { display: flex; overflow: auto; width: min(96vw, 1050px); height: 68px; bottom: 12px; padding: 5px; border-radius: 38px; scroll-padding: 5px }
   .dw-bar.views a { flex: 1 0 auto; font-size: .95rem; padding-inline: 18px }
   .dw-bar.views .dw-lens { display: none }
   .dw-bar.views a[aria-current] { background: var(--dw-lens); box-shadow: var(--dw-lens-edge) }

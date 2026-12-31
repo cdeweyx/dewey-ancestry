@@ -142,6 +142,45 @@ for (const engine of [webkit, chromium]) {
       await page.route('**/*', serve)
       await page.goto(base+'index.html')
     }
+    // Start outside the bar. A locator click or focus on the destination
+    // could hide a clipped keyboard target by scrolling it into view.
+    for (const [width,height] of [[375,667],[320,568]]) {
+      for (const large of [true,false]) {
+        await phone()
+        await page.setViewportSize({width,height})
+        const tabs = page.locator('nav.views a')
+        await page.evaluate(big => { document.documentElement.style.fontSize = big ? '212.5%' : '' },large)
+        await page.waitForFunction(big => document.documentElement.hasAttribute('data-large') === big,large)
+        for (const reverse of [false,true]) {
+          await go('tree/fan')
+          const start = reverse ? page.locator('nav.pair a').first() : page.locator('.fan-parents a').last()
+          await start.focus()
+          const top = await page.locator('.diagram').evaluate(d => d.scrollTop)
+          const key = (reverse ? 'Shift+' : '') + (engine === webkit ? 'Alt+Tab' : 'Tab')
+          const bar = page.locator('nav.views')
+          for (let step = 0; step < 6; step++) {
+            const before = await bar.evaluate(el => el.scrollLeft)
+            await page.keyboard.press(key)
+            const tab = tabs.nth(reverse ? 5-step : step)
+            assert(await tab.evaluate((a,{top,before,step}) => {
+              const bar = a.parentElement.getBoundingClientRect(), r = a.getBoundingClientRect()
+              const css = getComputedStyle(a)
+              const ring = Math.max(0, parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset))
+              return a.matches(':focus-visible') && css.outlineStyle !== 'none' &&
+                r.left-ring >= Math.max(0,bar.left) && r.right+ring <= Math.min(innerWidth,bar.right) &&
+                r.top-ring >= Math.max(0,bar.top) && r.bottom+ring <= Math.min(innerHeight,bar.bottom) &&
+                (!step || Math.abs(a.parentElement.scrollLeft - before) <= r.width + 1) &&
+                document.querySelector('.diagram').scrollTop === top
+            },{top,before,step}), width+' '+large+' '+key+' focus on '+await tab.textContent())
+          }
+          const destination = await page.evaluate(() => document.activeElement.hash)
+          await page.keyboard.press('Enter')
+          await page.waitForURL('**/index.html'+destination)
+        }
+        await page.close()
+      }
+    }
+    console.log(engine.name(), 'forward and reverse view focus passed')
     await phone()
     for (const [width,height] of [[320,568], [375,667]]) {
       await page.setViewportSize({width,height})

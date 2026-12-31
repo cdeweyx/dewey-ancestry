@@ -355,6 +355,23 @@ function Viewer() {
   const route = useRoute()
   const directory = route.at === 'view' && route.view === 'tree' && route.path[0] === 'everyone'
   useReadingPosition(route)
+  useLayoutEffect(() => {
+    // Browsers can leave a partly visible link clipped on Tab. Move only
+    // the overflowing bar, keeping its rounded ends clear of the focus ring.
+    const reveal = (event: FocusEvent) => {
+      const link = event.target
+      if (!(link instanceof HTMLAnchorElement) || !link.matches('nav.views > a:focus-visible')) return
+      const bar = link.parentElement!
+      if (bar.scrollWidth <= bar.clientWidth) return
+      const box = bar.getBoundingClientRect(), tab = link.getBoundingClientRect()
+      const inset = parseFloat(getComputedStyle(bar).paddingInlineStart)
+      const left = tab.left - box.left - inset, right = tab.right - box.right + inset
+      if (left < 0) bar.scrollLeft += Math.floor(left)
+      else if (right > 0) bar.scrollLeft += Math.ceil(right)
+    }
+    document.addEventListener('focusin', reveal)
+    return () => document.removeEventListener('focusin', reveal)
+  }, [])
   // Keep the chosen cousin when switching between the two drawings.
   useLayoutEffect(() => {
     if (route.at !== 'view' || route.view !== 'tree') return
